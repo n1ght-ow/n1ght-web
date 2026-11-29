@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview --port=3000 --host=0.0.0.0",
     "lint": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/utils/collectionLogic.test.ts"
+    "test": "node --experimental-strip-types --test src/utils/collectionLogic.test.ts src/utils/motionMath.test.ts"
   },
   "engines": {
     "node": ">=22.12"
@@ -21,6 +21,7 @@
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.0",
     "lucide-react": "^1.83.0",
+    "motion": "^14.14.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5",

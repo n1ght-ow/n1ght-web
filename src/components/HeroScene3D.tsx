@@ -665,14 +665,30 @@ export function HeroScene3D({
       }
     };
 
+    const onVisibilityChange = () => {
+      if (disposed) return;
+      if (document.hidden) {
+        cancelAnimationFrame(frameId);
+        clearTimeout(frameId);
+      } else {
+        lastTime = performance.now();
+        tick();
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     // Initial render
-    tick();
+    if (!document.hidden) {
+      tick();
+    }
 
     return () => {
       disposed = true;
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       resizeObserver.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);

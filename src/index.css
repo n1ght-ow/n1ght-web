@@ -93,6 +93,93 @@
   background: rgba(212, 168, 83, 0.45);
 }
 
+/* 3D spatial utilities */
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Continuous kinetic ribbon marquee (pauses cleanly on hover/focus) */
+@keyframes kinetic-marquee-left {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes kinetic-marquee-right {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes kinetic-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes kinetic-ken-burns {
+  0% {
+    transform: scale(1.0) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.07) translate3d(-1.2%, -0.8%, 0);
+  }
+  100% {
+    transform: scale(1.0) translate3d(0, 0, 0);
+  }
+}
+
+.animate-marquee-left {
+  animation: kinetic-marquee-left 48s linear infinite;
+}
+
+.animate-marquee-right {
+  animation: kinetic-marquee-right 54s linear infinite;
+}
+
+.marquee-pause-group:hover .animate-marquee-left,
+.marquee-pause-group:hover .animate-marquee-right,
+.marquee-pause-group:focus-within .animate-marquee-left,
+.marquee-pause-group:focus-within .animate-marquee-right {
+  animation-play-state: paused;
+}
+
+.animate-kinetic-float {
+  animation: kinetic-float 5.2s ease-in-out infinite;
+}
+
+.animate-ken-burns {
+  animation: kinetic-ken-burns 18s ease-in-out infinite;
+}
+
+/* 35mm cinema sprocket perforations strip */
+.sprocket-strip {
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0px,
+    transparent 10px,
+    rgba(255, 255, 255, 0.16) 10px,
+    rgba(255, 255, 255, 0.16) 20px
+  );
+  background-size: 28px 8px;
+  background-repeat: repeat-x;
+  background-position: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

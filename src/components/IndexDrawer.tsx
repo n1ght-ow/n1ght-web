@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ArrowUpRight, X } from 'lucide-react';
 import { PORTAL_ENTRIES, type SectionId } from '../data/collections';
+import { useBodyScrollLock } from '../utils/useViewHooks';
 
 interface IndexDrawerProps {
   open: boolean;
@@ -17,6 +18,7 @@ export function IndexDrawer({
 }: IndexDrawerProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  useBodyScrollLock(open);
 
   useEffect(() => {
     if (!open) return;

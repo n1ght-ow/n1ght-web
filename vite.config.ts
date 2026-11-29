@@ -49,6 +49,18 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       input: resolve(import.meta.dirname, 'index.html'),
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/three')) return 'vendor-three';
+          if (id.includes('node_modules/motion') || id.includes('node_modules/framer-motion')) {
+            return 'vendor-motion';
+          }
+          if (id.includes('node_modules/react') || id.includes('node_modules/scheduler')) {
+            return 'vendor-react';
+          }
+          return undefined;
+        },
+      },
     },
   },
 });
