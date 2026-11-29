@@ -8,17 +8,17 @@ export type SectionId =
   | 'series'
   | 'films'
   | 'games'
-  | 'apps';
+  | 'apps'
+  | 'landmarks';
 
 export interface PortalEntry {
-  id: SectionId | 'world3d';
+  id: Exclude<SectionId, 'home'>;
   index: string;
   label: string;
   zhLabel: string;
   count: string;
   summary: string;
   accentHex: string;
-  href?: string;
 }
 
 export interface PhotoItem {
@@ -235,14 +235,13 @@ export const PORTAL_ENTRIES: PortalEntry[] = [
     accentHex: '#A7B5A0',
   },
   {
-    id: 'world3d',
+    id: 'landmarks',
     index: '10',
-    label: '3D Pavilion',
-    zhLabel: '3D 展馆',
-    count: '3D',
-    summary: '步入完整的沉浸式三维夜间陈列室',
+    label: 'Landmarks',
+    zhLabel: '世界建筑',
+    count: '10',
+    summary: '可旋转三维地球与十座世界著名建筑模型',
     accentHex: '#E0C078',
-    href: '3d/',
   },
 ];
 

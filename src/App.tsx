@@ -46,6 +46,9 @@ const GamesView = lazy(() =>
 const AppsView = lazy(() =>
   import('./views/AppsView').then((m) => ({ default: m.AppsView })),
 );
+const LandmarksView = lazy(() =>
+  import('./views/LandmarksView').then((m) => ({ default: m.LandmarksView })),
+);
 
 const SUBVIEW_ORDER: SectionId[] = [
   'photo',
@@ -57,6 +60,7 @@ const SUBVIEW_ORDER: SectionId[] = [
   'films',
   'games',
   'apps',
+  'landmarks',
 ];
 
 function ViewFallback() {
@@ -163,6 +167,9 @@ export function App() {
                   {section === 'films' && <FilmsView onNavigate={navigate} />}
                   {section === 'games' && <GamesView onNavigate={navigate} />}
                   {section === 'apps' && <AppsView onNavigate={navigate} />}
+                  {section === 'landmarks' && (
+                    <LandmarksView onNavigate={navigate} />
+                  )}
                 </Suspense>
               </motion.div>
             )}

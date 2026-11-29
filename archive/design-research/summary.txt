@@ -1,4 +1,4 @@
-﻿e549766e-b8b1-48a2-bd72-8cc04e9e4e9d |  |  | theme=light | ind=saas | mw=1200px secGap=100px cardPad=24px base= dens= | fonts= | NS=Editorial paper cutouts on white
+e549766e-b8b1-48a2-bd72-8cc04e9e4e9d |  |  | theme=light | ind=saas | mw=1200px secGap=100px cardPad=24px base= dens= | fonts= | NS=Editorial paper cutouts on white
 47cb86b6-cb2d-41c8-94ba-8607cd7c41cd |  |  | theme=light | ind=ai | mw=1200px secGap=64-80px cardPad=32px base= dens= | fonts= | NS=Warm parchment printed artifact — ink on bone paper, clay as the only chromatic breath.
 97bbc1bd-873f-4048-b4cc-b20ea2e70097 |  |  | theme=light | ind=design | mw=1200px secGap=60px cardPad=20px base= dens= | fonts= | NS=warm editorial magazine on cream paper
 95b472c5-fc07-46a8-a11f-c5432e290fcd |  |  | theme=light | ind=saas | mw=1200px secGap=100px cardPad=16-24px base= dens= | fonts= | NS=Green playground with thick marker outlines

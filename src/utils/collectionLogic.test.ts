@@ -39,12 +39,21 @@ test('catalogue completeness matches all authentic collections and omits curate'
     PORTAL_ENTRIES.some((entry) => entry.id === ('curate' as string)),
     false,
   );
+  assert.equal(
+    PORTAL_ENTRIES.some((entry) => entry.id === ('world3d' as string)),
+    false,
+  );
+  assert.equal(
+    PORTAL_ENTRIES.some((entry) => entry.id === 'landmarks'),
+    true,
+  );
 });
 
 test('parseSectionFromHash resolves valid routes and defaults unknown or curate to home', () => {
   assert.equal(parseSectionFromHash('#photo'), 'photo');
   assert.equal(parseSectionFromHash('#/books'), 'books');
   assert.equal(parseSectionFromHash('#FILMS'), 'films');
+  assert.equal(parseSectionFromHash('#landmarks'), 'landmarks');
   assert.equal(parseSectionFromHash('#curate'), 'home');
   assert.equal(parseSectionFromHash(''), 'home');
   assert.equal(parseSectionFromHash('#nonexistent'), 'home');

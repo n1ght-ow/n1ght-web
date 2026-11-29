@@ -1,4 +1,4 @@
-﻿
+
 #################### f8c92b6b-a3a7-4141-ae61-3d865a106761    
 theme=light industry=design
 northStar: Oversized masthead on white paper — a 295px geometric letterform pressed against a vast white wall, with tiny serif footnotes and pill-shaped navigation floating below.

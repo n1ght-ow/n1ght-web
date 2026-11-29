@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ArrowUpRight, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { PORTAL_ENTRIES, type SectionId } from '../data/collections';
 import { useBodyScrollLock } from '../utils/useViewHooks';
 
@@ -152,12 +152,6 @@ export function IndexDrawer({
                     >
                       {entry.label}
                     </span>
-                    {entry.href && (
-                      <ArrowUpRight
-                        className="h-4 w-4 text-[#d4a853]"
-                        aria-hidden="true"
-                      />
-                    )}
                   </div>
                   <p className="mt-0.5 text-sm text-[#a6abb5]">
                     {entry.zhLabel}
@@ -169,24 +163,12 @@ export function IndexDrawer({
               </div>
             );
 
-            if (entry.href) {
-              return (
-                <a
-                  key={entry.id}
-                  href={entry.href}
-                  className="group block text-left"
-                >
-                  {inner}
-                </a>
-              );
-            }
-
             return (
               <button
                 key={entry.id}
                 type="button"
                 onClick={() => {
-                  onNavigate(entry.id as SectionId);
+                  onNavigate(entry.id);
                   onClose();
                 }}
                 className="group block cursor-pointer text-left"

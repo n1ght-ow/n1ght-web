@@ -47,7 +47,7 @@ export function HomeView({ onNavigate }: HomeViewProps) {
             N1GHT CHXN9
           </h1>
           <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[#cfd3dc] lg:mt-5">
-            摄影、书架、诗歌、名画、体育、剧集、电影、游戏、应用与三维世界。
+            摄影、书架、诗歌、名画、体育、剧集、电影、游戏、应用与世界建筑。
             <br />
             拖动画面旋转装置，或从下方步入任意展室。
           </p>
@@ -151,27 +151,11 @@ export function HomeView({ onNavigate }: HomeViewProps) {
               </div>
             );
 
-            if (entry.href) {
-              return (
-                <a
-                  key={entry.id}
-                  href={entry.href}
-                  onMouseEnter={() => setHoveredIdx(idx)}
-                  onMouseLeave={() => setHoveredIdx(null)}
-                  onFocus={() => setHoveredIdx(idx)}
-                  onBlur={() => setHoveredIdx(null)}
-                  className="group block text-left"
-                >
-                  {cardBody}
-                </a>
-              );
-            }
-
             return (
               <button
                 key={entry.id}
                 type="button"
-                onClick={() => onNavigate(entry.id as SectionId)}
+                onClick={() => onNavigate(entry.id)}
                 onMouseEnter={() => setHoveredIdx(idx)}
                 onMouseLeave={() => setHoveredIdx(null)}
                 onFocus={() => setHoveredIdx(idx)}

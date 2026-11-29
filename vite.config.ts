@@ -5,7 +5,6 @@ import { cpSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const STATIC_DIRS = [
-  '3d',
   'apps',
   'assets',
   'covers',

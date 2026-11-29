@@ -1,4 +1,4 @@
-﻿
+
 #################### 41af8353-6a8f-416d-947b-57932f591497  
 META viewport=1440x900 elements=206
 -- TOP COLORS BY PROMINENCE (hex | freq | prominence | contexts)

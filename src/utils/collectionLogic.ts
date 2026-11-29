@@ -19,6 +19,7 @@ export const VALID_SECTIONS: ReadonlyArray<SectionId> = [
   'films',
   'games',
   'apps',
+  'landmarks',
 ];
 
 export function parseSectionFromHash(hash: string): SectionId {

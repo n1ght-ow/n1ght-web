@@ -1,4 +1,4 @@
-﻿
+
 #################### 41af8353-6a8f-416d-947b-57932f591497    
 theme=light industry=design
 northStar: Swiss design studio at high noon. A white gallery wall lit by a single yellow desk lamp — everything is grayscale until a button, badge, or highlight demands attention, and then that one yellow note carries the whole room.

@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview --port=3000 --host=0.0.0.0",
     "lint": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/utils/collectionLogic.test.ts src/utils/motionMath.test.ts"
+    "test": "npx --yes tsx --test src/utils/collectionLogic.test.ts src/utils/motionMath.test.ts src/utils/globeMath.test.ts"
   },
   "engines": {
     "node": ">=22.12"
