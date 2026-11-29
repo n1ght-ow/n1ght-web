@@ -240,7 +240,7 @@ export const PORTAL_ENTRIES: PortalEntry[] = [
     label: 'Landmarks',
     zhLabel: '世界建筑',
     count: '10',
-    summary: '可旋转三维地球与十座世界著名建筑模型',
+    summary: '可旋转三维地球与手工重建的世界建筑模型',
     accentHex: '#E0C078',
   },
 ];

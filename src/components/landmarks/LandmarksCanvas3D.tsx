@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   LANDMARKS,
   type LandmarkHotspot,
   type LandmarkId,
   type LandmarkItem,
+  type LandmarkRegion,
 } from '../../data/landmarks';
 import { latLonToCartesian } from '../../utils/globeMath';
 import {
@@ -15,15 +15,18 @@ import {
   type LightingMood,
   type MaterialDisplayMode,
 } from './architectureBuilders';
-import { buildProceduralEarth, EARTH_RADIUS } from './earthBuilder';
+import { buildSatelliteEarth, EARTH_RADIUS } from './earthBuilder';
 
 export type CameraPreset = 'overview' | 'low' | 'top';
 
-export interface CameraFlightCommand {
-  seq: number;
-  position: [number, number, number];
-  target: [number, number, number];
-}
+export type CameraFlightCommand = (
+  | { globeRegion: LandmarkRegion }
+  | {
+      position: [number, number, number];
+      target: [number, number, number];
+      preset?: CameraPreset;
+    }
+) & { seq: number };
 
 export interface LandmarksCanvas3DProps {
   activeLandmark: LandmarkItem | null;
@@ -56,6 +59,99 @@ function detectSoftwareGl(): boolean {
   }
 }
 
+const globeViewpoints: Record<LandmarkRegion, [number, number]> = {
+  ALL: [25, 48],
+  ASIA: [29, 87],
+  EUROPE: [46, 14],
+  AMERICAS: [32, -91],
+  AFRICA: [21, 23],
+  OCEANIA: [-29, 146],
+};
+
+function globeDistance(aspect: number) {
+  const halfFov = Math.atan(Math.tan(THREE.MathUtils.degToRad(20)) * Math.min(0.72, aspect * 0.89));
+  return EARTH_RADIUS / Math.sin(halfFov);
+}
+
+function buildingOverview(
+  camera: THREE.PerspectiveCamera,
+  model: THREE.Group,
+  landmark: LandmarkItem,
+  preset: CameraPreset,
+): [THREE.Vector3, THREE.Vector3] {
+  model.updateWorldMatrix(true, true);
+  const target = new THREE.Box3().setFromObject(model).getCenter(new THREE.Vector3());
+  const direction = new THREE.Vector3(...landmark.defaultCamera.position)
+    .sub(new THREE.Vector3(...landmark.defaultCamera.target));
+  if (preset === 'low') direction.y = Math.hypot(direction.x, direction.z) * 0.08;
+  if (preset === 'top') direction.y = Math.hypot(direction.x, direction.z) * 2.8;
+  direction.normalize();
+  const right = new THREE.Vector3(0, 1, 0).cross(direction).normalize();
+  const up = direction.clone().cross(right);
+  const halfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const verticalLimit = halfFov * (camera.aspect < 0.75 ? 0.59 : 0.75);
+  const horizontalLimit = halfFov * camera.aspect * 0.87;
+  const point = new THREE.Vector3();
+  let distance = 3.6;
+  model.traverseVisible((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    const positions = object.geometry.getAttribute('position') as THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined;
+    if (!positions) return;
+    const stride = Math.max(1, Math.floor(positions.count / 7000));
+    for (let i = 0; i < positions.count; i += stride) {
+      point.fromBufferAttribute(positions, i).applyMatrix4(object.matrixWorld).sub(target);
+      const vertical = Math.abs(point.dot(up)) / verticalLimit;
+      const horizontal = Math.abs(point.dot(right)) / horizontalLimit;
+      distance = Math.max(distance, point.dot(direction) + Math.max(vertical, horizontal));
+    }
+  });
+  return [direction.multiplyScalar(distance).add(target), target];
+}
+
+interface GlobeLabelRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+const labelRows = [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5];
+
+function placeGlobeLabel(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  viewportW: number,
+  viewportH: number,
+  occupied: readonly GlobeLabelRect[],
+): GlobeLabelRect | undefined {
+  const edge = 8;
+  const top = Math.min(96, viewportH * 0.24);
+  const bottom = Math.max(top + h, viewportH - (viewportW < 640 ? 175 : 126));
+  const sides = x <= viewportW / 2 ? [-1, 1] : [1, -1];
+  for (const row of labelRows) {
+    for (const side of sides) {
+      const left = x + (side === -1 ? -w - 12 : 12);
+      if (left < edge || left + w > viewportW - edge) continue;
+      const line = Math.max(top, Math.min(bottom - h, y - h / 2 + row * (h + 5)));
+      const free = occupied.every((other) =>
+        left + w + 4 <= other.x || left >= other.x + other.w + 4
+        || line + h + 4 <= other.y || line >= other.y + other.h + 4,
+      );
+      if (free) return { x: left, y: line, w, h };
+    }
+  }
+  return undefined;
+}
+
+function hidePin(button: HTMLButtonElement) {
+  button.style.visibility = 'hidden';
+  button.style.opacity = '0';
+  button.style.pointerEvents = 'none';
+  button.tabIndex = -1;
+}
+
 const LIGHTING_PRESETS: Record<
   LightingMood,
   {
@@ -75,28 +171,28 @@ const LIGHTING_PRESETS: Record<
   }
 > = {
   day: {
-    bg: 0x0b0e14,
-    fogDensity: 0.015,
-    keyColor: 0xfff7ea,
-    keyIntensity: 2.35,
-    keyPos: [9, 13, 9],
-    fillColor: 0x9ec5ef,
-    fillIntensity: 1.05,
-    hemiSky: 0xd0e2f8,
-    hemiGround: 0x26211c,
-    hemiIntensity: 0.85,
-    rimColor: 0xe6c989,
-    rimIntensity: 7.5,
+    bg: 0x212833,
+    fogDensity: 0.003,
+    keyColor: 0xfff3e4,
+    keyIntensity: 2.45,
+    keyPos: [-5, 11, 7],
+    fillColor: 0xb9d0ed,
+    fillIntensity: 0.38,
+    hemiSky: 0xd1e2f7,
+    hemiGround: 0x685e55,
+    hemiIntensity: 0.81,
+    rimColor: 0xd6e5ff,
+    rimIntensity: 6,
     nightGlow: 0.0,
   },
   golden: {
-    bg: 0x100d0e,
-    fogDensity: 0.018,
+    bg: 0x352924,
+    fogDensity: 0.003,
     keyColor: 0xffc67a,
-    keyIntensity: 2.55,
+    keyIntensity: 2.25,
     keyPos: [12, 5.5, 6],
     fillColor: 0x7698c8,
-    fillIntensity: 0.88,
+    fillIntensity: 0.42,
     hemiSky: 0xebba85,
     hemiGround: 0x1c1714,
     hemiIntensity: 0.78,
@@ -105,13 +201,13 @@ const LIGHTING_PRESETS: Record<
     nightGlow: 0.35,
   },
   night: {
-    bg: 0x07090e,
-    fogDensity: 0.02,
+    bg: 0x111928,
+    fogDensity: 0.004,
     keyColor: 0x8fb8ea,
     keyIntensity: 1.25,
     keyPos: [-8, 10, -7],
     fillColor: 0x45638c,
-    fillIntensity: 0.65,
+    fillIntensity: 0.42,
     hemiSky: 0x4e6c96,
     hemiGround: 0x131110,
     hemiIntensity: 0.55,
@@ -144,7 +240,7 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
       renderer = new THREE.WebGLRenderer({
         antialias: !isSoftwareGl,
         powerPreference: 'high-performance',
-        alpha: false,
+        alpha: true,
         preserveDrawingBuffer: isSoftwareGl,
       });
     } catch {
@@ -154,12 +250,13 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
+    renderer.toneMappingExposure = 1.04;
     renderer.setPixelRatio(
       isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2),
     );
-    renderer.shadowMap.enabled = !isSoftwareGl;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
 
     const initW = container.clientWidth || window.innerWidth;
     const initH = container.clientHeight || window.innerHeight;
@@ -173,16 +270,38 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
 
     const scene = new THREE.Scene();
     const bgColor = new THREE.Color(0x0b0e14);
-    scene.background = bgColor;
     const sceneFog = new THREE.FogExp2(0x0b0e14, 0.015);
     scene.fog = sceneFog;
 
-    // Zero-dependency procedural studio environment reflections
+    // A sky gradient above a darker horizon gives curved glazing and gilding
+    // a continuous outdoor reflection as the visitor orbits the building.
     const pmrem = new THREE.PMREMGenerator(renderer);
-    const roomEnv = new RoomEnvironment();
-    const envTarget = pmrem.fromScene(roomEnv, 0.04);
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(60, 32, 16), new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      vertexShader: `
+        varying vec3 direction;
+        void main() {
+          direction = position;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        varying vec3 direction;
+        void main() {
+          vec3 ray = normalize(direction);
+          vec3 horizon = vec3(1.2, 1.23, 1.24);
+          vec3 sky = mix(horizon, vec3(0.30, 0.53, 0.88), sqrt(max(0.0, ray.y)));
+          vec3 terrain = mix(vec3(0.17, 0.15, 0.13), vec3(0.36, 0.35, 0.33), 1.0 + min(0.0, ray.y));
+          float sun = pow(max(0.0, dot(ray, normalize(vec3(-5.0, 11.0, 7.0)))), 64.0);
+          gl_FragColor = vec4(mix(terrain, sky, smoothstep(-0.045, 0.025, ray.y)) + vec3(2.0, 1.7, 1.3) * sun, 1.0);
+        }`,
+    }));
+    const skyScene = new THREE.Scene();
+    skyScene.add(sky);
+    const envTarget = pmrem.fromScene(skyScene, 0);
     scene.environment = envTarget.texture;
-    roomEnv.dispose();
+    scene.environmentIntensity = 0.53;
+    sky.geometry.dispose();
+    sky.material.dispose();
     pmrem.dispose();
 
     const camera = new THREE.PerspectiveCamera(
@@ -191,8 +310,7 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
       0.1,
       140,
     );
-    // Start facing Eurasia/Asia-Europe axis with generous breathing room around outer meridian ring
-    const startPt = latLonToCartesian(26, 62, 9.4);
+    const startPt = latLonToCartesian(...globeViewpoints.ALL, globeDistance(camera.aspect));
     camera.position.set(startPt.x, startPt.y, startPt.z);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -200,7 +318,7 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
     controls.dampingFactor = 0.065;
     controls.enablePan = false;
     controls.minDistance = 4.4;
-    controls.maxDistance = 14.5;
+    controls.maxDistance = globeDistance(camera.aspect) * 1.5;
     controls.rotateSpeed = 0.72;
     controls.zoomSpeed = 0.85;
     controls.target.set(0, 0, 0);
@@ -212,8 +330,9 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
 
     const keyLight = new THREE.DirectionalLight(0xfff8eb, 2.85);
     keyLight.position.set(9, 13, 9);
-    keyLight.castShadow = !isSoftwareGl;
-    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.castShadow = false;
+    const shadowSize = isSoftwareGl ? 512 : 1536;
+    keyLight.shadow.mapSize.set(shadowSize, shadowSize);
     keyLight.shadow.camera.near = 1;
     keyLight.shadow.camera.far = 36;
     keyLight.shadow.camera.left = -7;
@@ -221,29 +340,95 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
     keyLight.shadow.camera.top = 9;
     keyLight.shadow.camera.bottom = -4;
     keyLight.shadow.bias = -0.0005;
-    keyLight.shadow.normalBias = 0.02;
+    keyLight.shadow.normalBias = 0.012;
     scene.add(keyLight);
 
     const fillLight = new THREE.DirectionalLight(0x9ec5ef, 1.25);
-    fillLight.position.set(-9, 5, 6);
+    fillLight.position.set(9, 4, 3);
     scene.add(fillLight);
 
     const rimLight = new THREE.PointLight(0xe6c989, 8.5, 28, 1.5);
     rimLight.position.set(-4, 6, -7);
     scene.add(rimLight);
 
-    // Build Procedural 3D Earth
-    const earth = buildProceduralEarth();
+    const earth = buildSatelliteEarth(
+      renderer.capabilities.maxTextureSize,
+      renderer.capabilities.getMaxAnisotropy(),
+    );
     scene.add(earth.root);
 
     // Architecture host container
     const archStage = new THREE.Group();
     scene.add(archStage);
+    const groundGeometry = new THREE.PlaneGeometry(160, 160);
+    groundGeometry.rotateX(-Math.PI / 2);
+    const groundMaterial = new THREE.ShadowMaterial({ opacity: 0.38 });
+    const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+    ground.position.y = -0.07;
+    ground.receiveShadow = true;
+    ground.visible = false;
+    scene.add(ground);
+    const contactGeometry = new THREE.PlaneGeometry(2, 2);
+    contactGeometry.rotateX(-Math.PI / 2);
+    const contactMaterial = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `
+        varying vec2 groundUv;
+        void main() {
+          groundUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec2 groundUv;
+        void main() {
+          float radius = length(groundUv * 2.0 - 1.0);
+          float shadow = exp(-radius * radius * 5.3) * (1.0 - smoothstep(0.67, 1.0, radius));
+          gl_FragColor = vec4(0.008, 0.01, 0.016, shadow * 0.69);
+        }
+      `,
+    });
+    const contact = new THREE.Mesh(contactGeometry, contactMaterial);
+    contact.position.y = -0.064;
+    archStage.add(contact);
+    contact.visible = false;
+    const fitContactShadow = (bounds: THREE.Box3) => {
+      const size = bounds.getSize(new THREE.Vector3());
+      const center = bounds.getCenter(new THREE.Vector3());
+      contact.position.set(center.x, -0.064, center.z);
+      contact.scale.set(size.x * 0.82, 1, size.z * 0.82);
+      contact.visible = true;
+    };
     let currentArch: BuiltArchitecture | null = null;
+    // Orbiting changes only the view. Reuse the light-space depth map until
+    // a caster, the turntable, or the sun has actually moved.
+    const shadowSun = new THREE.Vector3();
+    let shadowRotation = 0;
+    let shadowExplode = 0;
     let mountedLandmarkId: LandmarkId | null = null;
     let appliedDisplayMode: MaterialDisplayMode = 'standard';
     let lastCommandSeq = -1;
     let lastGlobeFocusId: LandmarkId | null = null;
+    let fittedPreset: CameraPreset | null = 'overview';
+
+    const frameBuilding = (landmark: LandmarkItem, preset: CameraPreset) => {
+      if (!currentArch) return;
+      const model = currentArch.root;
+      const parts = currentArch.explodables;
+      const frameRestPosition = propsRef.current.explodeAmount === 0 && currentExplode > 0.001;
+      if (frameRestPosition) {
+        for (const part of parts) part.object.position.copy(part.basePos);
+      }
+      const [position, target] = buildingOverview(camera, model, landmark, preset);
+      if (frameRestPosition) {
+        for (const part of parts) part.object.position.addScaledVector(part.explodeVec, currentExplode);
+      }
+
+      camera.position.copy(position);
+      controls.target.copy(target);
+      controls.update();
+    };
 
     // Smooth scripted camera flight state
     let flightActive = false;
@@ -261,6 +446,7 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
 
     const onControlStart = () => {
       flightActive = false;
+      fittedPreset = null;
     };
     controls.addEventListener('start', onControlStart);
 
@@ -275,6 +461,7 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
     const _targetKeyColor = new THREE.Color();
     const _targetFillColor = new THREE.Color();
     const _targetHemiSky = new THREE.Color();
+    const _targetHemiGround = new THREE.Color();
     const _targetRimColor = new THREE.Color();
     const _targetKeyPos = new THREE.Vector3();
 
@@ -291,6 +478,17 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
       pointerNdc.y = -((e.clientY - rect.top) / Math.max(rect.height, 1)) * 2 + 1;
     };
 
+    const raycastLandmark = () => {
+      earth.globeGroup.updateMatrixWorld();
+      raycaster.setFromCamera(pointerNdc, camera);
+      const surfaceDistance = raycaster.intersectObject(earth.surface, false)[0]?.distance ?? Infinity;
+      for (const { distance, object } of raycaster.intersectObjects(earth.hitTargets, false)) {
+        const id = object.userData.landmarkId as LandmarkId;
+        if (distance < surfaceDistance && propsRef.current.filteredIds.has(id)) return id;
+      }
+      return null;
+    };
+
     const onPointerDown = (e: PointerEvent) => {
       pointerDownX = e.clientX;
       pointerDownY = e.clientY;
@@ -303,12 +501,7 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
       lastRaycastAt = now;
 
       updateNdc(e);
-      raycaster.setFromCamera(pointerNdc, camera);
-      const hits = raycaster.intersectObjects(earth.hitTargets, false);
-      const hitId =
-        hits.length > 0
-          ? (hits[0].object.userData.landmarkId as LandmarkId)
-          : null;
+      const hitId = raycastLandmark();
       if (hitId !== localHoverId) {
         localHoverId = hitId;
         renderer.domElement.style.cursor = hitId ? 'pointer' : 'grab';
@@ -325,14 +518,8 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
       if (travel > 7) return; // drag, not click
 
       updateNdc(e);
-      raycaster.setFromCamera(pointerNdc, camera);
-      const hits = raycaster.intersectObjects(earth.hitTargets, false);
-      if (hits.length > 0) {
-        const id = hits[0].object.userData.landmarkId as LandmarkId;
-        if (id) {
-          propsRef.current.onSelectLandmark(id);
-        }
-      }
+      const id = raycastLandmark();
+      if (id) propsRef.current.onSelectLandmark(id);
     };
 
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
@@ -350,6 +537,7 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         const angle = e.key === 'ArrowLeft' ? 0.16 : -0.16;
         flightActive = false;
+        fittedPreset = null;
         const offset = camera.position.clone().sub(controls.target);
         offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), angle);
         camera.position.copy(controls.target).add(offset);
@@ -363,17 +551,31 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
     let viewportH = initH;
     let disposed = false;
 
+    const updateFraming = () => {
+      const building = Boolean(propsRef.current.activeLandmark);
+      camera.setViewOffset(viewportW, viewportH, 0, viewportH * (building ? 0.065 : 0.055), viewportW, viewportH);
+    };
     const handleResize = () => {
       if (disposed) return;
+      const previousAspect = camera.aspect;
       viewportW = container.clientWidth || window.innerWidth;
       viewportH = container.clientHeight || window.innerHeight;
-      camera.aspect = viewportW / Math.max(viewportH, 1);
-      camera.updateProjectionMatrix();
+      updateFraming();
       renderer.setSize(viewportW, viewportH, false);
+      const { activeLandmark } = propsRef.current;
+      if (!activeLandmark) {
+        const ratio = globeDistance(camera.aspect) / globeDistance(previousAspect);
+        camera.position.multiplyScalar(ratio);
+        if (flightActive) flightCamTargetPos.multiplyScalar(ratio);
+        controls.maxDistance = globeDistance(camera.aspect) * 1.5;
+      } else if (fittedPreset) {
+        frameBuilding(activeLandmark, fittedPreset);
+      }
     };
 
     const resizeObserver = new ResizeObserver(() => handleResize());
     resizeObserver.observe(container);
+    updateFraming();
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
@@ -385,7 +587,6 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
       renderer.compile(scene, camera);
     }
 
-    let elapsed = 0;
     let lastTime = performance.now();
     let frameId = 0;
 
@@ -427,34 +628,41 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
       // Switch between Earth and Building model when selection changes
       if (targetId !== mountedLandmarkId) {
         mountedLandmarkId = targetId;
+        keyLight.castShadow = Boolean(targetId);
+        renderer.shadowMap.needsUpdate = Boolean(targetId);
         if (currentArch) {
           archStage.remove(currentArch.root);
           currentArch.dispose();
           currentArch = null;
         }
         currentExplode = 0;
+        archStage.rotation.y = 0;
+        updateFraming();
 
         if (activeLandmark) {
           earth.root.visible = false;
+          ground.visible = true;
           currentArch = buildArchitectureModel(activeLandmark.id);
           appliedDisplayMode = displayMode;
           currentArch.applyDisplayMode(displayMode);
           archStage.add(currentArch.root);
+          fitContactShadow(new THREE.Box3().setFromObject(currentArch.root));
           controls.minDistance = 3.5;
-          controls.maxDistance = 18.5;
+          controls.maxDistance = 36;
           controls.maxPolarAngle = Math.PI * 0.49;
           renderer.domElement.style.cursor = 'grab';
-          // Position camera cleanly on enter
-          camera.position.set(...activeLandmark.defaultCamera.position);
-          controls.target.set(...activeLandmark.defaultCamera.target);
           flightActive = false;
-          controls.update();
+          fittedPreset = 'overview';
+          frameBuilding(activeLandmark, fittedPreset);
         } else {
           earth.root.visible = true;
+          ground.visible = false;
+          contact.visible = false;
           controls.minDistance = 4.4;
-          controls.maxDistance = 14.5;
+          controls.maxDistance = globeDistance(camera.aspect) * 1.5;
           controls.maxPolarAngle = Math.PI;
-          const pt = latLonToCartesian(26, 62, 8.6);
+          const pt = latLonToCartesian(...globeViewpoints.ALL, globeDistance(camera.aspect));
+          earth.globeGroup.rotation.y = 0;
           startFlight([pt.x, pt.y, pt.z], [0, 0, 0]);
         }
       }
@@ -462,11 +670,28 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
       if (currentArch && displayMode !== appliedDisplayMode) {
         appliedDisplayMode = displayMode;
         currentArch.applyDisplayMode(displayMode);
+        renderer.shadowMap.needsUpdate = true;
       }
 
       if (cameraCommand && cameraCommand.seq !== lastCommandSeq) {
         lastCommandSeq = cameraCommand.seq;
-        startFlight(cameraCommand.position, cameraCommand.target);
+        fittedPreset = null;
+        if ('globeRegion' in cameraCommand) {
+          if (!activeLandmark) {
+            earth.globeGroup.rotation.y = 0;
+            const center = globeViewpoints[cameraCommand.globeRegion];
+            const { x, y, z } = latLonToCartesian(...center, globeDistance(camera.aspect));
+            startFlight([x, y, z], [0, 0, 0]);
+          }
+        } else if (activeLandmark && cameraCommand.preset) {
+          flightActive = false;
+          archStage.rotation.y = 0;
+          fittedPreset = cameraCommand.preset;
+          frameBuilding(activeLandmark, fittedPreset);
+        } else if (activeLandmark) {
+          archStage.rotation.y = 0;
+          startFlight(cameraCommand.position, cameraCommand.target);
+        }
       }
 
       // Smoothly spin camera to face a landmark on the globe when clicked from dock in Globe mode
@@ -478,7 +703,7 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
         lastGlobeFocusId = globeFocusLandmarkId;
         const lm = LANDMARKS.find((l) => l.id === globeFocusLandmarkId);
         if (lm) {
-          const surfacePt = latLonToCartesian(lm.lat, lm.lon, 7.8);
+          const surfacePt = latLonToCartesian(lm.lat, lm.lon, globeDistance(camera.aspect));
           const v = new THREE.Vector3(surfacePt.x, surfacePt.y, surfacePt.z);
           v.applyAxisAngle(new THREE.Vector3(0, 1, 0), earth.globeGroup.rotation.y);
           startFlight([v.x, v.y, v.z], [0, 0, 0]);
@@ -488,65 +713,94 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
       }
     };
 
+    const labelSizes = new WeakMap<HTMLButtonElement, { w: number; h: number }>();
     const projectOverlayPins = () => {
       const { activeLandmark, filteredIds } = propsRef.current;
 
       if (!activeLandmark) {
         earth.globeGroup.updateMatrixWorld();
+        const visible: Array<{
+          x: number;
+          y: number;
+          alpha: number;
+          label: HTMLButtonElement;
+          marker: HTMLElement;
+        }> = [];
+
         for (const pin of earth.pins) {
-          const btn = globePinsRef.current[pin.id];
-          if (!btn) continue;
-          const visibleByFilter = filteredIds.has(pin.id);
-          if (!visibleByFilter) {
-            btn.style.opacity = '0';
-            btn.style.pointerEvents = 'none';
+          const label = globePinsRef.current[pin.id];
+          const marker = label?.parentElement;
+          if (!label || !marker) continue;
+          const hide = () => {
+            marker.style.visibility = 'hidden';
+            label.tabIndex = -1;
+          };
+          if (!filteredIds.has(pin.id)) {
+            hide();
             continue;
           }
-          _worldPos
-            .copy(pin.surfacePos)
-            .addScaledVector(pin.normal, 0.28)
-            .applyMatrix4(earth.globeGroup.matrixWorld);
-          _worldNormal
-            .copy(pin.normal)
-            .transformDirection(earth.globeGroup.matrixWorld);
+
+          _worldPos.copy(pin.surfacePos).applyMatrix4(earth.globeGroup.matrixWorld);
+          _worldNormal.copy(pin.normal).transformDirection(earth.globeGroup.matrixWorld);
           _toCam.copy(camera.position).sub(_worldPos).normalize();
           const facing = _worldNormal.dot(_toCam);
-
-          if (facing < 0.24) {
-            btn.style.opacity = '0';
-            btn.style.pointerEvents = 'none';
-            continue;
-          }
-
           _proj.copy(_worldPos).project(camera);
-          if (_proj.z > 1) {
-            btn.style.opacity = '0';
-            btn.style.pointerEvents = 'none';
+          if (facing < 0.16 || _proj.z > 1 || Math.abs(_proj.x) > 0.97 || Math.abs(_proj.y) > 0.95) {
+            hide();
             continue;
           }
-          const sx = ((_proj.x + 1) * 0.5) * viewportW;
-          const sy = ((-_proj.y + 1) * 0.5) * viewportH;
-          const alpha = THREE.MathUtils.clamp((facing - 0.24) * 3.6, 0.2, 1);
 
-          btn.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -125%)`;
-          btn.style.opacity = alpha.toFixed(2);
-          btn.style.pointerEvents = alpha > 0.3 ? 'auto' : 'none';
+          visible.push({
+            x: ((_proj.x + 1) * 0.5) * viewportW,
+            y: ((-_proj.y + 1) * 0.5) * viewportH,
+            alpha: THREE.MathUtils.clamp(0.62 + (facing - 0.16) * 1.65, 0.62, 1),
+            label,
+            marker,
+          });
+        }
+
+        // Keep the dots at their geographic locations. Only the labels move.
+        const occupied: GlobeLabelRect[] = visible.map(({ x, y }) => ({ x: x - 4, y: y - 4, w: 8, h: 8 }));
+        visible.sort((a, b) => a.y - b.y || a.x - b.x);
+        for (const { x, y, alpha, label, marker } of visible) {
+          let size = labelSizes.get(label);
+          if (!size) {
+            size = { w: label.offsetWidth, h: label.offsetHeight };
+            labelSizes.set(label, size);
+          }
+          const rect = placeGlobeLabel(x, y, size.w, size.h, viewportW, viewportH, occupied);
+          marker.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+          marker.style.visibility = 'visible';
+          marker.style.opacity = alpha.toFixed(2);
+          label.style.visibility = rect ? 'inherit' : 'hidden';
+          label.tabIndex = rect ? 0 : -1;
+          marker.dataset.labelPlaced = String(Boolean(rect));
+          if (!rect) continue;
+
+          occupied.push(rect);
+          const toX = Math.max(rect.x, Math.min(rect.x + rect.w, x)) - x;
+          const toY = Math.max(rect.y + 4, Math.min(rect.y + rect.h - 4, y)) - y;
+          marker.style.setProperty('--pin-label-x', `${(rect.x - x).toFixed(1)}px`);
+          marker.style.setProperty('--pin-label-y', `${(rect.y - y).toFixed(1)}px`);
+          marker.style.setProperty('--pin-line-length', `${Math.hypot(toX, toY).toFixed(1)}px`);
+          marker.style.setProperty('--pin-line-angle', `${Math.atan2(toY, toX).toFixed(3)}rad`);
         }
       } else {
         for (const hs of activeLandmark.hotspots) {
           const btn = hotspotPinsRef.current[hs.id];
           if (!btn) continue;
-          _proj.set(hs.markerPos[0], hs.markerPos[1], hs.markerPos[2]).project(camera);
-          if (_proj.z > 1) {
-            btn.style.opacity = '0';
-            btn.style.pointerEvents = 'none';
+          _proj.set(...hs.markerPos).applyMatrix4(archStage.matrixWorld).project(camera);
+          if (_proj.z > 1 || Math.abs(_proj.x) > 0.97 || Math.abs(_proj.y) > 0.95) {
+            hidePin(btn);
             continue;
           }
           const sx = ((_proj.x + 1) * 0.5) * viewportW;
           const sy = ((-_proj.y + 1) * 0.5) * viewportH;
           btn.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
+          btn.style.visibility = 'visible';
           btn.style.opacity = '1';
           btn.style.pointerEvents = 'auto';
+          btn.tabIndex = 0;
         }
       }
     };
@@ -565,12 +819,7 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
         explodeAmount,
         lightingMood,
         hoveredLandmarkId,
-        filteredIds,
       } = propsRef.current;
-
-      if (!prefersReducedMotion) {
-        elapsed += dt;
-      }
 
       // Smooth Lighting Mood Transitions
       const preset = activeLandmark
@@ -579,6 +828,8 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
       const lerpRate = 1 - Math.exp(-4.5 * dt);
 
       _targetBg.setHex(preset.bg);
+      scene.environmentIntensity = THREE.MathUtils.damp(scene.environmentIntensity,
+        activeLandmark ? 0.74 - preset.nightGlow * 0.57 : 0.53, 4.5, dt);
       bgColor.lerp(_targetBg, lerpRate);
       sceneFog.color.copy(bgColor);
       sceneFog.density = THREE.MathUtils.damp(
@@ -610,6 +861,8 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
 
       _targetHemiSky.setHex(preset.hemiSky);
       hemiLight.color.lerp(_targetHemiSky, lerpRate);
+      _targetHemiGround.setHex(preset.hemiGround);
+      hemiLight.groundColor.lerp(_targetHemiGround, lerpRate);
       hemiLight.intensity = THREE.MathUtils.damp(
         hemiLight.intensity,
         preset.hemiIntensity,
@@ -628,24 +881,8 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
 
       // Animate Globe Mode
       if (!activeLandmark) {
-        if (autoRotate && !prefersReducedMotion && !isSoftwareGl && !flightActive) {
-          earth.globeGroup.rotation.y += dt * 0.085;
-        }
-        earth.meridianRing.rotation.y = elapsed * 0.035;
-        earth.starField.rotation.y = elapsed * 0.008;
-
-        for (const pin of earth.pins) {
-          const active = filteredIds.has(pin.id);
-          pin.group.visible = active;
-          if (!active) continue;
-          const isHovered = hoveredLandmarkId === pin.id;
-          const targetScale = isHovered ? 1.55 : 1.0;
-          const nextS = THREE.MathUtils.damp(pin.gem.scale.x, targetScale, 8, dt);
-          pin.gem.scale.setScalar(nextS);
-          pin.gem.rotation.y = elapsed * 1.4;
-          const haloTarget = isHovered ? 1.8 : 1.05;
-          const nextHalo = THREE.MathUtils.damp(pin.halo.scale.x, haloTarget, 7, dt);
-          pin.halo.scale.setScalar(nextHalo);
+        if (autoRotate && !hoveredLandmarkId && !prefersReducedMotion && !isSoftwareGl && !flightActive) {
+          earth.globeGroup.rotation.y += dt * 0.038;
         }
       } else if (currentArch) {
         // Animate Building Mode (smooth exploded separation + gentle optional turntable + night glow)
@@ -676,7 +913,7 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
 
       // Smooth Camera Flight
       if (flightActive) {
-        if (isSoftwareGl) {
+        if (isSoftwareGl || prefersReducedMotion) {
           camera.position.copy(flightCamTargetPos);
           controls.target.copy(flightLookTarget);
           flightActive = false;
@@ -694,6 +931,16 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
       }
 
       controls.update();
+      if (!activeLandmark) earth.updateSun(camera);
+      if (currentArch && (renderer.shadowMap.needsUpdate ||
+        Math.abs(shadowRotation - archStage.rotation.y) > 0.002 ||
+        Math.abs(shadowExplode - currentExplode) > 0.001 ||
+        shadowSun.distanceToSquared(keyLight.position) > 0.0004)) {
+        renderer.shadowMap.needsUpdate = true;
+        shadowSun.copy(keyLight.position);
+        shadowRotation = archStage.rotation.y;
+        shadowExplode = currentExplode;
+      }
       renderer.render(scene, camera);
       projectOverlayPins();
 
@@ -736,6 +983,11 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
       controls.dispose();
       earth.dispose();
       if (currentArch) currentArch.dispose();
+      groundGeometry.dispose();
+      groundMaterial.dispose();
+      contactGeometry.dispose();
+      contactMaterial.dispose();
+      keyLight.shadow.dispose();
       envTarget.dispose();
       renderer.dispose();
     };
@@ -748,7 +1000,7 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
           当前浏览器环境暂不支持 WebGL 三维渲染
         </p>
         <p className="mt-2 text-xs text-[#8d93a0]">
-          您仍可通过下方地标索引列表浏览十座世界著名建筑的详细介绍。
+          仍可通过地标索引浏览建筑介绍。
         </p>
       </div>
     );
@@ -771,7 +1023,15 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
         data-testid="landmarks-3d-canvas"
         data-mode={activeLandmark ? `building:${activeLandmark.id}` : 'globe'}
         data-earth-radius={EARTH_RADIUS}
-        className="absolute inset-0 cursor-grab active:cursor-grabbing"
+        className={`absolute inset-0 cursor-grab active:cursor-grabbing ${
+          !activeLandmark
+            ? 'bg-[#04070d]'
+            : props.lightingMood === 'golden'
+              ? 'bg-[radial-gradient(ellipse_at_52%_47%,#4b3b33_0%,#232025_54%,#101217_100%)]'
+              : props.lightingMood === 'night'
+                ? 'bg-[radial-gradient(ellipse_at_52%_47%,#283545_0%,#171e2b_54%,#0b0e17_100%)]'
+                : 'bg-[radial-gradient(ellipse_at_52%_47%,#44505b_0%,#282f39_54%,#141820_100%)]'
+        }`}
       />
 
       {/* Accessible Projected Landmark Pins (Globe Mode) */}
@@ -783,33 +1043,38 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
           {LANDMARKS.map((landmark) => {
             const isHovered = hoveredLandmarkId === landmark.id;
             return (
-              <button
+              <div
                 key={landmark.id}
-                ref={(el) => {
-                  globePinsRef.current[landmark.id] = el;
-                }}
-                type="button"
-                onClick={() => onSelectLandmark(landmark.id)}
-                onMouseEnter={() => onHoverLandmark(landmark.id)}
-                onMouseLeave={() => onHoverLandmark(null)}
-                onFocus={() => onHoverLandmark(landmark.id)}
-                onBlur={() => onHoverLandmark(null)}
-                style={{ opacity: 0 }}
-                className={`absolute left-0 top-0 inline-flex items-center gap-1.5 whitespace-nowrap rounded border px-2 py-1 text-[11px] font-medium transition-colors duration-150 ${
-                  isHovered
-                    ? 'z-20 border-[#d4a853] bg-[#171a22] text-[#f5efe4]'
-                    : 'z-10 border-white/15 bg-[#0e1118]/92 text-[#d7dae2] hover:border-[#d4a853]/80 hover:text-white'
-                }`}
-                aria-label={`进入 ${landmark.nameZh}（${landmark.city}，${landmark.country}）三维建筑模型`}
+                data-globe-marker={landmark.id}
+                className={`group absolute left-0 top-0 ${isHovered ? 'z-20' : 'z-10'}`}
+                style={{ visibility: 'hidden' }}
               >
                 <span
                   aria-hidden="true"
-                  className="font-mono-tabular text-[10px] text-[#d4a853]"
+                  className="absolute left-0 top-0 hidden h-px w-[var(--pin-line-length)] origin-left rotate-[var(--pin-line-angle)] bg-[#f0cb7d]/65 group-data-[label-placed=true]:block"
+                />
+                <span
+                  aria-hidden="true"
+                  className={`absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ffdb8d] ring-2 ring-[#121820]/80 ${isHovered ? 'size-2.5' : 'size-2'}`}
+                />
+                <button
+                  ref={(el) => {
+                    globePinsRef.current[landmark.id] = el;
+                  }}
+                  type="button"
+                  onClick={() => onSelectLandmark(landmark.id)}
+                  onMouseEnter={() => onHoverLandmark(landmark.id)}
+                  onMouseLeave={() => onHoverLandmark(null)}
+                  onFocus={() => onHoverLandmark(landmark.id)}
+                  onBlur={() => onHoverLandmark(null)}
+                  tabIndex={-1}
+                  style={{ left: 'var(--pin-label-x)', top: 'var(--pin-label-y)' }}
+                  className={`pointer-events-auto absolute inline-flex min-h-6 cursor-pointer items-center whitespace-nowrap rounded border px-1.5 text-[11px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-[#f5da9d] ${isHovered ? 'border-[#f6d58d] bg-[#201b15] text-[#fff3d5]' : 'border-[#a88a50]/70 bg-[#0c111a]/95 text-[#fff2d4]'}`}
+                  aria-label={`进入 ${landmark.nameZh}（${landmark.city}，${landmark.country}）三维建筑模型`}
                 >
-                  {landmark.index}
-                </span>
-                <span>{landmark.nameZh}</span>
-              </button>
+                  {landmark.nameZh}
+                </button>
+              </div>
             );
           })}
         </div>
@@ -831,18 +1096,17 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
                 }}
                 type="button"
                 onClick={() => onSelectHotspot(hs)}
-                style={{ opacity: 0 }}
-                className={`absolute left-0 top-0 inline-flex items-center gap-1.5 whitespace-nowrap rounded border px-2 py-1 text-[11px] font-medium transition-colors duration-150 ${
-                  isSelected
-                    ? 'z-20 border-[#d4a853] bg-[#d4a853] text-[#0b0c0e]'
-                    : 'z-10 border-[#d4a853]/55 bg-[#0f1219]/92 text-[#f0ece4] hover:border-[#d4a853] hover:bg-[#191d27]'
-                }`}
+                tabIndex={-1}
+                style={{ opacity: 0, visibility: 'hidden' }}
+                className={`group absolute left-0 top-0 grid size-9 cursor-pointer place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#f5da9d] ${isSelected ? 'z-20' : 'z-10'}`}
                 aria-label={`查看结构细节：${hs.label}`}
               >
-                <span className="font-mono-tabular text-[10px]">
+                <span aria-hidden="true" className={`pointer-events-none grid size-[19px] place-items-center rounded-full border border-[#f0d89e]/65 font-mono-tabular text-[10px] ${isSelected ? 'bg-[#edcf8b] text-[#101215]' : 'bg-[#17212c]/90 text-[#f4e2ba]'}`}>
                   {idx + 1}
                 </span>
-                <span>{hs.label}</span>
+                <span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded border border-[#d4a853]/55 bg-[#0f1219]/95 px-2 py-1 text-xs text-[#f0ece4] group-hover:block group-focus-visible:block">
+                  {hs.label}
+                </span>
               </button>
             );
           })}

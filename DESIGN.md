@@ -24,7 +24,7 @@ layout:
   grid: "3 columns desktop, 2 tablet, 1 phone"
 engine:
   home: "Three.js WebGL sculpture"
-  world: "local Three.js renderer"
+  landmarks: "Three.js satellite globe and hand-built architecture"
 ---
 
 # Design System: N1GHT CHXN9
@@ -33,7 +33,7 @@ engine:
 
 当前站点是一处夜间私人艺术馆，而不是通用作品集模板。整体以黑曜石色为底，用香槟金标记入口、索引号和可操作状态；纸白只承担正文与主要按钮。结构强调建筑式框架、明确的编号、细线和大幅留白，内容本身仍然决定图片、文字和信息的比例。
 
-根首页是 React 应用，`3d/index.html` 是独立静态页面。两者共享同一套黑曜石／香槟金语言，但根据任务切换密度：首页负责气氛，展区负责浏览，3D 展厅负责空间交互。
+站点是 React 应用，首页负责入口，展区负责浏览，世界建筑在 `#landmarks` 内提供三维浏览。
 
 ## 02 · Page Roles
 
@@ -46,7 +46,7 @@ engine:
 - **剧集与电影**：以海报墙建立第一层识别，再通过分类、导演和年代筛选收拢内容；详情使用独立阅读层。
 - **游戏**：横向封面卡片和大型选中画幅，让发行年份、排名与封面共同形成浏览节奏。
 - **应用**：手机实机截图作为主视觉，功能说明与下载／源码入口按作品分组。
-- **3D 夜间陈列室**：八座沉浸式展区，空间、灯光和材质由 `css/world.css` 驱动；顶栏直接通向首页与展区索引。
+- **世界建筑**：地球采用天然色卫星影像、独立云层、蓝色大气边缘与地标点。面向镜头的地标常显名称，标签错开并以引线连接球面的实际位置。选择大洲时，镜头转向对应区域。建筑默认采用中性展台背景和侧向日照，场景按建筑实际轮廓和可用屏幕宽度取景。
 
 ## 03 · Shared Components
 
@@ -59,9 +59,9 @@ engine:
 
 ## 04 · Motion
 
-- 首页星轨装置是唯一持续运行的展示型循环，悬停负责反馈，离开后回到稳定状态。
+- 首页星轨装置在首页运行。世界建筑支持暂停地球自转，悬停地标时暂缓旋转。
 - 页面切换以 hash 路由完成，视图立即定位到顶部，不使用会阻断阅读的全屏过渡。
-- 3D 展厅只在对应路由加载；阴影贴图按需更新，空闲时不持续重绘。
+- 选择地标时组装手工建筑模型，离开后释放渲染资源。页面进入后台时暂停绘制。
 - `prefers-reduced-motion` 下停用非必要循环，但保留筛选、详情、键盘和全部内容。
 - 全屏索引抽屉打开后聚焦关闭按钮，Tab 在抽屉内循环，Escape 关闭并把焦点还给触发按钮。
 
@@ -81,7 +81,16 @@ engine:
 - 各展区：`src/views/`
 - 根页面样式：`src/index.css`
 - 馆藏数据：`src/data/collections.ts`
-- 3D 入口与视觉：`3d/index.html`、`css/world.css`、`js/world/`
+- 世界建筑：`src/views/LandmarksView.tsx`、`src/components/landmarks/`、`assets/landmarks/`
 - 旧 Folio／Liminal 设计记录：`archive/DESIGN-folio-liminal.md`
 
-改版可以继续推进新的材质、版式和动效，但应先确认真实馆藏仍是视觉主体，并同步更新本文件与相关预览说明。
+## 07 · 世界建筑素材
+
+- 地球日面来自 NASA Earth Observatory 的 [Blue Marble: Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-map/) 2004 年 8 月全球影像。云层使用 NASA Visible Earth 的 [Blue Marble: Clouds](https://visibleearth.nasa.gov/images/57747/blue-marble-clouds) 拼图，夜间亮度使用 NASA Earth Observatory 的 [Black Marble 2016](https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144897/BlackMarble_2016_01deg_gray.jpg)。本地 WebP 经缩放与压缩，日照方向用于观察构图。
+- 十六座建筑均为手工三维重建。实体材质、白模与线框共用几何，拆解按楼层、结构或构件组分离。
+- 实体材质使用天空与地面的环境反射。侧光投影表现檐下、柱廊和拱廊的纵深，环绕观察同一座静止建筑时复用阴影贴图。
+- 祈谷坛三层台面按直径 90.3、79.3、68.2 米及总高 5.2 米取比例。钟楼的钟面中心按离地约 55 米定位，上方留出独立钟室。[北京市公园管理中心](https://gygl.beijing.gov.cn/mlgy/mlgy_gyjg01/201912/t20191211_1048233.html) · [英国议会钟塔资料](https://www.parliament.uk/globalassets/documents/commons-information-office/big-ben.pdf)
+- 八座更新建筑参考 [埃菲尔铁塔官方数据](https://www.toureiffel.paris/en/the-monument/key-figures)、[泰姬陵资料](https://whc.unesco.org/en/list/252)、[悉尼歌剧院球面壳体](https://www.sydneyoperahouse.com/our-story/the-spherical-solution)、[胡夫金字塔资料](https://egymonuments.gov.eg/monuments/the-great-pyramid/)、[斗兽场南侧遗址资料](https://colosseo.it/en/southern-ambulatories/)、[帕特农神庙保护委员会档案](https://www.ysma.gr/en/monuments/parthenon/)、[SOM 哈利法塔项目资料](https://www.som.com/projects/burj-khalifa/)和[帝国大厦官方建筑资料](https://www.esbnyc.com/about/architecture-design)。古迹按今日可辨认的外形重建，金字塔内部按剖面示意。
+- 天坛祈年殿和金阁寺参照[联合国教科文组织的祈年殿照片](https://whc.unesco.org/en/documents/209077)和[金阁寺各层的建筑资料](https://kinkakuji.org/en/golden-pavilion/)。
+
+新增地标的参考资料随建筑介绍提供。比萨斜塔以钟楼单体为范围，伊丽莎白塔以钟楼单体为范围，圣家堂采用 2026 年 6 月的主体状态；吴哥窟展示中心寺院，卡兹尼神殿展示外立面与其崖壁，库库尔坎神庙展示台基、四向阶梯和顶殿。

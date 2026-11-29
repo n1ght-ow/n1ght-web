@@ -75,6 +75,10 @@ export function LandmarksView({ onNavigate }: LandmarksViewProps) {
   const [cameraCommand, setCameraCommand] =
     useState<CameraFlightCommand | null>(null);
   const dossierRef = useRef<HTMLElement | null>(null);
+  const dockRef = useRef<HTMLDivElement | null>(null);
+  const returnButtonRef = useRef<HTMLButtonElement | null>(null);
+  const globeHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const returnFocusId = useRef<LandmarkId | null>(null);
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)');
@@ -122,17 +126,25 @@ export function LandmarksView({ onNavigate }: LandmarksViewProps) {
   );
 
   const issueCameraFlight = useCallback(
-    (position: [number, number, number], target: [number, number, number]) => {
+    (position: [number, number, number], target: [number, number, number], preset?: CameraPreset) => {
       setCameraCommand((prev) => ({
         seq: (prev?.seq ?? 0) + 1,
         position,
         target,
+        preset,
       }));
     },
     [],
   );
 
+  const frameGlobe = useCallback((globeRegion: LandmarkRegion) => {
+    setGlobeFocusId(null);
+    setHoveredId(null);
+    setCameraCommand((prev) => ({ seq: (prev?.seq ?? 0) + 1, globeRegion }));
+  }, []);
+
   const handleSelectLandmark = useCallback((id: LandmarkId) => {
+    returnFocusId.current ??= id;
     setActiveId(id);
     setHoveredId(null);
     setExplodeAmount(0);
@@ -149,11 +161,25 @@ export function LandmarksView({ onNavigate }: LandmarksViewProps) {
     setActiveHotspotId(null);
     setExplodeAmount(0);
     setAutoRotate(true);
-  }, []);
+    frameGlobe(region);
+  }, [frameGlobe, region]);
+
+  useEffect(() => {
+    if (activeId) {
+      returnButtonRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    if (returnFocusId.current) {
+      const chip = dockRef.current?.querySelector<HTMLButtonElement>(`[data-landmark-id="${returnFocusId.current}"]`);
+      (chip ?? globeHeadingRef.current)?.focus();
+      returnFocusId.current = null;
+    }
+  }, [activeId]);
 
   const handleSelectHotspot = useCallback(
     (hotspot: LandmarkHotspot) => {
       setActiveHotspotId(hotspot.id);
+      if (hotspot.explode !== undefined) setExplodeAmount(hotspot.explode);
       setAutoRotate(false);
       issueCameraFlight(hotspot.cameraPos, hotspot.lookTarget);
     },
@@ -165,24 +191,12 @@ export function LandmarksView({ onNavigate }: LandmarksViewProps) {
       if (!activeLandmark) return;
       setActiveHotspotId(null);
       const base = activeLandmark.defaultCamera;
-      if (preset === 'overview') {
-        issueCameraFlight(base.position, base.target);
-      } else if (preset === 'low') {
-        issueCameraFlight(
-          [base.position[0] * 0.85, 1.35, base.position[2] * 0.92],
-          [0, base.target[1] * 1.15, 0],
-        );
-      } else {
-        issueCameraFlight([0.2, 11.4, 3.4], [0, 0.8, 0]);
-      }
+      issueCameraFlight(base.position, base.target, preset);
     },
     [activeLandmark, issueCameraFlight],
   );
 
-  const handleResetGlobe = useCallback(() => {
-    setGlobeFocusId(null);
-    issueCameraFlight([3.6, 3.8, -6.8], [0, 0, 0]);
-  }, [issueCameraFlight]);
+  const handleResetGlobe = useCallback(() => frameGlobe(region), [frameGlobe, region]);
 
   const handleStepLandmark = useCallback(
     (delta: number) => {
@@ -237,8 +251,8 @@ export function LandmarksView({ onNavigate }: LandmarksViewProps) {
         />
 
         {/* Minimal Top-Left Header Bar (solid surface, zero backdrop-blur over WebGL) */}
-        <div className="pointer-events-none absolute inset-x-4 top-4 z-20 flex items-start justify-between gap-4 sm:inset-x-6 sm:top-5">
-          <div className="pointer-events-auto max-w-md rounded-md border border-white/[0.1] bg-[#0e1118]/94 px-4 py-3">
+        <div className="pointer-events-none absolute inset-x-4 top-4 z-20 flex items-start justify-between gap-3 sm:inset-x-6 sm:top-5">
+          <div className="pointer-events-auto max-w-md">
             {!activeLandmark ? (
               <>
                 <div className="flex items-center gap-2 text-xs text-[#8f96a3]">
@@ -250,23 +264,24 @@ export function LandmarksView({ onNavigate }: LandmarksViewProps) {
                     首页
                   </button>
                   <span aria-hidden="true">/</span>
-                  <span className="font-mono-tabular text-[#d4a853]">
-                    10 · Landmarks
-                  </span>
+                  <a className="text-[#aab2bf] hover:text-[#f0d89e]" href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-map/" target="_blank" rel="noreferrer">
+                    NASA 地球影像
+                  </a>
                 </div>
-                <h1 className="mt-1 text-lg font-semibold tracking-tight text-[#f5f2ec] sm:text-xl">
-                  世界建筑地球仪
+                <h1 ref={globeHeadingRef} tabIndex={-1} className="mt-1 text-xl font-semibold tracking-tight text-[#f5f2ec] sm:text-2xl">
+                  世界建筑
                 </h1>
                 <p className="mt-1 text-xs leading-relaxed text-[#a8aeb9]">
                   {hoveredLandmark
-                    ? `${hoveredLandmark.nameZh} · ${hoveredLandmark.city}（${hoveredLandmark.country}）· 点击进入三维建筑`
-                    : '拖动旋转三维地球，点击任意坐标地标查看纯代码构筑的 3D 建筑模型。'}
+                    ? `${hoveredLandmark.nameZh} · ${hoveredLandmark.city}，${hoveredLandmark.country}`
+                    : '拖动地球，选择地标查看建筑。'}
                 </p>
               </>
             ) : (
               <>
                 <div className="flex flex-wrap items-center gap-2.5 text-xs">
                   <button
+                    ref={returnButtonRef}
                     type="button"
                     onClick={handleReturnToGlobe}
                     className="inline-flex cursor-pointer items-center gap-1 font-medium text-[#d4a853] transition-colors hover:text-[#f0d89e]"
@@ -311,7 +326,7 @@ export function LandmarksView({ onNavigate }: LandmarksViewProps) {
 
         {/* Active Hotspot Detail Banner (Bottom-Left subtle callout only when a hotspot is actively inspected) */}
         {activeLandmark && activeHotspot && !dockCollapsed && (
-          <div className="pointer-events-auto absolute bottom-28 left-4 z-20 max-w-sm rounded-md border border-[#d4a853]/40 bg-[#0e1118]/96 px-4 py-3 sm:left-6">
+          <div className="pointer-events-auto absolute bottom-52 left-4 right-4 z-20 max-w-sm sm:bottom-28 sm:right-auto rounded-md border border-[#d4a853]/40 bg-[#0e1118]/96 px-4 py-3 sm:left-6">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="font-mono-tabular text-[11px] text-[#d4a853]">
@@ -323,7 +338,10 @@ export function LandmarksView({ onNavigate }: LandmarksViewProps) {
               </div>
               <button
                 type="button"
-                onClick={() => setActiveHotspotId(null)}
+                onClick={() => {
+                  if (activeHotspot.explode !== undefined) setExplodeAmount(0);
+                  handleCameraPreset('overview');
+                }}
                 aria-label="关闭结构说明"
                 className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded text-[#8f96a3] hover:text-white"
               >
@@ -377,7 +395,11 @@ export function LandmarksView({ onNavigate }: LandmarksViewProps) {
                         <button
                           key={r}
                           type="button"
-                          onClick={() => setRegion(r)}
+                          onClick={() => {
+                            setRegion(r);
+                            frameGlobe(r);
+                          }}
+                          aria-pressed={active}
                           className={`inline-flex h-8 cursor-pointer items-center whitespace-nowrap rounded px-2.5 text-xs transition-colors ${
                             active
                               ? 'bg-[#d4a853] font-medium text-[#0b0c0e]'
@@ -421,12 +443,14 @@ export function LandmarksView({ onNavigate }: LandmarksViewProps) {
                 </div>
 
                 <div
+                  ref={dockRef}
                   aria-label="世界地标快捷入口"
                   className="flex items-center gap-1.5 overflow-x-auto pb-0.5"
                 >
                   {filteredLandmarks.map((lm) => (
                     <button
                       key={lm.id}
+                      data-landmark-id={lm.id}
                       type="button"
                       onClick={() => handleSelectLandmark(lm.id)}
                       onMouseEnter={() => {
@@ -482,6 +506,7 @@ export function LandmarksView({ onNavigate }: LandmarksViewProps) {
                       key={m.id}
                       type="button"
                       onClick={() => setDisplayMode(m.id)}
+                      aria-pressed={displayMode === m.id}
                       className={`h-8 cursor-pointer whitespace-nowrap rounded px-2.5 text-xs transition-colors ${
                         displayMode === m.id
                           ? 'bg-[#d4a853] font-medium text-[#0b0c0e]'
@@ -673,6 +698,20 @@ export function LandmarksView({ onNavigate }: LandmarksViewProps) {
                 })}
               </div>
             </div>
+
+            {activeLandmark.source && (
+              <p className="border-t border-white/[0.08] pt-4 text-xs text-[#a6acb8]">
+                建筑资料{' · '}
+                <a
+                  href={activeLandmark.source.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[#ead09a] underline underline-offset-2 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4"
+                >
+                  {activeLandmark.source.name}
+                </a>
+              </p>
+            )}
           </div>
 
           {/* Prev / Next Landmark Footer */}

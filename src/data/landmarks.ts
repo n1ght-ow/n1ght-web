@@ -8,7 +8,13 @@ export type LandmarkId =
   | 'parthenon'
   | 'burj-khalifa'
   | 'kinkaku-ji'
-  | 'empire-state';
+  | 'empire-state'
+  | 'pisa-tower'
+  | 'sagrada-familia'
+  | 'elizabeth-tower'
+  | 'angkor-wat'
+  | 'petra-treasury'
+  | 'chichen-itza';
 
 export type LandmarkRegion =
   | 'ALL'
@@ -25,6 +31,7 @@ export interface LandmarkHotspot {
   detail: string;
   markerPos: [number, number, number];
   cameraPos: [number, number, number];
+  explode?: number;
   lookTarget: [number, number, number];
 }
 
@@ -52,6 +59,7 @@ export interface LandmarkItem {
     target: [number, number, number];
   };
   hotspots: LandmarkHotspot[];
+  source?: { name: string; url: string };
 }
 
 export const REGION_LABELS: Record<LandmarkRegion, string> = {
@@ -97,8 +105,8 @@ export const LANDMARKS: LandmarkItem[] = [
         label: '三层祈谷坛',
         partName: '汉白玉须弥座与望柱栏板',
         detail:
-          '高约 6 米的三层圆形汉白玉石台逐层收分，环以雕刻云龙纹望柱栏板，四向设汉白玉陛阶，将红色殿身托举至视野高处。',
-        markerPos: [3.2, 0.75, 1.8],
+          '三层汉白玉石台通高约 5.2 米，直径由下层的 90.3 米逐层收至上层的 68.2 米。四向陛阶穿过石栏，连接三层台面。',
+        markerPos: [3.4, 0.66, 1.8],
         cameraPos: [6.8, 2.3, 5.2],
         lookTarget: [0.8, 0.6, 0.4],
       },
@@ -108,7 +116,7 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '内外二十八根楠木结构柱网',
         detail:
           '外檐朱漆柱廊配以金龙和玺彩画额枋与隔扇门窗，内部四柱直贯顶层，形成通透而稳固的同心圆力学骨架。',
-        markerPos: [1.9, 2.05, 1.2],
+        markerPos: [1.63, 1.45, 0.94],
         cameraPos: [5.4, 2.5, 4.4],
         lookTarget: [0, 1.85, 0],
       },
@@ -118,7 +126,7 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '鎏金宝顶与三层收分弧面瓦顶',
         detail:
           '三层圆形深蓝色琉璃瓦屋檐由下至上逐层收敛，屋面微曲起翘，顶端以镀金铜宝顶收束，呼应苍穹之色。',
-        markerPos: [0, 4.55, 0.25],
+        markerPos: [0, 4.15, 0.93],
         cameraPos: [4.6, 5.1, 4.8],
         lookTarget: [0, 3.6, 0],
       },
@@ -158,9 +166,9 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '倾斜承重桁架腿与半圆装饰拱',
         detail:
           '四条 54 度倾斜角柱扎根于战神广场独立石砌基础，通过巨型半圆拱券彼此拉结，塑造出通透而宏伟的城市门廊。',
-        markerPos: [1.5, 1.0, 1.5],
-        cameraPos: [5.4, 2.2, 5.4],
-        lookTarget: [0, 1.1, 0],
+        markerPos: [0.82, 1.05, 1.02],
+        cameraPos: [4.8, 1.82, 5.1],
+        lookTarget: [0, 1.19, 0],
       },
       {
         id: 'eiffel-decks',
@@ -168,9 +176,9 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '第一、二层环廊桁架平台',
         detail:
           '分别位于 57 米与 115 米处的两座方形平台，将四条独立曲线腿收束为一体的水平刚性环梁，提供 360 度塞纳河视野。',
-        markerPos: [1.1, 2.95, 1.1],
-        cameraPos: [5.2, 3.6, 5.2],
-        lookTarget: [0, 2.6, 0],
+        markerPos: [0.41, 2.86, 0.47],
+        cameraPos: [4.0, 3.8, 4.5],
+        lookTarget: [0, 2.82, 0],
       },
       {
         id: 'eiffel-spire',
@@ -178,9 +186,9 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '276 米顶层观景室与广播塔尖',
         detail:
           '四条主肋在第二层之上合拢为细长方锥塔身，顶部设有圆形穹顶、灯塔与现代通信天线，令整塔轮廓直入云霄。',
-        markerPos: [0, 6.2, 0.2],
-        cameraPos: [4.2, 6.2, 4.4],
-        lookTarget: [0, 5.5, 0],
+        markerPos: [0.055, 7.13, 0.1],
+        cameraPos: [2.66, 7.06, 2.85],
+        lookTarget: [0, 7.05, 0],
       },
     ],
   },
@@ -218,9 +226,9 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '四向对称皮什塔克（Pishtaq）大拱',
         detail:
           '主立面中央开凿深邃尖券大凹龛，两侧叠置双层小拱廊，以强烈的明暗阴影烘托纯白大理石墙体的雕塑感。',
-        markerPos: [0, 1.75, 1.85],
-        cameraPos: [3.2, 2.4, 7.2],
-        lookTarget: [0, 1.7, 0.6],
+        markerPos: [0, 1.82, 1.66],
+        cameraPos: [2.75, 2.42, 6.3],
+        lookTarget: [0, 1.84, 0.94],
       },
       {
         id: 'taj-dome',
@@ -228,9 +236,9 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '高鼓座、莲瓣穹顶与铜质鎏金尖顶',
         detail:
           '高约 35 米的球茎状主穹顶由圆柱鼓座高高托起，四周环以四座小凉亭（Chhatri），共同勾勒出柔和而饱满的天际线。',
-        markerPos: [0, 3.9, 0.4],
-        cameraPos: [5.0, 4.5, 5.2],
-        lookTarget: [0, 3.3, 0],
+        markerPos: [0.43, 4.0, 0.66],
+        cameraPos: [3.3, 4.43, 4.1],
+        lookTarget: [0, 3.85, 0],
       },
       {
         id: 'taj-minarets',
@@ -238,9 +246,9 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '三层挑廊圆柱宣礼塔阵列',
         detail:
           '四座 40 余米高的白色宣礼塔立于平台四角，每座以两道环廊分隔三段，顶部以八角穹亭收口，建立完美的透视框架。',
-        markerPos: [2.85, 2.5, 2.85],
-        cameraPos: [6.8, 3.2, 6.4],
-        lookTarget: [2.1, 1.9, 2.1],
+        markerPos: [2.86, 2.19, 2.91],
+        cameraPos: [6.2, 3.0, 6.2],
+        lookTarget: [2.4, 1.92, 2.4],
       },
     ],
   },
@@ -270,7 +278,7 @@ export const LANDMARKS: LandmarkItem[] = [
       { label: '核心结构', value: '球面几何预制混凝土壳体' },
       { label: '地理坐标', value: '33.86° S, 151.22° E' },
     ],
-    defaultCamera: { position: [9.0, 4.4, 8.6], target: [0, 1.4, 0] },
+    defaultCamera: { position: [-5.0, 4.0, 10.6], target: [0, 1.4, 0] },
     hotspots: [
       {
         id: 'sydney-shells',
@@ -278,9 +286,9 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '音乐厅与歌剧厅叠合壳体组',
         detail:
           '三组高低错落的尖拱壳体顺应海港轴线展开，每片壳体均由放射状预制肋梁拼接，赋予建筑迎风鼓胀的动态力量。',
-        markerPos: [0.4, 2.9, 0.3],
-        cameraPos: [6.4, 3.8, 5.8],
-        lookTarget: [0.2, 2.0, 0],
+        markerPos: [1.31, 2.19, -0.45],
+        cameraPos: [5.5, 3.71, 5.7],
+        lookTarget: [0.77, 1.52, -0.2],
       },
       {
         id: 'sydney-glass',
@@ -288,9 +296,9 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '悬垂式曲面防眩玻璃帷幕',
         detail:
           '在白帆壳体敞开的拱口之下，暖铜色钢肋玻璃幕墙如瀑布般倾泻至台基，将悉尼港湾的波光引入前厅空间。',
-        markerPos: [1.9, 1.35, 1.3],
-        cameraPos: [6.2, 2.2, 5.2],
-        lookTarget: [1.1, 1.2, 0.6],
+        markerPos: [1.72, 1.4, 0.89],
+        cameraPos: [5.7, 2.1, 3.1],
+        lookTarget: [1.58, 1.4, 0.65],
       },
       {
         id: 'sydney-podium',
@@ -298,9 +306,9 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '玛雅神庙灵感的巨型花岗岩基座',
         detail:
           '宽阔的大台阶与厚重平台将后勤与交通系统悉数隐于下方，令洁白的风帆屋顶仿若漂浮在深蓝水面之上。',
-        markerPos: [-2.4, 0.55, 1.8],
-        cameraPos: [-5.8, 2.5, 6.2],
-        lookTarget: [-1.2, 0.6, 0.6],
+        markerPos: [-2.8, 0.39, 1.8],
+        cameraPos: [-5.75, 2.46, 5.56],
+        lookTarget: [-2.76, 0.37, 0.65],
       },
     ],
   },
@@ -323,7 +331,7 @@ export const LANDMARKS: LandmarkItem[] = [
     overview:
       '吉萨大金字塔是古代世界七大奇迹中唯一留存至今的宏伟遗迹。约 230 万块重达数吨的石灰岩与花岗岩以惊人精度叠砌成底边 230 米、倾角 51°50′ 的正方锥体，四条底边几乎严格对准真北、正南、正东、正西，误差不足二十分之一度。',
     engineeringNote:
-      '金字塔内部并非完全实心，而是巧妙隐藏了上升走廊、挑檐大走廊以及上方设有五重减压石室的国王墓室（可切换“线框结构”或拉动“结构拆解”一窥其内部结构）。',
+      '金字塔内部并非完全实心，而是巧妙隐藏了上升走廊、挑檐大走廊以及上方设有五重减压石室的国王墓室（选择国王墓室观察点可展开示意）。',
     specs: [
       { label: '落成年份', value: '约公元前 2560 年' },
       { label: '建筑高度', value: '原高 146.6 米 · 现高 138.5 米' },
@@ -334,13 +342,13 @@ export const LANDMARKS: LandmarkItem[] = [
     hotspots: [
       {
         id: 'giza-capstone',
-        label: '鎏金顶石（金字塔尖）',
-        partName: '古埃及琥珀金覆面顶锥',
+        label: '现存塔顶与缺失的顶石',
+        partName: '上部砌层与截平的塔尖',
         detail:
-          '昔日大金字塔顶端冠有精雕石质或琥珀金包裹的顶锥（Pyramidion），在沙漠晨曦中率先捕捉第一缕阳光。',
-        markerPos: [0, 3.65, 0],
-        cameraPos: [4.6, 4.8, 4.8],
-        lookTarget: [0, 3.1, 0],
+          '大金字塔原高约 146.6 米，现高约 138.5 米。顶石和部分上部砌层已缺失，现存塔顶呈短截面。',
+        markerPos: [0, 3.88, 0.15],
+        cameraPos: [3.8, 4.4, 4.1],
+        lookTarget: [0, 3.45, 0],
       },
       {
         id: 'giza-masonry',
@@ -348,19 +356,20 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '51.8° 黄金坡面石灰岩砌筑',
         detail:
           '原本覆盖光洁图拉白石灰岩的斜面历经千年剥蚀，现显露出 200 余层错落有致的厚重石阶纹理。',
-        markerPos: [1.6, 1.6, 1.6],
-        cameraPos: [6.4, 2.8, 6.2],
-        lookTarget: [0.5, 1.4, 0.5],
+        markerPos: [0.7, 1.37, 2.24],
+        cameraPos: [5.95, 2.77, 6.0],
+        lookTarget: [0.65, 1.11, 2.0],
       },
       {
         id: 'giza-chamber',
         label: '内部国王墓室与廊道',
         partName: '大走廊与五重花岗岩减压顶',
         detail:
-          '拖动下方“结构拆解”滑块或切换“线框”模式，可清晰检视埋藏在塔身深处的倾斜墓道与金色中央王室墓室。',
-        markerPos: [0, 1.45, 0.1],
-        cameraPos: [5.2, 2.3, 5.4],
-        lookTarget: [0, 1.3, 0],
+          '展开塔身后，可观察倾斜墓道、大走廊与国王墓室的相对位置。内部构造按剖面示意。',
+        markerPos: [-0.23, 1.48, -0.26],
+        cameraPos: [4.2, 4.3, 4.65],
+        lookTarget: [-0.12, 1.36, 0.05],
+        explode: 0.87,
       },
     ],
   },
@@ -398,9 +407,9 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '三层拱廊叠加顶层壁柱实墙',
         detail:
           '保存完好的北侧外环完整呈现四层立面韵律：下三层为通透半圆拱券，第四层为带方窗与遮阳篷桅杆托座的高墙。',
-        markerPos: [0, 2.35, -2.65],
-        cameraPos: [4.2, 3.6, -7.8],
-        lookTarget: [0, 1.6, -1.8],
+        markerPos: [0, 1.47, -3.24],
+        cameraPos: [3.65, 2.6, -7.3],
+        lookTarget: [0, 1.08, -3.02],
       },
       {
         id: 'colo-cutaway',
@@ -408,9 +417,9 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '阶梯状看台（Cavea）与内环走廊',
         detail:
           '缺失的外环立面恰好袒露出古罗马的放射状承重筒拱与阶梯观众席，展现建筑内部的立体骨架逻辑。',
-        markerPos: [2.2, 1.45, 2.1],
-        cameraPos: [6.4, 3.4, 6.2],
-        lookTarget: [0.8, 1.1, 0.8],
+        markerPos: [1.8, 0.54, 2.12],
+        cameraPos: [5.82, 3.2, 6.0],
+        lookTarget: [1.3, 0.65, 1.77],
       },
       {
         id: 'colo-arena',
@@ -418,9 +427,9 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: 'Hypogeum 地下通道与升降机关墙',
         detail:
           '木质竞技场沙地之下是由同心椭圆石墙构成的双层地下系统，当年可借由滑轮与斜坡将布景与猛兽直接升至场心。',
-        markerPos: [0, 0.45, 0],
-        cameraPos: [4.8, 5.6, 5.2],
-        lookTarget: [0, 0.35, 0],
+        markerPos: [0, 0.22, 0],
+        cameraPos: [2.7, 5.15, 3.05],
+        lookTarget: [0, 0.18, 0],
       },
     ],
   },
@@ -458,9 +467,9 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '无柱础凹槽柱身与圆盘柱头',
         detail:
           '四十六根雄浑的多立克石柱直接立于三层石阶台座之上，柱身由下至上微收，赋予建筑刚劲而有呼吸感的支撑力。',
-        markerPos: [2.2, 1.5, 2.3],
-        cameraPos: [6.0, 2.2, 6.2],
-        lookTarget: [1.0, 1.4, 1.0],
+        markerPos: [1.46, 0.95, 2.25],
+        cameraPos: [4.9, 1.74, 5.1],
+        lookTarget: [1.23, 0.91, 1.89],
       },
       {
         id: 'parthenon-pediment',
@@ -468,9 +477,9 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '额枋、排档间饰与三角形山墙',
         detail:
           '水平石额枋承托节奏分明的三陇板檐壁，两端低缓的三角形山花曾镶嵌满绘神话群雕，定义出神庙最经典的正立面轮廓。',
-        markerPos: [0, 2.85, 3.1],
-        cameraPos: [3.2, 3.1, 7.6],
-        lookTarget: [0, 2.3, 1.8],
+        markerPos: [-0.66, 1.68, 3.47],
+        cameraPos: [2.41, 2.43, 7.33],
+        lookTarget: [0, 1.23, 3.1],
       },
       {
         id: 'parthenon-cella',
@@ -478,9 +487,9 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '双室内殿与卫城岩基台座',
         detail:
           '围廊内部包裹着庄严的长方形石砌内殿，昔日矗立着菲迪亚斯雕造的黄金象牙雅典娜巨像。',
-        markerPos: [0, 1.5, 0],
-        cameraPos: [5.5, 4.2, 4.8],
-        lookTarget: [0, 1.3, 0],
+        markerPos: [0, 0.85, 0],
+        cameraPos: [3.61, 4.04, 3.5],
+        lookTarget: [0, 0.62, 0],
       },
     ],
   },
@@ -518,9 +527,9 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '三叶圆端翼墙与中央六角核心',
         detail:
           '三片互成 120 度的翼楼向外舒展，将广阔的滨湖基座与垂直核心紧密锁合，同时令每一户都享有无遮挡全景视野。',
-        markerPos: [1.45, 1.2, 0.85],
-        cameraPos: [5.8, 2.6, 5.8],
-        lookTarget: [0, 1.3, 0],
+        markerPos: [0.58, 1.36, 0.29],
+        cameraPos: [2.37, 2.32, 3.4],
+        lookTarget: [0.22, 1.52, 0],
       },
       {
         id: 'burj-setbacks',
@@ -528,9 +537,9 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '顺时针逐级收分的 27 层露台',
         detail:
           '三片翼体并非同时收止，而是交替错层退缩，随着高度攀升不断改变建筑截面轮廓，将高空紊流化于无形。',
-        markerPos: [0.65, 3.85, 0.65],
-        cameraPos: [5.4, 4.4, 5.6],
-        lookTarget: [0, 3.6, 0],
+        markerPos: [0.28, 3.87, 0.22],
+        cameraPos: [2.54, 4.39, 3.1],
+        lookTarget: [0.11, 3.94, 0],
       },
       {
         id: 'burj-spire',
@@ -538,9 +547,9 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '超高层铝合金幕墙与针形尖顶',
         detail:
           '在 600 米以上的纯钢结构段，塔身急剧收束为一根泛着银蓝光泽的纤细长针，在百公里外仍可遥望其锋芒。',
-        markerPos: [0, 7.1, 0.15],
-        cameraPos: [4.2, 7.0, 4.8],
-        lookTarget: [0, 6.2, 0],
+        markerPos: [0.08, 7.59, 0],
+        cameraPos: [2.48, 7.75, 2.65],
+        lookTarget: [0, 7.64, 0],
       },
     ],
   },
@@ -638,9 +647,9 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '第五大道装饰艺术主入口与商业裙房',
         detail:
           '占据整个街区边界的厚重五层石灰岩裙房与纽约街道尺度完美衔接，向上让位给退缩而起的塔身，为街道保留天空。',
-        markerPos: [1.8, 0.75, 1.3],
-        cameraPos: [6.0, 2.2, 5.8],
-        lookTarget: [0, 0.85, 0],
+        markerPos: [1.05, 0.61, 0.65],
+        cameraPos: [4.3, 1.76, 4.3],
+        lookTarget: [0.32, 0.72, 0.29],
       },
       {
         id: 'esb-setbacks',
@@ -648,9 +657,9 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '纵向不锈钢竖肋与阶梯式立面收分',
         detail:
           '主塔身以对称的梯级向中心收敛，密集的银色竖向金属窗框将整座大楼拉升成一道垂直而克制的几何光柱。',
-        markerPos: [0.95, 3.3, 0.95],
-        cameraPos: [5.4, 3.8, 5.6],
-        lookTarget: [0, 3.1, 0],
+        markerPos: [0.75, 2.39, 0.61],
+        cameraPos: [3.23, 3.35, 3.65],
+        lookTarget: [0.4, 2.65, 0.3],
       },
       {
         id: 'esb-mast',
@@ -658,11 +667,227 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '86 层观景台与银色装饰艺术圆顶天线',
         detail:
           '最初构想用于系泊跨大西洋飞艇的铝钢圆塔，如今成为曼哈顿夜空中变换色彩的璀璨冠冕与广播信号枢纽。',
-        markerPos: [0, 6.4, 0.15],
-        cameraPos: [4.4, 6.4, 4.8],
-        lookTarget: [0, 5.6, 0],
+        markerPos: [0.09, 7.28, 0.16],
+        cameraPos: [2.59, 7.56, 3.14],
+        lookTarget: [0, 7.25, 0],
       },
     ],
+  },
+  {
+    id: 'pisa-tower',
+    index: '11',
+    nameZh: '比萨斜塔',
+    nameEn: 'Leaning Tower of Pisa',
+    city: '比萨',
+    country: '意大利',
+    region: 'EUROPE',
+    lat: 43.7230,
+    lon: 10.3966,
+    year: '1173 年开工',
+    height: '约 56 m',
+    style: '比萨罗曼式主教座堂钟楼',
+    architect: '早期设计者尚无定论',
+    accentHex: '#CBBBA5',
+    tagline: '六圈大理石拱廊随塔身向一侧倾斜',
+    overview: '钟楼建于奇迹广场，原为比萨主教座堂服务。地基的差异沉降很早就使它倾斜，后续建造对上部轴线有所修正。模型表现现存塔身与独立钟室。',
+    engineeringNote: '塔内两层同心圆筒之间设螺旋楼梯，外侧各层柱廊由环形楼板承托。倾斜从底层延续到上部，但塔身并非完全笔直。',
+    specs: [
+      { label: '建筑高度', value: '约 56 米' },
+      { label: '开敞拱廊', value: '六层' },
+    ],
+    defaultCamera: { position: [4.3, 4.4, 10.7], target: [0, 3.36, 0] },
+    hotspots: [
+      { id: 'pisa-base', label: '基座与盲拱', partName: '大理石底层',
+        detail: '圆筒形底层以贴壁盲拱围合。相较上方开敞柱廊，底层保留了连续的承重墙面。',
+        markerPos: [0, 0.85, 0.99], cameraPos: [2.8, 2.15, 4.25], lookTarget: [0, 0.84, 0.39] },
+      { id: 'pisa-loggias', label: '六圈开敞柱廊', partName: '圆拱、柱列与外廊',
+        detail: '可从圆拱下看到内筒与外廊之间的空间。从侧面旋转可辨认塔身倾斜与上部轴线的修正。',
+        markerPos: [-0.14, 3.85, 0.88], cameraPos: [3.05, 4.15, 4.5], lookTarget: [-0.16, 3.72, 0.25] },
+      { id: 'pisa-bells', label: '顶部钟室', partName: '较窄的开敞钟室',
+        detail: '顶部钟室的直径小于下方柱廊。模型保留了钟室外轮廓和钟体的示意。',
+        markerPos: [-0.39, 6.61, 0.68], cameraPos: [2.85, 6.84, 4.02], lookTarget: [-0.36, 6.5, 0.16] },
+    ],
+    source: { name: '比萨市旅游局', url: 'https://www.turismo.pisa.it/en/culture/detail/Piazza-del-Duomo-La-torre-pendente' },
+  },
+  {
+    id: 'sagrada-familia',
+    index: '12',
+    nameZh: '圣家堂',
+    nameEn: 'Basílica de la Sagrada Família',
+    city: '巴塞罗那',
+    country: '西班牙',
+    region: 'EUROPE',
+    lat: 41.4036,
+    lon: 2.1744,
+    year: '1882 年开工',
+    height: '172.5 m',
+    style: '加泰罗尼亚现代主义与哥特式结构',
+    architect: '安东尼·高迪及继任建筑团队',
+    accentHex: '#C99566',
+    tagline: '横翼立面的钟塔环绕中央六塔',
+    overview: '圣家堂的诞生立面与受难立面分列横翼两端。模型以 2026 年 6 月耶稣基督塔揭幕后的主体为参考，包含两座横翼立面、八座钟塔以及中央六塔，其中圣母塔顶端为星冠。',
+    engineeringNote: '中央跨越中殿与横翼交汇处的塔体明显高于钟塔。雕刻、马赛克及仍在施工的荣耀立面按主要体量与典型构件概括。',
+    specs: [
+      { label: '耶稣基督塔', value: '172.5 米，顶部四向十字架' },
+      { label: '模型参考状态', value: '2026 年 6 月，主体外观' },
+    ],
+    defaultCamera: { position: [9.2, 6.45, -5.55], target: [0, 3.38, 0] },
+    hotspots: [
+      { id: 'sagrada-nativity', label: '诞生立面', partName: '三座门廊与有机雕饰',
+        detail: '诞生立面的三座门廊由有机形态的雕饰框起，与另一端受难立面的斜柱和锐角形成鲜明差别。',
+        markerPos: [2.21, 1.17, -0.15], cameraPos: [6.3, 2.43, 2.8], lookTarget: [1.9, 1.24, -0.21] },
+      { id: 'sagrada-apse', label: '后殿与圣母塔', partName: '半圆后殿、扶壁与星冠',
+        detail: '圣母塔在后殿一侧，顶部星冠可以作为分辨中央塔群方位的标志。',
+        markerPos: [0, 6.57, -1.52], cameraPos: [4.0, 6.55, -5.35], lookTarget: [0, 5.49, -1.10] },
+      { id: 'sagrada-crossing', label: '中央塔群', partName: '耶稣基督塔和四位福音作者塔',
+        detail: '高塔位于交叉部上方。顶端的四向十字架始终是整组塔群的最高点。',
+        markerPos: [0, 8.12, -0.26], cameraPos: [4.9, 8.02, 4.85], lookTarget: [0, 6.97, -0.26] },
+    ],
+    source: { name: '圣家堂基金会', url: 'https://sagradafamilia.org/en/-/benediccio-i-inauguracio-de-la-torre-de-jesucrist' },
+  },
+  {
+    id: 'elizabeth-tower',
+    index: '13',
+    nameZh: '伊丽莎白塔',
+    nameEn: 'Elizabeth Tower · Big Ben',
+    city: '伦敦',
+    country: '英国',
+    region: 'EUROPE',
+    lat: 51.5007,
+    lon: -0.1246,
+    year: '1859',
+    height: '96 m',
+    style: '哥特复兴式钟楼',
+    architect: '查尔斯·巴里与奥古斯都·普金',
+    accentHex: '#C8A15D',
+    tagline: '威斯敏斯特宫北端的四面钟塔',
+    overview: '伊丽莎白塔位于威斯敏斯特宫北端。“大本钟”原指其中的大钟。展出的单体包括石砌塔身、四个钟盘、钟室及陡斜尖顶。',
+    engineeringNote: '四面钟盘直径约七米。模型将表盘、刻度和指针制成立体构件，指针位置为静态示意。',
+    specs: [
+      { label: '建筑高度', value: '96 米' },
+      { label: '钟盘', value: '四面，每面约 7 米直径' },
+    ],
+    defaultCamera: { position: [4.15, 4.26, 10.6], target: [0, 3.68, 0] },
+    hotspots: [
+      { id: 'elizabeth-shaft', label: '石质塔身', partName: '尖拱窗与角部扶壁',
+        detail: '连续的竖向扶壁把方塔的面划分为窄窗和窗间石墙，层间线脚可从白模中看到。',
+        markerPos: [0.19, 2.64, 0.51], cameraPos: [2.6, 2.95, 4.25], lookTarget: [0, 2.58, 0.29] },
+      { id: 'elizabeth-dial', label: '四面钟盘', partName: '罗马刻度与钟针',
+        detail: '钟盘分别朝向四个方向。旋转模型可看到各面钟框和刻度。',
+        markerPos: [0, 4.45, 0.60], cameraPos: [2.31, 4.64, 4.18], lookTarget: [0, 4.45, 0.35] },
+      { id: 'elizabeth-roof', label: '塔顶与角塔', partName: '深色屋面和金色线脚',
+        detail: '四角小尖塔围住中央斜屋顶，屋面收向最上方的尖锥。',
+        markerPos: [0, 6.79, 0.29], cameraPos: [2.8, 7.4, 4.42], lookTarget: [0, 6.74, 0.19] },
+    ],
+    source: { name: '英国议会建筑档案', url: 'https://www.parliament.uk/about/living-heritage/building/palace/big-ben/facts-figures/' },
+  },
+  {
+    id: 'angkor-wat',
+    index: '14',
+    nameZh: '吴哥窟',
+    nameEn: 'Angkor Wat',
+    city: '暹粒',
+    country: '柬埔寨',
+    region: 'ASIA',
+    lat: 13.4125,
+    lon: 103.8670,
+    year: '12 世纪上半叶',
+    height: '中央塔约 65 m',
+    style: '高棉古典寺山与回廊',
+    architect: '苏耶跋摩二世主持营建',
+    accentHex: '#AD9B76',
+    tagline: '三层台地之间，五塔按梅花式布置',
+    overview: '吴哥窟的主体由逐层上升的台地、回廊与圣塔构成，中央主塔与四座角塔围合成五塔组。展出范围为中心寺院和主要回廊。',
+    engineeringNote: '长廊采用砂岩柱列，屋顶以逐层出挑的叠涩方式构成。陡梯连通较低平台和上层圣所。',
+    specs: [
+      { label: '中央主塔', value: '约 65 米' },
+      { label: '三维范围', value: '核心寺院、主要台地与回廊' },
+    ],
+    defaultCamera: { position: [5.19, 6.37, 10.74], target: [0, 1.12, 0] },
+    hotspots: [
+      { id: 'angkor-gallery', label: '叠涩回廊', partName: '砂岩柱列与层叠屋面',
+        detail: '回廊上的石屋面一层一层向内出挑。观察点落在朝向主入口的长廊外侧。',
+        markerPos: [2.02, 0.62, 2.78], cameraPos: [6.5, 2.8, 6.55], lookTarget: [1.7, 0.59, 2.6] },
+      { id: 'angkor-stairs', label: '圣院台地与陡梯', partName: '逐级升高的祭祀路径',
+        detail: '外层平台较宽，靠近上层圣所的楼梯更陡。拆解可观察回廊与平台之间的位置关系。',
+        markerPos: [0.01, 0.72, 2.42], cameraPos: [3.48, 2.88, 5.58], lookTarget: [0, 0.74, 1.95] },
+      { id: 'angkor-towers', label: '五塔圣所', partName: '中央主塔与四角塔',
+        detail: '塔的轮廓由逐层收分的叠涩石段构成。俯视可看出中央与四角的平面布置。',
+        markerPos: [0, 2.52, 0.30], cameraPos: [4.89, 4.2, 5.65], lookTarget: [0, 1.92, 0] },
+    ],
+    source: { name: '柬埔寨 APSARA 国家管理局', url: 'https://apsaraauthority.gov.kh/2021/06/14/angkor-wat/' },
+  },
+  {
+    id: 'petra-treasury',
+    index: '15',
+    nameZh: '佩特拉卡兹尼神殿',
+    nameEn: 'Al-Khazneh · The Treasury',
+    city: '佩特拉',
+    country: '约旦',
+    region: 'ASIA',
+    lat: 30.3219,
+    lon: 35.4515,
+    year: '约公元 1 世纪初',
+    height: '39.5 m',
+    style: '纳巴泰岩凿陵墓与希腊化立面',
+    architect: '纳巴泰工匠',
+    accentHex: '#D08A69',
+    tagline: '从砂岩崖面直接凿出的两层立面',
+    overview: '走出蛇道峡谷，卡兹尼神殿的立面就出现在岩壁上。它因“宝库”的地方传说得名，一般被解释为纳巴泰时代的陵墓。',
+    engineeringNote: '两层立面保留在原生岩体中。下层六柱承接山花，上层的断开山花让出中央圆亭和顶端石瓮。展出崖壁及外立面。',
+    specs: [
+      { label: '立面高度', value: '39.5 米' },
+      { label: '构造方式', value: '在砂岩岩壁中直接凿刻' },
+    ],
+    defaultCamera: { position: [1.35, 4.42, 10.65], target: [0, 3.12, 0] },
+    hotspots: [
+      { id: 'petra-portal', label: '下层六柱与门廊', partName: '开口及科林斯式柱列',
+        detail: '大门向岩体内退入，外部立面以修长的圆柱、柱头和山花组织。',
+        markerPos: [0.48, 1.21, 0.51], cameraPos: [1.82, 2.17, 4.9], lookTarget: [0, 1.35, 0.30] },
+      { id: 'petra-tholos', label: '圆亭与断开山花', partName: '上层岩凿构件',
+        detail: '两侧山花在中间断开，显出带柱圆亭。顶端石瓮也来自原岩雕刻。',
+        markerPos: [0.14, 4.81, 0.79], cameraPos: [2.2, 5.26, 5.64], lookTarget: [0, 4.67, 0.41] },
+      { id: 'petra-rock', label: '天然砂岩层理', partName: '崖壁和刻出的立面',
+        detail: '崖壁的层理和柱面风化会改变正面光泽。旋至侧面可比较雕刻部分和天然岩层的厚度。',
+        markerPos: [-2.33, 3.61, 0.12], cameraPos: [-3.91, 4.23, 5.81], lookTarget: [-1.6, 3.53, 0.00] },
+    ],
+    source: { name: '佩特拉官方旅游与遗址资料', url: 'https://www.visitpetra.jo/en/Location/2' },
+  },
+  {
+    id: 'chichen-itza',
+    index: '16',
+    nameZh: '库库尔坎神庙',
+    nameEn: 'El Castillo · Temple of Kukulcán',
+    city: '奇琴伊察',
+    country: '墨西哥',
+    region: 'AMERICAS',
+    lat: 20.6829,
+    lon: -88.5686,
+    year: '约公元 10–12 世纪',
+    height: '约 30 m',
+    style: '玛雅阶梯式金字塔与顶部神殿',
+    architect: '奇琴伊察玛雅工匠',
+    accentHex: '#B9AC87',
+    tagline: '九层方台、四向阶梯与北阶羽蛇石雕',
+    overview: '库库尔坎神庙又称“大城堡”，四面阶梯都通向高处的神殿。北侧阶梯的护壁与底部羽蛇石雕是辨认朝向的标志。',
+    engineeringNote: '九层台基逐层退收，主阶梯沿四面的中轴上升。模型保留阶梯踏步、护壁和顶殿的石柱。',
+    specs: [
+      { label: '建筑总高', value: '约 30 米（含顶殿）' },
+      { label: '阶梯与台基', value: '四向阶梯 · 九层平台' },
+    ],
+    defaultCamera: { position: [7.4, 6.15, 9.35], target: [0, 1.75, 0] },
+    hotspots: [
+      { id: 'kukulcan-stairs', label: '北侧阶梯与蛇头', partName: '中轴踏步及石雕护栏',
+        detail: '北阶两侧立着羽蛇头，逐级上升的护栏把视线引向顶殿。',
+        markerPos: [0.65, 0.57, 3.14], cameraPos: [3.7, 2.36, 5.9], lookTarget: [0.19, 0.67, 2.89] },
+      { id: 'kukulcan-terraces', label: '九层台基', partName: '层层退收的方形砌体',
+        detail: '从斜角观察时，两侧台阶在转角处交汇。白模能突出平台和块石接缝。',
+        markerPos: [2.1, 1.48, 2.0], cameraPos: [5.1, 3.47, 5.7], lookTarget: [1.28, 1.34, 1.50] },
+      { id: 'kukulcan-temple', label: '塔顶神殿', partName: '开放柱廊与石制檐口',
+        detail: '塔身的台基托起顶殿。阶梯穿出护栏后通向柱间开口。',
+        markerPos: [0.33, 3.47, 0.81], cameraPos: [3.2, 4.68, 5.0], lookTarget: [0, 3.29, 0.32] },
+    ],
+    source: { name: '墨西哥国家人类学与历史研究所', url: 'https://www.inah.gob.mx/foto-del-dia/el-castillo-de-chichen-itza-arquitectura-astronomia-y-tiempo' },
   },
 ];
 
