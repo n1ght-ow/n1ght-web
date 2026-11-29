@@ -1,0 +1,546 @@
+import * as THREE from 'three';
+import type { ArchitectureBuilderContext, ArchLayer } from './architectureBuilders';
+import { box, bunch, cylinder, lathe, relief, rotate, sphere, stone, type Plan, type Point } from './architecturalGeometry';
+
+const TAU = 2 * Math.PI;
+const UNIT = 8;
+const m = (metres: number) => metres / UNIT;
+const PORTAL = Math.PI / 15;
+
+// ISPRS Fig. 3, 5–7. Centre offsets and local floor inclinations are distinct measurements.
+// Order elevations are read from the section and normalized to the mean exterior ground.
+// +Z faces the portal side. +X follows the southern lean seen at the right of the portal.
+const LEVELS = [
+  [0, 0, 4.65], [10.6, 0.78, 4.7], [16.4, 1.29, 4.9], [22.25, 1.87, 5.05],
+  [28.18, 2.45, 5.22], [34.02, 2.87, 4.87], [39.78, 3.24, 4.65],
+  [46.85, 3.60, 4.21], [48.70, 3.94, 3.25], [56, 4.27, 3.16],
+] as const;
+const LOGGIA_COLUMNS = 30;
+const BASE_COLUMNS = 15;
+const BELFRY_COLUMNS = 12;
+const BASE_RADIUS = m(7.65);
+const LOGGIA_RADIUS = m(7.88);
+const CROWN_RADIUS = m(5.64);
+const LUNETTE_SPRING = .714;
+const BASEMENT_TOP = m(LEVELS[1][0]);
+
+function surveyFrame(height: number) {
+  const index = LEVELS.findIndex((row) => m(row[0]) >= height);
+  const right = index === -1 ? LEVELS.length - 1 : Math.max(1, index);
+  const low = LEVELS[right - 1];
+  const high = LEVELS[right];
+  const t = THREE.MathUtils.clamp((height - m(low[0])) / m(high[0] - low[0]), 0, 1);
+  return {
+    x: m(THREE.MathUtils.lerp(low[1], high[1], t)),
+    angle: THREE.MathUtils.degToRad(THREE.MathUtils.lerp(low[2], high[2], t)),
+  };
+}
+
+export function keepPisaCameraOutside(position: THREE.Vector3) {
+  const height = position.y;
+  if (height >= 7.28) return false;
+  const { x } = surveyFrame(height);
+  const radius = Math.hypot(position.x - x, position.z);
+  const wall = height < .13 ? 1.43 : height < 5.98 ? 1.16 : .90;
+  if (radius >= wall) return false;
+  if (height > 6.80) {
+    position.y = 7.28;
+  } else {
+    const angle = Math.atan2(position.z, position.x - x);
+    position.x = x + wall * Math.cos(angle);
+    position.z = wall * Math.sin(angle);
+  }
+  return true;
+}
+
+type LeanFrame = { centre: number; sin: number; cos: number };
+
+function lean(geometry: THREE.BufferGeometry, frames: Map<number, LeanFrame>) {
+  const positions = geometry.getAttribute('position');
+  const normals = geometry.getAttribute('normal');
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i);
+    const y = positions.getY(i);
+    let frame = frames.get(y);
+    if (!frame) {
+      const { x: centre, angle } = surveyFrame(y);
+      frame = { centre, sin: Math.sin(angle), cos: Math.cos(angle) };
+      frames.set(y, frame);
+    }
+    const { centre, sin, cos } = frame;
+    positions.setXYZ(i, centre + x * cos, y - x * sin, positions.getZ(i));
+    const nx = normals.getX(i);
+    const ny = normals.getY(i);
+    normals.setXYZ(i, nx * cos + ny * sin, -nx * sin + ny * cos, normals.getZ(i));
+  }
+  return geometry;
+}
+
+function onCircle(radius: number, angle: number, y: number): Point {
+  return [radius * Math.sin(angle), y, radius * Math.cos(angle)];
+}
+
+function ring(profile: Plan[], segments = 120) {
+  return lathe([...profile, profile[0]], 0, 0, 0, segments);
+}
+
+function slab(outer: number, inner: number, y: number, thickness: number) {
+  return ring([[outer, y], [outer, y + thickness], [inner, y + thickness], [inner, y]]);
+}
+
+type EdgeHeight = (u: number) => number;
+
+// A curved, closed strip with separate reveal, soffit and face normals. Segment ends
+// meet on the same radial planes, so adjacent sectors make a continuous masonry ring.
+function strip(
+  inner: number, outer: number, start: number, end: number,
+  bottom: number | EdgeHeight, top: number | EdgeHeight, steps = 8, faceOnly = false,
+) {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const edges: Point[][] = [[], [], [], []];
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const a = THREE.MathUtils.lerp(start, end, u);
+    const low = typeof bottom === 'number' ? bottom : bottom(u);
+    const high = typeof top === 'number' ? top : top(u);
+    edges[0].push(onCircle(outer, a, low));
+    edges[1].push(onCircle(outer, a, high));
+    edges[2].push(onCircle(inner, a, high));
+    edges[3].push(onCircle(inner, a, low));
+  }
+
+  const addFace = (a: Point[], b: Point[]) => {
+    const base = positions.length / 3;
+    for (let i = 0; i < a.length; i++) {
+      positions.push(...a[i], ...b[i]);
+      if (i === 0) continue;
+      const j = base + 2 * i;
+      indices.push(j - 2, j, j + 1, j - 2, j + 1, j - 1);
+    }
+  };
+  addFace(edges[0], edges[1]);
+  if (!faceOnly) {
+    for (let i = 1; i < edges.length; i++) addFace(edges[i], edges[(i + 1) % edges.length]);
+    addFace([edges[0][0], edges[1][0]], [edges[3][0], edges[2][0]]);
+    addFace([edges[1][steps], edges[0][steps]], [edges[2][steps], edges[3][steps]]);
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function archedOpening(
+  parts: THREE.BufferGeometry[], radii: Plan, angle: number, bay: number,
+  halfWidth: number, y: number, sill: number, spring: number, rise: number, head: number,
+) {
+  const left = angle - halfWidth;
+  const right = angle + halfWidth;
+  const lowerEdge: EdgeHeight = (u) => spring + rise * Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2));
+  parts.push(
+    strip(...radii, angle - bay / 2, left, y, head, 4),
+    strip(...radii, right, angle + bay / 2, y, head, 4),
+    strip(...radii, left, right, lowerEdge, head, 16),
+  );
+  if (sill > y) parts.push(strip(...radii, left, right, y, sill, 10));
+}
+
+function curvedRelief(profile: Plan[], radius: number, angle: number, depth: number) {
+  const geometry = relief(profile, depth);
+  const position = geometry.getAttribute('position');
+  for (let i = 0; i < position.count; i++) {
+    const a = angle + position.getX(i) / radius;
+    const point = onCircle(radius + position.getZ(i), a, position.getY(i));
+    position.setXYZ(i, ...point);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function vaultBand(
+  radius: number, angle: number, spring: number, halfWidth: number, rise: number,
+  width: number, depth: number, start = 0, end = Math.PI, segments = 20,
+) {
+  const profile: Plan[] = [];
+  for (let i = 0; i <= segments; i++) {
+    const t = THREE.MathUtils.lerp(start, end, i / segments);
+    profile.push([-(halfWidth + width) * Math.cos(t), spring + (rise + width) * Math.sin(t)]);
+  }
+  for (let i = segments; i >= 0; i--) {
+    const t = THREE.MathUtils.lerp(start, end, i / segments);
+    profile.push([-halfWidth * Math.cos(t), spring + rise * Math.sin(t)]);
+  }
+  return curvedRelief(profile, radius, angle, depth);
+}
+
+function archTop(spring: number, rise: number, u: number) {
+  return spring + rise * Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2));
+}
+
+function stoneCourses(
+  radius: number, start: number, end: number, base: number, height: number, columns: number,
+) {
+  const joints: THREE.BufferGeometry[] = [];
+  const courses = Math.round(height / .077);
+  const step = height / courses;
+  const block = (end - start) / columns;
+  for (let i = 1; i < courses; i++) {
+    const y = base + i * step;
+    joints.push(strip(radius, radius + .0013, start, end, y, y + .0015, columns * 8, true));
+    for (let j = 1; j < columns; j++) {
+      const a = start + (j + (i % 2) * .42) * block;
+      joints.push(strip(radius, radius + .0013, a, a + .002, y, y + step, 1, true));
+    }
+  }
+  return joints;
+}
+
+function railing(radius: number, y: number, height: number, posts: number) {
+  const parts: THREE.BufferGeometry[] = [];
+  for (const fraction of [.23, .61, 1]) {
+    parts.push(slab(radius + .005, radius - .005, y + height * fraction, .009));
+  }
+  for (let i = 0; i < posts; i++) {
+    const [x, , z] = onCircle(radius, TAU * i / posts, y);
+    parts.push(cylinder(.007, .006, height + .015, x, y, z, 8));
+  }
+  return parts;
+}
+
+function bell(radius: number, height: number, foot: number, x: number, z: number) {
+  const profile: Plan[] = [
+    [.95, .06], [.88, .105], [.69, .285], [.55, .61], [.51, .87], [.37, .94], [.16, .98],
+    [.18, 1.08], [.31, 1.04], [.52, .991], [.61, .931], [.63, .83], [.62, .74], [.65, .72],
+    [.64, .68], [.62, .67], [.68, .46], [.73, .315], [.78, .235], [.798, .229], [.806, .201],
+    [.846, .139], [.91, .099], [.97, .09], [1, .055], [1, .017], [.96, 0],
+  ].map(([r, h]) => [r * radius, foot + h * height]);
+  return [
+    lathe(profile, x, 0, z, 36),
+    cylinder(radius * .066, radius * .058, height * .42, x, foot - .046, z, 10),
+    sphere(radius * .13, x, foot - .033, z, 12, 8),
+  ];
+}
+
+function profileColumn(radius: number, height: number, y: number, a: number, offset: number) {
+  const [x, z] = rotate([0, offset], a);
+  const profile: Plan[] = [
+    [1.72, 0], [1.72, .061], [1.52, .061], [1.62, .081], [1.56, .101],
+    [1.26, .124], [1.24, .145], [1.08, .151], [1.03, .34], [.88, .80],
+    [1.03, .835], [1.15, .847], [1.13, .863], [1.02, .873], [1.15, .909],
+    [1.42, .946], [1.52, .961], [1.50, .984],
+  ].map(([r, h]) => [r * radius, y + h * height]);
+  return [
+    lathe(profile, x, 0, z, 16),
+    box(radius * 2.84, height * .042, radius * 2.84, 0, y + height * .979, offset).rotateY(a),
+  ];
+}
+
+export function buildPisaTower(ctx: ArchitectureBuilderContext) {
+  const marble = stone(ctx, 0xcac3b6, .66, 0, 'marble');
+  const trim = stone(ctx, 0xe2dbcc, .53, 0, 'marble');
+  const core = stone(ctx, 0xbdb5a7, .78, 0, 'masonry');
+  const gray = stone(ctx, 0xa09d94, .7, 0, 'marble');
+  const joint = stone(ctx, 0xb1aaa1, .87, 0, 'masonry');
+  const iron = stone(ctx, 0x453e34, .66, .48, 'wroughtIron');
+  const bronze = stone(ctx, 0x54675b, .57, .62, 'bronze');
+  const terra = stone(ctx, 0x8a5447, .67, 0, 'marble');
+  const timber = stone(ctx, 0x5b4f3c, .87, 0, 'timber');
+
+  const frames = new Map<number, LeanFrame>();
+  function mount(
+    name: string, material: THREE.Material, pieces: THREE.BufferGeometry[],
+    layer: ArchLayer, lift = 0, transform = true,
+  ) {
+    const mesh = bunch(ctx, material, transform ? pieces.map((geometry) => lean(geometry, frames)) : pieces, layer, [0, lift, 0]);
+    if (mesh) {
+      mesh.name = name;
+      // The shallow joints sit on the ashlar. Avoid shadow-map aliasing at subpixel depths.
+      if (material === joint) mesh.castShadow = false;
+    }
+  }
+
+  // The excavated catino and its threshold read as separate layers around the plinth.
+  mount('Catino / retaining ring', core, [
+    slab(1.32, .45, -.067, .042),
+    strip(1.282, 1.32, PORTAL + .125, PORTAL + TAU - .125, -.025, .049, 152),
+    strip(1.245, 1.32, PORTAL + .125, PORTAL + TAU - .125, .049, .075, 152),
+    slab(.984, .45, -.038, .026),
+    slab(1.54, 1.315, -.063, .138),
+  ], 'foundation', -.27, false);
+
+  const baseAngle = TAU / BASE_COLUMNS;
+  const baseWall: THREE.BufferGeometry[] = [];
+  const baseColumns: THREE.BufferGeometry[] = [];
+  const baseTrim: THREE.BufferGeometry[] = [
+    slab(1.057, .45, BASEMENT_TOP - .075, .075),
+    slab(1.023, .45, BASEMENT_TOP - .105, .04),
+  ];
+  const baseBands: THREE.BufferGeometry[] = [];
+  const baseJoints: THREE.BufferGeometry[] = [];
+  const portalHalf = .112;
+  const portalParts: THREE.BufferGeometry[] = [];
+  const portalDetails: THREE.BufferGeometry[] = [];
+  const portalInlay: THREE.BufferGeometry[] = [];
+  const atPortal = (g: THREE.BufferGeometry) => g.rotateY(PORTAL);
+  const diamond = (x: number, y: number): Plan[] => [[0, y - .86 * x], [x, y], [0, y + .86 * x], [-x, y]];
+  for (let i = 0; i < BASE_COLUMNS; i++) {
+    const angle = PORTAL + i * baseAngle;
+    const start = angle - baseAngle / 2;
+    const end = angle + baseAngle / 2;
+    if (i === 0) {
+      baseWall.push(
+        strip(.45, BASE_RADIUS, start, angle - portalHalf, -.055, BASEMENT_TOP, 8),
+        strip(.45, BASE_RADIUS, angle + portalHalf, end, -.055, BASEMENT_TOP, 8),
+        strip(.45, BASE_RADIUS, angle - portalHalf, angle + portalHalf,
+          (u) => archTop(LUNETTE_SPRING, .116, u), BASEMENT_TOP, 18),
+      );
+    } else {
+      baseWall.push(strip(.45, BASE_RADIUS, start, end, -.055, BASEMENT_TOP, 26));
+    }
+
+    const between = i === 0 ? [[start, angle - portalHalf], [angle + portalHalf, end]] : [[start, end]];
+    for (const [left, right] of between) {
+      baseJoints.push(...stoneCourses(BASE_RADIUS + .0005, left, right, .01, 1.19, 4));
+      for (const y of [.157, .364, .558, .748, .941, 1.129]) {
+        baseBands.push(strip(BASE_RADIUS + .001, BASE_RADIUS + .003, left, right, y, y + .025, 10));
+      }
+    }
+
+    baseColumns.push(...profileColumn(.043, .93, .026, start, BASE_RADIUS + .009));
+    const spring = .943;
+    baseTrim.push(vaultBand(BASE_RADIUS + .004, angle, spring, .157, .165, .022, .025),
+      vaultBand(BASE_RADIUS + .029, angle, spring, .166, .175, .010, .012));
+    const panel = diamond(.090, .935);
+    baseTrim.push(curvedRelief(panel, BASE_RADIUS + .003, angle, .013));
+    baseBands.push(curvedRelief(diamond(.071, .935), BASE_RADIUS + .016, angle, .005));
+    baseTrim.push(curvedRelief(diamond(.048, .935), BASE_RADIUS + .021, angle, .004));
+  }
+  mount('Order I / ashlar wall and entrance jambs', marble, baseWall, 'structure');
+  mount('Order I / engaged columns', trim, baseColumns, 'facade');
+  mount('Order I / blind archivolts, lozenges and cornice', trim, baseTrim, 'facade');
+  mount('Order I / bichrome marble bands', gray, baseBands, 'facade');
+  mount('Order I / ashlar joints', joint, baseJoints, 'facade');
+
+  // The decorated portal is nested inside the wall opening. The narrow pass door
+  // is ajar in the right leaf, with a visible jamb, threshold and dark return.
+  for (const x of [-.120, .120]) {
+    portalParts.push(
+      atPortal(box(.040, .565, .100, x, .275, .943)),
+      atPortal(box(.052, .021, .111, x, .005, .945)),
+      atPortal(box(.053, .035, .112, x, .553, .945)),
+    );
+  }
+  portalParts.push(
+    atPortal(box(.248, .021, .157, 0, -.012, .898)),
+    atPortal(box(.295, .133, .065, 0, .628, .952)),
+    atPortal(box(.306, .024, .082, 0, .695, .960)),
+    atPortal(box(.310, .016, .094, 0, .717, .955)),
+    vaultBand(.956, PORTAL, LUNETTE_SPRING, .105, .110, .026, .028),
+    vaultBand(.985, PORTAL, LUNETTE_SPRING, .132, .137, .010, .009),
+  );
+  const lunette: Plan[] = Array.from({ length: 21 }, (_, i) => {
+    const t = Math.PI * i / 20;
+    return [-.113 * Math.cos(t), LUNETTE_SPRING + .116 * Math.sin(t)];
+  });
+  portalParts.push(curvedRelief(lunette, .921, PORTAL, .016));
+  portalDetails.push(vaultBand(.937, PORTAL, LUNETTE_SPRING, .090, .099, .008, .007));
+  for (let i = 0; i < 16; i++) {
+    const x = (i - 7.5) * .016;
+    for (const y of [.596, .618, .640, .662]) {
+      const tile: Plan[] = [[x - .004, y], [x, y - .007], [x + .004, y], [x, y + .007]];
+      portalInlay.push(curvedRelief(tile, .985, PORTAL, .003));
+    }
+  }
+  const cross: Plan[] = [
+    [-.009, -.046], [.009, -.046], [.004, -.012], [.050, -.013], [.050, .013],
+    [.004, .006], [.010, .046], [-.010, .046], [-.004, .006], [-.050, .013],
+    [-.050, -.013], [-.004, -.012],
+  ].map(([x, y]) => [x, LUNETTE_SPRING + .044 + y]);
+  portalInlay.push(curvedRelief(cross, .938, PORTAL, .003));
+  for (const y of [.582, .675, .690]) {
+    portalDetails.push(atPortal(box(.285, .007, .007, 0, y, .990)));
+  }
+  mount('Order I / portal, threshold, lintel and recessed lunette', trim,
+    portalParts, 'facade');
+  mount('Order I / lunette moulding', gray, portalDetails, 'facade');
+  mount('Order I / frieze and cross', terra, portalInlay, 'facade');
+
+  const doorPieces: THREE.BufferGeometry[] = [
+    box(.082, .558, .025, -.049, .278, .857),
+    box(.090, .267, .025, .051, .423, .857),
+    box(.017, .298, .033, .093, .143, .853),
+    box(.064, .285, .023, .052, .140, 0).rotateY(-.57).translate(-.005, 0, .813),
+  ];
+  for (const [x, y, h] of [[-.050, .13, .225], [-.050, .41, .230], [.047, .425, .207]]) {
+    doorPieces.push(box(.067, h, .013, x, y, .872), box(.053, h - .018, .008, x, y, .881));
+  }
+  mount('Order I / panelled leaves and wicket', timber, doorPieces.map(atPortal), 'facade');
+
+  for (let level = 0; level < 6; level++) {
+    const y = m(LEVELS[level + 1][0]);
+    const next = m(LEVELS[level + 2][0]);
+    const height = next - y;
+    const order = level + 2;
+    const lift = .30 + level * .28;
+    const wallR = m(6.40 - .018 * level);
+    const bay = TAU / LOGGIA_COLUMNS;
+    const portalAngle = PORTAL + [.59, 3.18, 4.07, 5.15, .65, 1.41][level];
+    const wall: THREE.BufferGeometry[] = [];
+    const columns: THREE.BufferGeometry[] = [];
+    const arcade: THREE.BufferGeometry[] = [];
+    const roofs: THREE.BufferGeometry[] = [];
+    const archTrim: THREE.BufferGeometry[] = [];
+    const wallJoints: THREE.BufferGeometry[] = [];
+    const outer = LOGGIA_RADIUS + .035;
+    const halfDoor = .076;
+
+    const doorLeft = portalAngle - halfDoor;
+    const doorRight = portalAngle + halfDoor;
+    const doorSpring = y + .335;
+    wall.push(
+      strip(.47, wallR, doorRight, doorLeft + TAU, y, next - .005, 120),
+      strip(.47, wallR, doorLeft, doorRight, (u) => archTop(doorSpring, .048, u), next - .005, 12),
+      strip(.47, wallR, doorLeft, doorRight, y, y + .083, 6),
+    );
+    wallJoints.push(...stoneCourses(wallR + .0008, doorRight, doorLeft + TAU, y + .077, height - .175, 27));
+    archTrim.push(
+      vaultBand(wallR + .001, portalAngle, doorSpring, halfDoor * wallR, .048, .013, .018),
+      strip(wallR - .039, wallR + .025, doorLeft, doorRight, y + .080, y + .092, 8),
+    );
+
+    for (let i = 0; i < LOGGIA_COLUMNS; i++) {
+      const angle = i * bay;
+      const spring = y + height * .745;
+      const rise = .075;
+      const soffit: EdgeHeight = (u) => archTop(spring, rise, u);
+      const start = angle - bay / 2;
+      const end = angle + bay / 2;
+      columns.push(...profileColumn(.025, height * .72, y + .031, start, LOGGIA_RADIUS));
+      arcade.push(strip(LOGGIA_RADIUS - .050, outer, start, end, soffit, next - .041, 14));
+      roofs.push(strip(wallR - .003, LOGGIA_RADIUS - .050, start, end, soffit, next - .041, 14));
+      archTrim.push(
+        vaultBand(outer + .001, angle, spring + .012, outer * bay / 2 - .010, rise - .001, .012, .008),
+        vaultBand(outer + .009, angle, spring + .016, outer * bay / 2 - .008, rise + .006, .005, .004),
+      );
+    }
+
+    mount(`Order ${order} / stair drum and gallery opening`, core, wall, 'structure', lift);
+    mount(`Order ${order} / walkway, cornice and gallery vault`, marble, [
+      slab(outer + .018, .467, y - .025, .079),
+      ring([[outer + .012, next - .075], [outer + .023, next - .059],
+        [outer + .044, next - .046], [outer + .044, next - .023],
+        [.468, next - .023], [.468, next - .075]]),
+      ...roofs,
+    ], 'structure', lift);
+    mount(`Order ${order} / 30 columns`, trim, columns, 'facade', lift);
+    mount(`Order ${order} / 30 open arches and two-step archivolts`, trim, [...arcade, ...archTrim], 'facade', lift);
+    mount(`Order ${order} / inner ashlar joints`, joint, wallJoints, 'facade', lift);
+  }
+
+  const terraceY = m(LEVELS[7][0]);
+  const crownY = m(LEVELS[8][0]);
+  const top = m(LEVELS[9][0]);
+  const crownBay = TAU / BELFRY_COLUMNS;
+  const crownWall: THREE.BufferGeometry[] = [];
+  const crownTrim: THREE.BufferGeometry[] = [];
+  const crownBands: THREE.BufferGeometry[] = [];
+  const crownIron: THREE.BufferGeometry[] = [];
+  const crownBronze: THREE.BufferGeometry[] = [];
+  const crownTimber: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < BELFRY_COLUMNS; i++) {
+    const angle = i * crownBay;
+    const wide = i % 2 === 0;
+    const halfWidth = crownBay * (wide ? .376 : .252);
+    const sill = crownY + (wide ? .037 : .405);
+    const spring = crownY + (wide ? .47 : .662);
+    archedOpening(crownWall, [.585, CROWN_RADIUS], angle, crownBay, halfWidth,
+      crownY, sill, spring, wide ? .114 : .078, top - .066);
+    const rise = wide ? .114 : .078;
+    const face = CROWN_RADIUS + .002;
+    const left = angle - halfWidth;
+    const right = angle + halfWidth;
+    for (const y of [.087, .242, .393, .57, .744].map((offset) => crownY + offset)) {
+      const addCourse = (start: number, end: number, steps: number) => {
+        crownBands.push(
+          strip(face, face + .002, start, end, y, y + .031, steps, true),
+        );
+        const inside = strip(.582, .584, start, end, y, y + .031, steps, true);
+        const index = inside.getIndex();
+        index?.array.reverse();
+        inside.computeVertexNormals();
+        crownBands.push(inside);
+      };
+      addCourse(angle - crownBay / 2, left, 5);
+      addCourse(right, angle + crownBay / 2, 5);
+      if (y + .031 < sill || y > spring + rise) addCourse(left, right, 10);
+    }
+    crownTrim.push(
+      ...profileColumn(.028, .668, crownY + .016, angle - crownBay / 2, CROWN_RADIUS + .009),
+      vaultBand(face, angle, spring, halfWidth * face, rise, .018, .020),
+      vaultBand(face + .011, angle, spring, halfWidth * face + .019, rise + .021, .009, .014),
+    );
+    // The prominent low openings have voussoirs and remain open through the wall.
+    for (let wedge = 0; wedge < 9; wedge++) {
+      const start = Math.PI * wedge / 9 + .009;
+      const end = Math.PI * (wedge + 1) / 9 - .009;
+      const materialGroup = (wedge + i) % 3 === 0 ? crownBands : crownTrim;
+      materialGroup.push(vaultBand(face + .001, angle, spring,
+        halfWidth * face + .033, rise + .036, wide ? .027 : .012, .012, start, end, 3));
+    }
+
+    if ((wide && i !== 0) || i === 3) {
+      const bellScale = wide ? .092 - .006 * (i / 2 - 1) : .045;
+      const bellY = crownY + (wide ? .124 : .433);
+      const bellHeight = bellScale * 1.57;
+      const [x, , z] = onCircle(wide ? .51 : .57, angle, bellY);
+      const beamY = bellY + bellHeight * 1.15;
+      const beamSpan = wide ? .586 : .302;
+      crownBronze.push(...bell(bellScale, bellHeight, bellY, x, z));
+      crownTimber.push(box(beamSpan, wide ? .033 : .023, .031, 0, beamY, wide ? .51 : .57).rotateY(angle));
+      for (const dx of [-.020, .020]) {
+        crownIron.push(box(.010, .079, .012, dx, beamY - .016, wide ? .53 : .589).rotateY(angle));
+      }
+    }
+  }
+
+  // Assunta, the largest bell, is hung well inside the chamber on a separate oak yoke.
+  const mainBellFoot = crownY + .091;
+  const mainBellX = -.16;
+  const mainBellZ = .01;
+  crownBronze.push(...bell(.128, .206, mainBellFoot, mainBellX, mainBellZ));
+  const mainYoke = mainBellFoot + .257;
+  crownTimber.push(box(1.16, .059, .056, 0, mainYoke, mainBellZ));
+  for (const x of [mainBellX - .023, mainBellX + .023]) {
+    crownIron.push(box(.013, .103, .011, x, mainYoke - .015, mainBellZ + .032));
+  }
+  crownIron.push(...railing(1.021, terraceY + .038, .116, 42), ...railing(.755, top, .107, 30));
+  for (let i = 0; i < 72; i++) {
+    const a = TAU * i / 72;
+    crownTrim.push(box(.024, .045, .058, 0, top - .084, .739).rotateY(a));
+    crownTrim.push(box(.015, .016, .023, 0, top - .033, .784).rotateY(a));
+  }
+  const crownLift = 2.27;
+  mount('Order VIII / terrace approach and bell floor', marble, [
+    slab(1.061, .445, terraceY - .02, .068),
+    ring([[.957, terraceY + .048], [.951, terraceY + .08], [.813, crownY],
+      [.75, crownY + .019], [.45, crownY + .019], [.45, terraceY + .048]]),
+    slab(CROWN_RADIUS + .039, .025, crownY -.018, .065),
+  ], 'crown', crownLift);
+  mount('Order VIII / six bell arches and six high openings', marble, crownWall, 'crown', crownLift);
+  mount('Order VIII / twelve columns and open coping', trim, [
+    ...crownTrim, slab(.782, .614, top - .066, .066),
+  ], 'crown', crownLift);
+  mount('Order VIII / bichrome courses and voussoirs', gray, crownBands, 'crown', crownLift);
+  mount('Order VIII / bronze bells and clappers', bronze, crownBronze, 'crown', crownLift);
+  mount('Order VIII / oak yokes', timber, crownTimber, 'crown', crownLift);
+  mount('Order VIII / iron railings and bell straps', iron, crownIron, 'crown', crownLift);
+
+  // Access from the perimeter down to the door is a cut in the retaining ring,
+  // represented by the exposed threshold paving and three shallow bridging treads.
+  mount('Catino / entrance treads', trim, Array.from({ length: 3 }, (_, i) =>
+    box(.31, .033, .078, 0, .047 - .026 * i, 1.29 - .071 * i).rotateY(PORTAL)
+  ), 'foundation', -.27, false);
+}

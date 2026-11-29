@@ -1,0 +1,151 @@
+{
+  "generatedAt": "2026-11-29T17:58:37.075Z",
+  "baseUrl": "http://127.0.0.1:4173/",
+  "selectionLoadMs": 128,
+  "orbitChangedCanvas": true,
+  "orbitHashes": {
+    "before": "56a7c5e7434ba2ddaf20976e82b228c6ec54bb68bc6d473f9168fb417719c5bd",
+    "after": "a23f72377b62c1b2308ac4ad9567c843beae44d3028f80ee6d8d5f8f4eadc4d8"
+  },
+  "frames": {
+    "static": {
+      "frames": 150,
+      "fps": 166.18657212058255,
+      "averageFrameMs": 6.017333333492279,
+      "p95FrameMs": 6.200000000000728,
+      "longFrames": 0
+    },
+    "rotating": {
+      "frames": 150,
+      "fps": 166.05778811245378,
+      "averageFrameMs": 6.02199999992053,
+      "p95FrameMs": 6.200000000000728,
+      "longFrames": 0
+    }
+  },
+  "renderer": {
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1
+    },
+    "canvas": {
+      "width": 1440,
+      "height": 836,
+      "clientWidth": 1440,
+      "clientHeight": 836
+    },
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU (0x000025E2) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "lastFrame": {
+      "calls": 208,
+      "triangles": 180852
+    },
+    "peakFrame": {
+      "at": 14319.899999976158,
+      "calls": 208,
+      "triangles": 180852
+    },
+    "resourceTotals": {
+      "count": 16,
+      "transferBytes": 1856795,
+      "encodedBytes": 1851995,
+      "byType": {
+        "link": {
+          "count": 3,
+          "transferBytes": 106934
+        },
+        "other": {
+          "count": 4,
+          "transferBytes": 117558
+        },
+        "script": {
+          "count": 6,
+          "transferBytes": 268621
+        },
+        "img": {
+          "count": 3,
+          "transferBytes": 1363682
+        }
+      }
+    },
+    "navigation": {
+      "name": "http://127.0.0.1:4173/#landmarks",
+      "entryType": "navigation",
+      "startTime": 0,
+      "duration": 53.69999998807907,
+      "navigationId": 5701,
+      "initiatorType": "navigation",
+      "deliveryType": "",
+      "nextHopProtocol": "http/1.1",
+      "renderBlockingStatus": "non-blocking",
+      "contentType": "text/html",
+      "contentEncoding": "gzip",
+      "workerStart": 0,
+      "workerRouterEvaluationStart": 0,
+      "workerCacheLookupStart": 0,
+      "workerMatchedRouterSource": "",
+      "workerFinalRouterSource": "",
+      "workerMatchedSourceType": "",
+      "workerFinalSourceType": "",
+      "redirectStart": 0,
+      "redirectEnd": 0,
+      "fetchStart": 0.699999988079071,
+      "domainLookupStart": 0.699999988079071,
+      "domainLookupEnd": 0.699999988079071,
+      "connectStart": 0.699999988079071,
+      "secureConnectionStart": 0,
+      "connectEnd": 0.699999988079071,
+      "requestStart": 1.800000011920929,
+      "responseStart": 4.399999976158142,
+      "firstInterimResponseStart": 0,
+      "finalResponseHeadersStart": 4.399999976158142,
+      "responseEnd": 5.100000023841858,
+      "transferSize": 1081,
+      "encodedBodySize": 781,
+      "decodedBodySize": 1836,
+      "responseStatus": 200,
+      "serverTiming": [],
+      "unloadEventStart": 0,
+      "unloadEventEnd": 0,
+      "domInteractive": 15.199999988079071,
+      "domContentLoadedEventStart": 52,
+      "domContentLoadedEventEnd": 52.10000002384186,
+      "domComplete": 53.69999998807907,
+      "loadEventStart": 53.69999998807907,
+      "loadEventEnd": 53.69999998807907,
+      "type": "navigate",
+      "redirectCount": 0,
+      "activationStart": 0,
+      "criticalCHRestart": 0,
+      "notRestoredReasons": null,
+      "confidence": {
+        "randomizedTriggerRate": 0.4994798,
+        "value": "low"
+      }
+    }
+  },
+  "repeatedVisitFrame": {
+    "calls": 148,
+    "triangles": 149700
+  },
+  "returnedToGlobe": true,
+  "focusAfterEscape": "BUTTON",
+  "overflow": {
+    "mobile390": {
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "bodyScrollWidth": 390
+    },
+    "mobile320": {
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "bodyScrollWidth": 320
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "badResponses": [],
+  "mobileConsoleErrors": [],
+  "mobilePageErrors": []
+}

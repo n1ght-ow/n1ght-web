@@ -16,7 +16,7 @@ test('all PBR surface profiles define valid metallic-roughness parameters', () =
 
   for (const surface of types) {
     const profile = PBR_SURFACE_PROFILES[surface];
-    assert.ok(Number.isInteger(profile.shaderId) && profile.shaderId >= 0 && profile.shaderId <= 10);
+    assert.ok(Number.isInteger(profile.shaderId) && profile.shaderId >= 0 && profile.shaderId <= 11);
     assert.ok(profile.scale > 0 && Number.isFinite(profile.scale));
     assert.ok(profile.albedoVar >= 0 && profile.albedoVar <= 0.5);
     assert.ok(profile.roughnessVar >= 0 && profile.roughnessVar <= 0.5);
@@ -33,6 +33,7 @@ test('patchPbrShaderSource injects metallic-roughness PBR chunks cleanly into Th
     const patched = patchPbrShaderSource(lib.vertexShader, lib.fragmentShader);
 
     assert.ok(patched.vertexShader.includes('varying vec3 vPbrObjPos;'), `${libName} vertex should declare vPbrObjPos`);
+    assert.ok(patched.vertexShader.includes('varying vec2 vPbrUv;'), `${libName} vertex should pass calibrated tile UVs`);
     assert.ok(patched.vertexShader.includes('vPbrWorldNormal ='), `${libName} vertex should compute vPbrWorldNormal`);
 
     assert.ok(patched.fragmentShader.includes('PbrSurfaceSample evalArchitecturalPbr'), `${libName} frag should define evalArchitecturalPbr`);
@@ -95,7 +96,7 @@ test('createArchitecturalPbrMaterial clamps physical metallic-roughness bounds a
   assert.equal(gold.roughness, 0.04);
   assert.equal(gold.metalness, 1.0);
   assert.equal(gold.userData.pbrSurface, 'gildedMetal');
-  assert.equal(gold.customProgramCacheKey(), 'arch-pbr-mr:standard:v1');
+  assert.equal(gold.customProgramCacheKey(), 'arch-pbr-mr:standard:v2');
 
   const glaze = createArchitecturalPbrMaterial({
     color: 0x153d80,
@@ -104,14 +105,14 @@ test('createArchitecturalPbrMaterial clamps physical metallic-roughness bounds a
     surface: 'glazedCeramic',
   });
   assert.ok(glaze instanceof THREE.MeshPhysicalMaterial, 'glazedCeramic should use MeshPhysicalMaterial for clearcoat enamel');
-  assert.equal(glaze.customProgramCacheKey(), 'arch-pbr-mr:physical:v1');
+  assert.equal(glaze.customProgramCacheKey(), 'arch-pbr-mr:physical:v2');
 
   const stoneMat = applyArchitecturalPbrShader(
     new THREE.MeshStandardMaterial({ color: 0xc9ae8b, roughness: 0.86, metalness: 0.0 }),
     'masonry',
   );
   assert.equal(stoneMat.userData.pbrSurface, 'masonry');
-  assert.equal(stoneMat.customProgramCacheKey(), 'arch-pbr-mr:standard:v1');
+  assert.equal(stoneMat.customProgramCacheKey(), 'arch-pbr-mr:standard:v2');
   assert.ok(stoneMat.userData.pbrUniforms.uPbrProfile.value === 0);
 
   gold.dispose();

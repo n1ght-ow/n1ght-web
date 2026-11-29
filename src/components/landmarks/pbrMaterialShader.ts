@@ -13,7 +13,8 @@ export type PbrSurfaceType =
   | 'timber'
   | 'lacquer'
   | 'water'
-  | 'plaster';
+  | 'plaster'
+  | 'sydneyCeramic';
 
 export interface PbrSurfaceProfile {
   /** Shader profile index mapped to GLSL micro-surface procedural evaluation. */
@@ -179,6 +180,18 @@ export const PBR_SURFACE_PROFILES: Record<PbrSurfaceType, PbrSurfaceProfile> = {
     cavityStrength: 0.22,
     envMapIntensity: 0.86,
   },
+  sydneyCeramic: {
+    shaderId: 11,
+    scale: 1,
+    albedoVar: 0.032,
+    roughnessVar: 0.13,
+    metalnessVar: 0.0,
+    bumpStrength: 0.0013,
+    cavityStrength: 0.16,
+    envMapIntensity: 1.26,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.08,
+  },
 };
 
 export interface PbrMaterialOptions {
@@ -195,6 +208,7 @@ export interface PbrMaterialOptions {
   reflectivity?: number;
   envMapIntensity?: number;
   scale?: number;
+  specializeSurface?: boolean;
 }
 
 const PBR_VERTEX_PARS = /* glsl */ `
@@ -202,11 +216,14 @@ varying vec3 vPbrObjPos;
 varying vec3 vPbrObjNormal;
 varying vec3 vPbrWorldPos;
 varying vec3 vPbrWorldNormal;
+varying vec2 vPbrUv;
+attribute vec2 pbrUv;
 `;
 
 const PBR_VERTEX_BEGIN = /* glsl */ `
 #include <begin_vertex>
 vPbrObjPos = position;
+vPbrUv = pbrUv;
 vec3 pbrSafeNormal = length(objectNormal) > 1e-6 ? normalize(objectNormal) : vec3(0.0, 1.0, 0.0);
 vPbrObjNormal = pbrSafeNormal;
 vec4 pbrWorldPosition = modelMatrix * vec4(transformed, 1.0);
@@ -228,6 +245,7 @@ varying vec3 vPbrObjPos;
 varying vec3 vPbrObjNormal;
 varying vec3 vPbrWorldPos;
 varying vec3 vPbrWorldNormal;
+varying vec2 vPbrUv;
 
 float pbrHash3(vec3 p) {
   p = fract(p * vec3(0.1031, 0.1030, 0.0973));
@@ -286,7 +304,11 @@ PbrSurfaceSample evalArchitecturalPbr(vec3 objPos, vec3 objNorm, vec3 worldPos, 
   float micro = pbrFilteredNoise(p * 2.6);
   float upFace = clamp(worldNorm.y, 0.0, 1.0);
   float baseGrounding = smoothstep(0.0, 0.42, max(worldPos.y, 0.0));
-  int prof = int(uPbrProfile + 0.5);
+  #if defined( ARCH_PBR_SURFACE )
+    const int prof = ARCH_PBR_SURFACE;
+  #else
+    int prof = int(uPbrProfile + 0.5);
+  #endif
 
   if (prof == 0) {
     // Architectural masonry / ashlar limestone / travertine
@@ -372,6 +394,34 @@ PbrSurfaceSample evalArchitecturalPbr(vec3 objPos, vec3 objNorm, vec3 worldPos, 
     s.roughDelta = uPbrRoughVar * ((macro - 0.5) * 0.28) + grout * 0.38;
     s.height = (1.0 - grout) * 0.45 + macro * 0.25;
     s.cavity = clamp(1.0 - uPbrCavityStrength * (grout * 0.28 + (1.0 - macro) * 0.16), 0.82, 1.0);
+  } else if (prof == 11) {
+    // Sydney Opera House shell lids. The 120mm tile borders and bevels come from
+    // a repeated UV texture; this layer supplies only the large lid/chevron beds
+    // so the two scales do not fight at grazing angles.
+    vec2 shellUv = vPbrUv;
+    float ribBay = shellUv.y / 26.0;
+    float bedRow = abs(fract(ribBay) - 0.5) * 2.0;
+    // The longest rib contains 13 precast segments in about 64m. This
+    // repeating pattern approximates their average pitch, without a lid schedule.
+    float lidPitch = (shellUv.x + bedRow * 11.0) / 41.0;
+    float bayEdge = min(fract(ribBay), 1.0 - fract(ribBay));
+    float lidEdge = min(fract(lidPitch), 1.0 - fract(lidPitch));
+    float panelSeam = (1.0 - smoothstep(0.006, 0.030, bayEdge))
+      * (1.0 - smoothstep(0.035, 0.15, fwidth(ribBay)));
+    float bedSeam = (1.0 - smoothstep(0.005, 0.022, lidEdge))
+      * (1.0 - smoothstep(0.022, 0.11, fwidth(lidPitch)));
+
+    s.albedoMod = 1.0 + uPbrAlbedoVar * (macro - 0.5) * 0.38
+      - panelSeam * 0.095 - bedSeam * 0.14;
+    s.roughDelta = uPbrRoughVar * (
+      (macro - 0.5) * 0.22 + panelSeam * 0.18 + bedSeam * 0.08
+    );
+    s.height = macro * 0.25 - panelSeam * 0.08 - bedSeam * 0.05;
+    s.cavity = clamp(
+      1.0 - uPbrCavityStrength * (panelSeam * 0.12 + bedSeam * 0.08),
+      0.76,
+      1.0
+    );
   } else if (prof == 7) {
     // Coated architectural curtain-wall glass (organic per-pane thermal bow + subtle specular pane variance)
     vec2 paneUv = vec2((objPos.x + objPos.z) * 1.15, objPos.y * 0.82) * uPbrScale * 0.58;
@@ -559,7 +609,7 @@ export function inferPbrSurfaceType(material: THREE.MeshStandardMaterial): PbrSu
 export function applyArchitecturalPbrShader<T extends THREE.MeshStandardMaterial>(
   material: T,
   explicitSurface?: PbrSurfaceType,
-  overrides?: { scale?: number; envMapIntensity?: number },
+  overrides?: { scale?: number; envMapIntensity?: number; specializeSurface?: boolean },
 ): T {
   const surface = explicitSurface ?? inferPbrSurfaceType(material);
   const profile = PBR_SURFACE_PROFILES[surface];
@@ -600,11 +650,13 @@ export function applyArchitecturalPbrShader<T extends THREE.MeshStandardMaterial
     shader.fragmentShader = patched.fragmentShader;
   };
 
-  // All materials sharing the same WebGL material class share ONE compiled shader program
-  // because all per-surface parameters live in uniforms.
+  // Specialized layouts already need a distinct WebGL program. Fold away the
+  // unrelated surface branches so their first use is cheaper to compile.
   const isPhysical = material instanceof THREE.MeshPhysicalMaterial;
+  const specialize = overrides?.specializeSurface === true;
+  if (specialize) material.defines = { ...material.defines, ARCH_PBR_SURFACE: profile.shaderId };
   material.customProgramCacheKey = () =>
-    isPhysical ? 'arch-pbr-mr:physical:v1' : 'arch-pbr-mr:standard:v1';
+    `arch-pbr-mr:${isPhysical ? 'physical' : 'standard'}:v2${specialize ? `:${surface}` : ''}`;
 
   return material;
 }
@@ -646,5 +698,6 @@ export function createArchitecturalPbrMaterial(
   return applyArchitecturalPbrShader(material, surface, {
     scale: options.scale,
     envMapIntensity: options.envMapIntensity,
+    specializeSurface: options.specializeSurface,
   });
 }

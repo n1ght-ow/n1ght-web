@@ -12,7 +12,6 @@ import {
   redentedCruciformPlan,
   relief,
   rotate,
-  roundedRectPlan,
   sphere,
   stone,
   variation,
@@ -23,237 +22,320 @@ import {
 const FACINGS = [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
 const TAU = Math.PI * 2;
 
+const CASTILLO_WIDTH = 6.5;
+// Marquina's plan has a slightly shorter north–south axis. INAH reports
+// the longer side as the approximately 55.5 m reference dimension.
+const CASTILLO_DEPTH_RATIO = 50.5 / 55.5;
+const STAIR_CLEAR_WIDTH = 1.42;
+const RAIL_CENTRE = .76;
+const CASTILLO_DATUM = .085;
+const CASTILLO_RISE = CASTILLO_WIDTH * 24 / 55.5;
+const CASTILLO_TEMPLE = CASTILLO_DATUM + CASTILLO_RISE;
+const CASTILLO_TOP = CASTILLO_TEMPLE + CASTILLO_WIDTH * 6 / 55.5;
+const STAIR_START = 3.43;
+const STAIR_END = 1.114;
+const TOP_TERRACE_RADIUS = 1.115;
+const ARCHIVE_PANEL_COUNTS = [4, 4, 4, 3, 3, 3, 2, 2, 1];
+
+function stairZ(heightFraction: number) {
+  return THREE.MathUtils.lerp(STAIR_START, STAIR_END, heightFraction);
+}
+
+function castilloPlan(radius: number, notchBack: number) {
+  const corner = .086;
+  const halfCut = STAIR_CLEAR_WIDTH / 2 - .025;
+  const edge: Plan[] = [
+    [-radius + corner, radius], [-halfCut, radius], [-halfCut, notchBack],
+    [halfCut, notchBack], [halfCut, radius], [radius - corner, radius],
+    ...[1,2,3].map((i): Plan => [
+      radius - corner + corner * Math.sin(i * Math.PI / 8),
+      radius - corner + corner * Math.cos(i * Math.PI / 8),
+    ]),
+  ];
+  return FACINGS.flatMap((a) => edge.map((point) => rotate(point, a))).reverse();
+}
+
+export function keepCastilloCameraOutside(position: THREE.Vector3) {
+  if (position.y >= CASTILLO_TOP + .17) return false;
+  const pyramid = position.y < CASTILLO_TEMPLE + .07;
+  const extent = pyramid
+    ? stairZ(THREE.MathUtils.clamp((position.y - CASTILLO_DATUM) / CASTILLO_RISE, 0, 1)) + .18
+    : 1.13;
+  const depth = extent * CASTILLO_DEPTH_RATIO;
+  if (Math.abs(position.x) >= extent || Math.abs(position.z) >= depth) return false;
+  if (!pyramid && position.y > CASTILLO_TOP - .07) {
+    position.y = CASTILLO_TOP + .17;
+  } else if (Math.abs(position.x) / extent > Math.abs(position.z) / depth) {
+    position.x = position.x < 0 ? -extent : extent;
+  } else {
+    position.z = position.z < 0 ? -depth : depth;
+  }
+  return true;
+}
+
+// Longitudinal sections traced proportionally from the restored north stair
+// head. The upper jaw is a solid, independent mass over the open mouth.
+const SERPENT_SKULL = [
+  [-.19,.047,.045,.145], [-.144,.109,.043,.208], [-.094,.121,.049,.260],
+  [-.023,.114,.110,.293], [.055,.101,.184,.312], [.116,.090,.207,.326],
+  [.157,.070,.214,.303], [.176,.034,.230,.276], [.182,.001,.251,.254],
+] as const;
+const SERPENT_JAW = [
+  [-.171,.050,.007,.106], [-.117,.111,.008,.133], [-.057,.119,.010,.132],
+  [.048,.106,.013,.095], [.114,.085,.014,.088], [.142,.064,.017,.070],
+  [.157,.030,.022,.052], [.160,.001,.034,.037],
+] as const;
+
+function serpentStone(
+  sections: ReadonlyArray<readonly [number, number, number, number]>, x: number,
+  z: number, heightScale: number,
+) {
+  return gridSurface((sections.length - 1) * 4, 24, (u, v) => {
+    const along = u * (sections.length - 1);
+    const index = Math.min(Math.floor(along), sections.length - 2);
+    const left = sections[index];
+    const right = sections[index + 1];
+    const f = along - index;
+    const [pz, width, bottom, top] = left.map((value, i) => THREE.MathUtils.lerp(value, right[i], f));
+    const a = Math.PI * 2 * v;
+    return [
+      x - width * Math.sin(a),
+      CASTILLO_DATUM + heightScale * THREE.MathUtils.lerp(bottom, top, (1 + Math.cos(a)) / 2),
+      z + pz,
+    ];
+  });
+}
+
+function serpentCheek(x: number, sign: number, z: number) {
+  const points: Point[] = [];
+  const segments = 21;
+  for (let i = 0; i <= segments; i++) {
+    const angle = i / segments * Math.PI * 2.1;
+    const radius = .013 + .037 * (i / segments);
+    points.push([x + sign * (.108 + i / segments * .012), CASTILLO_DATUM + .125 + Math.cos(angle) * radius,
+      z - .052 + Math.sin(angle) * radius]);
+  }
+  return points.slice(1).map((point, i) => bar(points[i], point, .010, .012));
+}
+
 export function buildChichenItza(ctx: ArchitectureBuilderContext) {
-  // Yucatan warm-gray weathered limestone + slightly darker carved tablero recesses + grassy plaza apron.
-  const limestone = [0xc2b9a2, 0xc8bfa8, 0xb2a891, 0xccc3ad].map((color) => stone(ctx, color, 0.90, 0.0, 'masonry'));
-  const corniceStone = stone(ctx, 0xd1c8b2, 0.84, 0.0, 'masonry');
-  const tableroRecess = stone(ctx, 0x948b76, 0.92, 0.0, 'masonry');
-  const darkInterior = stone(ctx, 0x3b352c, 0.92, 0.0, 'masonry');
-  const plaza = stone(ctx, 0x868a6d, 0.95, 0.0, 'sandstone');
+  ctx.root.scale.z = CASTILLO_DEPTH_RATIO;
+  const limestone = stone(ctx, 0xa89e8a, .87, 0, 'masonry');
+  const paleStone = stone(ctx, 0xc2b8a2, .87, 0, 'masonry');
+  const weathered = stone(ctx, 0x928571, .94, 0, 'masonry');
+  const plaza = stone(ctx, 0x77775c, .95, 0, 'sandstone');
+  const interior = stone(ctx, 0x8c7e67, .94, 0, 'masonry');
 
-  // Authentic El Castillo proportions: 55.3m square × 24m 9-tier pyramid + 6m upper temple = 30m total.
-  const baseWidth = 6.50;
-  const baseY = 0.085;
-  const pyramidH = 2.86;
-  const tierH = pyramidH / 9;
-  const topWidth = 2.18;
+  function mount(name: string, material: THREE.Material, pieces: THREE.BufferGeometry[],
+    layer: 'foundation' | 'structure' | 'facade' | 'crown', move?: Point) {
+    const mesh = bunch(ctx, material, pieces, layer, move);
+    if (mesh) mesh.name = name;
+  }
 
-  bunch(
-    ctx,
-    plaza,
-    [
-      footprint(
-        [
-          [-3.74, -3.68],
-          [3.68, -3.62],
-          [3.78, 3.58],
-          [-3.60, 3.74],
-        ],
-        0,
-        baseY,
-      ),
-    ],
-    'foundation',
-  );
+  mount('Plaza / exhibit ground', plaza, [
+    footprint([[-3.74, -3.68], [3.68, -3.62], [3.78, 3.80], [-3.60, 3.86]], .02, .065),
+  ], 'foundation');
 
-  // 1. NINE AUTHENTIC BATTERED (~73° SLOPED) MAYA TERRACES WITH ROUNDED CORNERS + RECESSED TABLERO COFFER PANELS!
-  const stairHalfW = 0.65;
-  for (let tier = 0; tier < 9; tier++) {
-    const y0 = baseY + tier * tierH;
-    const y1 = y0 + tierH;
-    const wBot = THREE.MathUtils.lerp(baseWidth, topWidth + 0.42, tier / 9);
-    // ~73° inward batter on each terrace face
-    const batter = tierH * 0.30;
-    const wTop = wBot - batter * 2;
-    const cornerR = 0.16 - tier * 0.006;
+  for (let tier = 0; tier < ARCHIVE_PANEL_COUNTS.length; tier++) {
+    const bottomFraction = tier / 9;
+    const topFraction = (tier + 1) / 9;
+    const y0 = CASTILLO_DATUM + CASTILLO_RISE * bottomFraction;
+    const y1 = CASTILLO_DATUM + CASTILLO_RISE * topFraction;
+    const h = y1 - y0;
+    const faceBottom = THREE.MathUtils.lerp(CASTILLO_WIDTH / 2, TOP_TERRACE_RADIUS, bottomFraction) + (tier ? -.087 : 0);
+    const faceTop = THREE.MathUtils.lerp(CASTILLO_WIDTH / 2, TOP_TERRACE_RADIUS, topFraction);
+    const slope = (faceTop - faceBottom) / (h - .018);
+    const bottom = castilloPlan(faceBottom, Math.min(faceBottom - .04, stairZ(bottomFraction) - .135));
+    const top = castilloPlan(faceTop, Math.min(faceTop - .04, stairZ(topFraction) - .135));
+    const notch = Math.min(faceTop - .04, stairZ(topFraction) - .135);
+    const trimTop = castilloPlan(faceTop + .019, notch);
+    const trimBottom = castilloPlan(faceTop + .036, notch);
+    const move: Point = [0, .15 + tier * .18, 0];
 
-    const botPlan = roundedRectPlan(wBot, wBot, cornerR, 4);
-    const topPlan = roundedRectPlan(wTop, wTop, cornerR * 0.88, 4);
-    // Projecting upper & lower Maya apron cornice bands
-    const corniceBot = roundedRectPlan(wTop + 0.08, wTop + 0.08, cornerR * 0.9, 4);
-    const corniceTop = roundedRectPlan(wTop + 0.05, wTop + 0.05, cornerR * 0.88, 4);
+    mount(`Terrace ${tier + 1} / battered masonry and stair recesses`, limestone, [
+      loftPlans(bottom, top, y0, y1 - .018),
+      footprint(top, y1 - .018, .018),
+    ], 'structure', move);
+    mount(`Terrace ${tier + 1} / projecting upper course`, paleStone, [
+      loftPlans(trimBottom, trimTop, y1 - .041, y1),
+    ], 'facade', move);
 
-    const tierShell: THREE.BufferGeometry[] = [
-      // Smooth battered Maya terrace body
-      loftPlans(botPlan, topPlan, y0, y1 - 0.045),
-      // Top flat terrace deck
-      footprint(topPlan, y1 - 0.055, 0.055),
-    ];
-    const cornices: THREE.BufferGeometry[] = [
-      // Lower molding plinth + projecting upper apron cornice band
-      footprint(botPlan, y0, 0.036),
-      loftPlans(corniceBot, corniceTop, y1 - 0.068, y1 - 0.008),
-    ];
-    const tableros: THREE.BufferGeometry[] = [];
-    const frames: THREE.BufferGeometry[] = [];
-
-    // Signature Maya Recessed Rectangular Tablero Coffer Panels on every side of all 9 terraces!
-    const slopeTilt = -Math.atan2(batter, tierH - 0.045);
-    const midHalf = (wBot + wTop) * 0.25;
-    const panelY = y0 + tierH * 0.48;
-    const usableHalf = midHalf - cornerR - 0.08;
-
-    for (const a of FACINGS) {
-      for (const sideSign of [-1, 1]) {
-        const spanStart = stairHalfW + 0.08;
-        const spanEnd = usableHalf;
-        if (spanEnd <= spanStart + 0.12) continue;
-        const span = spanEnd - spanStart;
-        const panelCount = Math.max(1, Math.round(span / 0.54));
-        const pw = span / panelCount;
-        for (let p = 0; p < panelCount; p++) {
-          const cx = sideSign * (spanStart + (p + 0.5) * pw);
-          // Recessed dark-shaded rectangular coffer panel tilted to match the 73° wall batter
-          tableros.push(
-            box(pw * 0.78, tierH * 0.44, 0.024, 0, 0, 0)
-              .rotateX(slopeTilt)
-              .translate(cx, panelY, midHalf - 0.004)
-              .rotateY(a),
-          );
-          // Raised limestone frame strips above & below each tablero panel
-          frames.push(
-            box(pw * 0.86, 0.022, 0.036, 0, 0, 0)
-              .rotateX(slopeTilt)
-              .translate(cx, panelY + tierH * 0.24, midHalf + 0.004)
-              .rotateY(a),
-            box(pw * 0.86, 0.022, 0.036, 0, 0, 0)
-              .rotateX(slopeTilt)
-              .translate(cx, panelY - tierH * 0.24, midHalf + 0.008)
-              .rotateY(a),
-          );
+    const cleanPanels: THREE.BufferGeometry[] = [];
+    const residualPanels: THREE.BufferGeometry[] = [];
+    const wallZ = (y: number) => faceBottom + slope * (y - y0);
+    const pitch = Math.atan(slope);
+    for (const [side, angle] of FACINGS.entries()) {
+      const restored = side === 0 || side === 1;
+      const count = ARCHIVE_PANEL_COUNTS[tier];
+      const left = RAIL_CENTRE + .088;
+      const right = faceTop - .13;
+      const width = (right - left) / count;
+      const rowY = y0 + h * .49;
+      for (const sign of [-1, 1]) {
+        for (let panel = 0; panel < count; panel++) {
+          const x = sign * (left + width * (panel + .50));
+          const eroded = side === 2 && sign < 0 && tier < 6;
+          const reliefHeight = restored ? .022 : eroded ? .004 : .013;
+          const out = restored ? cleanPanels : residualPanels;
+          const w = width * (eroded ? .32 : .41);
+          // The projecting stone panel is continuous with its upper course.
+          // Its narrower lower edge creates the stepped outline on the battered face.
+          const panelShape: Plan[] = [
+            [-w, .114], [w, .114], [w, .038], [w * .85, .038], [w * .85, -.080],
+            [-w * .85, -.080], [-w * .85, .038], [-w, .038],
+          ];
+          const erodedProfile: Plan[] = [[-w,.085],[w,.090],[w*.84,.044],[w*.42,.024],[-w*.77,.029]];
+          out.push(relief(eroded ? erodedProfile : panelShape, reliefHeight + .005).rotateX(pitch)
+            .translate(x, rowY, wallZ(rowY) - .006).rotateY(angle));
         }
       }
     }
-
-    const lift: Point = [0, 0.16 + tier * 0.20, 0];
-    bunch(ctx, limestone[tier % limestone.length], tierShell, 'structure', lift);
-    bunch(ctx, corniceStone, [...cornices, ...frames], 'facade', lift);
-    bunch(ctx, tableroRecess, tableros, 'facade', lift, 'recess');
+    mount(`Terrace ${tier + 1} / restored panel courses`, paleStone, cleanPanels, 'facade', move);
+    mount(`Terrace ${tier + 1} / weathered panel courses`, weathered, residualPanels, 'facade', move);
   }
 
-  // 2. FOUR AXIAL 91-STEP STEEP STAIRWAYS + SMOOTH ALFARDAS + SCULPTED MAYA KUKULCÁN FEATHERED SERPENT HEADS!
   for (const [side, a] of FACINGS.entries()) {
     const treads: THREE.BufferGeometry[][] = [[], []];
-    const startZ = 3.44;
-    const endZ = 1.08;
     const count = 91;
-    const run = (startZ - endZ) / count;
-    const rise = pyramidH / count;
+    const run = (STAIR_START - STAIR_END) / count;
+    const rise = CASTILLO_RISE / count;
     for (let n = 0; n < count; n++) {
-      const z = startZ - (n + 0.5) * run;
-      const h = (n + 1) * rise;
-      treads[Math.floor(variation(n * 17 + side * 41) * 2)].push(
-        box(0.98, h, run + 0.003, 0, baseY + h / 2, z).rotateY(a),
-      );
+      const z = STAIR_START - (n + .5) * run;
+      const y = CASTILLO_DATUM + (n + 1) * rise;
+      const pieces = treads[Math.floor(variation(n * 17 + side * 41) * 2)];
+      pieces.push(box(STAIR_CLEAR_WIDTH, rise + .061, run + .001, 0, y - (rise + .061) / 2, z).rotateY(a));
     }
-    const balustrades: THREE.BufferGeometry[] = [];
-    const serpentDetails: THREE.BufferGeometry[] = [];
-    for (const x of [-0.57, 0.57]) {
-      const alfardaProfile: Plan[] = [
-        [endZ - 0.04, baseY],
-        [startZ + 0.04, baseY],
-        [startZ + 0.04, baseY + 0.16],
-        [endZ - 0.04, baseY + pyramidH + 0.08],
+
+    const stairFill: Plan[] = [
+      [STAIR_START, CASTILLO_DATUM], [STAIR_END-.20, CASTILLO_DATUM],
+      [STAIR_END-.20, CASTILLO_TEMPLE-.025], [STAIR_END, CASTILLO_TEMPLE-.025],
+    ];
+    const backingWidth = STAIR_CLEAR_WIDTH - .028;
+    const backing = relief(stairFill, backingWidth).rotateY(-Math.PI / 2)
+      .translate(backingWidth / 2, 0, 0).rotateY(a);
+    const rails: THREE.BufferGeometry[] = [];
+    for (const x of [-RAIL_CENTRE, RAIL_CENTRE]) {
+      const crown: Plan[] = side < 2
+        ? [[STAIR_END - .023, CASTILLO_TEMPLE + .029]]
+        : [.14, .27, .38, .55, .67, .82, .93, 1].map((fraction, index) => [
+            stairZ(fraction),
+            CASTILLO_DATUM + CASTILLO_RISE * fraction + .043 -
+              variation(side * 47 + index * 7 + (x > 0 ? 3 : 0)) * .037,
+          ]);
+      const alfarda: Plan[] = [
+        [STAIR_END - .023, CASTILLO_TEMPLE - .061],
+        [STAIR_START + .015, CASTILLO_DATUM],
+        [STAIR_START + .015, CASTILLO_DATUM + .062],
+        ...crown,
       ];
-      balustrades.push(
-        relief(alfardaProfile, 0.16)
-          .rotateY(-Math.PI / 2)
-          .translate(x + 0.08, 0, 0)
-          .rotateY(a),
-      );
-
-      // Authentic Sculpted Rectangular-Jawed Maya Kukulcán Feathered Serpent Heads at the base of the North (+Z) Stairway!
-      if (side === 0) {
-        const sy = baseY;
-        const sz = startZ + 0.18;
-        // Heavy carved stone upper cranium, brow ridge, lower jaw & feathered collar
-        balustrades.push(
-          // Feathered collar joining the balustrade
-          box(0.24, 0.27, 0.14, x, sy + 0.14, sz - 0.10),
-          // Upper snout & overhanging nose block
-          box(0.21, 0.14, 0.28, x, sy + 0.21, sz + 0.08),
-          // Curled Maya upturned nose scroll
-          box(0.18, 0.07, 0.09, x, sy + 0.29, sz + 0.18),
-          // Lower jaw plinth resting on ground
-          box(0.20, 0.065, 0.26, x, sy + 0.032, sz + 0.07),
-          // Carved corner fangs framing the open serpent mouth
-          box(0.03, 0.08, 0.03, x - 0.075, sy + 0.11, sz + 0.19),
-          box(0.03, 0.08, 0.03, x + 0.075, sy + 0.11, sz + 0.19),
-        );
-        // Deep shadowed open gaping mouth + recessed serpent eye sockets & carved tongue
-        serpentDetails.push(
-          box(0.14, 0.08, 0.18, x, sy + 0.105, sz + 0.11),
-          box(0.05, 0.025, 0.12, x, sy + 0.07, sz + 0.21),
-        );
-        for (const es of [-1, 1]) {
-          serpentDetails.push(box(0.025, 0.05, 0.06, x + es * 0.102, sy + 0.215, sz + 0.06));
-        }
-      }
+      rails.push(relief(alfarda, .151).rotateY(-Math.PI / 2).translate(x + .0755, 0, 0).rotateY(a));
     }
-    const [dx, dz] = rotate([0, 1.02], a);
-    const move: Point = [dx, 0.26, dz];
-    for (const [i, batch] of treads.entries()) bunch(ctx, limestone[i], batch, 'facade', move);
-    bunch(ctx, corniceStone, balustrades, 'facade', move);
-    bunch(ctx, darkInterior, serpentDetails, 'facade', move, 'recess');
+    const [dx,dz] = rotate([0, 1.02], a);
+    const move: Point = [dx, .26, dz];
+    const direction = ['North','West','South','East'][side];
+    mount(`${direction} / 91 exposed stair treads`, side < 2 ? limestone : weathered, treads[0], 'facade', move);
+    mount(`${direction} / stair stone variations`, side < 2 ? paleStone : limestone, treads[1], 'facade', move);
+    mount(`${direction} / alfardas and stair backing`, side < 2 ? paleStone : weathered,
+      [backing, ...rails], 'facade', move);
   }
 
-  // 3. UPPER MAYA TEMPLE (y = baseY + pyramidH = 2.945..3.80):
-  // Battered lower plinth, wide North triple-bay entrance with 2 feathered-serpent columns, triple-band Puuc/Toltec cornice,
-  // and iconic STEPPED MAYA ROOFTOP CRENELLATIONS (ALMENAS) ringing the entire roof perimeter!
-  const ty = baseY + pyramidH;
-  const templeBody: THREE.BufferGeometry[] = [
-    // Battered temple plinth
-    loftPlans(roundedRectPlan(1.96, 1.88, 0.05, 2), roundedRectPlan(1.88, 1.80, 0.04, 2), ty, ty + 0.11),
-    // Inner sanctuary block
-    box(1.24, 0.56, 1.16, 0, ty + 0.39, 0),
-    // Triple-band Puuc/Toltec projecting cornice & frieze entablature
-    box(1.94, 0.055, 1.86, 0, ty + 0.67, 0),
-    box(1.88, 0.10, 1.80, 0, ty + 0.745, 0),
-    box(1.98, 0.06, 1.90, 0, ty + 0.82, 0),
-  ];
-  const templeFrieze: THREE.BufferGeometry[] = [];
-  const templeDark: THREE.BufferGeometry[] = [];
-
-  for (const a of FACINGS) {
-    const face = (g: THREE.BufferGeometry) => g.rotateY(a);
-    // Heavy corner wall piers
-    for (const x of [-0.79, 0.79]) {
-      templeBody.push(face(box(0.24, 0.56, 0.24, x, ty + 0.39, 0.76)));
-    }
-    if (a === 0) {
-      // Wide North triple-bay portal with 2 carved feathered-serpent columns (serpent heads at base!)
-      for (const sx of [-0.25, 0.25]) {
-        templeBody.push(
-          cylinder(0.068, 0.060, 0.52, sx, ty + 0.12, 0.76, 14),
-          box(0.15, 0.09, 0.24, sx, ty + 0.15, 0.82),
-        );
+  const headStone: THREE.BufferGeometry[] = [];
+  const carving: THREE.BufferGeometry[] = [];
+  for (const x of [-RAIL_CENTRE, RAIL_CENTRE]) {
+    const z = 3.477 + (x > 0 ? .016 : 0);
+    const scale = x > 0 ? 1 : .91;
+    headStone.push(serpentStone(SERPENT_SKULL, x, z, scale), serpentStone(SERPENT_JAW, x, z, scale));
+    headStone.push(loftPlans(
+      [[x-.084,z+.130],[x+.090,z+.127],[x+.080,z+.281],[x-.045,z+.306]],
+      [[x-.076,z+.132],[x+.075,z+.136],[x+.068,z+.268],[x-.038,z+.292]],
+      CASTILLO_DATUM + .009, CASTILLO_DATUM + .048,
+    ));
+    for (const sign of [-1,1]) {
+      carving.push(...serpentCheek(x, sign, z));
+      carving.push(sphere(.045, 0, 0, 0, 14, 9).scale(.58,.45,1.31).translate(x + sign * .082, CASTILLO_DATUM + scale * .243, z - .020));
+      for (const [i, end] of [[0,.152],[1,.177],[2,.199]]) {
+        const line = CASTILLO_DATUM + end;
+        carving.push(bar([x + sign * .092,line,z-.110], [x + sign * .116,line-.031+i*.01,z-.037],.010,.014));
       }
-      templeDark.push(box(1.32, 0.52, 0.04, 0, ty + 0.37, 0.60));
-    } else {
-      // Narrower single central doorway on East, South, West facades
-      for (const sx of [-0.46, 0.46]) {
-        templeBody.push(face(box(0.46, 0.56, 0.20, sx, ty + 0.39, 0.78)));
-      }
-      templeDark.push(face(box(0.48, 0.48, 0.04, 0, ty + 0.35, 0.64)));
-    }
-
-    // Carved frieze panels & STEPPED MAYA ROOFTOP CRENELLATIONS (ALMENAS) along all 4 roofline edges!
-    const almenaCount = 7;
-    for (let i = 0; i < almenaCount; i++) {
-      const ax = ((i + 0.5 - almenaCount / 2) * 1.76) / almenaCount;
-      // Frieze relief block
-      templeFrieze.push(face(box(0.12, 0.06, 0.03, ax, ty + 0.745, 0.90)));
-      // Stepped T-shaped Maya roof almena merlon crowning the roof perimeter!
-      templeFrieze.push(
-        face(box(0.11, 0.042, 0.045, ax, ty + 0.87, 0.88)),
-        face(box(0.068, 0.036, 0.042, ax, ty + 0.908, 0.88)),
-        face(box(0.034, 0.028, 0.038, ax, ty + 0.938, 0.88)),
-      );
     }
   }
-  bunch(ctx, limestone[1], templeBody, 'crown', [0, 2.38, 0]);
-  bunch(ctx, corniceStone, templeFrieze, 'crown', [0, 2.38, 0]);
-  bunch(ctx, darkInterior, templeDark, 'crown', [0, 2.38, 0], 'recess');
+  mount('North / two feathered serpent heads and open jaws', paleStone, headStone, 'facade', [0,.26,1.02]);
+  mount('North / serpent cheeks, eyes and feather relief', limestone, carving, 'facade', [0,.26,1.02]);
+
+  const ty = CASTILLO_TEMPLE;
+  const top = CASTILLO_TOP;
+  const templeLift: Point = [0, 2.38, 0];
+  const templeBody: THREE.BufferGeometry[] = [];
+  const doorwayLedges: THREE.BufferGeometry[] = [];
+  // Four outer accesses. The north portico is wider and opens toward a recessed
+  // partition with its own passage. Side/rear doors open into the inner room.
+  for (const [side, a] of FACINGS.entries()) {
+    const door = side === 0 ? 1.171 : .209;
+    const jamb = (1.60 - door) / 2;
+    const lintelY = side === 0 ? ty + .300 : ty + .235;
+    for (const sign of [-1,1]) {
+      templeBody.push(box(jamb + .058, lintelY - ty, .212,
+        sign * (door / 2 + jamb / 2), (lintelY + ty) / 2, .682).rotateY(a));
+    }
+    const lintelH = ty + .358 - lintelY;
+    templeBody.push(box(1.64, lintelH, .212, 0, lintelY + lintelH / 2, .682).rotateY(a));
+    doorwayLedges.push(box(door + .028, .022, .244, 0, ty + .011, .697).rotateY(a));
+  }
+  for (const side of [-1,1]) {
+    templeBody.push(box(.46, .313, .121, side * .34, ty + .1565, .182));
+  }
+  templeBody.push(box(.24, .061, .121, 0, ty + .284, .182));
+  mount('Temple / four passages, lintels and interior partition', limestone, templeBody, 'crown', templeLift);
+  mount('Temple / thresholds', paleStone, doorwayLedges, 'crown', templeLift);
+  mount('Temple / interior floor', interior, [box(1.46, .026, 1.46, 0, ty + .013, 0)], 'crown', templeLift);
+
+  mount('Temple / continuous flat roof and double cornice', paleStone, [
+    box(1.72, .038, 1.72, 0, ty + .366, 0),
+    box(1.66, .047, 1.66, 0, ty + .411, 0),
+    box(1.79, .038, 1.79, 0, top - .107, 0),
+    box(1.72, .087, 1.72, 0, top - .0435, 0),
+  ], 'crown', templeLift);
+  mount('Temple / upper stone frieze', limestone, [
+    box(1.62, .150, 1.62, 0, ty + .501, 0),
+  ], 'crown', templeLift);
+
+  // 0.70 m shaft diameter, about 2.50 m of surviving column. The missing
+  // heads are omitted from the portico; they are distinct from the stair sculptures.
+  const columnRadius = CASTILLO_WIDTH / 55.5 * .35;
+  const shaftHeight = CASTILLO_WIDTH / 55.5 * 2.50;
+  const pairedPosts: THREE.BufferGeometry[] = [];
+  for (const x of [-.254,.254]) {
+    const base = ty + .018;
+    pairedPosts.push(lathe([
+      [columnRadius*.83,base],[columnRadius,base+.035],[columnRadius*.98,base+.077],
+      [columnRadius*.91,base+.083],[columnRadius*.98,base+.091],[columnRadius*.99,base+.168],
+      [columnRadius*.90,base+.177],[columnRadius*.94,base+.190],[columnRadius*.89,base+shaftHeight],
+    ], x, 0, .736, 18));
+    const upper: Plan[] = [
+      [-.064,-.059],[.048,-.060],[.066,-.033],[.062,.049],[-.015,.064],[-.060,.035],
+    ];
+    pairedPosts.push(footprint(upper, ty+.236, .078).translate(x,0,.720));
+  }
+  pairedPosts.push(
+    serpentStone([[-.044,.030,.001,.071],[-.008,.036,.001,.086],[.025,.027,.001,.063],
+      [.050,.009,.003,.033]], -.254, .762, .82).translate(0,ty-CASTILLO_DATUM+.018,0),
+  );
+  mount('Temple / two surviving serpent column shafts', paleStone, pairedPosts, 'crown', templeLift);
+
+  const trim: THREE.BufferGeometry[] = [];
+  const lintels: THREE.BufferGeometry[] = [];
+  for (const [side, a] of FACINGS.entries()) {
+    const cornerLengths = side === 2 ? [-1,1] : [-1,0,1];
+    for (const sign of cornerLengths) {
+      // Panel borders survive as shallow interrupted runs, with the central
+      // north carving above the lintel mostly worn away.
+      trim.push(box(.326, .017, .024, sign * .42, ty + .443, .815).rotateY(a));
+      trim.push(box(.29, .015, .019, sign * .42, ty + .563, .817).rotateY(a));
+    }
+    const opening = side === 0 ? 1.17 : .225;
+    lintels.push(box(opening, .031, .035, 0, ty + (side === 0 ? .315 : .251), .794).rotateY(a));
+  }
+  mount('Temple / worn frieze courses and lintel edges', weathered, [...trim,...lintels], 'crown', templeLift);
 }
 
 export function buildAngkorWat(ctx: ArchitectureBuilderContext) {

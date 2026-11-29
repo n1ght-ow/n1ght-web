@@ -1,0 +1,264 @@
+{
+  "browser": "158.0.8127.88",
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU (0x000025E2) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "dev": "http://127.0.0.1:3000/",
+  "production": "http://127.0.0.1:4187/night-web/",
+  "clickToFirstSubmittedFrameMs": 1155.5,
+  "normal": {
+    "id": "chichen-itza",
+    "position": [
+      8.592058858902195,
+      6.095286240369547,
+      12.287758259606898
+    ],
+    "target": [
+      0.019999980926513675,
+      1.8092568013817074,
+      0.08189181379369792
+    ],
+    "direction": [
+      -0.5523657872668586,
+      -0.27618289363342924,
+      -0.7865208492604182
+    ],
+    "fov": 40,
+    "near": 0.025,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "calls": 60,
+    "triangles": 22396,
+    "geometries": 63,
+    "textures": 9,
+    "time": 7331.600000023842,
+    "submitMs": 0.3999999761581421,
+    "azimuth": 0.6122612753630161
+  },
+  "staticRenderLoop": {
+    "n": 120,
+    "medianMs": 6.0,
+    "p95Ms": 6.399999976158142,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.3999999761581421,
+    "lastCalls": 60,
+    "lastTriangles": 22396
+  },
+  "rotatingRenderLoop": {
+    "n": 120,
+    "medianMs": 6.099999904632568,
+    "p95Ms": 6.800000071525574,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.3999999761581421,
+    "lastCalls": 60,
+    "lastTriangles": 22396
+  },
+  "near": {
+    "id": "chichen-itza",
+    "position": [
+      0.05668891012014712,
+      1.8686808709240723,
+      1.9724402338326106
+    ],
+    "target": [
+      0.019999980926513665,
+      1.8092568065519508,
+      0.0818918137936979
+    ],
+    "direction": [
+      -0.01939327321199504,
+      -0.031410759078128445,
+      -0.9993184002950515
+    ],
+    "fov": 40,
+    "near": 0.025,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "calls": 57,
+    "triangles": 13380,
+    "geometries": 63,
+    "textures": 9,
+    "time": 10137.800000071526,
+    "submitMs": 0.9000000953674316,
+    "azimuth": 0.01940406498541238
+  },
+  "orbitedNear": {
+    "id": "chichen-itza",
+    "position": [
+      -1.4766209802583368,
+      2.082404186955544,
+      1.7872593972238358
+    ],
+    "target": [
+      0.019999980926513665,
+      1.8092568065519508,
+      0.0818918137936979
+    ],
+    "direction": [
+      0.6548799431630247,
+      -0.11952173970102539,
+      -0.7462216921141022
+    ],
+    "fov": 40,
+    "near": 0.025,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "calls": 57,
+    "triangles": 13380,
+    "geometries": 63,
+    "textures": 9,
+    "time": 10603.700000047684,
+    "submitMs": 0.20000004768371582,
+    "azimuth": -0.7204534260510149
+  },
+  "gpuResources": {
+    "initial": {
+      "id": null,
+      "position": [
+        6.219913608976408,
+        4.334569845356468,
+        -6.9079138952856125
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        -0.6064382790875885,
+        -0.42261826174069955,
+        0.6735179422261545
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 3,
+      "textures": 3,
+      "time": 1440.1000000238419,
+      "submitMs": 0.20000004768371582,
+      "azimuth": 2.408554367752175
+    },
+    "afterFirst": {
+      "id": null,
+      "position": [
+        8.13947115455865,
+        5.759354622672894,
+        8.625366509276331
+      ],
+      "target": [
+        0.016184133033249712,
+        1.4640640344839368,
+        0.06626746363614411
+      ],
+      "direction": [
+        -0.6468776740124822,
+        -0.34204473848243055,
+        -0.6815824761103286
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 14609.300000071526,
+      "submitMs": 0.20000004768371582,
+      "azimuth": 0.7592800217599708
+    },
+    "afterSwitches": {
+      "id": null,
+      "position": [
+        4.617034589932048,
+        4.46237368653382,
+        10.099443768926358
+      ],
+      "target": [
+        0,
+        2.846501149687201,
+        0
+      ],
+      "direction": [
+        -0.41143763541591283,
+        -0.14399519058042629,
+        -0.8999913650991711
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 20463.300000071526,
+      "submitMs": 0.30000007152557373,
+      "azimuth": 0.4287899855784715
+    }
+  },
+  "productionResources": {
+    "requests": 16,
+    "bytes": 2835189,
+    "scripts": 1299523,
+    "standaloneModel": 0
+  },
+  "focusAfterEscape": "chichen-itza",
+  "narrow": {
+    "390": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    },
+    "320": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    }
+  },
+  "webglUnavailableFallback": "visible, dossier usable",
+  "errors": []
+}

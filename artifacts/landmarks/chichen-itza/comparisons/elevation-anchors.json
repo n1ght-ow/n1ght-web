@@ -1,0 +1,77 @@
+{
+  "reference": "Lfyenrcnhan, Chichen Norte.JPG",
+  "photoPoints": [
+    [
+      350,
+      69
+    ],
+    [
+      566,
+      65
+    ],
+    [
+      343,
+      113
+    ],
+    [
+      567,
+      113
+    ],
+    [
+      405,
+      128
+    ],
+    [
+      503,
+      128
+    ],
+    [
+      332,
+      144
+    ],
+    [
+      585,
+      143
+    ],
+    [
+      297,
+      538
+    ],
+    [
+      566,
+      538
+    ],
+    [
+      435,
+      125
+    ],
+    [
+      480,
+      125
+    ]
+  ],
+  "scale": 0.8086124401913876,
+  "anchors": {
+    "photo": [
+      [
+        430,
+        560
+      ],
+      [
+        456,
+        142
+      ]
+    ],
+    "frame": [
+      [
+        458,
+        586
+      ],
+      [
+        527,
+        248
+      ]
+    ]
+  },
+  "method": "Approximate facade marks registered by the two north stair landings"
+}

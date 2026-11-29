@@ -1,0 +1,334 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "browser": "158.0.8127.88",
+  "views": {
+    "north": {
+      "id": "sydney-opera",
+      "position": [
+        0,
+        2.2,
+        15
+      ],
+      "target": [
+        0,
+        1.28,
+        0.15
+      ],
+      "direction": [
+        -0.0,
+        -0.0618343106990583,
+        -0.9980864281315385
+      ],
+      "fov": 40,
+      "near": 0.025,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1060,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1060,
+        "height": 836
+      },
+      "calls": 129,
+      "triangles": 204364,
+      "geometries": 132,
+      "textures": 12,
+      "time": 5661.100000023842,
+      "submitMs": 1.2000000476837158,
+      "azimuth": 0
+    },
+    "west": {
+      "id": "sydney-opera",
+      "position": [
+        13.8,
+        0.92,
+        0.85
+      ],
+      "target": [
+        0,
+        1.29,
+        0.12
+      ],
+      "direction": [
+        -0.9982460661147832,
+        0.026764568439309397,
+        -0.052805770164042753
+      ],
+      "fov": 40,
+      "near": 0.025,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1060,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1060,
+        "height": 836
+      },
+      "calls": 210,
+      "triangles": 279764,
+      "geometries": 132,
+      "textures": 12,
+      "time": 5830.799999952316,
+      "submitMs": 1.0999999046325684,
+      "azimuth": 1.5179470346345838
+    },
+    "east": {
+      "id": "sydney-opera",
+      "position": [
+        -13.8,
+        2.05,
+        1.12
+      ],
+      "target": [
+        0,
+        1.26,
+        0.06
+      ],
+      "direction": [
+        0.9954427587190242,
+        -0.056985491260002075,
+        -0.07646154523493952
+      ],
+      "fov": 40,
+      "near": 0.025,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1060,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1060,
+        "height": 836
+      },
+      "calls": 129,
+      "triangles": 204364,
+      "geometries": 132,
+      "textures": 12,
+      "time": 6006.200000047684,
+      "submitMs": 0.9000000953674316,
+      "azimuth": -1.4941352634089604
+    },
+    "south": {
+      "id": "sydney-opera",
+      "position": [
+        1.05,
+        1.95,
+        -15
+      ],
+      "target": [
+        0,
+        1.25,
+        -0.28
+      ],
+      "direction": [
+        -0.07107082870766711,
+        -0.04738055247177807,
+        0.9963453319779616
+      ],
+      "fov": 40,
+      "near": 0.025,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1060,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1060,
+        "height": 836
+      },
+      "calls": 210,
+      "triangles": 279764,
+      "geometries": 132,
+      "textures": 12,
+      "time": 6181.799999952316,
+      "submitMs": 0.6999999284744263,
+      "azimuth": 3.0703817465215786
+    },
+    "top": {
+      "id": "sydney-opera",
+      "position": [
+        0,
+        15.35,
+        0.1
+      ],
+      "target": [
+        0,
+        0.8,
+        0
+      ],
+      "direction": [
+        -0.0,
+        -0.9999763827877725,
+        -0.006872689916067711
+      ],
+      "fov": 40,
+      "near": 0.025,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1060,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1060,
+        "height": 836
+      },
+      "calls": 210,
+      "triangles": 279764,
+      "geometries": 132,
+      "textures": 12,
+      "time": 6406.5,
+      "submitMs": 1.2000000476837158,
+      "azimuth": 0
+    },
+    "low": {
+      "id": "sydney-opera",
+      "position": [
+        7.1,
+        0.49,
+        9.2
+      ],
+      "target": [
+        0.25,
+        1.45,
+        0.48
+      ],
+      "direction": [
+        -0.615439817980466,
+        0.0862514197461675,
+        -0.7834503960276881
+      ],
+      "fov": 40,
+      "near": 0.025,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1060,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1060,
+        "height": 836
+      },
+      "calls": 129,
+      "triangles": 204364,
+      "geometries": 132,
+      "textures": 12,
+      "time": 6624.399999976158,
+      "submitMs": 0.7999999523162842,
+      "azimuth": 0.665867935652262
+    },
+    "glass": {
+      "id": "sydney-opera",
+      "position": [
+        1.95,
+        1.59,
+        6.4
+      ],
+      "target": [
+        1.08,
+        1.35,
+        2.22
+      ],
+      "direction": [
+        -0.20344602441118584,
+        -0.05612304121687886,
+        -0.9774763011939736
+      ],
+      "fov": 40,
+      "near": 0.025,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1060,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1060,
+        "height": 836
+      },
+      "calls": 128,
+      "triangles": 204004,
+      "geometries": 132,
+      "textures": 12,
+      "time": 6799.899999976158,
+      "submitMs": 0.6999999284744263,
+      "azimuth": 0.20520431247479082
+    },
+    "shell": {
+      "id": "sydney-opera",
+      "position": [
+        5.75,
+        4.15,
+        2.95
+      ],
+      "target": [
+        1.92,
+        1.95,
+        0.74
+      ],
+      "direction": [
+        -0.7754720798745929,
+        -0.44544088139010546,
+        -0.44746561266915164
+      ],
+      "fov": 40,
+      "near": 0.025,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1060,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1060,
+        "height": 836
+      },
+      "calls": 129,
+      "triangles": 204364,
+      "geometries": 132,
+      "textures": 12,
+      "time": 6969.5,
+      "submitMs": 0.6000000238418579,
+      "azimuth": 1.0474426637454113
+    },
+    "stairs": {
+      "id": "sydney-opera",
+      "position": [
+        0.4,
+        1.24,
+        -6
+      ],
+      "target": [
+        0,
+        0.32,
+        -2.7
+      ],
+      "direction": [
+        -0.11597175040283118,
+        -0.26673502592651177,
+        0.9567669408233577
+      ],
+      "fov": 40,
+      "near": 0.025,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1060,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1060,
+        "height": 836
+      },
+      "calls": 127,
+      "triangles": 203860,
+      "geometries": 132,
+      "textures": 12,
+      "time": 7096.899999976158,
+      "submitMs": 0.7999999523162842,
+      "azimuth": 3.0209689850096906
+    }
+  },
+  "errors": []
+}

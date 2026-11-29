@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { keepPisaCameraOutside } from './pisaTower';
+import { keepCastilloCameraOutside } from './archaeologicalLandmarks';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   LANDMARKS,
@@ -388,7 +390,7 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
     const camera = new THREE.PerspectiveCamera(
       40,
       initW / Math.max(initH, 1),
-      0.1,
+      0.04,
       140,
     );
     const startPt = latLonToCartesian(...globeViewpoints.ALL, globeDistance(camera.aspect));
@@ -502,6 +504,58 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
     let lastCommandSeq = -1;
     let lastGlobeFocusId: LandmarkId | null = null;
     let fittedPreset: CameraPreset | null = 'overview';
+    const sydneyObstacles: THREE.Object3D[] = [];
+    const lastSydneyEye = new THREE.Vector3();
+    const sydneyMotion = new THREE.Vector3();
+    const sydneyNormal = new THREE.Vector3();
+    const sydneyTangent = new THREE.Vector3();
+    const sydneyNormalMatrix = new THREE.Matrix3();
+    const sydneyRay = new THREE.Raycaster();
+    const sydneyHits: THREE.Intersection[] = [];
+    let trackSydneyEye = false;
+
+    const firstSydneyHit = (from: THREE.Vector3, direction: THREE.Vector3, distance: number) => {
+      sydneyRay.set(from, direction);
+      sydneyRay.far = distance;
+      sydneyHits.length = 0;
+      sydneyRay.intersectObjects(sydneyObstacles, false, sydneyHits);
+      return sydneyHits[0];
+    };
+
+    const constrainSydneyOrbit = (isFlying: boolean) => {
+      if (!sydneyObstacles.length) return;
+      if (trackSydneyEye && !isFlying && currentExplode < .001) {
+        camera.position.y = Math.max(.04, camera.position.y);
+        sydneyMotion.subVectors(camera.position, lastSydneyEye);
+        const travel = sydneyMotion.length();
+        if (travel > .0001 && Math.min(camera.position.lengthSq(), lastSydneyEye.lengthSq()) < 60) {
+          const clearance = .055;
+          sydneyMotion.divideScalar(travel);
+          archStage.updateMatrixWorld(true);
+          const hit = firstSydneyHit(lastSydneyEye, sydneyMotion, travel + clearance);
+          if (hit?.face) {
+            const advance = Math.min(travel, Math.max(0, hit.distance - clearance));
+            sydneyNormal.copy(hit.face.normal)
+              .applyNormalMatrix(sydneyNormalMatrix.getNormalMatrix(hit.object.matrixWorld));
+            if (sydneyNormal.dot(sydneyMotion) > 0) sydneyNormal.negate();
+            sydneyTangent.copy(sydneyMotion).addScaledVector(sydneyNormal, -sydneyMotion.dot(sydneyNormal))
+              .multiplyScalar(travel - advance);
+            camera.position.copy(lastSydneyEye).addScaledVector(sydneyMotion, advance);
+            const slide = sydneyTangent.length();
+            if (slide > .0001) {
+              sydneyTangent.divideScalar(slide);
+              const next = firstSydneyHit(camera.position, sydneyTangent, slide + clearance);
+              camera.position.addScaledVector(sydneyTangent,
+                next ? Math.min(slide, Math.max(0, next.distance - clearance)) : slide);
+            }
+            camera.lookAt(controls.target);
+          }
+          sydneyHits.length = 0;
+        }
+      }
+      lastSydneyEye.copy(camera.position);
+      trackSydneyEye = !isFlying;
+    };
 
     const frameBuilding = (landmark: LandmarkItem, preset: CameraPreset) => {
       if (!currentArch) return;
@@ -519,6 +573,7 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
       camera.position.copy(position);
       controls.target.copy(target);
       controls.update();
+      trackSydneyEye = false;
     };
 
     // Smooth scripted camera flight state
@@ -728,6 +783,11 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
         }
         currentExplode = 0;
         archStage.rotation.y = 0;
+        const isSydney = targetId === 'sydney-opera';
+        camera.near = targetId === 'pisa-tower' || targetId === 'chichen-itza' || isSydney ? 0.025 : 0.04;
+        controls.enablePan = isSydney;
+        sydneyObstacles.length = 0;
+        trackSydneyEye = false;
         updateFraming();
 
         if (activeLandmark) {
@@ -737,10 +797,20 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
           appliedDisplayMode = displayMode;
           currentArch.applyDisplayMode(displayMode);
           archStage.add(currentArch.root);
+          if (isSydney) {
+            currentArch.root.traverse((object) => {
+              if (object instanceof THREE.Mesh && /:(tiles|soffit|side-shells|glass|recessed-louvre|upper-deck|wall-core|monumental-stair-treads)$/.test(object.name)) {
+                object.geometry.computeBoundingBox();
+                sydneyObstacles.push(object);
+              }
+            });
+          }
           fitContactShadow(new THREE.Box3().setFromObject(currentArch.root));
-          controls.minDistance = 3.5;
+          controls.minDistance = targetId === 'pisa-tower' || targetId === 'sydney-opera'
+            ? 0.5
+            : targetId === 'chichen-itza' ? 0.8 : 3.5;
           controls.maxDistance = 36;
-          controls.maxPolarAngle = Math.PI * 0.49;
+          controls.maxPolarAngle = Math.PI * (isSydney ? 0.76 : 0.49);
           renderer.domElement.style.cursor = 'grab';
           flightActive = false;
           fittedPreset = 'overview';
@@ -1010,6 +1080,7 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
       }
 
       // Smooth Camera Flight
+      const wasFlying = flightActive;
       if (flightActive) {
         if (isSoftwareGl || prefersReducedMotion) {
           camera.position.copy(flightCamTargetPos);
@@ -1017,7 +1088,26 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
           flightActive = false;
         } else {
           const dampAlpha = 1 - Math.exp(-5.8 * dt);
-          camera.position.lerp(flightCamTargetPos, dampAlpha);
+          if (activeLandmark?.id === 'pisa-tower' || activeLandmark?.id === 'chichen-itza') {
+            // Keep opposing observation points connected around the building during a flight.
+            const centre = activeLandmark.id === 'pisa-tower' ? .25 : 0;
+            const fromX = camera.position.x - centre;
+            const toX = flightCamTargetPos.x - centre;
+            const fromAngle = Math.atan2(fromX, camera.position.z);
+            const toAngle = Math.atan2(toX, flightCamTargetPos.z);
+            const arc = toAngle - fromAngle;
+            const angle = fromAngle + Math.atan2(Math.sin(arc), Math.cos(arc)) * dampAlpha;
+            const radius = THREE.MathUtils.lerp(
+              Math.hypot(fromX, camera.position.z), Math.hypot(toX, flightCamTargetPos.z), dampAlpha,
+            );
+            camera.position.set(
+              centre + Math.sin(angle) * radius,
+              THREE.MathUtils.lerp(camera.position.y, flightCamTargetPos.y, dampAlpha),
+              Math.cos(angle) * radius,
+            );
+          } else {
+            camera.position.lerp(flightCamTargetPos, dampAlpha);
+          }
           controls.target.lerp(flightLookTarget, dampAlpha);
           if (
             camera.position.distanceTo(flightCamTargetPos) < 0.04 &&
@@ -1029,6 +1119,13 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
       }
 
       controls.update();
+      constrainSydneyOrbit(wasFlying);
+      if (currentExplode < 0.001 && (
+        (activeLandmark?.id === 'pisa-tower' && keepPisaCameraOutside(camera.position)) ||
+        (activeLandmark?.id === 'chichen-itza' && keepCastilloCameraOutside(camera.position))
+      )) {
+        camera.lookAt(controls.target);
+      }
       if (!activeLandmark) earth.updateSun(camera);
       if (currentArch && (renderer.shadowMap.needsUpdate ||
         Math.abs(shadowRotation - archStage.rotation.y) > 0.002 ||

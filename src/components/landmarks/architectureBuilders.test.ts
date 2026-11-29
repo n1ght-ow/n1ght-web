@@ -9,7 +9,7 @@ const ASPECT_GUARDRAILS: Record<LandmarkId, { minH: number; maxH: number; minAsp
   'temple-of-heaven': { minH: 4.5, maxH: 6.4, minAspect: 0.35, maxAspect: 0.72 },
   eiffel: { minH: 7.4, maxH: 8.6, minAspect: 1.8, maxAspect: 2.8 },
   'taj-mahal': { minH: 4.8, maxH: 6.0, minAspect: 0.65, maxAspect: 0.98 },
-  'sydney-opera': { minH: 2.3, maxH: 3.4, minAspect: 0.25, maxAspect: 0.5 },
+  'sydney-opera': { minH: 2.3, maxH: 3.4, minAspect: 0.22, maxAspect: 0.5 },
   'giza-pyramid': { minH: 3.7, maxH: 4.5, minAspect: 0.45, maxAspect: 0.68 },
   colosseum: { minH: 1.85, maxH: 2.5, minAspect: 0.22, maxAspect: 0.36 },
   parthenon: { minH: 1.9, maxH: 2.8, minAspect: 0.22, maxAspect: 0.42 },

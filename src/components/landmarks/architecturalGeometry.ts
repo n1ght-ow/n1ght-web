@@ -234,12 +234,21 @@ export function semicircularArch(width: number, springH: number, baseY = 0, cx =
   return pts;
 }
 
-export function gridSurface(uSteps: number, vSteps: number, position: (u: number, v: number) => Point) {
+export function gridSurface(
+  uSteps: number,
+  vSteps: number,
+  position: (u: number, v: number) => Point,
+  tileUv?: (u: number, v: number) => Plan,
+) {
   const positions: number[] = [];
+  const pbrUvs: number[] = [];
   const indices: number[] = [];
   for (let u = 0; u <= uSteps; u++) {
     for (let v = 0; v <= vSteps; v++) {
-      positions.push(...position(u / uSteps, v / vSteps));
+      const sampleU = u / uSteps;
+      const sampleV = v / vSteps;
+      positions.push(...position(sampleU, sampleV));
+      if (tileUv) pbrUvs.push(...tileUv(sampleU, sampleV));
       if (u === uSteps || v === vSteps) continue;
       const i = u * (vSteps + 1) + v;
       indices.push(i, i + 1, i + vSteps + 1, i + 1, i + vSteps + 2, i + vSteps + 1);
@@ -247,6 +256,11 @@ export function gridSurface(uSteps: number, vSteps: number, position: (u: number
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  if (tileUv) {
+    const uvs = new THREE.Float32BufferAttribute(pbrUvs, 2);
+    geometry.setAttribute('uv', uvs);
+    geometry.setAttribute('pbrUv', uvs.clone());
+  }
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;
@@ -282,7 +296,7 @@ export function bunch(
   }
   for (const geometry of geometries) geometry.dispose();
   if (!merged) return;
-  ctx.addPart(ctx.geo(merged), material, {
+  return ctx.addPart(ctx.geo(merged), material, {
     layer,
     explode,
     maquetteRole: appearance === 'stone' ? 'primary' : appearance,

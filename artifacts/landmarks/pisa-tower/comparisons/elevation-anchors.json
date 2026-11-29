@@ -1,0 +1,69 @@
+{
+  "reference": "Lo Sky, Leaning Tower Pisa - Front view.jpg",
+  "referencePoints": [
+    [
+      237,
+      69,
+      366,
+      76
+    ],
+    [
+      213,
+      129,
+      384,
+      137
+    ],
+    [
+      207,
+      185,
+      391,
+      193
+    ],
+    [
+      198,
+      244,
+      397,
+      251
+    ],
+    [
+      186,
+      315,
+      399,
+      324
+    ],
+    [
+      180,
+      391,
+      401,
+      399
+    ],
+    [
+      171,
+      468,
+      404,
+      477
+    ],
+    [
+      162,
+      560,
+      403,
+      571
+    ]
+  ],
+  "referenceAnchors": {
+    "base": [
+      272,
+      741
+    ],
+    "rimY": 66
+  },
+  "renderAnchors": {
+    "base": [
+      539,
+      629
+    ],
+    "rimY": 101
+  },
+  "scale": 0.7822222222222223,
+  "method": "Approximate 2D scale/translation from base and rim only"
+}

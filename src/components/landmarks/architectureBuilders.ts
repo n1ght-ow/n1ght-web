@@ -17,7 +17,7 @@ import {
   buildNeuschwanstein,
   buildStBasils,
 } from './eurasianMasterpieces';
-import { buildElizabethTower, buildPisaTower, buildSagradaFamilia } from './europeanLandmarks';
+import { buildElizabethTower, buildSagradaFamilia } from './europeanLandmarks';
 import {
   buildBrasiliaCathedral,
   buildGoldenGateBridge,
@@ -25,7 +25,9 @@ import {
   buildWhiteHouse,
 } from './globalIconsLandmarks';
 import { buildColosseum, buildGizaPyramid, buildParthenon, buildTajMahal } from './historicArchitecture';
-import { buildBurjKhalifa, buildEiffelTower, buildEmpireState, buildSydneyOperaHouse } from './modernArchitecture';
+import { buildBurjKhalifa, buildEiffelTower, buildEmpireState } from './modernArchitecture';
+import { buildPisaTower } from './pisaTower';
+import { buildSydneyOperaHouse } from './sydneyOperaHouse';
 import {
   applyArchitecturalPbrShader,
   createArchitecturalPbrMaterial,
@@ -65,6 +67,7 @@ export class ArchitectureBuilderContext {
   readonly explodables: ExplodablePart[] = [];
   private readonly geos: THREE.BufferGeometry[] = [];
   private readonly mats: THREE.Material[] = [];
+  private readonly textures: THREE.Texture[] = [];
   private readonly tracked: TrackedMat[] = [];
   private readonly nightEmissiveMats: Array<{
     mat: THREE.MeshStandardMaterial;
@@ -148,6 +151,11 @@ export class ArchitectureBuilderContext {
       applyArchitecturalPbrShader(m, surface);
     }
     return m;
+  }
+
+  texture<T extends THREE.Texture>(texture: T): T {
+    this.textures.push(texture);
+    return texture;
   }
 
   registerNightGlow(
@@ -258,6 +266,7 @@ export class ArchitectureBuilderContext {
       dispose: () => {
         for (const g of this.geos) g.dispose();
         for (const m of this.mats) m.dispose();
+        for (const texture of this.textures) texture.dispose();
       },
     };
   }
