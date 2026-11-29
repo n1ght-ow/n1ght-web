@@ -167,6 +167,7 @@ const LIGHTING_PRESETS: Record<
     hemiIntensity: number;
     rimColor: number;
     rimIntensity: number;
+    envIntensity: number;
     nightGlow: number;
   }
 > = {
@@ -174,45 +175,48 @@ const LIGHTING_PRESETS: Record<
     bg: 0x212833,
     fogDensity: 0.003,
     keyColor: 0xfff3e4,
-    keyIntensity: 2.45,
+    keyIntensity: 2.55,
     keyPos: [-5, 11, 7],
     fillColor: 0xb9d0ed,
-    fillIntensity: 0.38,
+    fillIntensity: 0.42,
     hemiSky: 0xd1e2f7,
     hemiGround: 0x685e55,
-    hemiIntensity: 0.81,
+    hemiIntensity: 0.78,
     rimColor: 0xd6e5ff,
-    rimIntensity: 6,
+    rimIntensity: 6.5,
+    envIntensity: 0.96,
     nightGlow: 0.0,
   },
   golden: {
     bg: 0x352924,
     fogDensity: 0.003,
     keyColor: 0xffc67a,
-    keyIntensity: 2.25,
+    keyIntensity: 2.35,
     keyPos: [12, 5.5, 6],
     fillColor: 0x7698c8,
-    fillIntensity: 0.42,
+    fillIntensity: 0.45,
     hemiSky: 0xebba85,
     hemiGround: 0x1c1714,
-    hemiIntensity: 0.78,
+    hemiIntensity: 0.74,
     rimColor: 0xf0ad55,
-    rimIntensity: 11.5,
+    rimIntensity: 12.0,
+    envIntensity: 0.88,
     nightGlow: 0.35,
   },
   night: {
     bg: 0x111928,
     fogDensity: 0.004,
     keyColor: 0x8fb8ea,
-    keyIntensity: 1.25,
+    keyIntensity: 1.30,
     keyPos: [-8, 10, -7],
     fillColor: 0x45638c,
-    fillIntensity: 0.42,
+    fillIntensity: 0.44,
     hemiSky: 0x4e6c96,
     hemiGround: 0x131110,
-    hemiIntensity: 0.55,
+    hemiIntensity: 0.54,
     rimColor: 0xd4a853,
-    rimIntensity: 16.5,
+    rimIntensity: 17.0,
+    envIntensity: 0.52,
     nightGlow: 1.0,
   },
 };
@@ -256,7 +260,7 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
     );
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.autoUpdate = false;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.type = isSoftwareGl ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 
     const initW = container.clientWidth || window.innerWidth;
     const initH = container.clientHeight || window.innerHeight;
@@ -273,35 +277,112 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
     const sceneFog = new THREE.FogExp2(0x0b0e14, 0.015);
     scene.fog = sceneFog;
 
-    // A sky gradient above a darker horizon gives curved glazing and gilding
-    // a continuous outdoor reflection as the visitor orbits the building.
+    // Bake 3 mood-matched HDR-range procedural PBR IBL environment maps (day, golden, night)
+    // with studio key/fill sky lobes + ground bounce so metallic-roughness surfaces reflect
+    // physically accurate daylight, sunset warmth, or moonlit city ambience.
     const pmrem = new THREE.PMREMGenerator(renderer);
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(60, 32, 16), new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      vertexShader: `
-        varying vec3 direction;
-        void main() {
-          direction = position;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }`,
-      fragmentShader: `
-        varying vec3 direction;
-        void main() {
-          vec3 ray = normalize(direction);
-          vec3 horizon = vec3(1.2, 1.23, 1.24);
-          vec3 sky = mix(horizon, vec3(0.30, 0.53, 0.88), sqrt(max(0.0, ray.y)));
-          vec3 terrain = mix(vec3(0.17, 0.15, 0.13), vec3(0.36, 0.35, 0.33), 1.0 + min(0.0, ray.y));
-          float sun = pow(max(0.0, dot(ray, normalize(vec3(-5.0, 11.0, 7.0)))), 64.0);
-          gl_FragColor = vec4(mix(terrain, sky, smoothstep(-0.045, 0.025, ray.y)) + vec3(2.0, 1.7, 1.3) * sun, 1.0);
-        }`,
-    }));
-    const skyScene = new THREE.Scene();
-    skyScene.add(sky);
-    const envTarget = pmrem.fromScene(skyScene, 0);
-    scene.environment = envTarget.texture;
-    scene.environmentIntensity = 0.53;
-    sky.geometry.dispose();
-    sky.material.dispose();
+    const bakeMoodEnv = (cfg: {
+      zenith: [number, number, number];
+      horizon: [number, number, number];
+      groundLow: [number, number, number];
+      groundHigh: [number, number, number];
+      sunDir: [number, number, number];
+      sunColor: [number, number, number];
+      fillDir: [number, number, number];
+      fillColor: [number, number, number];
+      sunPower: number;
+    }) => {
+      const envGeo = new THREE.SphereGeometry(60, 32, 16);
+      const envMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        uniforms: {
+          uZenith: { value: new THREE.Vector3(...cfg.zenith) },
+          uHorizon: { value: new THREE.Vector3(...cfg.horizon) },
+          uGroundLow: { value: new THREE.Vector3(...cfg.groundLow) },
+          uGroundHigh: { value: new THREE.Vector3(...cfg.groundHigh) },
+          uSunDir: { value: new THREE.Vector3(...cfg.sunDir).normalize() },
+          uSunColor: { value: new THREE.Vector3(...cfg.sunColor) },
+          uFillDir: { value: new THREE.Vector3(...cfg.fillDir).normalize() },
+          uFillColor: { value: new THREE.Vector3(...cfg.fillColor) },
+          uSunPower: { value: cfg.sunPower },
+        },
+        vertexShader: `
+          varying vec3 vDir;
+          void main() {
+            vDir = position;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }`,
+        fragmentShader: `
+          uniform vec3 uZenith;
+          uniform vec3 uHorizon;
+          uniform vec3 uGroundLow;
+          uniform vec3 uGroundHigh;
+          uniform vec3 uSunDir;
+          uniform vec3 uSunColor;
+          uniform vec3 uFillDir;
+          uniform vec3 uFillColor;
+          uniform float uSunPower;
+          varying vec3 vDir;
+          void main() {
+            vec3 ray = normalize(vDir);
+            vec3 sky = mix(uHorizon, uZenith, pow(max(0.0, ray.y), 0.55));
+            vec3 terrain = mix(uGroundLow, uGroundHigh, clamp(1.0 + ray.y * 1.4, 0.0, 1.0));
+            vec3 base = mix(terrain, sky, smoothstep(-0.04, 0.03, ray.y));
+            float sunCore = pow(max(0.0, dot(ray, uSunDir)), uSunPower);
+            float sunHalo = pow(max(0.0, dot(ray, uSunDir)), 8.0) * 0.35;
+            float fillLobe = pow(max(0.0, dot(ray, uFillDir)), 6.0) * 0.42;
+            float bandHighlight = exp(-pow((ray.y - 0.16) * 5.2, 2.0)) * 0.24;
+            vec3 color = base + uSunColor * (sunCore + sunHalo) + uFillColor * fillLobe + uHorizon * bandHighlight;
+            gl_FragColor = vec4(color, 1.0);
+          }`,
+      });
+      const envMesh = new THREE.Mesh(envGeo, envMat);
+      const envScene = new THREE.Scene();
+      envScene.add(envMesh);
+      const target = pmrem.fromScene(envScene, 0);
+      envGeo.dispose();
+      envMat.dispose();
+      return target;
+    };
+
+    const envTargets: Record<LightingMood, THREE.WebGLRenderTarget> = {
+      day: bakeMoodEnv({
+        zenith: [0.34, 0.58, 0.94],
+        horizon: [1.32, 1.34, 1.35],
+        groundLow: [0.18, 0.16, 0.14],
+        groundHigh: [0.42, 0.40, 0.37],
+        sunDir: [-5, 11, 7],
+        sunColor: [3.2, 2.85, 2.35],
+        fillDir: [9, 5, 4],
+        fillColor: [0.75, 0.92, 1.18],
+        sunPower: 72,
+      }),
+      golden: bakeMoodEnv({
+        zenith: [0.24, 0.32, 0.56],
+        horizon: [1.55, 0.92, 0.52],
+        groundLow: [0.12, 0.09, 0.07],
+        groundHigh: [0.36, 0.24, 0.16],
+        sunDir: [12, 5.5, 6],
+        sunColor: [3.6, 2.1, 0.95],
+        fillDir: [-8, 6, -4],
+        fillColor: [0.46, 0.62, 0.96],
+        sunPower: 48,
+      }),
+      night: bakeMoodEnv({
+        zenith: [0.06, 0.11, 0.22],
+        horizon: [0.28, 0.36, 0.52],
+        groundLow: [0.04, 0.04, 0.05],
+        groundHigh: [0.22, 0.17, 0.11],
+        sunDir: [-8, 10, -7],
+        sunColor: [1.15, 1.45, 2.05],
+        fillDir: [6, 3, 7],
+        fillColor: [1.35, 0.95, 0.46],
+        sunPower: 56,
+      }),
+    };
+    let appliedEnvMood: LightingMood = 'day';
+    scene.environment = envTargets.day.texture;
+    scene.environmentIntensity = 0.58;
     pmrem.dispose();
 
     const camera = new THREE.PerspectiveCamera(
@@ -399,6 +480,16 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
       contact.position.set(center.x, -0.064, center.z);
       contact.scale.set(size.x * 0.82, 1, size.z * 0.82);
       contact.visible = true;
+
+      // Dynamically fit directional key light shadow frustum to the building's real silhouette
+      const radius = Math.max(size.x, size.y, size.z) * 0.72 + 1.2;
+      keyLight.shadow.camera.left = -radius;
+      keyLight.shadow.camera.right = radius;
+      keyLight.shadow.camera.top = radius + size.y * 0.28;
+      keyLight.shadow.camera.bottom = -radius * 0.78;
+      keyLight.shadow.camera.near = 0.8;
+      keyLight.shadow.camera.far = Math.max(36, radius * 4.5);
+      keyLight.shadow.camera.updateProjectionMatrix();
     };
     let currentArch: BuiltArchitecture | null = null;
     // Orbiting changes only the view. Reuse the light-space depth map until
@@ -821,15 +912,22 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
         hoveredLandmarkId,
       } = propsRef.current;
 
-      // Smooth Lighting Mood Transitions
-      const preset = activeLandmark
-        ? LIGHTING_PRESETS[lightingMood]
-        : LIGHTING_PRESETS.day;
+      // Smooth Lighting Mood Transitions & Mood-Matched PBR IBL Environment
+      const activeMood: LightingMood = activeLandmark ? lightingMood : 'day';
+      if (activeMood !== appliedEnvMood) {
+        appliedEnvMood = activeMood;
+        scene.environment = envTargets[activeMood].texture;
+      }
+      const preset = LIGHTING_PRESETS[activeMood];
       const lerpRate = 1 - Math.exp(-4.5 * dt);
 
       _targetBg.setHex(preset.bg);
-      scene.environmentIntensity = THREE.MathUtils.damp(scene.environmentIntensity,
-        activeLandmark ? 0.74 - preset.nightGlow * 0.57 : 0.53, 4.5, dt);
+      scene.environmentIntensity = THREE.MathUtils.damp(
+        scene.environmentIntensity,
+        activeLandmark ? preset.envIntensity : 0.58,
+        4.5,
+        dt,
+      );
       bgColor.lerp(_targetBg, lerpRate);
       sceneFog.color.copy(bgColor);
       sceneFog.density = THREE.MathUtils.damp(
@@ -988,7 +1086,9 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
       contactGeometry.dispose();
       contactMaterial.dispose();
       keyLight.shadow.dispose();
-      envTarget.dispose();
+      envTargets.day.dispose();
+      envTargets.golden.dispose();
+      envTargets.night.dispose();
       renderer.dispose();
     };
   }, []);

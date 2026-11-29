@@ -25,11 +25,11 @@ const TAU = Math.PI * 2;
 
 export function buildChichenItza(ctx: ArchitectureBuilderContext) {
   // Yucatan warm-gray weathered limestone + slightly darker carved tablero recesses + grassy plaza apron.
-  const limestone = [0xc2b9a2, 0xc8bfa8, 0xb2a891, 0xccc3ad].map((color) => stone(ctx, color, 0.9));
-  const corniceStone = stone(ctx, 0xd1c8b2, 0.86);
-  const tableroRecess = stone(ctx, 0x948b76, 0.92);
-  const darkInterior = stone(ctx, 0x3b352c, 0.92);
-  const plaza = stone(ctx, 0x868a6d, 0.95);
+  const limestone = [0xc2b9a2, 0xc8bfa8, 0xb2a891, 0xccc3ad].map((color) => stone(ctx, color, 0.90, 0.0, 'masonry'));
+  const corniceStone = stone(ctx, 0xd1c8b2, 0.84, 0.0, 'masonry');
+  const tableroRecess = stone(ctx, 0x948b76, 0.92, 0.0, 'masonry');
+  const darkInterior = stone(ctx, 0x3b352c, 0.92, 0.0, 'masonry');
+  const plaza = stone(ctx, 0x868a6d, 0.95, 0.0, 'sandstone');
 
   // Authentic El Castillo proportions: 55.3m square × 24m 9-tier pyramid + 6m upper temple = 30m total.
   const baseWidth = 6.50;
@@ -258,10 +258,10 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
 
 export function buildAngkorWat(ctx: ArchitectureBuilderContext) {
   // Weathered Cambodian gray-ochre sandstone + lichen-shaded roof stones + dark sanctuary thresholds.
-  const sandstone = [0xa99e87, 0xb2a68f, 0x948976, 0xb8ac94].map((color) => stone(ctx, color, 0.92));
-  const roofStone = stone(ctx, 0x877d6b, 0.88);
-  const dark = stone(ctx, 0x3f3c33, 0.92);
-  const soil = stone(ctx, 0x797d65, 0.95);
+  const sandstone = [0xa99e87, 0xb2a68f, 0x948976, 0xb8ac94].map((color) => stone(ctx, color, 0.91, 0.0, 'sandstone'));
+  const roofStone = stone(ctx, 0x877d6b, 0.86, 0.0, 'masonry');
+  const dark = stone(ctx, 0x3f3c33, 0.92, 0.0, 'masonry');
+  const soil = stone(ctx, 0x797d65, 0.95, 0.0, 'sandstone');
 
   const baseY = 0.10;
   bunch(ctx, soil, [box(8.3, 0.10, 7.8, 0, 0.05, 0.12)], 'foundation');
@@ -524,14 +524,16 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
     new THREE.MeshStandardMaterial({
       vertexColors: true,
       color: 0xffffff,
-      roughness: 0.95,
+      roughness: 0.94,
+      metalness: 0.0,
     }),
+    'sandstone',
   );
-  const facade = stone(ctx, 0xd49270, 0.82);
-  const brightTrim = stone(ctx, 0xe0a27e, 0.76);
-  const carvedRelief = stone(ctx, 0xb87559, 0.87);
-  const deepShadow = stone(ctx, 0x3b221c, 0.92);
-  const floorSand = stone(ctx, 0xb28168, 0.94);
+  const facade = stone(ctx, 0xd49270, 0.82, 0.0, 'sandstone');
+  const brightTrim = stone(ctx, 0xe0a27e, 0.75, 0.0, 'sandstone');
+  const carvedRelief = stone(ctx, 0xb87559, 0.86, 0.0, 'sandstone');
+  const deepShadow = stone(ctx, 0x3b221c, 0.92, 0.0, 'sandstone');
+  const floorSand = stone(ctx, 0xb28168, 0.94, 0.0, 'sandstone');
 
   const rockMove: Point = [0, -0.15, -0.82];
   bunch(

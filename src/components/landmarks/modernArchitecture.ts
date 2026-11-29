@@ -20,14 +20,14 @@ import {
 const TAU = Math.PI * 2;
 
 export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
-  // Authentic "Eiffel Tower Brown" (warm bronze-tinted puddle iron) with subtle tonal depth.
-  const iron = stone(ctx, 0x6e5846, 0.54, 0.44);
-  const latticeIron = stone(ctx, 0x876e57, 0.56, 0.38);
-  const darkIron = stone(ctx, 0x4c3c2f, 0.6, 0.42);
-  const masonry = stone(ctx, 0xc2b8a6, 0.88);
-  const plaza = stone(ctx, 0x777066, 0.94);
-  const windows = ctx.registerNightGlow(stone(ctx, 0x2c343b, 0.28, 0.36), 0xffc170, 0.72, 0);
-  const beacon = ctx.registerNightGlow(stone(ctx, 0xded9cc, 0.25, 0.4), 0xfff0c4, 1.35, 0.08);
+  // Authentic "Eiffel Tower Brown" (warm bronze-tinted puddle iron) with calibrated metallic-roughness patina.
+  const iron = stone(ctx, 0x6e5846, 0.42, 0.72, 'wroughtIron');
+  const latticeIron = stone(ctx, 0x876e57, 0.45, 0.68, 'wroughtIron');
+  const darkIron = stone(ctx, 0x4c3c2f, 0.48, 0.74, 'wroughtIron');
+  const masonry = stone(ctx, 0xc2b8a6, 0.86, 0.0, 'masonry');
+  const plaza = stone(ctx, 0x777066, 0.92, 0.0, 'masonry');
+  const windows = ctx.registerNightGlow(stone(ctx, 0x2c3842, 0.10, 0.10, 'architecturalGlass'), 0xffc170, 0.72, 0);
+  const beacon = ctx.registerNightGlow(stone(ctx, 0xe8e2d2, 0.14, 0.16, 'architecturalGlass'), 0xfff0c4, 1.35, 0.08);
 
   // Champ de Mars base pad & 4 corner masonry anchor blocks with 4 sloped stone shoes each (16 total).
   const footings: THREE.BufferGeometry[] = [box(3.48, 0.045, 3.48, 0, 0.022, 0)];
@@ -335,29 +335,42 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
 }
 
 export function buildSydneyOperaHouse(ctx: ArchitectureBuilderContext) {
-  const harborWater = stone(ctx, 0x264458, 0.22, 0.18);
-  const granite = stone(ctx, 0x9c8878, 0.86);
-  const warmGranite = stone(ctx, 0xbea892, 0.82);
-  const darkGranite = stone(ctx, 0x6f6054, 0.88);
-  // Iconic Utzon chevron ceramic tile palette (matte cream + glossy white Swedish tiles).
+  const harborWater = stone(ctx, 0x1e3c50, 0.07, 0.04, 'water');
+  const granite = stone(ctx, 0x9c8878, 0.84, 0.0, 'masonry');
+  const warmGranite = stone(ctx, 0xbea892, 0.78, 0.0, 'masonry');
+  const darkGranite = stone(ctx, 0x6f6054, 0.86, 0.0, 'masonry');
+  // Iconic Utzon chevron ceramic tile palette (matte cream + glossy white Swedish tiles with clearcoat enamel).
   const ceramic = [0xf2efe6, 0xe5dfd0, 0xf7f5ee].map((color, idx) =>
     ctx.mat(
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshPhysicalMaterial({
         color,
-        roughness: idx === 1 ? 0.56 : 0.28,
-        metalness: 0.04,
+        roughness: idx === 1 ? 0.52 : 0.18,
+        metalness: 0.0,
+        clearcoat: idx === 1 ? 0.22 : 0.88,
+        clearcoatRoughness: idx === 1 ? 0.42 : 0.11,
         side: THREE.DoubleSide,
       }),
+      'glazedCeramic',
     ),
   );
-  const concreteRib = stone(ctx, 0xd1c8b8, 0.72);
+  const concreteRib = stone(ctx, 0xd1c8b8, 0.76, 0.0, 'masonry');
   const glass = ctx.registerNightGlow(
-    ctx.mat(new THREE.MeshStandardMaterial({ color: 0x5c4b3f, roughness: 0.16, metalness: 0.35, side: THREE.DoubleSide })),
+    ctx.mat(
+      new THREE.MeshPhysicalMaterial({
+        color: 0x4e3e33,
+        roughness: 0.09,
+        metalness: 0.12,
+        clearcoat: 0.92,
+        clearcoatRoughness: 0.06,
+        side: THREE.DoubleSide,
+      }),
+      'architecturalGlass',
+    ),
     0xf5a654,
     0.66,
     0,
   );
-  const bronze = stone(ctx, 0x64513f, 0.52, 0.45);
+  const bronze = stone(ctx, 0x6e5742, 0.34, 0.84, 'bronze');
 
   // Subtle Bennelong Point harbour water collar + multi-tiered pink-granite podium.
   const waterRim: Plan[] = [
@@ -586,14 +599,14 @@ export function buildSydneyOperaHouse(ctx: ArchitectureBuilderContext) {
 }
 
 export function buildBurjKhalifa(ctx: ArchitectureBuilderContext) {
-  const steel = stone(ctx, 0xd4dde0, 0.3, 0.72);
-  const brightSteel = stone(ctx, 0xe4ecef, 0.24, 0.8);
-  const mechLouvers = stone(ctx, 0x4f5f6b, 0.62, 0.48);
-  const glass = [0x6f8fa4, 0x86a6b8, 0x5d798b].map((color) =>
-    ctx.registerNightGlow(stone(ctx, color, 0.22, 0.42), 0xf6c484, 0.26, 0),
+  const steel = stone(ctx, 0xd4dde2, 0.24, 0.90, 'brushedMetal');
+  const brightSteel = stone(ctx, 0xe6eff2, 0.18, 0.95, 'brushedMetal');
+  const mechLouvers = stone(ctx, 0x4c5d69, 0.52, 0.68, 'wroughtIron');
+  const glass = [0x63869c, 0x7a9eb2, 0x506e82].map((color) =>
+    ctx.registerNightGlow(stone(ctx, color, 0.08, 0.14, 'architecturalGlass'), 0xf6c484, 0.28, 0),
   );
-  const paving = stone(ctx, 0xb8b0a2, 0.88);
-  const poolWater = stone(ctx, 0x2c566e, 0.18, 0.22);
+  const paving = stone(ctx, 0xb8b0a2, 0.86, 0.0, 'masonry');
+  const poolWater = stone(ctx, 0x224b63, 0.06, 0.04, 'water');
 
   // Terraced Dubai Fountain lakeside plaza & circular podium at y=0.
   bunch(
@@ -784,14 +797,14 @@ function notchedShaftPlan(w: number, d: number, notchW: number, notchD: number):
 }
 
 export function buildEmpireState(ctx: ArchitectureBuilderContext) {
-  const limestone = stone(ctx, 0xc3b7a6, 0.74);
-  const brightLimestone = stone(ctx, 0xd4c9b8, 0.7);
-  const stainless = stone(ctx, 0xc6cfd4, 0.28, 0.72);
-  const darkSpandrel = stone(ctx, 0x4b5154, 0.42, 0.52);
-  const glass = [0x3b444c, 0x4c5860, 0x626d74].map((color) =>
-    ctx.registerNightGlow(stone(ctx, color, 0.26, 0.36), 0xf6c27e, 0.56, 0),
+  const limestone = stone(ctx, 0xc3b7a6, 0.76, 0.0, 'masonry');
+  const brightLimestone = stone(ctx, 0xd4c9b8, 0.70, 0.0, 'masonry');
+  const stainless = stone(ctx, 0xcfd8dd, 0.22, 0.92, 'brushedMetal');
+  const darkSpandrel = stone(ctx, 0x474e52, 0.38, 0.72, 'wroughtIron');
+  const glass = [0x354049, 0x46545d, 0x5b6870].map((color) =>
+    ctx.registerNightGlow(stone(ctx, color, 0.10, 0.12, 'architecturalGlass'), 0xf6c27e, 0.56, 0),
   );
-  const mastGlow = ctx.registerNightGlow(stone(ctx, 0x738596, 0.22, 0.35), 0xf5d69b, 0.92, 0.05);
+  const mastGlow = ctx.registerNightGlow(stone(ctx, 0x738596, 0.12, 0.14, 'architecturalGlass'), 0xf5d69b, 0.92, 0.05);
 
   // Manhattan granite sidewalk curb plinth (2.15 : 1 authentic 33rd-34th St × 5th Ave footprint).
   bunch(ctx, darkSpandrel, [box(2.58, 0.05, 1.32, 0, 0.025, 0)], 'foundation');

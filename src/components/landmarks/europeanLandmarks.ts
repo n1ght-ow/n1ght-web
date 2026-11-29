@@ -42,13 +42,13 @@ function pointed(width: number, bottom: number, eave: number, apex: number): Pla
 
 export function buildPisaTower(ctx: ArchitectureBuilderContext) {
   // Warm Carrara cream marble + Pisan San Giuliano pale-gray bichrome stone banding.
-  const marble = stone(ctx, 0xe0d8ca, 0.72);
-  const brightMarble = stone(ctx, 0xeee7da, 0.64);
-  const bichromeGray = stone(ctx, 0xa89f92, 0.78);
-  const galleryCore = stone(ctx, 0xb8afa0, 0.84);
-  const basinStone = stone(ctx, 0x999184, 0.9);
-  const shadow = stone(ctx, 0x4b433b, 0.85);
-  const bronze = stone(ctx, 0x6b5643, 0.45, 0.62);
+  const marble = stone(ctx, 0xe2dacb, 0.48, 0.0, 'marble');
+  const brightMarble = stone(ctx, 0xf0e9dc, 0.42, 0.0, 'marble');
+  const bichromeGray = stone(ctx, 0xa89f92, 0.64, 0.0, 'marble');
+  const galleryCore = stone(ctx, 0xb8afa0, 0.82, 0.0, 'masonry');
+  const basinStone = stone(ctx, 0x999184, 0.90, 0.0, 'masonry');
+  const shadow = stone(ctx, 0x4b433b, 0.86, 0.0, 'masonry');
+  const bronze = stone(ctx, 0x786048, 0.34, 0.84, 'bronze');
 
   // Smooth continuous centerline spline: authentic 3.97° lean on lower floors, gently curving back
   // toward ~2.85° near the belfry (historic medieval builders' vertical correction), with ZERO floor shear!
@@ -390,16 +390,16 @@ function clockMarks(number: number, radius: number, height: number, z: number) {
 }
 
 export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
-  // Authentic honey-gold Anston limestone, restored 2022 Prussian-blue dial metalwork, rich gold leaf, dark cast-iron spire.
-  const stonework = stone(ctx, 0xc3ae87, 0.84);
-  const brightStone = stone(ctx, 0xd6c39c, 0.74);
-  const plinthStone = stone(ctx, 0x94846c, 0.88);
-  const recess = stone(ctx, 0x2c2b28, 0.74);
-  const castIron = stone(ctx, 0x353c40, 0.56, 0.38);
-  const gold = stone(ctx, 0xd9ad49, 0.34, 0.72);
-  const enamel = ctx.registerNightGlow(stone(ctx, 0xf2f0e4, 0.34), 0xcde0f8, 0.92, 0.04);
-  const prussianBlue = stone(ctx, 0x1c3a63, 0.38, 0.42);
-  const ayrtonLight = ctx.registerNightGlow(stone(ctx, 0xfff0c8, 0.22, 0.2), 0xffe49e, 1.55, 0.15);
+  // Authentic honey-gold Anston limestone, restored 2022 Prussian-blue dial metalwork, 24k gold leaf, dark cast-iron spire.
+  const stonework = stone(ctx, 0xc3ae87, 0.82, 0.0, 'masonry');
+  const brightStone = stone(ctx, 0xd6c39c, 0.74, 0.0, 'masonry');
+  const plinthStone = stone(ctx, 0x94846c, 0.88, 0.0, 'masonry');
+  const recess = stone(ctx, 0x2c2b28, 0.78, 0.0, 'masonry');
+  const castIron = stone(ctx, 0x353d42, 0.42, 0.70, 'wroughtIron');
+  const gold = stone(ctx, 0xe6b84c, 0.20, 0.94, 'gildedMetal');
+  const enamel = ctx.registerNightGlow(stone(ctx, 0xf2f0e4, 0.22, 0.0, 'glazedCeramic'), 0xcde0f8, 0.92, 0.04);
+  const prussianBlue = stone(ctx, 0x1a3c69, 0.28, 0.72, 'wroughtIron');
+  const ayrtonLight = ctx.registerNightGlow(stone(ctx, 0xfff0c8, 0.12, 0.12, 'architecturalGlass'), 0xffe49e, 1.55, 0.15);
 
   // Base Westminster plinth
   bunch(
@@ -692,19 +692,19 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
 
 export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
   // Authentic Montjuïc warm sandstone (aged darker on older Nativity side, brighter honey-cream on newer 2026 central towers!).
-  const nativityStone = stone(ctx, 0xa8947b, 0.91);
-  const naveStone = stone(ctx, 0xc4ae91, 0.86);
-  const brightStone = stone(ctx, 0xdfd0b7, 0.78);
-  const whiteCeramic = stone(ctx, 0xf3eee3, 0.34, 0.06);
-  const roofSlate = stone(ctx, 0x7b7e72, 0.8);
-  const cypressGreen = stone(ctx, 0x3b694a, 0.72);
-  const towerRecess = ctx.registerNightGlow(stone(ctx, 0x35393e, 0.52, 0.16), 0xf2be74, 0.42, 0);
+  const nativityStone = stone(ctx, 0xa8947b, 0.90, 0.0, 'sandstone');
+  const naveStone = stone(ctx, 0xc4ae91, 0.84, 0.0, 'masonry');
+  const brightStone = stone(ctx, 0xdfd0b7, 0.76, 0.0, 'masonry');
+  const whiteCeramic = stone(ctx, 0xf3eee3, 0.18, 0.0, 'glazedCeramic');
+  const roofSlate = stone(ctx, 0x7b7e72, 0.76, 0.0, 'masonry');
+  const cypressGreen = stone(ctx, 0x3b694a, 0.42, 0.0, 'glazedCeramic');
+  const towerRecess = ctx.registerNightGlow(stone(ctx, 0x31363c, 0.20, 0.10, 'architecturalGlass'), 0xf2be74, 0.42, 0);
   const stainedGlass = [0x3b4d54, 0x52453d, 0x454e4b].map((c) =>
-    ctx.registerNightGlow(stone(ctx, c, 0.36, 0.18), 0xf0bd72, 0.48, 0),
+    ctx.registerNightGlow(stone(ctx, c, 0.12, 0.10, 'architecturalGlass'), 0xf0bd72, 0.48, 0),
   );
   // Trencadís Venetian-glass mosaic pinnacle colors (gold, crimson, azure, emerald)
-  const mosaic = [0xd6a536, 0xa84130, 0x2f6c8e, 0x3f7b62].map((c) => stone(ctx, c, 0.34, 0.12));
-  const morningStarMat = ctx.registerNightGlow(stone(ctx, 0xf7f2df, 0.18, 0.2), 0xffe49c, 1.35, 0.22);
+  const mosaic = [0xd6a536, 0xa84130, 0x2f6c8e, 0x3f7b62].map((c) => stone(ctx, c, 0.16, 0.04, 'glazedCeramic'));
+  const morningStarMat = ctx.registerNightGlow(stone(ctx, 0xf7f2df, 0.10, 0.14, 'architecturalGlass'), 0xffe49c, 1.35, 0.22);
 
   // 1. Basilica Plinth & Latin-Cross Main Body + 7-Chapel Apse
   const navePlan: Plan[] = [

@@ -40,12 +40,12 @@ function pointedArch(width: number, height: number, base: number, x = 0): Plan[]
 
 export function buildTajMahal(ctx: ArchitectureBuilderContext) {
   // Translucent warm ivory Makrana marble + red Agra sandstone lower terrace + dark pietra dura inlay.
-  const marble = stone(ctx, 0xe8e1d2, 0.58);
-  const brightMarble = stone(ctx, 0xf2ece0, 0.5);
-  const sandstone = stone(ctx, 0xa8614c, 0.86);
-  const shadowInset = stone(ctx, 0x382e29, 0.86);
-  const inlay = stone(ctx, 0x5c4f47, 0.72);
-  const goldBronze = stone(ctx, 0xc99c47, 0.36, 0.72);
+  const marble = stone(ctx, 0xeae3d4, 0.38, 0.0, 'marble');
+  const brightMarble = stone(ctx, 0xf4eee2, 0.32, 0.0, 'marble');
+  const sandstone = stone(ctx, 0xa8614c, 0.86, 0.0, 'sandstone');
+  const shadowInset = stone(ctx, 0x382e29, 0.88, 0.0, 'masonry');
+  const inlay = stone(ctx, 0x5c4f47, 0.52, 0.0, 'marble');
+  const goldBronze = stone(ctx, 0xdfb152, 0.22, 0.92, 'gildedMetal');
 
   // 1. Lower Red Sandstone Garden Terrace (y=0..0.10) + White Marble Plinth (y=0.10..0.44) with blind arched niches.
   bunch(ctx, sandstone, [box(7.1, 0.1, 7.1, 0, 0.05, 0)], 'foundation');
@@ -392,14 +392,14 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
 }
 
 export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
-  const shells = [0xc2a885, 0xc8ae8c, 0xceb594, 0xba9f7d, 0xc5ab87].map((color) => stone(ctx, color, 0.93));
-  const turaCasing = stone(ctx, 0xe0d6c2, 0.78);
-  const desertPlateau = stone(ctx, 0xb09470, 0.96);
-  const basalt = stone(ctx, 0x4b4744, 0.88);
-  const innerLimestone = stone(ctx, 0xb0987e, 0.9);
-  const granite = stone(ctx, 0x7e6862, 0.8);
-  const chamberGlow = ctx.registerNightGlow(stone(ctx, 0x524035, 0.84), 0xf0ad69, 0.52, 0);
-  const woodPole = stone(ctx, 0x594230, 0.88);
+  const shells = [0xc2a885, 0xc8ae8c, 0xceb594, 0xba9f7d, 0xc5ab87].map((color) => stone(ctx, color, 0.92, 0.0, 'masonry'));
+  const turaCasing = stone(ctx, 0xe0d6c2, 0.72, 0.0, 'masonry');
+  const desertPlateau = stone(ctx, 0xb09470, 0.95, 0.0, 'sandstone');
+  const basalt = stone(ctx, 0x4b4744, 0.82, 0.0, 'masonry');
+  const innerLimestone = stone(ctx, 0xb0987e, 0.90, 0.0, 'masonry');
+  const granite = stone(ctx, 0x7e6862, 0.72, 0.0, 'masonry');
+  const chamberGlow = ctx.registerNightGlow(stone(ctx, 0x524035, 0.84, 0.0, 'masonry'), 0xf0ad69, 0.52, 0);
+  const woodPole = stone(ctx, 0x594230, 0.84, 0.0, 'timber');
 
   // Exact Great Pyramid proportions: 230.33m base, 138.5m current truncated height (146.5m original apex -> 51°50'40").
   const height = 3.89;
@@ -612,12 +612,12 @@ function ellipseRing(
 }
 
 export function buildColosseum(ctx: ArchitectureBuilderContext) {
-  const travertine = [0xc9ae8b, 0xd4ba96, 0xbc9d7c, 0xc3a685].map((color) => stone(ctx, color, 0.87));
-  const brick = stone(ctx, 0x9b6e55, 0.9);
-  const darkBrick = stone(ctx, 0x7a5440, 0.92);
-  const floor = stone(ctx, 0x9d8a73, 0.94);
-  const timber = stone(ctx, 0xb89c78, 0.86);
-  const bronze = stone(ctx, 0x8e7248, 0.46, 0.56);
+  const travertine = [0xc9ae8b, 0xd4ba96, 0xbc9d7c, 0xc3a685].map((color) => stone(ctx, color, 0.86, 0.0, 'masonry'));
+  const brick = stone(ctx, 0x9b6e55, 0.89, 0.0, 'masonry');
+  const darkBrick = stone(ctx, 0x7a5440, 0.91, 0.0, 'masonry');
+  const floor = stone(ctx, 0x9d8a73, 0.93, 0.0, 'sandstone');
+  const timber = stone(ctx, 0xb89c78, 0.80, 0.0, 'timber');
+  const bronze = stone(ctx, 0x9c7b4c, 0.34, 0.84, 'bronze');
 
   // Authentic Colosseum proportions: 189m × 156m × 48.5m -> rx=3.94, rz=3.26, totalH=2.06.
   // Story heights: Ground Doric 0.45, 2nd Ionic 0.49, 3rd Corinthian 0.49, 4th Attic 0.61 (~30% of total!).
@@ -865,9 +865,9 @@ export function buildColosseum(ctx: ArchitectureBuilderContext) {
 }
 
 export function buildParthenon(ctx: ArchitectureBuilderContext) {
-  const marble = [0xd6c8af, 0xe0d2b8, 0xc7b69b, 0xd0c0a5].map((color) => stone(ctx, color, 0.82));
-  const bedrock = stone(ctx, 0x998c7a, 0.96);
-  const stylobateMat = stone(ctx, 0xc8b9a0, 0.88);
+  const marble = [0xd6c8af, 0xe0d2b8, 0xc7b69b, 0xd0c0a5].map((color) => stone(ctx, color, 0.68, 0.0, 'marble'));
+  const bedrock = stone(ctx, 0x998c7a, 0.94, 0.0, 'sandstone');
+  const stylobateMat = stone(ctx, 0xc8b9a0, 0.78, 0.0, 'masonry');
 
   // Authentic Parthenon proportions: 30.88m × 69.5m stylobate (4:9), column H = 10.43m, entablature = 3.3m, pediment = 3.4m.
   // Scale: width = 3.32, depth = 7.46 -> column H = 1.12, entablature H = 0.34, pediment H = 0.36.

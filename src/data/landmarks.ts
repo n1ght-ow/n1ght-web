@@ -7,14 +7,24 @@ export type LandmarkId =
   | 'colosseum'
   | 'parthenon'
   | 'burj-khalifa'
-  | 'kinkaku-ji'
+  | 'cheong-wa-dae'
   | 'empire-state'
   | 'pisa-tower'
   | 'sagrada-familia'
   | 'elizabeth-tower'
   | 'angkor-wat'
   | 'petra-treasury'
-  | 'chichen-itza';
+  | 'chichen-itza'
+  | 'potala-palace'
+  | 'petronas-towers'
+  | 'st-basils'
+  | 'hagia-sophia'
+  | 'neuschwanstein'
+  | 'hungarian-parliament'
+  | 'white-house'
+  | 'golden-gate-bridge'
+  | 'brasilia-cathedral'
+  | 'great-mosque-djenne';
 
 export type LandmarkRegion =
   | 'ALL'
@@ -554,62 +564,62 @@ export const LANDMARKS: LandmarkItem[] = [
     ],
   },
   {
-    id: 'kinkaku-ji',
+    id: 'cheong-wa-dae',
     index: '09',
-    nameZh: '金阁寺',
-    nameEn: 'Kinkaku-ji · Golden Pavilion',
-    city: '京都',
-    country: '日本',
+    nameZh: '青瓦台本馆',
+    nameEn: 'Cheong Wa Dae · Blue House',
+    city: '首尔',
+    country: '韩国',
     region: 'ASIA',
-    lat: 35.0394,
-    lon: 135.7292,
-    year: '1397',
-    height: '12.5 m',
-    style: '室町时代三层和汉融合舍利殿',
-    architect: '足利义满营建 · 北山文化工匠',
-    accentHex: '#E5B94E',
-    tagline: '静映于镜湖池畔的金箔三重楼阁与北山枯寂美学',
+    lat: 37.5866,
+    lon: 126.9748,
+    year: '1991',
+    height: '22 m',
+    style: '韩国传统八作重檐与现代花岗岩宫殿',
+    architect: '金正秀（Kim Jeong-su）',
+    accentHex: '#2A6CB8',
+    tagline: '十五万片钴蓝青瓦覆盖的八作飞檐与北岳山麓花岗岩主馆',
     overview:
-      '正式名称为鹿苑寺舍利殿的金阁，临京都镜湖池而建，将三种截然不同的日本古典建筑语汇熔铸于三层楼阁之中。一层为素白灰泥与原木构成的贵族寝殿造，二、三层通体贴覆耀目金箔，配以轻盈舒展的柿葺攒尖屋顶与顶上振翅金凤，在暗绿松影与水面倒影间熠熠生辉。',
+      '背倚首尔北岳山的青瓦台本馆落成于 1991 年，以约十五万片烧制精良的钴蓝色釉面青瓦覆顶而得名。建筑将朝鲜宫廷八作屋顶（歇山顶）舒展反曲的飞檐气韵，与简洁挺拔的浅灰花岗岩现代列柱融为一体，左右对称展开世宗室与忠武室两座单层翼馆，展现出庄重明朗的东亚礼制格局。',
     engineeringNote:
-      '每层窗格与平面语言各异：一层开敞通透、二层为武家书院风、三层采用禅宗花头窗（火灯窗），屋檐深远起翘，勾勒出端庄灵动的剪影。',
+      '本馆主屋采用双重檐八作顶并保留两侧合阁山墙与反宇飞檐；前廊以厚重花岗岩双柱托起迎宾车廊，下方由多级石阶过渡至大庭园广场。',
     specs: [
-      { label: '始建年份', value: '1397 年（室町时代）' },
-      { label: '建筑高度', value: '12.5 米 · 三层楼阁' },
-      { label: '建筑饰面', value: '素木灰泥 + 双层纯金箔贴面' },
-      { label: '地理坐标', value: '35.04° N, 135.73° E' },
+      { label: '落成年份', value: '1991 年' },
+      { label: '建筑高度', value: '22 米 · 本馆两层与双侧翼' },
+      { label: '屋面特色', value: '约 15 万片传统青瓦八作顶' },
+      { label: '地理坐标', value: '37.59° N, 126.97° E' },
     ],
-    defaultCamera: { position: [7.6, 3.8, 8.2], target: [0, 1.5, 0] },
+    defaultCamera: { position: [7.8, 3.6, 8.8], target: [0, 1.35, 0] },
     hotspots: [
       {
-        id: 'kinkaku-pond',
-        label: '镜湖池与悬挑钓殿',
-        partName: '一层法水院寝殿造与临水平台',
+        id: 'cwd-roof',
+        label: '十五万片青瓦八作顶',
+        partName: '钴蓝琉璃瓦重檐与起翘飞檐',
         detail:
-          '一层未贴金箔，以简净白墙与深色木柱呈现平安贵族的寝殿格调，一侧悬挑出水面成为观景钓殿，衬托上层金阁的华彩。',
-        markerPos: [-1.8, 0.75, 1.5],
-        cameraPos: [-5.6, 2.2, 6.2],
-        lookTarget: [-0.6, 0.8, 0.4],
+          '主馆屋面呈柔和凹曲，四角飞檐昂然挑出，青蓝釉面随天光映出深浅层次，屋脊两端微微上扬并配以合阁山墙。',
+        markerPos: [0, 2.55, 0.55],
+        cameraPos: [4.8, 3.8, 5.4],
+        lookTarget: [0, 2.25, -0.15],
       },
       {
-        id: 'kinkaku-gold',
-        label: '金箔二三层殿身',
-        partName: '潮音洞与究竟顶禅宗花头窗',
+        id: 'cwd-portico',
+        label: '花岗岩柱廊与迎宾门廊',
+        partName: '双层竖向柱列、迎宾车廊与御阶',
         detail:
-          '二、三层外墙以漆底覆贴厚重金箔，顶层缩小平面并开启拱形禅宗花头窗，在柔和光线下呈现温润的金属肌理。',
-        markerPos: [1.35, 2.0, 1.35],
-        cameraPos: [5.4, 2.6, 5.4],
-        lookTarget: [0, 1.85, 0],
+          '浅灰色韩国花岗岩柱廊通贯两层，正中探出的平顶门廊与宽阔礼仪石阶界定出清晰的中轴入口。',
+        markerPos: [0, 0.85, 1.65],
+        cameraPos: [3.6, 1.9, 5.4],
+        lookTarget: [0, 0.88, 0.95],
       },
       {
-        id: 'kinkaku-phoenix',
-        label: '柿葺飞檐与金凤宝顶',
-        partName: '木片攒尖宝形造屋顶与青铜鎏金凤凰',
+        id: 'cwd-wings',
+        label: '世宗室与忠武室侧翼',
+        partName: '对称单层青瓦翼馆与连廊',
         detail:
-          '深褐色柿葺屋檐呈柔缓曲面四向舒展，屋顶正中屹立振翅欲飞的金色凤凰雕饰，为整座池泉庭园点睛。',
-        markerPos: [0, 3.85, 0.15],
-        cameraPos: [4.6, 4.4, 4.8],
-        lookTarget: [0, 3.1, 0],
+          '本馆东西两侧以低矮花岗岩连廊衔接地势稍低的双翼殿堂，三组青瓦屋顶高低呼应，形成稳健的横向轮廓。',
+        markerPos: [3.22, 1.25, 0.55],
+        cameraPos: [6.8, 2.7, 5.2],
+        lookTarget: [2.8, 1.0, -0.12],
       },
     ],
   },
@@ -889,6 +899,606 @@ export const LANDMARKS: LandmarkItem[] = [
     ],
     source: { name: '墨西哥国家人类学与历史研究所', url: 'https://www.inah.gob.mx/foto-del-dia/el-castillo-de-chichen-itza-arquitectura-astronomia-y-tiempo' },
   },
+  {
+    id: 'potala-palace',
+    index: '17',
+    nameZh: '布达拉宫',
+    nameEn: 'Potala Palace',
+    city: '拉萨',
+    country: '中国',
+    region: 'ASIA',
+    lat: 29.6555,
+    lon: 91.1172,
+    year: '1645',
+    height: '117 m',
+    style: '藏式堡垒宫殿与汉藏融合金顶建筑',
+    architect: '五世达赖主持重修 · 藏地营造工匠',
+    accentHex: '#B64638',
+    tagline: '依拉萨红山峭壁层层筑起的白宫、红宫与鎏金铜顶群',
+    overview:
+      '矗立于拉萨玛布日山（红山）之巅的布达拉宫，是世界海拔最高、规模最宏伟的宫堡式建筑群。十三层宫宇顺应山势自下而上逐级收分，素净雄浑的白宫托起高耸庄严的赭红宫殿，最高处错落排列着汉藏合璧的鎏金铜歇山金顶，在雪域晴空下呈现出强烈的色彩与体量张力。',
+    engineeringNote:
+      '全部石砌墙体采用下厚上薄的内收斜度（收分）以增强抗震稳固性；墙头饰以深褐红边玛墙檐带，立面排布黑框梯形藏窗，南坡则以之字形宽大石阶贯穿崖壁。',
+    specs: [
+      { label: '重修年份', value: '1645 年（始建于 7 世纪）' },
+      { label: '建筑高度', value: '高约 117 米 · 共 13 层' },
+      { label: '结构体系', value: '花岗岩收分石墙 + 鎏金铜顶' },
+      { label: '地理坐标', value: '29.66° N, 91.12° E' },
+    ],
+    defaultCamera: { position: [7.6, 4.4, 9.8], target: [0, 2.0, 0] },
+    hotspots: [
+      {
+        id: 'potala-red',
+        label: '红宫主殿与鎏金铜顶群',
+        partName: '灵塔殿群与七座汉藏鎏金歇山顶',
+        detail:
+          '居中高耸的红宫以藏地赭红涂饰，屋顶密布镀金铜瓦飞檐与宝瓶宝幢，构成整座山巅宫殿最辉煌的视觉焦点。',
+        markerPos: [0, 4.05, -0.25],
+        cameraPos: [4.2, 4.8, 5.0],
+        lookTarget: [0, 3.65, -0.35],
+      },
+      {
+        id: 'potala-white',
+        label: '收分白宫与边玛墙',
+        partName: '内倾石砌堡墙、黑框藏窗与红褐檐带',
+        detail:
+          '白宫环绕红宫东西两侧层叠展开，微向内倾的厚重石墙顶端紧束深红褐色边玛墙，与成排梯形黑框窗形成鲜明节奏。',
+        markerPos: [-2.15, 2.25, 0.72],
+        cameraPos: [-5.8, 3.1, 5.8],
+        lookTarget: [-1.8, 1.95, 0],
+      },
+      {
+        id: 'potala-stairs',
+        label: '红山岩基与之字形石阶',
+        partName: '玛布日山崖与南坡登殿仪道',
+        detail:
+          '雪城外墙与角楼守卫山脚，长长的白色之字形阶梯斜切峭壁，将视线一路引向山腰德央厦庭院与宫殿主入口。',
+        markerPos: [0.65, 1.22, 1.32],
+        cameraPos: [4.4, 2.4, 6.2],
+        lookTarget: [0.3, 1.15, 0.9],
+      },
+    ],
+  },
+  {
+    id: 'petronas-towers',
+    index: '18',
+    nameZh: '吉隆坡双子塔',
+    nameEn: 'Petronas Twin Towers',
+    city: '吉隆坡',
+    country: '马来西亚',
+    region: 'ASIA',
+    lat: 3.1579,
+    lon: 101.7116,
+    year: '1998',
+    height: '451.9 m',
+    style: '伊斯兰几何后现代超高层双塔',
+    architect: '西萨·佩里（César Pelli）',
+    accentHex: '#8CC5DC',
+    tagline: '八角星平面、拉丝不锈钢遮阳带与双层空中天桥的银蓝双峰',
+    overview:
+      '矗立于吉隆坡城中城的石油双子塔高 451.9 米，至今仍是世界最高的双子摩天大楼。建筑师西萨·佩里将伊斯兰传统的八角星（Rub el Hizb）与半圆弧瓣融入 88 层钢筋混凝土塔身，通体覆以不锈钢水平遮阳翼板与银蓝低辐射玻璃幕墙，并在 41–42 层间架起举世闻名的双层空中天桥。',
+    engineeringNote:
+      '双塔外侧各附设一座 44 层高圆柱副塔；空中天桥采用三铰拱八字形钢斜撑支撑，容许两塔在强风中各自微幅摆动而不传递剪切应力。',
+    specs: [
+      { label: '落成年份', value: '1998 年' },
+      { label: '建筑高度', value: '451.9 米 · 88 层双塔' },
+      { label: '核心结构', value: '八角星几何核心 + 41 层双层天桥' },
+      { label: '地理坐标', value: '3.16° N, 101.71° E' },
+    ],
+    defaultCamera: { position: [6.8, 5.2, 11.4], target: [0, 4.1, 0] },
+    hotspots: [
+      {
+        id: 'petronas-skybridge',
+        label: '41–42 层双层空中天桥',
+        partName: '58.4 米双层钢构连廊与八字形斜撑拱',
+        detail:
+          '横跨 170 米高空的双层天桥不仅是两塔之间的应急通道与观景廊，其下方的三铰钢斜撑拱也成为双子塔最具辨识度的力学符号。',
+        markerPos: [0, 3.25, 0.22],
+        cameraPos: [2.6, 3.8, 5.2],
+        lookTarget: [0, 3.05, 0],
+      },
+      {
+        id: 'petronas-star',
+        label: '伊斯兰八角星平面与副塔',
+        partName: '十六折面星瓣塔身与拉丝不锈钢遮阳带',
+        detail:
+          '八个 90 度锐角与八个半圆弧瓣交替围合出极富雕塑感的立面，密排不锈钢水平遮阳板在热带阳光下闪耀银亮金属光泽。',
+        markerPos: [-1.06, 4.85, 0.56],
+        cameraPos: [-4.6, 5.2, 5.4],
+        lookTarget: [-1.06, 4.5, 0],
+      },
+      {
+        id: 'petronas-spire',
+        label: '逐级收分塔冠与双针尖',
+        partName: '60 至 88 层五级退台与 73.5 米钢塔尖',
+        detail:
+          '塔身自 60 层以上逐级收分五次，最终收束为层环相扣的锥形不锈钢塔冠与球环针尖，直插马来西亚天际。',
+        markerPos: [1.06, 7.35, 0.14],
+        cameraPos: [3.8, 7.6, 4.8],
+        lookTarget: [0.4, 7.1, 0],
+      },
+    ],
+  },
+  {
+    id: 'st-basils',
+    index: '19',
+    nameZh: '圣巴西尔大教堂',
+    nameEn: "Saint Basil's Cathedral",
+    city: '莫斯科',
+    country: '俄罗斯',
+    region: 'EUROPE',
+    lat: 55.7525,
+    lon: 37.6231,
+    year: '1561',
+    height: '47.5 m',
+    style: '俄国十六世纪帐篷顶与彩釉洋葱顶群',
+    architect: '波斯特尼克·雅科夫列夫（Postnik Yakovlev）',
+    accentHex: '#D85A3F',
+    tagline: '莫斯科红场南端九座礼拜堂聚合成的彩釉洋葱顶火焰雕塑',
+    overview:
+      '矗立于莫斯科红场南端的瓦西里升天大教堂建于 1555 至 1561 年，由九座独立又彼此连通的红砖礼拜堂聚合于同一座拱廊高台之上。中央 47.5 米高的八角帐篷顶主殿如火焰直冲云霄，四周环列八座高矮错落的礼拜塔楼，每座皆覆以色彩斑斓、纹样各异的螺旋、棱瓣与菱格彩釉洋葱穹顶。',
+    engineeringNote:
+      '外围四座较高八角塔居于四正向，四座略低塔楼居于四斜向，所有塔身过渡处均以层叠的白色科科什尼克（Kokoshnik）尖券山花衔接，东南角另立锥形帐篷钟楼。',
+    specs: [
+      { label: '落成年份', value: '1561 年' },
+      { label: '建筑高度', value: '47.5 米（含十字架）' },
+      { label: '空间格局', value: '中央帐篷主殿 + 8 座彩釉洋葱顶塔' },
+      { label: '地理坐标', value: '55.75° N, 37.62° E' },
+    ],
+    defaultCamera: { position: [7.6, 4.4, 8.6], target: [0, 2.55, 0] },
+    hotspots: [
+      {
+        id: 'basils-tent',
+        label: '中央八角帐篷主殿',
+        partName: '三层科科什尼克山花与镀金主穹顶',
+        detail:
+          '居中圣母代祷堂高出四周塔群，红砖八角锥顶嵌以白石肋条与绿釉环带，顶端承托纯金小洋葱顶与东正教十字架。',
+        markerPos: [0, 4.55, 0.42],
+        cameraPos: [4.2, 5.2, 4.8],
+        lookTarget: [0, 4.15, 0],
+      },
+      {
+        id: 'basils-domes',
+        label: '八座彩釉雕纹洋葱顶',
+        partName: '螺旋棱纹、菱格凸面与绿蓝红金釉面',
+        detail:
+          '四正向与四斜向礼拜塔各具独特釉面纹理——蓝白螺旋、绿金直棱、红绿旋纹与金绿菠萝菱格，在日光下熠熠生辉。',
+        markerPos: [1.48, 3.45, 0.35],
+        cameraPos: [5.4, 4.0, 4.8],
+        lookTarget: [0.9, 3.2, 0.1],
+      },
+      {
+        id: 'basils-podklet',
+        label: '红砖拱廊基座与东南钟楼',
+        partName: '抬升式地窖平台、罩廊阶梯与绿釉钟塔',
+        detail:
+          '厚重的红砖白饰高台将九座教堂连成整体，东南侧独立耸立的绿顶八角钟楼为紧凑的天际线增添错落平衡。',
+        markerPos: [2.38, 1.85, 1.62],
+        cameraPos: [6.0, 2.8, 5.6],
+        lookTarget: [1.8, 1.65, 1.2],
+      },
+    ],
+  },
+  {
+    id: 'hagia-sophia',
+    index: '20',
+    nameZh: '圣索菲亚大教堂',
+    nameEn: 'Hagia Sophia',
+    city: '伊斯坦布尔',
+    country: '土耳其',
+    region: 'EUROPE',
+    lat: 41.0086,
+    lon: 28.9802,
+    year: '537 CE',
+    height: '55.6 m',
+    style: '拜占庭帆拱穹顶与奥斯曼宣礼塔建筑',
+    architect: '安提莫斯 · 伊西多尔',
+    accentHex: '#D09476',
+    tagline: '以四十扇高窗托起悬浮穹顶的拜占庭结构革命与四塔天际线',
+    overview:
+      '公元 537 年落成于君士坦丁堡的圣索菲亚大教堂，曾以跨度 31 米的砖石中央穹顶称雄建筑史近千年。建筑师首创以四个巨型球面三角帆拱将圆形穹顶稳稳落于方形大厅之上，东西两侧逐级展开两大半穹顶与四座小半穹顶，十五世纪后四角又增建四座修长的奥斯曼铅顶宣礼塔。',
+    engineeringNote:
+      '中央穹顶底圈密集开启 40 扇连续拱窗，使沉重的铅覆穹顶宛如悬于光环之上；南北两侧则设厚重阶梯式外扶壁抵消穹顶巨大的水平推力。',
+    specs: [
+      { label: '落成年份', value: '公元 537 年' },
+      { label: '建筑高度', value: '55.6 米 · 穹顶直径 31 米' },
+      { label: '核心结构', value: '帆拱中央穹顶 + 东西级联半穹顶' },
+      { label: '地理坐标', value: '41.01° N, 28.98° E' },
+    ],
+    defaultCamera: { position: [7.8, 4.8, 9.2], target: [0, 2.15, 0] },
+    hotspots: [
+      {
+        id: 'hagia-dome',
+        label: '四十窗帆拱中央穹顶',
+        partName: '铅覆肋拱穹顶与环圈采光高窗',
+        detail:
+          '四十道径向肋拱撑起低缓饱满的铅皮穹顶，底部密排拱窗环绕成光带，顶端矗立镀金新月宝顶。',
+        markerPos: [0, 3.65, 0.95],
+        cameraPos: [4.2, 4.6, 5.2],
+        lookTarget: [0, 3.25, 0],
+      },
+      {
+        id: 'hagia-semidomes',
+        label: '东西级联半穹顶与山墙',
+        partName: '对称大半穹顶、侧翼小半穹顶与三层窗墙',
+        detail:
+          '两大半穹顶与四座外凸小半穹顶如波浪般向东西泄力，南北拱形大窗墙与粗壮扶壁则构成坚实骨架。',
+        markerPos: [1.52, 2.55, 0.55],
+        cameraPos: [5.4, 3.4, 5.6],
+        lookTarget: [1.0, 2.1, 0],
+      },
+      {
+        id: 'hagia-minarets',
+        label: '四角奥斯曼细长宣礼塔',
+        partName: '多阳台凹槽塔身与铅皮锥尖顶',
+        detail:
+          '四座不同时期增建的宣礼塔分立四角，南侧双塔三层出挑阳台，北侧双塔两层阳台，与厚重玫瑰赭石殿身形成绝妙疏密对比。',
+        markerPos: [2.95, 3.85, 2.48],
+        cameraPos: [6.8, 4.4, 6.2],
+        lookTarget: [2.5, 3.2, 2.1],
+      },
+    ],
+  },
+  {
+    id: 'neuschwanstein',
+    index: '21',
+    nameZh: '新天鹅堡',
+    nameEn: 'Neuschwanstein Castle',
+    city: '施万高',
+    country: '德国',
+    region: 'EUROPE',
+    lat: 47.5576,
+    lon: 10.7498,
+    year: '1886',
+    height: '65 m',
+    style: '浪漫主义新罗曼式阿尔卑斯山巅城堡',
+    architect: '爱德华·里德尔 · 克里斯蒂安·扬克',
+    accentHex: '#9EB3C8',
+    tagline: '盘踞巴伐利亚险峻岩脊的白石双翼宫殿与锥顶尖塔群',
+    overview:
+      '矗立于德国巴伐利亚阿尔卑斯山巅峭壁之上的新天鹅堡由路德维希二世兴建，以中世纪骑士传说与瓦格纳歌剧为灵感。建筑顺应狭长山脊自东向西逐级拔高：由醒目的红砖阶梯山墙门楼入内，经骑士屋、高大方塔与庭院，直达绝壁之上雪白挺拔的主宫殿与 65 米高的细长圆锥北塔。',
+    engineeringNote:
+      '主宫殿由南北两座平行陡坡板岩顶高楼组成，西侧临崖辟出双层罗曼式连续拱券观景回廊，搭配悬挑角楼与高低错落的圆锥塔尖，勾勒出经典的浪漫主义剪影。',
+    specs: [
+      { label: '兴建年份', value: '1869–1886 年' },
+      { label: '建筑高度', value: '北塔高约 65 米 · 方塔 45 米' },
+      { label: '主要建材', value: '巴伐利亚白石灰岩 + 红砖 + 蓝灰板岩顶' },
+      { label: '地理坐标', value: '47.56° N, 10.75° E' },
+    ],
+    defaultCamera: { position: [7.6, 4.6, 8.8], target: [-0.25, 2.25, 0] },
+    hotspots: [
+      {
+        id: 'neuschwan-palas',
+        label: '白石主宫殿与西崖拱廊',
+        partName: '双联陡坡板岩顶与双层罗曼券廊',
+        detail:
+          '五层高的雪白石灰岩主宫殿傲立西端岩脊，覆盖深蓝灰色陡坡板岩屋顶，临崖立面嵌有优美的双层拱廊与挑出角楼。',
+        markerPos: [-1.45, 3.25, 0.72],
+        cameraPos: [-5.6, 3.8, 5.4],
+        lookTarget: [-1.4, 2.6, 0],
+      },
+      {
+        id: 'neuschwan-towers',
+        label: '65 米圆锥北塔与南楼梯塔',
+        partName: '环圈老虎窗尖顶与悬挑观景方塔',
+        detail:
+          '南北两座高耸圆柱尖塔环抱主宫殿，塔冠环布微型老虎窗，与东侧 45 米高的悬挑方塔共同确立城堡的纵向韵律。',
+        markerPos: [-1.96, 4.15, -0.98],
+        cameraPos: [-4.8, 4.8, -5.2],
+        lookTarget: [-1.8, 3.5, -0.5],
+      },
+      {
+        id: 'neuschwan-gate',
+        label: '红砖阶梯山墙门楼',
+        partName: '东侧入口红砖堡楼与山脊庭院',
+        detail:
+          '与全堡雪白石材形成鲜明反差的红砖门楼扼守入口咽喉，阶梯山墙与转角圆塔引领访客步入细长的上庭院。',
+        markerPos: [2.42, 2.05, 0.45],
+        cameraPos: [6.0, 3.0, 4.8],
+        lookTarget: [2.1, 1.75, 0.05],
+      },
+    ],
+  },
+  {
+    id: 'hungarian-parliament',
+    index: '22',
+    nameZh: '匈牙利国会大厦',
+    nameEn: 'Hungarian Parliament Building',
+    city: '布达佩斯',
+    country: '匈牙利',
+    region: 'EUROPE',
+    lat: 47.5071,
+    lon: 19.0457,
+    year: '1904',
+    height: '96 m',
+    style: '新哥特式与文艺复兴穹顶融合宫殿',
+    architect: '伊姆雷·施泰因德尔（Imre Steindl）',
+    accentHex: '#C95A49',
+    tagline: '多瑙河东岸严整轴线对称的 96 米肋拱穹顶与尖塔林',
+    overview:
+      '绵延于布达佩斯多瑙河东岸 268 米长的匈牙利国会大厦，是欧洲最宏丽的新哥特式公共建筑之一。整座建筑采用绝对严格的左右对称布局，洁白石灰岩尖拱长廊、暗红陡坡屋顶与百余座纤细哥特尖塔沿河展开，正中托起高达 96 米的十六瓣新哥特肋拱中央穹顶。',
+    engineeringNote:
+      '96 米高度象征马扎尔人公元 896 年定居喀尔巴阡盆地的千年纪念；中央穹顶四周环绕 16 座飞扶壁尖塔，左右对称分布上下议院两座独立议会大厅。',
+    specs: [
+      { label: '落成年份', value: '1904 年' },
+      { label: '建筑尺度', value: '长 268 米 · 宽 123 米 · 高 96 米' },
+      { label: '核心结构', value: '十六瓣肋拱大穹顶 + 双议会厅对称轴' },
+      { label: '地理坐标', value: '47.51° N, 19.05° E' },
+    ],
+    defaultCamera: { position: [6.8, 3.9, 9.6], target: [0, 1.65, 0] },
+    hotspots: [
+      {
+        id: 'budapest-dome',
+        label: '96 米十六瓣肋拱穹顶',
+        partName: '十六座飞扶壁尖塔环抱的新哥特穹顶',
+        detail:
+          '高耸的十六边形鼓座密排哥特高窗与纤巧飞扶壁，向上收束为深灰陡尖肋拱穹顶与鎏金尖塔灯笼。',
+        markerPos: [0, 3.05, 0.55],
+        cameraPos: [3.8, 4.0, 5.2],
+        lookTarget: [0, 2.55, 0],
+      },
+      {
+        id: 'budapest-chambers',
+        label: '对称双议会厅红顶翼楼',
+        partName: '四角哥特塔尖与陡坡红瓦屋面',
+        detail:
+          '中央穹顶左右等距布置两座结构完全相同的议会大厅，各自配有陡峻的深红屋面与四座高耸转角尖塔。',
+        markerPos: [1.96, 1.85, 0.85],
+        cameraPos: [5.4, 3.1, 5.4],
+        lookTarget: [1.96, 1.35, 0],
+      },
+      {
+        id: 'budapest-arcade',
+        label: '多瑙河滨尖拱长廊与尖塔林',
+        partName: '连续扶壁、尖拱窗列与河岸石堤',
+        detail:
+          '绵延全长的石灰岩扶壁与林立屋檐的哥特小尖塔在多瑙河面拉出精致细密的竖向韵律。',
+        markerPos: [-2.85, 1.15, 0.92],
+        cameraPos: [-5.8, 2.3, 5.4],
+        lookTarget: [-2.5, 0.85, 0.4],
+      },
+    ],
+  },
+  {
+    id: 'white-house',
+    index: '23',
+    nameZh: '白宫',
+    nameEn: 'The White House',
+    city: '华盛顿',
+    country: '美国',
+    region: 'AMERICAS',
+    lat: 38.8977,
+    lon: -77.0365,
+    year: '1800',
+    height: '21.3 m',
+    style: '帕拉第奥新古典主义联邦官邸',
+    architect: '詹姆斯·霍班（James Hoban）',
+    accentHex: '#E5E1D8',
+    tagline: '白色阿奎亚砂岩构筑的南侧半圆爱奥尼柱廊与北侧山花门廊',
+    overview:
+      '位于华盛顿宾夕法尼亚大道 1600 号的白宫由爱尔兰裔建筑师詹姆斯·霍班设计，通体以涂覆亮白石灰的阿奎亚砂岩砌成。三层官邸主体恪守帕拉第奥古典比例，立面排布交替变化的三角形与弧形窗楣，南立面探出优雅的六柱半圆形爱奥尼柱廊，北立面则设庄严的四柱山花车廊，两侧以低矮柱廊翼楼收束。',
+    engineeringNote:
+      '南柱廊半圆形挑台（杜鲁门阳台）下方左右对称伸出两道弧形礼仪石阶，温柔衔接南草坪；屋顶以镂空石栏女儿墙遮挡低缓板岩坡顶。',
+    specs: [
+      { label: '落成年份', value: '1800 年（1817 年重建）' },
+      { label: '建筑尺度', value: '主楼宽 51.2 米 · 深 26.1 米 · 高 21.3 米' },
+      { label: '柱式特色', value: '南半圆六柱 + 北山花四柱爱奥尼柱式' },
+      { label: '地理坐标', value: '38.90° N, 77.04° W' },
+    ],
+    defaultCamera: { position: [6.8, 3.6, 9.2], target: [0, 1.05, 0] },
+    hotspots: [
+      {
+        id: 'wh-south-portico',
+        label: '南侧半圆爱奥尼柱廊',
+        partName: '六柱弧形柱廊、杜鲁门阳台与双弧石阶',
+        detail:
+          '南立面最富辨识度的半圆形六柱柱廊柔化了方整官邸体量，两侧优美舒展的双弧形石阶直通南草坪。',
+        markerPos: [0, 1.15, 1.98],
+        cameraPos: [3.2, 2.1, 5.8],
+        lookTarget: [0, 1.0, 1.2],
+      },
+      {
+        id: 'wh-north-portico',
+        label: '北侧古典山花门廊',
+        partName: '四柱爱奥尼迎宾车廊与三角山花',
+        detail:
+          '面向拉斐特广场的北门廊由高耸爱奥尼圆柱撑起端庄的古典三角山花，定义出宾夕法尼亚大道一侧的仪典正立面。',
+        markerPos: [0, 1.45, -2.12],
+        cameraPos: [-3.4, 2.3, -6.0],
+        lookTarget: [0, 1.1, -1.2],
+      },
+      {
+        id: 'wh-facade',
+        label: '帕拉第奥窗楣与东西柱廊',
+        partName: '交替三角/弧形窗楣、女儿墙与低矮侧翼',
+        detail:
+          '主楼立面十一跨高窗以三角与平弧山花交替装饰，东西两侧低平的白色柱廊翼楼稳固地托起中央主体。',
+        markerPos: [3.25, 0.72, 0.58],
+        cameraPos: [6.4, 2.4, 5.2],
+        lookTarget: [2.2, 0.75, 0.1],
+      },
+    ],
+  },
+  {
+    id: 'golden-gate-bridge',
+    index: '24',
+    nameZh: '金门大桥',
+    nameEn: 'Golden Gate Bridge',
+    city: '旧金山',
+    country: '美国',
+    region: 'AMERICAS',
+    lat: 37.8199,
+    lon: -122.4783,
+    year: '1937',
+    height: '227.4 m',
+    style: '装饰艺术风格（Art Deco）大跨度悬索钢桥',
+    architect: '约瑟夫·斯特劳斯 · 欧文·莫罗',
+    accentHex: '#CC432E',
+    tagline: '横跨太平洋金门海峡的国际橘色装饰艺术双塔悬索奇观',
+    overview:
+      '横跨旧金山金门海峡的金门大桥落成于 1937 年，主跨长达 1,280 米，曾长期保持世界最大悬索桥跨径纪录。两座高达 227.4 米的“国际橘”钢塔采用层层退台的装饰艺术阶梯造型，以四道简洁水平门式横梁取代繁复斜撑，优雅的抛物线主钢缆垂挂密排竖向吊索，托起海峡之上的钢桁架桥面。',
+    engineeringNote:
+      '建筑师欧文·莫罗摒弃传统桥塔的 X 形斜交叉支撑，改以四道逐级收窄的水平阶梯横梁强化垂直升腾感，并调配防锈且在海雾中极易辨识的国际橘涂装。',
+    specs: [
+      { label: '落成年份', value: '1937 年' },
+      { label: '桥塔高度', value: '227.4 米（海面以上）' },
+      { label: '结构体系', value: '阶梯门式钢塔 + 抛物线双主缆悬索' },
+      { label: '地理坐标', value: '37.82° N, 122.48° W' },
+    ],
+    defaultCamera: { position: [6.8, 3.8, 9.6], target: [0, 1.65, 0] },
+    hotspots: [
+      {
+        id: 'ggb-tower',
+        label: '国际橘色装饰艺术桥塔',
+        partName: '四级退台钢柱与水平阶梯门式横梁',
+        detail:
+          '每座 227 米桥塔自海面混凝土防撞墩逐级内收四次，四道饰有竖向凹槽的水平横梁勾勒出简洁冷峻的装饰艺术美学。',
+        markerPos: [2.38, 2.75, 0.48],
+        cameraPos: [5.4, 3.2, 4.4],
+        lookTarget: [2.38, 2.25, 0],
+      },
+      {
+        id: 'ggb-cables',
+        label: '悬链主钢缆与竖向吊索',
+        partName: '双股粗大主缆与密集钢丝吊索阵列',
+        detail:
+          '两条主钢缆由数万根镀锌钢丝绞合而成，自塔顶鞍座划出优美抛物线垂向跨中，再经由等距竖向吊索将荷载均匀导至锚碇。',
+        markerPos: [0, 1.55, 0.46],
+        cameraPos: [2.8, 2.4, 4.8],
+        lookTarget: [0, 1.35, 0],
+      },
+      {
+        id: 'ggb-deck',
+        label: '钢桁架加劲桥面与桥墩',
+        partName: '华伦钢桁梁、路面灯柱与两岸锚碇',
+        detail:
+          '桥面下方连续贯通的钢桁架抵抗太平洋强风扭转，两岸厚重的装饰艺术混凝土锚碇将整座悬索体系牢牢锁定。',
+        markerPos: [-2.38, 0.85, 0.56],
+        cameraPos: [-5.6, 1.85, 4.8],
+        lookTarget: [-2.38, 0.9, 0],
+      },
+    ],
+  },
+  {
+    id: 'brasilia-cathedral',
+    index: '25',
+    nameZh: '巴西利亚大教堂',
+    nameEn: 'Cathedral of Brasília',
+    city: '巴西利亚',
+    country: '巴西',
+    region: 'AMERICAS',
+    lat: -15.7983,
+    lon: -47.8755,
+    year: '1970',
+    height: '40 m',
+    style: '现代主义双曲抛物面钢筋混凝土结构',
+    architect: '奥斯卡·尼迈耶（Oscar Niemeyer）',
+    accentHex: '#59B4D1',
+    tagline: '十六根向苍穹张开的白色双曲混凝土拱肋与彩绘玻璃光冠',
+    overview:
+      '由巴西建筑大师奥斯卡·尼迈耶设计的巴西利亚大教堂，以极具诗意的纯几何形态打破了传统教堂的石墙封闭感。十六根高达 40 米、重逾九十吨的白色回旋镖形钢筋混凝土拱柱围成圆形，先向内收紧为压缩环，再优雅向外绽放，宛如仰望天空合十祈祷的双手，柱间镶满碧蓝彩绘玻璃幕墙。',
+    engineeringNote:
+      '大教堂四周环绕浅碧色圆形倒影水池，访客需经四尊青铜福音使徒雕像守卫的引桥步入地下圣堂，广场东侧并立现代主义片墙钟楼与蛋形洗礼堂。',
+    specs: [
+      { label: '落成年份', value: '1970 年' },
+      { label: '建筑高度', value: '40 米 · 基底直径 70 米' },
+      { label: '核心结构', value: '16 根双曲抛物面白色混凝土拱肋' },
+      { label: '地理坐标', value: '15.80° S, 47.88° W' },
+    ],
+    defaultCamera: { position: [7.4, 4.2, 8.8], target: [0.1, 1.55, 0] },
+    hotspots: [
+      {
+        id: 'brasilia-ribs',
+        label: '十六根双曲白色混凝土拱肋',
+        partName: '收腰压缩环与向天绽放的回旋镖柱列',
+        detail:
+          '十六根完全相同的曲面混凝土巨柱通过收腰处的环梁彼此抵消推力，向上挑出轻盈尖锐的冠冕轮廓。',
+        markerPos: [-1.48, 2.85, 1.15],
+        cameraPos: [-5.2, 3.6, 5.2],
+        lookTarget: [-0.35, 2.0, 0],
+      },
+      {
+        id: 'brasilia-glass',
+        label: '蓝绿彩绘玻璃穹幕与十字架',
+        partName: '肋间曲面采光玻璃帆与顶部天窗',
+        detail:
+          '十六片蓝白渐变的彩绘玻璃镶嵌于白色混凝土肋骨之间，昼间引入湛蓝天光，入夜则通体绽放澄澈星辉。',
+        markerPos: [-0.35, 2.45, 0.95],
+        cameraPos: [3.2, 3.6, 5.2],
+        lookTarget: [-0.35, 2.0, 0],
+      },
+      {
+        id: 'brasilia-annex',
+        label: '环形水池、钟楼与蛋形洗礼堂',
+        partName: '倒影水池、现代主义钟塔与卵形副殿',
+        detail:
+          '碧蓝环形水池将洁白圣殿轻轻托离地面，广场一侧以极简片墙钟楼与卵形混凝土洗礼堂构成平衡构图。',
+        markerPos: [3.15, 1.15, 0.85],
+        cameraPos: [6.4, 2.6, 5.2],
+        lookTarget: [2.8, 0.95, 0.5],
+      },
+    ],
+  },
+  {
+    id: 'great-mosque-djenne',
+    index: '26',
+    nameZh: '杰内大清真寺',
+    nameEn: 'Great Mosque of Djenné',
+    city: '杰内',
+    country: '马里',
+    region: 'AFRICA',
+    lat: 13.9053,
+    lon: -4.5553,
+    year: '1907',
+    height: '16 m',
+    style: '苏丹-撒赫勒生土（泥砖）纪念性建筑',
+    architect: '伊斯梅拉·特拉奥雷与杰内泥瓦匠行会',
+    accentHex: '#CFA06A',
+    tagline: '世界最大的生土建筑杰作：三塔祈祷墙、棕榈木梁与鸵鸟蛋陶顶',
+    overview:
+      '矗立于马里尼日尔河内陆三角洲的杰内大清真寺落成于 1907 年，是全球规模最宏伟的苏丹-撒赫勒风格生土建筑。整座清真寺以晒干泥砖与粘土灰泥砌筑于高台之上，朝向麦加的东立面耸立三座收分方塔，立面布满突出墙外的棕榈木横梁（Toron）与锯齿状尖锥扶壁，塔顶嵌有象征丰饶的白色陶制鸵鸟蛋。',
+    engineeringNote:
+      '遍布外墙的棕榈木横梁既是增强泥砖墙体拉力的结构筋骨，也是每年雨季后全城居民举办“涂泥节（Crépissage）”重新粉刷外墙时的永久脚手架。',
+    specs: [
+      { label: '落成年份', value: '1907 年' },
+      { label: '建筑尺度', value: '高台宽 75 米 · 主塔高约 16 米' },
+      { label: '建造材料', value: '晒干生土泥砖（Banco）+ 棕榈木横梁' },
+      { label: '地理坐标', value: '13.91° N, 4.56° W' },
+    ],
+    defaultCamera: { position: [6.8, 4.0, 9.2], target: [0, 1.55, 0] },
+    hotspots: [
+      {
+        id: 'djenne-towers',
+        label: '三塔祈祷墙与鸵鸟蛋陶顶',
+        partName: '中央米哈拉布主塔、双侧塔与白色陶顶',
+        detail:
+          '三座向上收分的方锥生土高塔构成最富标志性的东立面，每座塔身饰有粗壮竖肋，顶端尖锥皆冠以洁白陶瓷鸵鸟蛋。',
+        markerPos: [0, 3.15, 1.85],
+        cameraPos: [3.6, 3.8, 6.2],
+        lookTarget: [0, 2.35, 1.5],
+      },
+      {
+        id: 'djenne-toron',
+        label: '外露棕榈木脚手梁（Toron）',
+        partName: '规则成排探出泥墙的棕榈木横杆',
+        detail:
+          '数百根深褐色棕榈木横梁从暖赭色泥砖塔面与扶壁齐整探出，不仅赋予立面独特的光影肌理，更是年度修缮涂泥的登高梯架。',
+        markerPos: [1.48, 2.05, 2.15],
+        cameraPos: [4.8, 2.5, 5.6],
+        lookTarget: [1.3, 1.85, 1.65],
+      },
+      {
+        id: 'djenne-terrace',
+        label: '生土高台与尖锥扶壁女墙',
+        partName: '抬升泥砖台基、宽大石阶与屋顶陶盖',
+        detail:
+          '宽阔的高台使清真寺免受尼日尔河汛期洪水侵袭，四周环列收分扶壁与尖顶女墙，平屋顶则散落可开启的陶土通风盖。',
+        markerPos: [-2.45, 1.45, 1.75],
+        cameraPos: [-5.8, 2.8, 5.6],
+        lookTarget: [-1.8, 1.25, 0.8],
+      },
+    ],
+  },
 ];
 
 /**
@@ -911,7 +1521,7 @@ export const CONTINENT_POLYGONS: ContinentPolygon[] = [
       [-80, 64], [-64, 60], [-55, 52], [-60, 45], [-70, 42], [-75, 35],
       [-81, 25], [-83, 30], [-90, 29], [-97, 26], [-96, 19], [-88, 21],
       [-84, 10], [-78, 8], [-85, 10], [-92, 15], [-105, 20], [-111, 24],
-      [-117, 32], [-124, 40], [-125, 49], [-136, 58], [-152, 60], [-162, 56],
+      [-117, 32], [-123.2, 37.6], [-124, 40], [-125, 49], [-136, 58], [-152, 60], [-162, 56],
       [-166, 65],
     ],
   },
@@ -940,7 +1550,7 @@ export const CONTINENT_POLYGONS: ContinentPolygon[] = [
       [5, 61], [14, 68], [28, 71], [42, 67], [58, 70], [74, 73], [104, 77],
       [135, 72], [170, 68], [172, 62], [160, 56], [142, 54], [136, 44],
       [129, 35], [126, 38], [122, 40], [120, 35], [122, 30], [118, 24],
-      [110, 20], [108, 12], [103, 1], [100, 7], [98, 16], [90, 22],
+      [110, 20], [108, 12], [103.8, 1.1], [101.0, 3.0], [100, 7], [98, 16], [90, 22],
       [81, 15], [77, 8], [72, 20], [66, 25], [56, 25], [59, 22], [52, 16],
       [44, 13], [35, 29], [36, 36], [27, 37], [26, 41], [24, 37.5], [22, 37],
       [20, 40], [18, 40], [16, 38], [13.5, 40.5], [11.5, 42.5], [9, 44.5],

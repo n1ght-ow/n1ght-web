@@ -1,13 +1,31 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { ArchitectureBuilderContext, ArchLayer } from './architectureBuilders';
+import {
+  createArchitecturalPbrMaterial,
+  type PbrMaterialOptions,
+  type PbrSurfaceType,
+} from './pbrMaterialShader';
 
 export type Point = [number, number, number];
 export type Plan = [number, number];
 type Appearance = 'stone' | 'recess' | 'glazing' | 'accent' | 'dark';
 
-export function stone(ctx: ArchitectureBuilderContext, color: number, roughness = 0.8, metalness = 0) {
-  return ctx.mat(new THREE.MeshStandardMaterial({ color, roughness, metalness }));
+export function stone(
+  ctx: ArchitectureBuilderContext,
+  color: number,
+  roughness = 0.8,
+  metalness = 0,
+  surface?: PbrSurfaceType,
+) {
+  return ctx.mat(
+    createArchitecturalPbrMaterial({ color, roughness, metalness, surface }),
+    surface,
+  );
+}
+
+export function pbrMat(ctx: ArchitectureBuilderContext, options: PbrMaterialOptions) {
+  return ctx.mat(createArchitecturalPbrMaterial(options), options.surface);
 }
 
 export function box(w: number, h: number, d: number, x: number, y: number, z: number) {

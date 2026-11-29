@@ -14,7 +14,7 @@ const ASPECT_GUARDRAILS: Record<LandmarkId, { minH: number; maxH: number; minAsp
   colosseum: { minH: 1.85, maxH: 2.5, minAspect: 0.22, maxAspect: 0.36 },
   parthenon: { minH: 1.9, maxH: 2.8, minAspect: 0.22, maxAspect: 0.42 },
   'burj-khalifa': { minH: 7.8, maxH: 8.8, minAspect: 2.2, maxAspect: 3.5 },
-  'kinkaku-ji': { minH: 3.4, maxH: 5.2, minAspect: 0.45, maxAspect: 0.85 },
+  'cheong-wa-dae': { minH: 2.6, maxH: 3.6, minAspect: 0.26, maxAspect: 0.44 },
   'empire-state': { minH: 7.8, maxH: 8.8, minAspect: 2.6, maxAspect: 4.0 },
   'pisa-tower': { minH: 6.7, maxH: 7.7, minAspect: 2.0, maxAspect: 3.2 },
   'sagrada-familia': { minH: 7.6, maxH: 8.8, minAspect: 1.2, maxAspect: 1.8 },
@@ -22,10 +22,20 @@ const ASPECT_GUARDRAILS: Record<LandmarkId, { minH: number; maxH: number; minAsp
   'angkor-wat': { minH: 3.3, maxH: 4.5, minAspect: 0.38, maxAspect: 0.62 },
   'petra-treasury': { minH: 6.2, maxH: 7.8, minAspect: 0.85, maxAspect: 1.35 },
   'chichen-itza': { minH: 3.5, maxH: 4.4, minAspect: 0.42, maxAspect: 0.66 },
+  'potala-palace': { minH: 4.2, maxH: 5.2, minAspect: 0.45, maxAspect: 0.65 },
+  'petronas-towers': { minH: 7.8, maxH: 8.8, minAspect: 1.55, maxAspect: 2.25 },
+  'st-basils': { minH: 5.2, maxH: 6.4, minAspect: 0.72, maxAspect: 1.10 },
+  'hagia-sophia': { minH: 4.8, maxH: 6.0, minAspect: 0.62, maxAspect: 0.90 },
+  neuschwanstein: { minH: 4.4, maxH: 5.6, minAspect: 0.54, maxAspect: 0.80 },
+  'hungarian-parliament': { minH: 3.5, maxH: 4.4, minAspect: 0.36, maxAspect: 0.54 },
+  'white-house': { minH: 2.2, maxH: 3.1, minAspect: 0.22, maxAspect: 0.38 },
+  'golden-gate-bridge': { minH: 3.4, maxH: 4.3, minAspect: 0.32, maxAspect: 0.52 },
+  'brasilia-cathedral': { minH: 3.1, maxH: 4.1, minAspect: 0.34, maxAspect: 0.54 },
+  'great-mosque-djenne': { minH: 3.2, maxH: 4.2, minAspect: 0.42, maxAspect: 0.64 },
 };
 
-test('all 16 architectural models build cleanly with finite geometry, grounded bases, and authentic proportions', () => {
-  assert.equal(LANDMARKS.length, 16);
+test('all 26 architectural models build cleanly with finite geometry, grounded bases, and authentic proportions', () => {
+  assert.equal(LANDMARKS.length, 26);
 
   for (const landmark of LANDMARKS) {
     const model = buildArchitectureModel(landmark.id);
@@ -33,9 +43,26 @@ test('all 16 architectural models build cleanly with finite geometry, grounded b
 
     let meshCount = 0;
     let totalVertices = 0;
+    let pbrStandardMaterials = 0;
     model.root.traverse((obj: THREE.Object3D) => {
       if (!(obj instanceof THREE.Mesh)) return;
       meshCount++;
+      const mat = obj.material;
+      if (mat instanceof THREE.MeshStandardMaterial) {
+        pbrStandardMaterials++;
+        assert.ok(
+          typeof mat.userData.pbrSurface === 'string',
+          `${landmark.id} MeshStandardMaterial must have PBR metallic-roughness shader surface metadata`,
+        );
+        assert.ok(
+          mat.roughness >= 0.04 && mat.roughness <= 0.99,
+          `${landmark.id} material roughness ${mat.roughness} out of physical bounds`,
+        );
+        assert.ok(
+          mat.metalness >= 0 && mat.metalness <= 1,
+          `${landmark.id} material metalness ${mat.metalness} out of physical bounds`,
+        );
+      }
       const pos = obj.geometry.getAttribute('position');
       assert.ok(pos && pos.count > 0, `${landmark.id} mesh must have vertices`);
       totalVertices += pos.count;
@@ -47,6 +74,7 @@ test('all 16 architectural models build cleanly with finite geometry, grounded b
     });
 
     assert.ok(meshCount >= 4 && meshCount <= 160, `${landmark.id} mesh count ${meshCount} should be well-batched`);
+    assert.equal(pbrStandardMaterials, meshCount, `${landmark.id} every architectural mesh should use Metallic-Roughness PBR materials`);
     assert.ok(totalVertices >= 500, `${landmark.id} should have rich procedural geometry (got ${totalVertices} verts)`);
 
     const box = new THREE.Box3().setFromObject(model.root);
