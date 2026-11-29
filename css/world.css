@@ -61,58 +61,109 @@ a:focus-visible, button:focus-visible, input:focus-visible, canvas:focus-visible
 .sr-only, .skip-link:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip-link:focus { position: absolute; top: 10px; left: 10px; z-index: 20; padding: 10px 14px; background: var(--accent); color: var(--ground); border-radius: 6px; font-weight: 600; }
 
-/* Unified Top Bar matching Landing Page */
+/* Unified 64px 3-Zone Obsidian Top Bar matching TopBar.tsx & apps.css */
 .world-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 1px solid var(--line);
+  background: rgba(11, 12, 14, 0.90);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.world-header__inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 24px;
   width: min(100%, 1440px);
   margin: auto;
-  min-height: 64px;
+  height: 64px;
   padding: 0 var(--gutter);
 }
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   min-height: 44px;
+  flex-shrink: 0;
   font-weight: 600;
-  font-size: 14px;
+  font-size: 15px;
   letter-spacing: 0.14em;
-  text-transform: uppercase;
   white-space: nowrap;
-  color: var(--ink);
-  transition: color 160ms ease;
+  color: #f2efe9;
+  transition: color 180ms ease;
 }
 .brand:hover { color: var(--accent); }
-.brand-mark { font-size: 15px; line-height: 1; font-weight: 400; color: var(--accent); }
-.world-header nav { display: flex; align-items: center; gap: clamp(12px, 2vw, 26px); }
-.world-header nav > * {
+.world-nav {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  min-width: 0;
+}
+.world-nav > * {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 64px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 400;
+  color: #9b9fa8;
+  transition: color 180ms ease;
+}
+.world-nav > :hover { color: #f2efe9; }
+.world-nav > [aria-current="page"],
+.world-nav > .is-active {
+  color: var(--accent);
+  font-weight: 500;
+}
+.world-nav > [aria-current="page"]::after,
+.world-nav > .is-active::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--accent);
+}
+.world-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.mobile-index-btn {
+  display: none;
+  align-items: center;
+  height: 40px;
+  padding: 0 8px;
+  color: #c8c5be;
+  font-size: 13px;
+  white-space: nowrap;
+  transition: color 160ms ease;
+}
+.mobile-index-btn:hover { color: var(--ink); }
+.world-header .back-home {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 40px;
-  white-space: nowrap;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--muted);
-  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
-}
-.world-header nav > :hover, .back-button:hover, .text-button:hover { color: var(--ink); }
-.world-header .back-home {
-  min-height: 36px;
-  padding: 0 14px;
-  border: 1px solid rgba(212, 168, 83, 0.42);
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgba(212, 168, 83, 0.45);
   border-radius: 6px;
-  background: rgba(212, 168, 83, 0.08);
-  color: #e8cf97;
+  background: rgba(212, 168, 83, 0.10);
+  color: #f0d89e;
   font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease;
 }
 .world-header .back-home:hover {
   border-color: var(--accent);
-  background: rgba(212, 168, 83, 0.18);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--ground);
 }
 
 /* Main Architectural Stage Grid */
@@ -122,9 +173,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, canvas:focus-visible
   grid-template-areas: "intro stage" "dock dock";
   width: min(100%, 1440px);
   margin: auto;
-  padding: 24px var(--gutter) 28px;
+  padding: 20px var(--gutter) 28px;
   gap: 24px 32px;
-  border-top: 1px solid var(--line);
 }
 
 .world-intro {
@@ -362,30 +412,52 @@ a:focus-visible, button:focus-visible, input:focus-visible, canvas:focus-visible
 .room-heading {
   grid-area: heading;
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 4px;
+}
+.room-crumb-bar {
+  display: flex;
   flex-wrap: wrap;
-  gap: 8px 22px;
-  padding: 4px 0 8px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.room-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+.room-breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: #9398a4;
+  white-space: nowrap;
+  transition: color 160ms ease;
+}
+.room-breadcrumb a:hover { color: var(--accent); }
+.room-breadcrumb__sep { color: rgba(255, 255, 255, 0.25); user-select: none; }
+#room-crumb-current { color: var(--ink); font-weight: 500; white-space: nowrap; }
+.room-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 24px;
 }
 .room-heading h1 {
-  font: 600 clamp(26px, 3vw, 40px)/1.12 var(--sans);
+  font: 600 clamp(24px, 2.8vw, 36px)/1.15 var(--sans);
   letter-spacing: -0.025em;
   color: var(--ink);
   outline: none;
 }
 #room-title:focus { outline: none; }
 .eyebrow { color: var(--accent); font: 11px/1.4 var(--mono); letter-spacing: 0.16em; text-transform: uppercase; }
-.room-heading p:last-child { color: var(--muted); font-size: 14px; }
-.back-button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 38px;
-  color: var(--muted);
-  font-size: 13px;
-  white-space: nowrap;
-  transition: color 150ms ease;
-}
-.back-button:hover { color: var(--accent); }
+.room-title-row p { color: var(--muted); font-size: 14px; }
 
 .room-panel {
   grid-area: panel;
@@ -450,9 +522,11 @@ a:focus-visible, button:focus-visible, input:focus-visible, canvas:focus-visible
 .mechanism-trigger { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 50px; padding: 6px 4px; text-align: left; }
 .mechanism-row:is(:hover, .is-hovered) { background: var(--surface-elevated); }
 .mechanism-number { color: var(--accent); font: 11px var(--mono); }
-.mechanism-copy, .item-copy { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.mechanism-copy, .item-copy { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.mechanism-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .mechanism-copy strong, .item-copy strong { font-size: 13px; font-weight: 500; color: var(--ink); }
-.mechanism-copy small, .item-copy small { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.mechanism-mode { color: var(--accent); font: 11px/1.2 var(--mono); white-space: nowrap; letter-spacing: 0.03em; }
+.mechanism-copy small, .item-copy small { color: var(--muted); font-size: 12px; line-height: 1.45; }
 .mechanism-step { width: 40px; min-height: 40px; flex: none; border-radius: 6px; color: var(--accent); font-size: 15px; transition: background-color 140ms ease; }
 .mechanism-step:hover { background: var(--accent-soft); }
 
@@ -631,13 +705,16 @@ dialog::backdrop { background: rgba(4, 5, 8, 0.82); backdrop-filter: blur(8px); 
   .atlas-list { grid-template-columns: 1fr; }
 }
 
+@media (max-width: 760px) {
+  .world-nav { display: none; }
+  .mobile-index-btn { display: inline-flex; }
+}
+
 @media (max-width: 680px) {
   :root { --gutter: 16px; }
-  .world-header { min-height: 58px; gap: 8px; }
-  .brand { font-size: 12px; letter-spacing: 0.1em; gap: 6px; }
-  .world-header nav { gap: 10px; }
-  .world-header nav > * { font-size: 12px; }
-  .world-header .back-home { padding: 0 10px; }
+  .world-header__inner { gap: 12px; }
+  .brand { font-size: 14px; letter-spacing: 0.12em; }
+  .world-header .back-home { padding: 0 12px; }
   #world {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "intro" "stage" "dock";

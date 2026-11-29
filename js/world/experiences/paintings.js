@@ -891,7 +891,7 @@ export function buildExperience(kit) {
 
   const spotLight = new THREE.SpotLight(0xffe2b8, 72, 20, Math.PI / 6.2, 0.46, 1.28);
   spotLight.name = "painting-moving-spotlight";
-  spotLight.castShadow = true;
+  spotLight.castShadow = !kit.isSoftwareGl;
   spotLight.shadow.mapSize.set(1024, 1024);
   spotLight.shadow.bias = -0.00018;
   spotLight.shadow.normalBias = 0.025;
@@ -903,6 +903,23 @@ export function buildExperience(kit) {
   const fillLight = new THREE.PointLight(0x89c7b8, 1.4, 8, 2);
   fillLight.position.set(-1.8, 3.6, 2.1);
   group.add(fillLight);
+
+  // Grounding contact shadow + live museum nameplate & alignment lock jewel on front plinth
+  kit.sculpt.contactShadow?.(4.6, 2.5, group, 0.012, 0.5, 0, 0.2);
+  const paintingPlaque = kit.sculpt.plaque?.(
+    currentItem()?.title || "画室藏品",
+    `01 / ${Math.max(1, artworks.length)} · 已重合`,
+    2.6,
+    0.46,
+    group,
+    [0, 0.52, 2.02],
+  );
+  if (paintingPlaque) {
+    paintingPlaque.rotation.x = -0.46;
+    rounded(2.74, 0.54, 0.08, materials.blackLacquer, group, [0, 0.49, 1.97], 0.03).rotation.x = -0.46;
+  }
+  const alignBeacon = kit.sculpt.beacon?.(0.062, "#5cd69a", group, [1.54, 0.52, 2.04], materials.brass);
+  if (alignBeacon) alignBeacon.group.rotation.x = -0.46;
 
   const lightBeams = [];
   for (let index = 0; index < 4; index += 1) {
@@ -924,8 +941,11 @@ export function buildExperience(kit) {
   const lightHit = transparentHit(1.04, 1.04, 0, "light-orb", lightCarrier, [0, 0, 0.38]);
   register(lightHit, {
     id: "light-orb",
-    label: "实体光球",
-    hint: "拖动铜灯，实际移动聚光灯与光轨",
+    label: "顶轨实体光球",
+    mode: "drag-click",
+    beaconRadius: 0.9,
+    hint: "拖动铜灯沿顶轨布光；点按快速切换左右侧光",
+    stateText: () => `${lightX >= 0 ? "东" : "西"} ${Math.abs(Math.round(lightX * 100))}%`,
     anchor: [0, 0, 0.38],
     onDown() {
       status("实体光球与聚光灯制动解除");
@@ -1027,11 +1047,15 @@ export function buildExperience(kit) {
     [0, 0.15],
   ], materials.copper, deconstructRotor, [0, 0, 0.18], 28);
   deconstructCap.rotation.x = Math.PI / 2;
+  kit.sculpt.dialTicks?.(0.52, 16, deconstructRig, materials.brass, [0, 0, 0.11], 4);
   const deconstructHit = transparentHit(1.34, 1.34, 0, "deconstruct", deconstructRig, [0, 0, 0.46]);
   register(deconstructHit, {
     id: "deconstruct",
     label: "维度解构柄",
-    hint: "向上或向右拖动，二十四片画面连续爆开；向下归零则精准重组",
+    mode: "drag-click",
+    beaconRadius: 1.05,
+    hint: "向上或向右拖动将二十四块画片连续解构；点按一键展开/归零",
+    stateText: () => (explode < 0.015 ? "0% · 已重合" : `解构 ${Math.round(explode * 100)}%`),
     anchor: [0, 0, 0.46],
     onDown() {
       status("解构柄已接入画面铰链");
@@ -1046,7 +1070,7 @@ export function buildExperience(kit) {
     onUp() {
       if (explode < 0.09) explode = 0;
       if (explode > 0.91) explode = 1;
-      status(explode === 0 ? "二十四块画面已精准重组" : `解构停在 ${Math.round(explode * 100)}%`);
+      status(explode === 0 ? "二十四块画面已精准重组，可点画看详情" : `解构停在 ${Math.round(explode * 100)}%`);
     },
     onClick() {
       explode = explode > 0.12 ? 0 : 1;
@@ -1078,6 +1102,7 @@ export function buildExperience(kit) {
   ], materials.blackLacquer, dial, [0, 0, 0], 48);
   dialBack.rotation.x = Math.PI / 2;
   const dialRing = ring(0.62, 0.045, materials.brass, dial, [0, 0, 0.13]);
+  kit.sculpt.dialTicks?.(0.56, Math.max(12, artworks.length), dial, materials.brass, [0, 0, 0.16], 3);
   const dialInner = ring(0.47, 0.022, materials.verdigris, dial, [0, 0, 0.17], Math.PI * 1.72);
   const dialGear = lathe([
     [0, -0.06],
@@ -1101,7 +1126,10 @@ export function buildExperience(kit) {
   register(dialHit, {
     id: "catalogue",
     label: "画框画轮",
-    hint: "左右拖动切换十二幅真实画作，所有二十四块拼片同步换图",
+    mode: "drag-click",
+    beaconRadius: 1.05,
+    hint: "左右拖动或点按切换真实名作，二十四块拼片同步换图",
+    stateText: () => `${String(selected + 1).padStart(2, "0")} / ${Math.max(1, artworks.length)}`,
     anchor: [0, 0, 0.34],
     onDown() {
       dialStart = selected;
@@ -1137,7 +1165,10 @@ export function buildExperience(kit) {
   register(completePaintingHit, {
     id: "complete-painting",
     label: "重合后的完整画作",
-    hint: "仅当二十四块拼片精准归零时，点击画面打开馆藏详情",
+    mode: "click",
+    beaconRadius: 1.45,
+    hint: "底座绿灯亮起（解构归零）时，点按画面打开馆藏详情",
+    stateText: () => (explode <= 0.009 && visual.explode <= 0.018 ? "已重合 · 点按详情" : "需先归零解构柄"),
     anchor: [0, 0, 0.18],
     onClick() {
       if (explode > 0.009 || visual.explode > 0.018) {
@@ -1439,6 +1470,12 @@ export function buildExperience(kit) {
     materials.alignment.opacity = 0.08 + amount * 0.62;
     alignmentField.visible = amount > 0.008;
     aligned = explode === 0 && visual.explode <= 0.012;
+    alignBeacon?.setState(aligned ? "#5cd69a" : "#ebb75c", aligned ? 1.15 : 0.88);
+    const currentWork = currentItem();
+    paintingPlaque?.userData?.updatePlaque?.(
+      currentWork?.title || "画室藏品",
+      `${String(selected + 1).padStart(2, "0")} / ${Math.max(1, artworks.length)} · ${aligned ? "已重合 · 可看详情" : `解构 ${Math.round(amount * 100)}%`}`,
+    );
   }
 
   function applyLight() {
@@ -1619,6 +1656,7 @@ export function buildExperience(kit) {
 
   return {
     group,
+    hasContactShadow: true,
     focus: new THREE.Vector3(0, 3.75, 0),
     update,
     interact,

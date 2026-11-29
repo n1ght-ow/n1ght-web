@@ -148,7 +148,6 @@ export interface AppExhibit {
   detailHref: string;
   githubHref: string;
   releaseHref: string;
-  webHref?: string;
   highlights: { title: string; detail: string }[];
   specs: { label: string; value: string }[];
 }
@@ -238,12 +237,12 @@ export const PORTAL_ENTRIES: PortalEntry[] = [
   {
     id: 'world3d',
     index: '10',
-    label: '3D World',
-    zhLabel: '3D 世界',
+    label: '3D Pavilion',
+    zhLabel: '3D 展馆',
     count: '3D',
     summary: '步入完整的沉浸式三维夜间陈列室',
     accentHex: '#E0C078',
-    href: '/3d/',
+    href: '3d/',
   },
 ];
 
@@ -604,13 +603,12 @@ export const APPS: AppExhibit[] = [
     kicker: 'Android · 体育赛程与比分',
     platform: 'Android 9+ · 手机与平板三栏工作台',
     tagline: '按北京时间看足球、NBA、NFL、F1 与 CS2。查比分、阵容与榜单，将比赛直接写入系统日历。',
-    description: '面向 Android 手机和平板的原生赛程与比赛资料应用。整合 ESPN、Jolpica F1、5EPlay 与 Valve 官方 VRS 排名，支持开赛前提醒、完场比分通知以及独立的 MyScore 网页版。',
+    description: '面向 Android 手机和平板的原生赛程与比赛资料应用。整合 ESPN、Jolpica F1、5EPlay 与 Valve 官方 VRS 排名，支持开赛前提醒与完场比分通知。',
     image: '/assets/apps/n1ghtscore-phone.webp',
     imageAlt: 'N1ghtScore Android 赛程与比分卡片界面',
     detailHref: '/apps/n1ghtscore/',
     githubHref: 'https://github.com/n1ght-ow/myscore',
     releaseHref: 'https://github.com/n1ght-ow/myscore/releases/latest',
-    webHref: '/myscore/',
     highlights: [
       { title: '五大项目全覆盖', detail: '英超、欧冠、足总杯、NBA、NFL、F1 与 CS2 一线赛事同屏追踪。' },
       { title: '榜单与赛事签表', detail: '赛季积分榜、Valve VRS 区域榜，以及瑞士轮 / 双败 / 单败赛制签表。' },
@@ -657,7 +655,6 @@ const LOCAL_SITE_KEYS = [
   'crest',
   'href',
   'detailHref',
-  'webHref',
 ] as const;
 
 for (const items of [

@@ -9,23 +9,24 @@
   <meta property="og:title" content="N1GHT CHXN9 · 3D 夜间陈列室">
   <meta property="og:description" content="探索 N1GHT CHXN9 的三维私人展厅，动手操作八类馆藏装置。">
   <link rel="icon" href="../assets/icons/folio-mark.svg?v=1" type="image/svg+xml">
-  <link rel="preload" href="../fonts/BricolageGrotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="../fonts/IBMPlexMono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../css/fonts.css?v=15">
-  <link rel="stylesheet" href="../css/world.css?v=14">
+  <link rel="stylesheet" href="../css/fonts.css?v=16">
+  <link rel="stylesheet" href="../css/world.css?v=16">
 </head>
 <body>
   <a class="skip-link" href="#room-nav">跳到展区索引</a>
   <header class="world-header">
-    <a class="brand" href="#world" aria-label="N1GHT CHXN9，返回三维入口">
-      <span class="brand-mark" aria-hidden="true">✦</span>
-      <span>N1GHT CHXN9</span>
-    </a>
-    <nav aria-label="浏览选项">
-      <button id="map-toggle" type="button">展区索引 <span aria-hidden="true">↗</span></button>
-      <a href="../myscore/">MyScore <span aria-hidden="true">↗</span></a>
-      <a class="back-home" href="../">返回首页 <span aria-hidden="true">↗</span></a>
-    </nav>
+    <div class="world-header__inner">
+      <a class="brand" href="../" aria-label="N1GHT CHXN9，回到主站首页">N1GHT CHXN9</a>
+      <nav class="world-nav" aria-label="3D 展馆导航">
+        <a id="world-overview-link" href="#world" aria-current="page">3D 概览</a>
+        <button id="map-toggle" type="button">展区目录</button>
+        <a href="../#apps">应用</a>
+      </nav>
+      <div class="world-header__actions">
+        <button id="map-toggle-mobile" class="mobile-index-btn" type="button" aria-label="打开展区目录">目录</button>
+        <a class="back-home" href="../"><span aria-hidden="true">←</span><span>平面主站</span></a>
+      </div>
+    </div>
   </header>
   <main id="world">
     <section class="world-intro" aria-labelledby="world-title">
@@ -36,10 +37,18 @@
       <p class="intro-meta">拖动画面旋转视角 · 滚轮缩放 · 点击展品操作机关</p>
     </section>
     <header class="room-heading" id="room-heading" hidden>
-      <a class="back-button" id="room-back" href="#world">← 返回入口</a>
-      <p id="room-english" class="eyebrow"></p>
-      <h1 id="room-title" tabindex="-1"></h1>
-      <p id="room-description"></p>
+      <div class="room-crumb-bar">
+        <nav class="room-breadcrumb" aria-label="当前位置">
+          <a id="room-back" href="#world">3D 概览</a>
+          <span class="room-breadcrumb__sep" aria-hidden="true">/</span>
+          <span id="room-crumb-current" aria-current="page"></span>
+        </nav>
+        <p id="room-english" class="eyebrow"></p>
+      </div>
+      <div class="room-title-row">
+        <h1 id="room-title" tabindex="-1"></h1>
+        <p id="room-description"></p>
+      </div>
     </header>
     <section class="world-stage" id="world-stage" aria-label="展厅">
       <div class="stage-preview" id="stage-preview">
@@ -87,7 +96,7 @@
       <button class="close-button" type="button" data-close="atlas-dialog" aria-label="关闭展区索引">×</button>
     </div>
     <div id="atlas-list" class="atlas-list"></div>
-    <nav class="atlas-foot" aria-label="更多入口"><a href="../">返回主站首页 ↗</a><a href="../#apps">应用作品 ↗</a><a href="../myscore/">MyScore ↗</a></nav>
+    <nav class="atlas-foot" aria-label="更多入口"><a id="atlas-overview-link" href="#world">3D 概览</a><a href="../">平面主站 ↗</a><a href="../#apps">应用展厅 ↗</a></nav>
   </dialog>
   <dialog id="detail-dialog" class="detail-dialog" aria-labelledby="detail-title">
     <button class="close-button detail-close" type="button" data-close="detail-dialog" aria-label="关闭藏品详情">×</button>
@@ -101,8 +110,8 @@
   </dialog>
   <div class="model-tooltip" id="model-tooltip" hidden aria-hidden="true"><strong id="model-tooltip-title"></strong><span id="model-tooltip-hint"></span></div>
   <div class="toast" id="toast" role="status"></div>
-  <noscript><p class="noscript-notice">启用 JavaScript 后可操作展品。<a href="../">返回首页</a></p></noscript>
+  <noscript><p class="noscript-notice">启用 JavaScript 后可操作展品。<a href="../">返回平面主站</a></p></noscript>
   <script src="../js/film-data.js?v=4"></script><script src="../js/series-data.js?v=4"></script><script src="../js/book-shelf-data.js?v=6"></script><script src="../js/poems-data.js?v=2"></script><script src="../js/paintings-data.js?v=1"></script>
-  <script type="module" src="../js/world/app.js?v=19"></script>
+  <script type="module" src="../js/world/app.js?v=21"></script>
 </body>
 </html>

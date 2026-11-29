@@ -885,8 +885,13 @@ export function buildExperience(kit) {
     kit.register(hit, {
       id: `sport-select-${profile.key}`,
       label: `${profile.label}场地展牌`,
+      mode: "click",
+      beaconRadius: 0.42,
       hint: "点击切换本地球场、目标与看台形态",
       anchor: [0, 0, 0],
+      stateText() {
+        return state.selected === index ? "当前场地" : `切换至${profile.label}`;
+      },
       onClick() {
         selectSport(index, false);
       },
@@ -927,8 +932,13 @@ export function buildExperience(kit) {
   kit.register(dossierProxy, {
     id: "sport-collection-card",
     label: "运动收藏作品牌",
+    mode: "click",
+    beaconRadius: 0.72,
     hint: "打开当前运动收藏，不改变访客小游戏比分",
     anchor: [0, 0, 0],
+    stateText() {
+      return shortText(currentItem()?.title, 14) || currentProfile().label;
+    },
     onClick() {
       openSelectedItem();
     },
@@ -969,8 +979,18 @@ export function buildExperience(kit) {
   kit.register(ballProxy, {
     id: "launch-ball",
     label: "弹道球",
-    hint: "拖动显示真实弧线与力道，释放后发射",
+    mode: "drag-click",
+    beaconRadius: 0.36,
+    hint: "拖动显示真实弧线与落点准星，松手发射；点击立即投出",
     anchor: [0, 0, 0],
+    stateText() {
+      return state.playing
+        ? "飞行中"
+        : `力道 ${Math.round(state.aim.power * 100)}% · 比分 ${state.score}/${state.shots}`;
+    },
+    onHover(active) {
+      ballRoot.scale.setScalar(active ? 1.09 : 1);
+    },
     onDown() {
       cancelFlight();
       draggingBall = true;
@@ -1064,8 +1084,13 @@ export function buildExperience(kit) {
   kit.register(gravityGrip, {
     id: "gravity-ring",
     label: "引力环握柄",
+    mode: "drag-click",
+    beaconRadius: 0.36,
     hint: "拖动前左引力环外缘握柄，改变重力强度与方向刻度",
     anchor: [0, 0, 0],
+    stateText() {
+      return `引力 ${state.gravity.magnitude.toFixed(1)} · ${Math.round(state.gravity.angle * 180 / Math.PI)}°`;
+    },
     onDown() {
       gravityStart = state.gravity.magnitude;
       gravityAngleStart = state.gravity.angle;
@@ -1114,17 +1139,37 @@ export function buildExperience(kit) {
   addCylinder(0.06, 0.62, brass, 0, 0.56, -0.16, pressRoot);
   addCylinder(0.2, 0.12, amberGlow, 0, 0.9, -0.16, pressRoot);
   addRounded(0.24, 0.09, 0.34, darkCopper, pressCap, [0, 0.17, 0], 0.03);
+  const chargeBeacon = sculpt.beacon?.(0.055, "#c28a3d", pressRoot, [0, 0.99, -0.16], brass);
+  const chargeBarMaterials = [];
   for (let index = 0; index < 5; index += 1) {
+    const barMat = localMaterial({
+      color: 0x453b2c,
+      roughness: 0.34,
+      metalness: 0.4,
+      emissive: 0x000000,
+      emissiveIntensity: 0,
+    });
+    chargeBarMaterials.push(barMat);
     addBox(
-      index < 4 ? brass : amberGlow,
-      0.055,
-      0.028,
+      barMat,
+      0.062,
+      0.036,
       0.12,
       -0.28 + index * 0.14,
-      0.02,
+      0.025,
       0.4,
       pressRoot,
     );
+  }
+  function updateChargeGauge() {
+    const charged = state.charge >= 1;
+    chargeBeacon?.setState?.(charged ? "#5cd69a" : "#c28a3d", charged ? 1.1 : 0.45);
+    chargeBarMaterials.forEach((mat, idx) => {
+      const lit = charged || idx === 0;
+      mat.color.setHex(charged ? 0x62d99d : idx === 0 ? 0xd4a853 : 0x3b342b);
+      mat.emissive.setHex(charged ? 0x3ba874 : idx === 0 ? 0x8f6626 : 0x000000);
+      mat.emissiveIntensity = lit ? (charged ? 0.85 : 0.35) : 0;
+    });
   }
   addText("0", 0.12, 0.07, pressRoot, [-0.38, 0.04, 0.43], {
     color: "#d9c18d",
@@ -1138,8 +1183,13 @@ export function buildExperience(kit) {
   kit.register(pressCap, {
     id: "pressure-pulse",
     label: "蓄压推杆",
+    mode: "click",
+    beaconRadius: 0.44,
     hint: "按下，为下一次发射蓄压并抬升悬浮轨道",
     anchor: [0, 0, 0],
+    stateText() {
+      return state.charge >= 1 ? "已满压 100%" : "待蓄压 0%";
+    },
     onDown() {
       pressCap.position.y = 0.09;
     },
@@ -1153,6 +1203,43 @@ export function buildExperience(kit) {
       if (key === "Enter" || key === " ") chargeShot();
     },
   });
+
+  // Floor contact shadow & front engraved scoreboard plaque
+  sculpt.contactShadow?.(6.8, 5.4, group, 0.012, 0.5, 0, 0.2);
+  const scorePlaque = sculpt.plaque?.(
+    "篮球 · 篮筐",
+    "访客比分 0 / 0 · 拖动弹道球瞄准发射",
+    1.9,
+    0.42,
+    group,
+    [0, 0.42, 2.86],
+    { border: "#d4a853" },
+  );
+  if (scorePlaque) scorePlaque.rotation.x = -0.32;
+
+  function updateScorePlaque() {
+    const profile = currentProfile();
+    scorePlaque?.userData?.updatePlaque?.(
+      `${profile.label} · 目标${profile.targetLabel}`,
+      `访客比分 ${state.score} / ${state.shots} · ${state.lastResult}`,
+    );
+  }
+
+  // Target landing-ring reticle showing live aim point & lock-on confirmation
+  const reticleGroup = new THREE.Group();
+  reticleGroup.name = "aim-target-reticle";
+  const reticleMat = ownMaterial(new THREE.MeshBasicMaterial({
+    color: 0x5cd69a,
+    transparent: true,
+    opacity: 0.9,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  }));
+  const reticleOuter = new THREE.Mesh(ownGeometry(new THREE.RingGeometry(0.16, 0.21, 32)), reticleMat);
+  const reticleInner = new THREE.Mesh(ownGeometry(new THREE.CircleGeometry(0.045, 20)), reticleMat);
+  reticleGroup.add(reticleOuter, reticleInner);
+  reticleGroup.visible = false;
+  group.add(reticleGroup);
 
   const aimGeometry = ownGeometry(new THREE.BufferGeometry());
   const aimPositions = new Float32Array(TARGET_STEPS * 3);
@@ -1496,7 +1583,27 @@ export function buildExperience(kit) {
     aimGeometry.attributes.position.needsUpdate = true;
     aimGeometry.setDrawRange(0, points.length);
     aimLine.visible = !state.playing;
-    aimMaterial.opacity = 0.48 + state.aim.power * 0.38 + state.charge * 0.12;
+
+    // Evaluate whether the landing target lies within the active detector
+    const det = shot.detector;
+    let onTarget = false;
+    if (det.axis === "y") {
+      const dx = (shot.target.x - det.center.x) / (det.radiusX || 0.5);
+      const dz = (shot.target.z - det.center.z) / (det.radiusZ || 0.5);
+      onTarget = dx * dx + dz * dz <= 1;
+    } else {
+      onTarget = Math.abs(shot.target.x - det.center.x) <= (det.halfWidth || 1)
+        && Math.abs(shot.target.y - det.center.y) <= (det.halfHeight || 1);
+    }
+    const aimColor = onTarget ? 0x6ce3a6 : 0xffd07a;
+    aimMaterial.color.setHex(aimColor);
+    aimMaterial.opacity = 0.56 + state.aim.power * 0.34 + state.charge * 0.1;
+    reticleGroup.visible = !state.playing;
+    reticleGroup.position.copy(shot.target);
+    reticleGroup.rotation.set(det.axis === "y" ? -Math.PI / 2 : 0, 0, 0);
+    reticleMat.color.setHex(onTarget ? 0x5cd69a : 0xebb75c);
+    updateChargeGauge();
+    updateScorePlaque();
   }
 
   function crossesDetector(previous, current, detector) {
@@ -1538,7 +1645,10 @@ export function buildExperience(kit) {
     ballRoot.position.copy(shot.start);
     state.ballPosition.copy(shot.start);
     aimLine.visible = true;
+    reticleGroup.visible = false;
     state.charge = 0;
+    updateChargeGauge();
+    updateScorePlaque();
     status(`${currentProfile().targetLabel}发射 · 第 ${state.shots} 次 · 实时计算弹道`);
     invalidate();
     return true;
@@ -1556,8 +1666,12 @@ export function buildExperience(kit) {
     } else {
       status(`访客未命中 · ${state.score}/${state.shots} · 可拖动引力环重算弧线`);
     }
+    updateScorePlaque();
     globalThis.setTimeout?.(() => {
-      if (!disposed && activeNow && !state.playing) resetBall();
+      if (!disposed && activeNow && !state.playing) {
+        resetBall();
+        updateAimArc();
+      }
     }, reducedMotion() ? 0 : 420);
     invalidate();
   }
@@ -1634,6 +1748,7 @@ export function buildExperience(kit) {
   return {
     group,
     focus: new THREE.Vector3(0, 3.55, 0),
+    hasContactShadow: true,
     update(time, delta, active) {
       if (disposed || !activeNow) return;
       const safeTime = Number(time) || 0;

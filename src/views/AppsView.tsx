@@ -13,7 +13,7 @@ export function AppsView({ onNavigate }: AppsViewProps) {
         index="09"
         english="Apps"
         title="应用 · 自研作品展厅"
-        subtitle="为日常看赛与文字输入亲手打磨的两款 Android 原生应用，以及独立运行的 MyScore 网页端。"
+        subtitle="为日常看赛与文字输入亲手打磨的两款 Android 原生应用。"
         countLabel={`${APPS.length} 款应用`}
         onNavigate={onNavigate}
       />
@@ -84,18 +84,6 @@ export function AppsView({ onNavigate }: AppsViewProps) {
                       <span>完整应用介绍</span>
                       <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
-                    {app.webHref && (
-                      <a
-                        href={app.webHref}
-                        className="inline-flex h-10 items-center gap-1.5 rounded-md border border-[#d4a853]/50 bg-[#d4a853]/10 px-4 text-xs font-medium text-[#f2da9f] transition-colors hover:bg-[#d4a853] hover:text-[#0b0c0e]"
-                      >
-                        <span>打开 MyScore 网页版</span>
-                        <ArrowUpRight
-                          className="h-3.5 w-3.5"
-                          aria-hidden="true"
-                        />
-                      </a>
-                    )}
                     <a
                       href={app.releaseHref}
                       target="_blank"

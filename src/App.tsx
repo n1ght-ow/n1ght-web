@@ -120,10 +120,10 @@ export function App() {
 
             <button
               type="button"
-              onClick={() => navigate('home')}
-              className="cursor-pointer font-mono-tabular text-xs tracking-[0.14em] text-[#8a909d] transition-colors hover:text-[#d4a853]"
+              onClick={() => setIndexOpen(true)}
+              className="inline-flex min-h-[40px] cursor-pointer items-center font-mono-tabular text-xs tracking-[0.12em] text-[#8a909d] transition-colors hover:text-[#d4a853]"
             >
-              N1GHT CHXN9 · 返回首页
+              全部展区目录 · INDEX
             </button>
 
             {nextEntry && nextSection ? (

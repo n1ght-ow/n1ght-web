@@ -13,7 +13,6 @@ const STATIC_DIRS = [
   'fonts',
   'js',
   'logos',
-  'myscore',
   'photo',
   'posters',
   'sport',

@@ -734,6 +734,7 @@ export function buildExperience(kit) {
       [0, 0.035, 0.19],
       28,
     );
+    const handleBeacon = sculpt.beacon?.(0.044, "#d9a14a", handle, [0, 0.145, 0.19], materials.brass);
     const edgeHit = new THREE.Mesh(
       ownGeometry(new THREE.SphereGeometry(0.23, 14, 10)),
       hitMaterial,
@@ -759,6 +760,8 @@ export function buildExperience(kit) {
       spin,
       gear,
       hit,
+      handle,
+      handleBeacon,
       destination,
       destinationMaterial,
       envelopeMaterial,
@@ -969,6 +972,21 @@ export function buildExperience(kit) {
     { color: "#2b453d", fontSize: 58, background: "#e8dfcb" },
   );
 
+  // 6-segment diegetic connection gauge mounted under the front status plinth
+  sculpt.contactShadow?.(6.6, 5.2, group, 0.012, 0.5, 0, -0.4);
+  const gaugeGroup = new THREE.Group();
+  gaugeGroup.name = "connection-progress-gauge";
+  gaugeGroup.position.set(0.02, 0.52, 3.06);
+  group.add(gaugeGroup);
+  sculpt.rounded(2.12, 0.11, 0.14, materials.ink, gaugeGroup, [0, 0, 0], 0.03);
+  sculpt.rounded(2.16, 0.02, 0.16, materials.brass, gaugeGroup, [0, 0.06, 0], 0.01);
+  const gaugeBeacons = [];
+  for (let seg = 0; seg < 6; seg += 1) {
+    const gx = -0.82 + seg * 0.328;
+    const jewel = sculpt.beacon?.(0.046, "#c28a3d", gaugeGroup, [gx, 0.01, 0.085], materials.brass);
+    if (jewel) gaugeBeacons.push(jewel);
+  }
+
   const consoleGroup = new THREE.Group();
   consoleGroup.position.set(3.0, 0.45, 1.92);
   consoleGroup.rotation.y = -0.34;
@@ -1096,13 +1114,19 @@ export function buildExperience(kit) {
     connectionGems.forEach((gem, index) => {
       gem.scale.setScalar(connections[index] ? 1.25 : 0.78);
     });
+    gaugeBeacons.forEach((jewel, index) => {
+      const ok = Boolean(connections[index]);
+      jewel.setState?.(ok ? "#5cd69a" : "#c28a3d", ok ? 1.1 : 0.4);
+    });
     routePlatforms.forEach((platform, index) => {
-      const touching = connections[index] || connections[index + 1] || false;
-      platform.glowMaterial.color.set(touching ? "#c8b47d" : "#9a704d");
-      platform.glowMaterial.opacity = touching ? 0.92 : 0.48;
-      platform.envelopeMaterial.color.set(touching ? "#a8c8b8" : "#837b62");
-      platform.envelopeMaterial.opacity = touching ? 0.24 : 0.1;
+      const both = Boolean(connections[index] && connections[index + 1]);
+      const touching = Boolean(connections[index] || connections[index + 1]);
+      platform.glowMaterial.color.set(both ? "#5cd69a" : touching ? "#d6b46d" : "#9a704d");
+      platform.glowMaterial.opacity = both ? 0.96 : touching ? 0.88 : 0.48;
+      platform.envelopeMaterial.color.set(both ? "#68d8a4" : touching ? "#a8c8b8" : "#837b62");
+      platform.envelopeMaterial.opacity = both ? 0.32 : touching ? 0.22 : 0.1;
       platform.destinationMaterial.opacity = touching ? 1 : 0.34;
+      platform.handleBeacon?.setState?.(both ? "#5cd69a" : "#d9a14a", both ? 1.1 : 0.45);
     });
     solved = connections.every(Boolean);
     portalTarget = solved ? 1 : 0;
@@ -1155,8 +1179,18 @@ export function buildExperience(kit) {
     const descriptor = {
       id: `road-joint-${index}`,
       label: `道路关节 ${index + 1}`,
+      mode: "drag-click",
+      beaconRadius: 0.34,
       anchor: [0, 0.055, 0.19],
       hint: "左右拖动让道路旋转并吸附到 90°；也可点击或用方向键旋转",
+      stateText() {
+        const deg = platform.quarter * 90;
+        const both = connectionOpen(connectionDefinitions[index]) && connectionOpen(connectionDefinitions[index + 1]);
+        return `${deg}° · ${both ? "两端接通" : "待对齐"}`;
+      },
+      onHover(active) {
+        platform.handle.scale.setScalar(active ? 1.12 : 1);
+      },
       onDown() {
         platform.dragging = true;
         dragMoved = false;
@@ -1306,8 +1340,15 @@ export function buildExperience(kit) {
   kit.register(portalHit, {
     id: "portal-destination",
     label: "传送门终点",
+    mode: "click",
+    beaconRadius: 0.9,
     anchor: [0, 0, 0],
     hint: "接通道路后点击，让光球沿路抵达；抵达后再点一次阅读作品",
+    stateText() {
+      return solved
+        ? (travelerNode === 6 ? "已抵达 · 点此查看作品" : "门瓣已开启")
+        : `未解锁 ${connectionCount()}/6`;
+    },
     onClick() {
       if (solved && travelerNode === 6 && travelerProgress >= 1 && games[selected]) {
         kit.onSelect?.("games", selected);
@@ -1323,8 +1364,13 @@ export function buildExperience(kit) {
   kit.register(gravityHandleHit, {
     id: "gravity-ring",
     label: "重力环握柄",
+    mode: "drag-click",
+    beaconRadius: 0.42,
     anchor: [0, 0, 0],
     hint: "上下拖动改变局部重力方向与阶梯朝向；点击每次转 45°",
+    stateText() {
+      return `折角 ${Math.round(normalizeAngle(gravityTarget) * 180 / Math.PI)}°`;
+    },
     onDown() {
       gravityDragging = true;
       gravityMoved = false;
@@ -1377,8 +1423,13 @@ export function buildExperience(kit) {
   kit.register(resetHit, {
     id: "reset-console",
     label: "重力校准复位",
+    mode: "click",
+    beaconRadius: 0.44,
     anchor: [0, 0, 0],
     hint: "按下后恢复道路、重力环与旅行光球",
+    stateText() {
+      return `当前连通 ${connectionCount()}/6`;
+    },
     onClick() {
       reset();
     },
@@ -1391,8 +1442,13 @@ export function buildExperience(kit) {
   kit.register(travelerHit, {
     id: "traveler-orb",
     label: "旅行光球",
+    mode: "drag-click",
+    beaconRadius: 0.36,
     anchor: [0, 0, 0],
     hint: "上下拖动沿已接通路径预览，松手后移动；点击前进一步",
+    stateText() {
+      return `${routeNodes[travelerNode]?.name || "起点"} · 连通 ${connectionCount()}/6`;
+    },
     onDown() {
       draggingTraveler = true;
       travelerDragStart = travelerNode;
@@ -1563,9 +1619,10 @@ export function buildExperience(kit) {
       }
       platform.gear.rotation.z += dt * (0.22 + index * 0.015);
     });
+    const countBeforeAnimation = connectionCount();
     const solvedBeforeAnimation = solved;
     updateConnectionVisuals();
-    if (solved !== solvedBeforeAnimation) updateStatus(true);
+    if (solved !== solvedBeforeAnimation || connectionCount() !== countBeforeAnimation) updateStatus(true);
 
     if (!gravityDragging) {
       gravityAngle = dampAngle(
@@ -1704,6 +1761,7 @@ export function buildExperience(kit) {
   return {
     group,
     focus: new THREE.Vector3(0, 3.15, 0),
+    hasContactShadow: true,
     update,
     interact,
     getState,

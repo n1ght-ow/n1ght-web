@@ -14,12 +14,12 @@ export function buildExperience(kit) {
   group.name = "分岔时间织机";
 
   const materials = {
-    porcelain: resolveMaterial(kit.stone, 0xd9d1bf, 0.86, 0.02),
-    ivory: resolveMaterial(kit.cream, 0xeee7d5, 0.76, 0),
-    walnut: resolveMaterial(kit.walnut, 0x4a3023, 0.68, 0),
-    brass: resolveMaterial(kit.brass, 0xa98248, 0.28, 0.72),
-    ink: resolveMaterial(kit.dark, 0x18231f, 0.54, 0.12),
-    green: resolveMaterial(kit.green, 0x63775f, 0.76, 0.03),
+    porcelain: resolveMaterial(THREE, kit.stone, 0xd9d1bf, 0.86, 0.02),
+    ivory: resolveMaterial(THREE, kit.cream, 0xeee7d5, 0.76, 0),
+    walnut: resolveMaterial(THREE, kit.walnut, 0x4a3023, 0.68, 0),
+    brass: resolveMaterial(THREE, kit.brass, 0xa98248, 0.28, 0.72),
+    ink: resolveMaterial(THREE, kit.dark, 0x18231f, 0.54, 0.12),
+    green: resolveMaterial(THREE, kit.green, 0x63775f, 0.76, 0.03),
     burgundy: kit.material(0x6c3037, 0.7, 0.08),
     copper: kit.material(0x9e623d, 0.35, 0.64),
     pulse: kit.material(0xd9b06b, 0.22, 0.38),
@@ -53,6 +53,8 @@ export function buildExperience(kit) {
   const gearNodes = [];
   const spoolNodes = [];
   const beadSets = [];
+  let branchBeacons = [];
+  let directionBeacon = null;
   let tickPointer;
   let pendulumBob;
   let branchLinkage;
@@ -77,6 +79,7 @@ export function buildExperience(kit) {
   return {
     group,
     focus: new THREE.Vector3(0, 3.25, 0.1),
+    hasContactShadow: true,
     update,
     interact,
     getState,
@@ -85,6 +88,7 @@ export function buildExperience(kit) {
   };
 
   function buildSplitFoundation() {
+    sculpt.contactShadow?.(5.4, 3.1, group, 0.012, 0.52, 0, 0.08);
     rounded(6.0, 0.14, 3.35, materials.walnut, group, [0, 0.07, 0.08], [0, 0, 0], 0.09);
     rounded(5.56, 0.16, 2.96, materials.porcelain, group, [0, 0.2, 0.02], [0, 0, 0], 0.1);
     rounded(5.06, 0.08, 2.54, materials.green, group, [0, 0.31, -0.02], [0, 0, 0], 0.065);
@@ -249,6 +253,18 @@ export function buildExperience(kit) {
       const itemIndex = modulo(WINDOW_OFFSETS[slot], items.length);
       const item = items[itemIndex];
       const image = item ? makeImage(item, imageWidth, imageHeight, holder, [0, 0.05, 0.094]) : null;
+      if (slot === 0) {
+        const heroRim = new THREE.LineLoop(
+          new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(-(frameWidth / 2 + 0.04), -(frameHeight / 2 + 0.04), 0.11),
+            new THREE.Vector3(frameWidth / 2 + 0.04, -(frameHeight / 2 + 0.04), 0.11),
+            new THREE.Vector3(frameWidth / 2 + 0.04, frameHeight / 2 + 0.04, 0.11),
+            new THREE.Vector3(-(frameWidth / 2 + 0.04), frameHeight / 2 + 0.04, 0.11),
+          ]),
+          new THREE.LineBasicMaterial({ color: 0xefd085, transparent: true, opacity: 0.9 }),
+        );
+        holder.add(heroRim);
+      }
       const proxy = hitProxy(frameWidth + 0.05, frameHeight + 0.08, 0.18, holder, [0, 0, 0.12]);
       const label = makeText("", frameWidth - 0.12, 0.15, holder, [0, placement.labelY, 0.11], {
         background: null,
@@ -274,8 +290,11 @@ export function buildExperience(kit) {
       windowNodes.push(node);
       kit.register(proxy, {
         id: `story-window-${slot + 1}`,
-        label: "已呈现的叙事窗",
-        hint: "点击当前海报查看真实剧集资料",
+        label: slot === 0 ? "焦点叙事窗" : `叙事窗 ${slot + 1}`,
+        mode: "click",
+        beaconRadius: slot === 0 ? 1.15 : 0.9,
+        hint: "点按剧集海报查看完整资料与观看笔记",
+        stateText: () => clip(itemTitle(items[node.itemIndex]), 8),
         onClick() {
           const selectedItem = items[node.itemIndex];
           if (!selectedItem) return;
@@ -347,7 +366,10 @@ export function buildExperience(kit) {
     kit.register(dialProxy, {
       id: "timeline-scroll",
       label: "时间卷轴",
-      hint: "左右拖动独立时间盘，浏览真实剧集目录",
+      mode: "drag-click",
+      beaconRadius: 1.0,
+      hint: "左右拖动时间盘浏览全部剧集；点按切到下一部",
+      stateText: () => `${String(state.timeline + 1).padStart(2, "0")} / ${Math.max(1, items.length)}`,
       onDown() {
         visual.timeline = state.timeline;
       },
@@ -400,6 +422,7 @@ export function buildExperience(kit) {
       [0.28, 0.44, 0.12],
       [0.72, 0.56, 0.3],
     ], 0.055, materials.brass, forkRoot, 20, 7);
+    branchBeacons = [];
     [-1, 1].forEach((side, branch) => {
       const gripProxy = new THREE.Mesh(
         new THREE.SphereGeometry(0.22, 18, 12),
@@ -407,10 +430,15 @@ export function buildExperience(kit) {
       );
       gripProxy.position.set(side * 0.76, 0.58, 0.29);
       forkRoot.add(gripProxy);
+      const b = kit.sculpt.beacon?.(0.048, branch === 0 ? "#efd085" : "#44544c", forkRoot, [side * 0.36, -0.1, 0.2], materials.brass);
+      if (b) branchBeacons.push(b);
       kit.register(gripProxy, {
         id: `branch-fork-${branch + 1}`,
-        label: branch ? "右侧分岔" : "左侧分岔",
-        hint: "按下，将纱线与悬挑桥接到另一条时间路径",
+        label: branch ? "支线分岔闸" : "主线分岔闸",
+        mode: "click",
+        beaconRadius: 0.8,
+        hint: "点按切换时间织机的纱线与悬挑叙事路径",
+        stateText: () => (state.branch === branch ? "当前接入" : "点按切换"),
         onClick() {
           setBranch(branch, true);
         },
@@ -424,6 +452,7 @@ export function buildExperience(kit) {
     pendulum.position.set(3.34, 3.72, 1.84);
     group.add(pendulum);
     rounded(0.18, 0.3, 0.18, materials.ink, pendulum, [0, 0.12, 0], [0, 0, 0], 0.035);
+    directionBeacon = kit.sculpt.beacon?.(0.05, "#ecc87c", pendulum, [0, 0.12, 0.13], materials.brass) || null;
     const pendulumBearing = sculpt.ring(0.15, 0.025, materials.brass, pendulum, [0, 0.12, 0.11]);
     pendulumBearing.rotation.x = Math.PI / 2;
     tube([
@@ -437,7 +466,10 @@ export function buildExperience(kit) {
     kit.register(pendulumBob, {
       id: "counterflow-pendulum",
       label: "逆流摆锤",
-      hint: "左右拖动改变珠链方向；轻点可反转",
+      mode: "drag-click",
+      beaconRadius: 0.85,
+      hint: "左右拖动控制时间珠链流向；轻点一键反转顺/逆流",
+      stateText: () => (state.direction > 0 ? "顺流 →" : "← 逆流"),
       onDown() {
         state.pendulumImpulse = 0;
       },
@@ -633,6 +665,10 @@ export function buildExperience(kit) {
       branch.material.opacity = index === state.branch ? 1 : 0.16;
       branch.material.transparent = index !== state.branch;
     });
+    branchBeacons.forEach((beacon, index) => {
+      const active = index === state.branch;
+      beacon.setState(active ? (index === 0 ? "#efd085" : "#5cd69a") : "#363c3a", active ? 1.15 : 0.25);
+    });
     updateCaption();
     updateThreadGeometry();
     syncDirectoryPose();
@@ -646,11 +682,13 @@ export function buildExperience(kit) {
     state.direction *= -1;
     state.pendulumImpulse = 0.65;
     if (pendulumBob?.parent) pendulumBob.parent.rotation.z = state.direction * 0.28;
+    directionBeacon?.setState(state.direction > 0 ? "#ecc87c" : "#7ec4e8", 1.05);
     notifyDirection();
     kit.invalidate?.();
   }
 
   function notifyDirection() {
+    directionBeacon?.setState(state.direction > 0 ? "#ecc87c" : "#7ec4e8", 1.05);
     kit.status?.(`逆流摆锤：${state.direction > 0 ? "时间珠链顺流" : "时间珠链逆流"}`);
   }
 
@@ -965,8 +1003,9 @@ export function buildExperience(kit) {
   }
 }
 
-function resolveMaterial(value, fallbackColor, roughness, metalness) {
-  return value?.isMaterial ? value : value || { isMaterial: true, color: fallbackColor, roughness, metalness };
+function resolveMaterial(THREE, value, fallbackColor, roughness, metalness) {
+  if (value?.isMaterial) return value;
+  return new THREE.MeshStandardMaterial({ color: fallbackColor, roughness, metalness });
 }
 
 function itemImage(item) {

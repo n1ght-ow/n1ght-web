@@ -100,16 +100,22 @@ export function IndexDrawer({
               全部空间与馆藏
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              onNavigate('home');
-              onClose();
-            }}
-            className="cursor-pointer text-sm text-[#d4a853] hover:underline"
-          >
-            返回 3D 首页
-          </button>
+          {activeSection !== 'home' ? (
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate('home');
+                onClose();
+              }}
+              className="inline-flex min-h-[40px] cursor-pointer items-center text-sm text-[#d4a853] transition-colors hover:text-[#f0d89e]"
+            >
+              回到首页
+            </button>
+          ) : (
+            <span className="font-mono-tabular text-xs text-[#7e8490]">
+              当前位于首页
+            </span>
+          )}
         </div>
 
         <div className="grid grid-cols-1 gap-px bg-white/[0.08] sm:grid-cols-2 lg:grid-cols-5">
@@ -118,11 +124,19 @@ export function IndexDrawer({
             const inner = (
               <div className="flex h-full flex-col justify-between bg-[#0f1115] p-5 transition-colors group-hover:bg-[#171a21]">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono-tabular text-xs text-[#8a909b]">
+                  <span
+                    className={`font-mono-tabular text-xs ${
+                      isCurrent ? 'text-[#d4a853]' : 'text-[#8a909b]'
+                    }`}
+                  >
                     {entry.index}
                   </span>
-                  <span className="font-mono-tabular text-xs text-[#8a909b]">
-                    {entry.count}
+                  <span
+                    className={`font-mono-tabular text-xs ${
+                      isCurrent ? 'text-[#d4a853]' : 'text-[#8a909b]'
+                    }`}
+                  >
+                    {isCurrent ? '当前' : entry.count}
                   </span>
                 </div>
                 <div className="mt-6">

@@ -180,6 +180,7 @@ export function buildExperience(kit) {
   const splitStage = new THREE.Group();
   splitStage.name = "split-stage-decks";
   group.add(splitStage);
+  sculpt.contactShadow?.(6.8, 5.4, group, 0.012, 0.5, 0, 0.2);
   const deckPieces = [
     [-2.7, 0.2, 0.42, 3.05, 0.24, 1.62, -0.07, materials.stone],
     [0.08, 0.13, -1.18, 2.52, 0.18, 1.36, 0.04, materials.jade],
@@ -1001,8 +1002,13 @@ export function buildExperience(kit) {
     kit.register(hit, {
       id: `curated-frame-${index}`,
       label: `第 ${index + 1} 展位画框`,
+      mode: "drag-click",
+      beaconRadius: 0.72,
       anchor: [0, 0, 0],
       hint: "直接拖动画框，松手后吸附到最近展位并同步策展顺序",
+      stateText() {
+        return record.item ? shortText(record.item.title, 12) : "空展位";
+      },
       onDown() {
         if (!record.item) {
           kit.status?.(`展位 ${index + 1} 为空，请添加真实藏品`);
@@ -1079,8 +1085,13 @@ export function buildExperience(kit) {
     kit.register(plaqueHit, {
       id: `item-plaque-${index}`,
       label: `展位 ${index + 1} 作品铭牌`,
+      mode: "click",
+      beaconRadius: 0.36,
       anchor: [0, 0, 0],
       hint: "点击真实作品铭牌，在界面读取作品",
+      stateText() {
+        return record.item ? "点击读档" : "待选藏品";
+      },
       onClick() {
         if (record.item) kit.onItemSelect?.(record.item);
         else kit.requestCuration?.();
@@ -1094,6 +1105,21 @@ export function buildExperience(kit) {
   }
 
   for (let index = 0; index < slotRecords.length; index += 1) makeSlot(index);
+
+  // Drop-zone snap rings visible while dragging a curated frame
+  const dropRings = slotRecords.map((record) => {
+    const mat = ownMaterial(new THREE.MeshBasicMaterial({
+      color: 0xd4a853,
+      transparent: true,
+      opacity: 0.78,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    }));
+    const mesh = new THREE.Mesh(ownGeometry(new THREE.RingGeometry(0.42, 0.5, 32)), mat);
+    mesh.visible = false;
+    artRig.add(mesh);
+    return { mesh, mat, record };
+  });
 
   const weightGeometry = ownGeometry(new THREE.BoxGeometry(0.18, 0.48, 0.18));
   const weights = sculpt.instances(
@@ -1165,11 +1191,19 @@ export function buildExperience(kit) {
     { color: "#eee4cf", fontSize: 54, background: "#263a35" },
   );
 
+  const dialBeacon = sculpt.beacon?.(0.055, "#d4a853", layoutDialGroup, [0, 0, 0.16], materials.brass);
+
   kit.register(dialHit, {
     id: "layout-dial",
     label: "布局编排轮",
-      anchor: [0, 0, 0],
+    mode: "click",
+    beaconRadius: 0.66,
+    anchor: [0, 0, 0],
     hint: "前景大轮：点击或按左右键，在环形、螺旋、线性叠层之间切换",
+    stateText() {
+      const label = layoutName() === "ring" ? "环形" : layoutName() === "spiral" ? "螺旋" : "线性";
+      return `当前：${label}舞台`;
+    },
     onClick() {
       cycleLayout(1);
     },
@@ -1221,8 +1255,13 @@ export function buildExperience(kit) {
   kit.register(requestPlate, {
     id: "curation-invitation",
     label: "前景·添加真实藏品",
+    mode: "click",
+    beaconRadius: 0.9,
     anchor: [0, 0, 0],
     hint: "请求主界面打开真实藏品选择器",
+    stateText() {
+      return `已陈列 ${actualItems.length}/7 件`;
+    },
     onClick() {
       kit.requestCuration?.();
       kit.status?.("请选择真实藏品加入七席舞台");
@@ -1577,8 +1616,13 @@ export function buildExperience(kit) {
     kit.register(actuator.hit, {
       id: `lift-actuator-${actuator.row}`,
       label: `${rowNames[actuator.row]}升降机`,
+      mode: "drag-click",
+      beaconRadius: 0.34,
       anchor: [0, 0, 0],
       hint: "上下拖动改变该层画框高度；点击按 0.25 档升降",
+      stateText() {
+        return `偏移 ${rowLift[actuator.row] >= 0 ? "+" : ""}${rowLift[actuator.row].toFixed(2)}`;
+      },
       onDown() {
         finishLayoutTransition();
         dragging = `lift-${actuator.row}`;
@@ -1681,6 +1725,20 @@ export function buildExperience(kit) {
     actuators.forEach((actuator, index) => {
       actuator.gear.rotation.z += dt * (0.08 + index * 0.012);
     });
+    const activeDrop = draggingSlot >= 0 ? nearestSlotIndex(slotRecords[draggingSlot].root) : -1;
+    dropRings.forEach((ring, idx) => {
+      const show = draggingSlot >= 0 && idx < Math.max(1, actualItems.length);
+      ring.mesh.visible = show;
+      if (show) {
+        ring.mesh.position.copy(ring.record.target);
+        ring.mesh.rotation.y = ring.record.targetYaw;
+        const isNearest = idx === activeDrop;
+        ring.mat.color.setHex(isNearest ? 0x5cd69a : 0xd4a853);
+        ring.mat.opacity = isNearest ? 0.92 : 0.42;
+        ring.mesh.scale.setScalar(isNearest ? 1.12 : 0.96);
+      }
+    });
+    dialBeacon?.setState?.(layoutIndex > 0 ? "#5cd69a" : "#d4a853", 0.95);
     updateWeightInstances();
   }
 
@@ -1772,6 +1830,7 @@ export function buildExperience(kit) {
   return {
     group,
     focus: new THREE.Vector3(0, 3.2, 0),
+    hasContactShadow: true,
     update,
     interact,
     getState,

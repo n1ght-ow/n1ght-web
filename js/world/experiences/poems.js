@@ -678,7 +678,10 @@ export function buildExperience(kit) {
   register(readingHit, {
     id: "reading-page",
     label: "展开诗页",
-    hint: "卷轴完全展开后，点击这一页查看完整馆藏详情",
+    mode: "click",
+    beaconRadius: 1.4,
+    hint: "卷轴拉至末节（轴柄绿灯亮起）后，点按诗页阅读完整馆藏",
+    stateText: () => (scroll >= 0.93 ? "已解锁 · 点按阅读" : `已展卷 ${Math.round(scroll * 100)}%`),
     anchor: [0, 0, 0.05],
     onClick() {
       if (scroll < 0.93) {
@@ -689,6 +692,21 @@ export function buildExperience(kit) {
       if (typeof kit.onSelect === "function") kit.onSelect("poems", selected);
     },
   });
+
+  // Grounding contact shadow + live engraved poem plaque in front of the inkstone pool
+  kit.sculpt.contactShadow?.(4.5, 2.8, group, 0.012, 0.5, 0, 1.3);
+  const poemPlaque = kit.sculpt.plaque?.(
+    currentItem()?.title || "诗室藏卷",
+    `展开 8% · 第 1 行`,
+    2.55,
+    0.46,
+    group,
+    [1.42, 0.34, 3.48],
+  );
+  if (poemPlaque) {
+    poemPlaque.rotation.x = -0.46;
+    rounded(2.68, 0.54, 0.08, materials.lacquer, group, [1.42, 0.31, 3.43], 0.03).rotation.x = -0.46;
+  }
 
   // A black lacquer well follows a serpentine centerline; its shader carries eight live ripples.
   const inkCurve = new THREE.CatmullRomCurve3([
@@ -704,8 +722,8 @@ export function buildExperience(kit) {
   const inkUniforms = {
     uTime: { value: 0 },
     uRipples: { value: rippleUniforms },
-    uInk: { value: new THREE.Color(0x0d211f) },
-    uSheen: { value: new THREE.Color(0x4f9786) },
+    uInk: { value: new THREE.Color(0x0b1c1c) },
+    uSheen: { value: new THREE.Color(0x7dd4be) },
   };
   const inkMaterial = new THREE.ShaderMaterial({
     uniforms: inkUniforms,
@@ -802,7 +820,10 @@ export function buildExperience(kit) {
   register(inkHit, {
     id: "ink-pool",
     label: "诗墨潮池",
-    hint: "点击或拖动墨面，让涟漪把当前诗节逐行托出",
+    mode: "drag-click",
+    beaconRadius: 1.15,
+    hint: "点按或划过墨面激起涟漪，逐行托出当前诗节",
+    stateText: () => `第 ${verse % Math.max(1, flattenStanzas(currentItem()).length) + 1} 行`,
     anchor: [0, 0, 0],
     onDown() {
       status("墨面已感知触点");
@@ -897,7 +918,8 @@ export function buildExperience(kit) {
 
   function refreshRisingLines(immediate = false) {
     const context = verseContext();
-    lineMeshes.forEach(({ mesh, material, rise }, index) => {
+    lineMeshes.forEach((entry, index) => {
+      const { mesh, material } = entry;
       const text = context.stanza[index];
       if (!text) {
         mesh.visible = false;
@@ -913,9 +935,14 @@ export function buildExperience(kit) {
         ctx.fillText(text, canvas.width / 2, canvas.height / 2, canvas.width - 42);
       });
       replaceTextureMaterial(material, texture);
-      if (immediate && index <= context.lineWithin) rise = 1;
-      if (immediate && index > context.lineWithin) rise = 0;
+      if (immediate && index <= context.lineWithin) entry.rise = 1;
+      if (immediate && index > context.lineWithin) entry.rise = 0;
     });
+    const item = currentItem();
+    poemPlaque?.userData?.updatePlaque?.(
+      item?.title || "诗室藏卷",
+      `展卷 ${Math.round(scroll * 100)}% · 第 ${verse % Math.max(1, flattenStanzas(item).length) + 1} 行`,
+    );
   }
 
   // Two broad rollers turn the central paper into a scroll without covering its text.
@@ -974,12 +1001,18 @@ export function buildExperience(kit) {
   const pullGrip = rounded(1.18, 0.09, 0.1, materials.porcelain, scrollPull, [0, -0.2, 0.22], 0.03);
   pullGrip.castShadow = true;
   rounded(0.64, 0.045, 0.11, materials.copper, scrollPull, [0, -0.2, 0.275], 0.016);
+  const scrollBeacon = kit.sculpt.beacon?.(0.052, "#e8be6c", scrollPull, [0.74, -0.2, 0.26], materials.copper);
 
   function refreshScrollTextures(force = false) {
     const item = currentItem();
     if (!item) return;
     const sectionCount = Math.max(1, item.stanzas.length);
     const section = Math.min(sectionCount - 1, Math.floor(scroll * sectionCount + 0.0001));
+    scrollBeacon?.setState(scroll >= 0.93 ? "#5ed49a" : "#e8be6c", scroll >= 0.93 ? 1.2 : 0.72);
+    poemPlaque?.userData?.updatePlaque?.(
+      item.title || "诗室藏卷",
+      `${scroll >= 0.93 ? "整首已展开 · 点诗页阅读" : `展卷 ${Math.round(scroll * 100)}%`} · 第 ${verse % Math.max(1, flattenStanzas(item).length) + 1} 行`,
+    );
     if (!force && section === pageSection) return;
     pageSection = section;
     const lines = item.stanzas[section] || [];
@@ -990,7 +1023,10 @@ export function buildExperience(kit) {
   register(scrollHandle, {
     id: "scroll",
     label: "诗卷展开轮",
-    hint: "向下拉到诗卷展开，向上收起；向右同样展开",
+    mode: "drag-click",
+    beaconRadius: 1.05,
+    hint: "向下或向右拖动拉展诗卷，点按逐节展开",
+    stateText: () => `${Math.round(scroll * 100)}%`,
     anchor: [0, -0.2, 0.36],
     onDown() {
       status("纸卷张力已松开");
@@ -1287,6 +1323,7 @@ export function buildExperience(kit) {
 
   return {
     group,
+    hasContactShadow: true,
     focus: new THREE.Vector3(0, 3.72, 0),
     update,
     interact,

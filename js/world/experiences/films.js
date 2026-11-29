@@ -13,12 +13,12 @@ export function buildExperience(kit) {
   group.name = "折光剪辑场";
 
   const materials = {
-    porcelain: resolveMaterial(kit.stone, 0xd8d0bf, 0.84, 0.03),
-    ivory: resolveMaterial(kit.cream, 0xeee7d8, 0.74, 0),
-    walnut: resolveMaterial(kit.walnut, 0x483126, 0.68, 0),
-    brass: resolveMaterial(kit.brass, 0xa98248, 0.27, 0.76),
-    ink: resolveMaterial(kit.dark, 0x121817, 0.48, 0.16),
-    green: resolveMaterial(kit.green, 0x5e7261, 0.72, 0.05),
+    porcelain: resolveMaterial(THREE, kit.stone, 0xd8d0bf, 0.84, 0.03),
+    ivory: resolveMaterial(THREE, kit.cream, 0xeee7d8, 0.74, 0),
+    walnut: resolveMaterial(THREE, kit.walnut, 0x483126, 0.68, 0),
+    brass: resolveMaterial(THREE, kit.brass, 0xa98248, 0.27, 0.76),
+    ink: resolveMaterial(THREE, kit.dark, 0x121817, 0.48, 0.16),
+    green: resolveMaterial(THREE, kit.green, 0x5e7261, 0.72, 0.05),
     wine: kit.material(0x6d2e36, 0.86, 0.01),
     goldDark: kit.material(0x6f5733, 0.42, 0.48),
     copper: kit.material(0x9e623d, 0.35, 0.64),
@@ -66,17 +66,29 @@ export function buildExperience(kit) {
     new THREE.Vector3(2.42, 0.82, 2.66),
   ], false, "centripetal", 0.42);
   const LENS_HOME = Object.freeze([2.38, 2.28, 0.92]);
-  const slotGlassMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0x8d6a4a,
-    roughness: 0.16,
-    metalness: 0.08,
-    transparent: true,
-    opacity: 0.34,
-    transmission: 0.18,
-    thickness: 0.08,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-  });
+  const slotGlassMaterial = kit.isSoftwareGl
+    ? new THREE.MeshStandardMaterial({
+        color: 0x9c7b56,
+        roughness: 0.22,
+        metalness: 0.14,
+        transparent: true,
+        opacity: 0.28,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+    : new THREE.MeshPhysicalMaterial({
+        color: 0x8d6a4a,
+        roughness: 0.16,
+        metalness: 0.08,
+        transparent: true,
+        opacity: 0.34,
+        transmission: 0.18,
+        thickness: 0.08,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+  kit.sculpt.contactShadow?.(4.5, 2.8, group, 0.012, 0.5, 0, 0.6);
+  let spliceBeacon = null;
 
   const state = {
     frame: items.length ? 0 : -1,
@@ -131,6 +143,7 @@ export function buildExperience(kit) {
   return {
     group,
     focus: new THREE.Vector3(0, 2.95, 0.1),
+    hasContactShadow: true,
     update,
     interact,
     getState,
@@ -342,6 +355,22 @@ export function buildExperience(kit) {
       rounded(0.92, 1.2, 0.11, materials.frameBlack, holder, [0, 0, 0], [0, 0, 0], 0.045);
       rounded(0.82, 1.1, 0.035, materials.goldDark, holder, [0, 0.02, 0.065], [0, 0, 0], 0.03);
       rounded(0.76, 1.02, 0.025, slotGlassMaterial, holder, [0, 0.04, 0.09], [0, 0, 0], 0.025);
+      const activeBorderMat = new THREE.MeshBasicMaterial({
+        color: index === 0 ? 0xf0c975 : 0x5c4f38,
+        transparent: true,
+        opacity: index === 0 ? 0.92 : 0.25,
+        toneMapped: false,
+      });
+      const activeBorder = new THREE.LineLoop(
+        new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(-0.48, -0.62, 0.118),
+          new THREE.Vector3(0.48, -0.62, 0.118),
+          new THREE.Vector3(0.48, 0.62, 0.118),
+          new THREE.Vector3(-0.48, 0.62, 0.118),
+        ]),
+        activeBorderMat,
+      );
+      holder.add(activeBorder);
       const image = makeImage(items[index] || items[0], 0.7, 0.93, holder, [0, 0.04, 0.112]);
       const proxy = hitProxy(0.96, 1.24, 0.2, holder, [0, 0, 0.1]);
       const digit = makeText(`SLOT ${index + 1}`, 0.62, 0.13, holder, [0, -0.68, 0.13], {
@@ -359,16 +388,16 @@ export function buildExperience(kit) {
       kit.register(proxy, {
         id: `clip-slot-${index + 1}`,
         label: `剪辑槽 ${index + 1}`,
-        hint: "轻点选入当前电影；左右拖到相邻槽位交换片段",
+        mode: "drag-click",
+        beaconRadius: 0.95,
+        hint: "轻点装入当前胶片电影；左右拖到相邻槽位调换顺序",
+        stateText: () => clip(filmTitle(items[state.clips[index]]), 8),
         onDown() {
           drag.startIndex = index;
           drag.targetIndex = index;
           drag.moved = false;
           state.selectedSlot = index;
-          clipSlots.forEach((slot, slotIndex) => {
-            slot.holder.position.y = slot.holder.userData.baseY + (slotIndex === index ? -0.052 : 0);
-            slot.holder.scale.setScalar(slotIndex === index ? 1.035 : 1);
-          });
+          updateClipSlots();
           kit.invalidate?.();
         },
         onDrag({ totalX }) {
@@ -409,7 +438,7 @@ export function buildExperience(kit) {
           }
         },
       });
-      clipSlots.push({ holder, image, proxy, digit, index });
+      clipSlots.push({ holder, image, proxy, digit, index, activeBorderMat });
     }
 
     const spliceRoot = new THREE.Group();
@@ -419,6 +448,7 @@ export function buildExperience(kit) {
     rounded(0.82, 0.1, 0.38, materials.ink, spliceRoot, [0, -0.13, 0], [0, 0, 0], 0.04);
     rounded(0.16, 0.11, 0.18, materials.brass, spliceRoot, [-0.22, -0.18, -0.06], [0, 0, 0.12], 0.025);
     rounded(0.16, 0.11, 0.18, materials.copper, spliceRoot, [0.22, -0.25, -0.16], [0, 0, -0.18], 0.025);
+    spliceBeacon = kit.sculpt.beacon?.(0.058, "#e8be6c", spliceRoot, [0.54, -0.1, 0.12], materials.brass) || null;
     spliceLever = new THREE.Group();
     spliceLever.position.set(0, 0, 0);
     spliceRoot.add(spliceLever);
@@ -439,7 +469,10 @@ export function buildExperience(kit) {
     kit.register(spliceProxy, {
       id: "splice-lever",
       label: "实体拼接杆",
-      hint: "按下，把三个剪辑槽接成可投映的真实片单",
+      mode: "click",
+      beaconRadius: 0.9,
+      hint: "点按拉动拼接杆，将三个剪辑槽接成三联投映银幕",
+      stateText: () => (state.spliced ? "已拼接 · 三屏联动" : "单片预览 · 点按拼接"),
       onClick() {
         toggleSplice();
       },
@@ -530,19 +563,30 @@ export function buildExperience(kit) {
       const ring = sculpt.ring(0.16 + (index % 2) * 0.04, 0.012, materials.lens, lensRig, [0, 0, -0.31 + index * 0.1]);
       ring.rotation.z = index * 0.2;
     }
+    const lensGlassMat = kit.isSoftwareGl
+      ? new THREE.MeshStandardMaterial({
+          color: 0xe7cc92,
+          roughness: 0.12,
+          metalness: 0.12,
+          transparent: true,
+          opacity: 0.48,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        })
+      : new THREE.MeshPhysicalMaterial({
+          color: 0xe7cc92,
+          roughness: 0.04,
+          metalness: 0.02,
+          transparent: true,
+          opacity: 0.68,
+          transmission: 0.65,
+          thickness: 0.22,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        });
     const lensGlass = new THREE.Mesh(
       new THREE.CircleGeometry(0.12, 28),
-      new THREE.MeshPhysicalMaterial({
-        color: 0xe7cc92,
-        roughness: 0.04,
-        metalness: 0.02,
-        transparent: true,
-        opacity: 0.68,
-        transmission: 0.65,
-        thickness: 0.22,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      }),
+      lensGlassMat,
     );
     lensGlass.position.set(0, 0, -0.46);
     lensRig.add(lensGlass);
@@ -576,7 +620,10 @@ export function buildExperience(kit) {
     kit.register(lensProxy, {
       id: "projection-lens",
       label: "投影镜头组件",
-      hint: "上下左右拖动，改变光源位置、投射比例与三屏间距",
+      mode: "drag-click",
+      beaconRadius: 0.9,
+      hint: "上下左右拖动，实时改变光束方向、投射比例与三屏间距",
+      stateText: () => `偏移 ${((state.lensPosition[0] - LENS_HOME[0]) * 100).toFixed(0)}`,
       onDown() {
         state.lensDragStart = state.lensPosition.slice();
       },
@@ -749,7 +796,10 @@ export function buildExperience(kit) {
     return {
       id,
       label,
+      mode: "drag-click",
+      beaconRadius: 1.0,
       hint,
+      stateText: () => (state.frame >= 0 ? `第 ${String(state.frame + 1).padStart(2, "0")}/${items.length} 帧` : "待载入"),
       onDown() {
         state.stripMotion = 0;
       },
@@ -811,8 +861,14 @@ export function buildExperience(kit) {
   function updateClipSlots() {
     clipSlots.forEach((slot, index) => {
       const itemIndex = state.clips[index];
+      const active = index === state.selectedSlot;
       setImageSource(slot.image, items[itemIndex]);
-      slot.holder.scale.setScalar(index === state.selectedSlot ? 1.035 : 1);
+      slot.holder.scale.setScalar(active ? 1.045 : 1);
+      slot.holder.position.y = slot.holder.userData.baseY + (active ? 0.045 : 0);
+      if (slot.activeBorderMat) {
+        slot.activeBorderMat.color.setHex(active ? 0xf0c975 : 0x5c4f38);
+        slot.activeBorderMat.opacity = active ? 0.94 : 0.24;
+      }
     });
     if (!state.spliced) setScreenImage(screenNodes[1]?.image, items[state.frame]);
     updateClipCaption();
@@ -850,6 +906,7 @@ export function buildExperience(kit) {
 
   function applySplice(announce) {
     const ready = state.spliced && canSplice();
+    spliceBeacon?.setState(ready ? "#5cd69a" : canSplice() ? "#ecc470" : "#b86b52", ready ? 1.2 : 0.78);
     screenNodes.forEach((screen, index) => {
       const itemIndex = screenItemIndex(index);
       screen.image && (screen.image.visible = index === 1 || ready);
@@ -1224,9 +1281,9 @@ function makePerforationAlpha(THREE) {
   return texture;
 }
 
-function resolveMaterial(value, fallbackColor, roughness, metalness) {
+function resolveMaterial(THREE, value, fallbackColor, roughness, metalness) {
   if (value?.isMaterial) return value;
-  return value || { isMaterial: true, color: fallbackColor, roughness, metalness };
+  return new THREE.MeshStandardMaterial({ color: fallbackColor, roughness, metalness });
 }
 
 function itemImage(item) {

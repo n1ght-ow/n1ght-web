@@ -1,6 +1,6 @@
 import { loadCollection } from './collection.js?v=3';
 import { createCuration, NON_PHOTO_LIMIT, PHOTO_LIMIT } from './curation.js?v=4';
-import { FEATURED_PHOTO, PRIMARY_CONTROLS, ROOMS, WINGS } from './gallery.js?v=3';
+import { FEATURED_PHOTO, PRIMARY_CONTROLS, ROOMS, WINGS } from './gallery.js?v=4';
 import { resolveSiteAsset } from './paths.js?v=1';
 
 const $ = id => document.getElementById(id);
@@ -99,15 +99,27 @@ function renderRoom(id) {
   }
   updatePoster(current);
   showControlHover(null);
+  world?.highlightControl?.(null);
   $('model-pins').replaceChildren();
   $('model-controls').replaceChildren();
   pinNodes.clear();
   controlSignature = '';
+  const overviewLink = $('world-overview-link');
+  const mapToggle = $('map-toggle');
+  if (overviewLink) {
+    if (current) overviewLink.removeAttribute('aria-current');
+    else overviewLink.setAttribute('aria-current', 'page');
+  }
+  if (mapToggle) {
+    mapToggle.classList.toggle('is-active', Boolean(current));
+    mapToggle.textContent = current ? `展区目录 · ${ROOMS[id].name}` : '展区目录';
+  }
   if (!current) return;
   const profile = ROOMS[id];
   $('world-stage').style.setProperty('--stage', profile.color);
   $('room-english').textContent = current.english;
   $('room-title').textContent = profile.title;
+  if ($('room-crumb-current')) $('room-crumb-current').textContent = profile.name;
   $('room-description').textContent = profile.intro;
   $('room-hint').textContent = profile.hint;
   $('model-status').textContent = '';
@@ -121,7 +133,6 @@ function renderRoom(id) {
 }
 function buildNavigation() {
   for (const wing of WINGS) {
-    const isCuration = false;
     const dock = el('div', 'dock-group');
     const dockLinks = el('div', 'dock-links');
     dock.append(el('span', 'wing-name', wing.name), dockLinks);
@@ -140,7 +151,7 @@ function buildNavigation() {
       });
       group.append(atlasLink);
     }
-    if (!isCuration) $('dock-items').append(dock);
+    $('dock-items').append(dock);
     $('atlas-list').append(group);
   }
 }
@@ -157,20 +168,31 @@ function reveal(index) {
 function renderActions() {
   $('room-actions').replaceChildren();
   action('复位装置', () => { world?.interact('reset'); refreshModelControls(); });
-  const pins = action(pinsVisible ? '隐藏机关提示' : '显示机关提示', button => {
+  const pins = action(pinsVisible ? '隐藏机关编号' : '显示机关编号', button => {
     pinsVisible = !pinsVisible;
-    button.textContent = pinsVisible ? '隐藏机关提示' : '显示机关提示';
+    button.textContent = pinsVisible ? '隐藏机关编号' : '显示机关编号';
     button.setAttribute('aria-pressed', String(pinsVisible));
     projectControls(world?.getControls?.() || []);
   });
   pins.setAttribute('aria-pressed', String(pinsVisible));
   if (current.id === 'curate') action('随机补齐展品', fillExhibition);
 }
+function updateControlStates(controls) {
+  for (const control of controls) {
+    const node = pinNodes.get(control.id);
+    if (!node?.stateEl) continue;
+    const nextText = control.stateText || control.modeLabel || '';
+    if (node.stateEl.textContent !== nextText) node.stateEl.textContent = nextText;
+  }
+}
 function refreshModelControls() {
   const container = $('model-controls'); if (!container || !current) return;
   const controls = world?.getControls() || [];
   const signature = current.id + ':' + controls.map(c => c.id).join('|');
-  if (signature === controlSignature) return;
+  if (signature === controlSignature) {
+    updateControlStates(controls);
+    return;
+  }
   const expanded = container.querySelector('details')?.open || false;
   controlSignature = signature; container.replaceChildren(); $('model-pins').replaceChildren(); pinNodes.clear();
   const preferred = PRIMARY_CONTROLS[current.id];
@@ -178,31 +200,49 @@ function refreshModelControls() {
   const extra = controls.filter(control => !primary.includes(control));
   const options = el('details', 'extra-controls');
   options.open = expanded;
-  options.append(el('summary', '', '更多机关'));
+  options.append(el('summary', '', `更多机关 (${extra.length})`));
   [...primary, ...extra].forEach((control, index) => {
     const row = el('div', 'mechanism-row'); row.dataset.modelControl = control.id;
     const trigger = el('button', 'mechanism-trigger'); trigger.type = 'button';
-    trigger.setAttribute('aria-label', control.label + '，' + control.hint);
+    trigger.setAttribute('aria-label', `${control.label}，${control.modeLabel}，${control.hint}`);
     trigger.append(el('span', 'mechanism-number', String(index + 1).padStart(2, '0')));
-    const copy = el('span', 'mechanism-copy'); copy.append(el('strong', '', control.label), el('small', '', control.hint)); trigger.append(copy);
+    const copy = el('span', 'mechanism-copy');
+    const head = el('span', 'mechanism-head');
+    const stateEl = el('span', 'mechanism-mode', control.stateText || control.modeLabel || '');
+    head.append(el('strong', '', control.label), stateEl);
+    copy.append(head, el('small', '', control.hint));
+    trigger.append(copy);
+
     trigger.addEventListener('click', () => { world?.activateControl(control.id); refreshModelControls(); });
     trigger.addEventListener('keydown', event => {
       if (!event.key.startsWith('Arrow')) return;
-      event.preventDefault(); event.stopPropagation(); world?.activateControl(control.id, event.key);
+      event.preventDefault(); event.stopPropagation(); world?.activateControl(control.id, event.key); refreshModelControls();
     });
+    const highlightOn = () => world?.highlightControl?.(control.id);
+    const highlightOff = () => world?.highlightControl?.(null);
+    row.addEventListener('pointerenter', highlightOn);
+    row.addEventListener('pointerleave', highlightOff);
+    trigger.addEventListener('focus', highlightOn);
+    trigger.addEventListener('blur', highlightOff);
     row.append(trigger);
+
     const vertical = /升降|旅行光球/.test(control.label) || (control.hint.includes('上下') && !control.hint.includes('左右'));
     if (control.draggable) for (const [key, text] of [[vertical ? 'ArrowDown' : 'ArrowLeft', '−'], [vertical ? 'ArrowUp' : 'ArrowRight', '＋']]) {
       const step = el('button', 'mechanism-step', text); step.type = 'button';
       step.setAttribute('aria-label', ((key === 'ArrowLeft' || key === 'ArrowDown') ? '反向调整' : '正向调整') + control.label);
-      step.addEventListener('click', () => world?.activateControl(control.id, key)); row.append(step);
+      step.addEventListener('click', () => { world?.activateControl(control.id, key); refreshModelControls(); });
+      row.append(step);
     }
     (index < primary.length ? container : options).append(row);
+
     const pin = el('button', 'mechanism-pin'); pin.type = 'button';
     pin.setAttribute('aria-label', '操作' + control.label);
     pin.append(el('span', '', String(index + 1).padStart(2, '0')), el('small', '', control.label));
-    pin.addEventListener('click', () => world?.activateControl(control.id));
-    $('model-pins').append(pin); pinNodes.set(control.id, { row, pin });
+    pin.addEventListener('click', () => { world?.activateControl(control.id); refreshModelControls(); });
+    pin.addEventListener('pointerenter', highlightOn);
+    pin.addEventListener('pointerleave', highlightOff);
+    $('model-pins').append(pin);
+    pinNodes.set(control.id, { row, pin, stateEl });
   });
   if (extra.length) container.append(options);
   if (!controls.length) container.append(el('p', 'model-controls-empty', '展品正在就位。也可以先浏览馆藏。'));
@@ -227,10 +267,11 @@ function showControlHover(control) {
   tooltip.hidden = !control;
   for (const [id, nodes] of pinNodes) { nodes.row.classList.toggle('is-hovered', id === control?.id); nodes.pin.classList.toggle('is-hovered', id === control?.id); }
   if (!control) return;
-  $('model-tooltip-title').textContent = control.label;
-  $('model-tooltip-hint').textContent = (control.draggable ? '按住拖动 · ' : '点击操作 · ') + control.hint;
-  tooltip.style.left = Math.max(12, Math.min(innerWidth - 260, control.x + 20)) + 'px';
-  tooltip.style.top = Math.max(80, Math.min(innerHeight - 110, control.y + 20)) + 'px';
+  const statePrefix = control.stateText ? ` · ${control.stateText}` : '';
+  $('model-tooltip-title').textContent = `${control.label}${statePrefix}`;
+  $('model-tooltip-hint').textContent = `${control.modeLabel || (control.draggable ? '拖动' : '点按')} · ${control.hint}`;
+  tooltip.style.left = Math.max(12, Math.min(innerWidth - 280, control.x + 20)) + 'px';
+  tooltip.style.top = Math.max(80, Math.min(innerHeight - 116, control.y + 20)) + 'px';
 }
 function itemButton(item, category, index) {
   const button = el('button', 'catalogue-item'); button.type = 'button';
@@ -359,13 +400,21 @@ function setupEvents() {
     });
   }
   $('map-toggle').addEventListener('click', () => atlas.showModal());
+  $('map-toggle-mobile')?.addEventListener('click', () => atlas.showModal());
   document.querySelector('.skip-link').addEventListener('click', event => {
     event.preventDefault();
     $('room-nav').focus();
   });
   $('curation-toggle')?.addEventListener('click', () => showRoom('curate', true, true));
   for (const id of ['start-explore', 'featured-link']) $(id).addEventListener('click', event => linkedRoom(event, 'photo'));
-  for (const link of [$('room-back'), document.querySelector('.brand')]) link.addEventListener('click', event => linkedRoom(event, null));
+  for (const id of ['room-back', 'world-overview-link']) {
+    const link = $(id);
+    if (link) link.addEventListener('click', event => linkedRoom(event, null));
+  }
+  $('atlas-overview-link')?.addEventListener('click', event => {
+    if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) atlas.close();
+    linkedRoom(event, null);
+  });
   $('reset-view').addEventListener('click', () => world?.focus(current?.id || null));
   $('zoom-in').addEventListener('click', () => world?.zoom(0.85));
   $('zoom-out').addEventListener('click', () => world?.zoom(1.18));
@@ -461,8 +510,10 @@ async function start() {
   const id = location.hash.slice(1);
   if (roomOf(id)) showRoom(id, false);
   try {
-    const { createWorld } = await import('./engine.js?v=19');
-    world = createWorld({ canvas: $('world-canvas'), collections,
+    const { createWorld } = await import('./engine.js?v=20');
+    world = createWorld({
+      canvas: $('world-canvas'),
+      collections,
       onRoom: id => showRoom(id, true, true),
       onSelect: (id, index) => openDetail(id, index),
       onStatus: showModelStatus,

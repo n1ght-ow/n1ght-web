@@ -12,13 +12,12 @@
 
 ## 项目与实时预览
 
-根入口现在是 React + Vite：`index.html`、`src/`、`package.json`。`3d/index.html` 和 `myscore/index.html` 仍是独立静态文档；三处共享根目录的照片、字体、海报和馆藏媒体。
+根入口现在是 React + Vite：`index.html`、`src/`、`package.json`。`3d/index.html` 仍是独立静态文档；两处共享根目录的照片、字体、海报和馆藏媒体。
 
-根页面使用 hash 路由，`3d/` 是独立三维陈列室，`myscore/` 是独立赛事页面。导航使用相对链接 `3d/`、`myscore/` 与 `../`。路径和预览说明见 [BROWSING_MODES.md](BROWSING_MODES.md)。
+根页面使用 hash 路由，`3d/` 是独立三维陈列室。导航使用相对链接 `3d/` 与 `../`。路径和预览说明见 [BROWSING_MODES.md](BROWSING_MODES.md)。
 
 - 涉及页面、样式或交互时，修改前先确认实时预览运行。
 - 根页面使用 `npm run dev`，默认地址 http://127.0.0.1:3000/，保存后自动刷新；首次或依赖变更后先运行 `npm ci`。
-- 需要 MyScore 实时数据时，另开 `node --max-old-space-size=128 myscore/server/index.mjs`，本地跨域环境通过 `ALLOWED_ORIGINS` 配置。
 - `node serve.mjs` 只用于静态目录预览，不再编译 TSX；构建后可预览 `dist/`。
 - 如果端口被占用，先确认是否就是本项目服务；需要换端口时说明新地址。
 - 保持预览运行。完成后验证页面加载、控制台和受影响的交互，并告诉用户预览地址。
@@ -33,7 +32,6 @@
 | 3D 页面、样式与入口 | 3d/index.html、css/world.css、js/world/app.js |
 | 3D 引擎、装置与资源路径 | js/world/engine.js、experiences/、paths.js；遵循 js/world/EXPERIENCE_CONTRACT.md |
 | 3D 共享馆藏数据 | js/*-data.js、js/world/collection.js |
-| MyScore 页面与数据服务 | myscore/、myscore/server/ |
 | 旧 Folio／Liminal 静态层 | css/folio*.css、liminal*.css、js/main.js、各 *-stage.js；根入口已不加载，修改前先确认仍有引用 |
 | 共享媒体与字体 | photo/、posters/、covers/、assets/、fonts/ |
 | 本地运行库 | js/vendor/ |
@@ -68,7 +66,7 @@ Vite 构建会为 `src/` 资源生成哈希文件名；静态目录中的带 `?v
 按影响范围验证，不为简单可逆样式修改堆砌测试。
 
 - 检查修改过的 JS 语法、资源路径和 git diff。
-- 根页面改动依次运行 `npm test`、`npm run lint`、`npm run build`；静态 3D 或 MyScore 改动按对应模块补测。
+- 根页面改动依次运行 `npm test`、`npm run lint`、`npm run build`；静态 3D 改动按对应模块补测。
 - 在桌面与窄屏检查比例、换行、裁切和横向溢出；必要时检查 320px 与放大显示。
 - 受影响的控件测试点击与键盘：可见焦点、Enter/Space、方向键、Escape，以及关闭后焦点返回。
 - 标签页、搜索、照片和藏品详情应继续可用；隐藏内容不应覆盖当前内容。

@@ -123,19 +123,32 @@ export function buildExperience(kit) {
     depthWrite: false,
   });
 
-  const base = addRounded(8.32, 0.27, 3.16, walnut, group, [0, 0.135, 0.12], 0.08);
+  kit.sculpt.contactShadow?.(4.5, 2.0, group, 0.012, 0.5, 0, 0.1);
+  const base = addRounded(8.36, 0.27, 3.18, walnut, group, [0, 0.135, 0.12], 0.08);
   base.name = "reading-table-base";
-  addRounded(7.72, 0.17, 2.62, olive, group, [0, 0.345, 0.15], 0.055);
-  addRounded(5.46, 0.15, 1.86, oliveEdge, group, [0, 0.5, 0.12], 0.045);
-  addBox(7.45, 0.035, 0.055, brass, 0, 0.29, 1.43, group);
-  addBox(7.45, 0.035, 0.055, brass, 0, 0.29, -1.2, group);
-  for (const x of [-3.52, 3.52]) {
-    addBox(0.055, 0.035, 2.36, brass, x, 0.295, 0.12, group);
+  addRounded(7.76, 0.17, 2.64, olive, group, [0, 0.345, 0.15], 0.055);
+  addRounded(5.52, 0.15, 1.88, oliveEdge, group, [0, 0.5, 0.12], 0.045);
+  addBox(7.48, 0.036, 0.055, brass, 0, 0.295, 1.44, group);
+  addBox(7.48, 0.036, 0.055, brass, 0, 0.295, -1.2, group);
+  for (const x of [-3.54, 3.54]) {
+    addBox(0.055, 0.036, 2.38, brass, x, 0.298, 0.12, group);
   }
-  for (const x of [-3.72, 3.72]) {
-    for (const z of [-0.86, 0.92]) {
+  for (const x of [-3.74, 3.74]) {
+    for (const z of [-0.88, 0.94]) {
       addDisc(0.16, 0.08, agedBrass, group, [x, 0.075, z], 22);
     }
+  }
+  const volumePlaque = kit.sculpt.plaque?.(
+    bookTitle(items[0]),
+    `01 / ${items.length} · ${bookAuthor(items[0])}`,
+    2.55,
+    0.46,
+    group,
+    [-2.45, 0.58, 1.2],
+  );
+  if (volumePlaque) {
+    volumePlaque.rotation.x = -0.44;
+    addRounded(2.66, 0.54, 0.07, oliveEdge, group, [-2.45, 0.55, 1.15], 0.03).rotation.x = -0.44;
   }
 
   const bookRoot = new THREE.Group();
@@ -236,44 +249,97 @@ export function buildExperience(kit) {
   addBox(3.56, 0.045, 0.12, agedBrass, 0, -1.96, -0.16, bookRoot);
   addBox(0.05, 3.88, 0.12, agedBrass, 1.7, 0, -0.16, bookRoot);
 
+  // Sculpted gently-curved folio leaf wings + burgundy silk bookmark + brass page-hold arms
   const folioWings = [];
   for (const side of [-1, 1]) {
     for (let layer = 0; layer < 3; layer += 1) {
-      const wing = addPlane(1.34, 3.15 - layer * 0.1, layer === 2 ? paperEdge : paper, group, [
-        side * (1.8 + layer * 0.1),
-        2.38 - layer * 0.025,
-        -0.02 - layer * 0.085,
-      ]);
+      const wingW = 1.36;
+      const wingH = 3.18 - layer * 0.1;
+      const wing = kit.sculpt.surface(
+        (u, v) => {
+          const lx = (u - 0.5) * wingW;
+          const ly = (v - 0.5) * wingH;
+          const arch = Math.sin(u * Math.PI) * (0.14 - layer * 0.025);
+          return [lx, ly, arch];
+        },
+        14,
+        6,
+        layer === 2 ? paperEdge : paper,
+        group,
+      );
+      ownGeometry(wing.geometry);
+      wing.position.set(
+        side * (1.84 + layer * 0.11),
+        2.4 - layer * 0.025,
+        -0.05 - layer * 0.085,
+      );
       wing.name = `folio-wing-${side < 0 ? "left" : "right"}-${layer + 1}`;
-      wing.rotation.y = side * (0.26 + layer * 0.035);
+      wing.rotation.y = side * (0.28 + layer * 0.038);
       wing.rotation.z = side * (0.015 + layer * 0.006);
       folioWings.push({ node: wing, side, layer });
     }
   }
 
+  // Burgundy silk ribbon bookmark hanging from the book spine
+  const ribbonMat = localMaterial({ color: "#7a232d", roughness: 0.68, metalness: 0.06, side: THREE.DoubleSide });
+  const bookmarkRibbon = kit.sculpt.surface(
+    (u, v) => [
+      (u - 0.5) * 0.13,
+      -v * 1.15,
+      Math.sin(v * Math.PI * 1.4) * 0.065,
+    ],
+    4,
+    12,
+    ribbonMat,
+    bookRoot,
+  );
+  ownGeometry(bookmarkRibbon.geometry);
+  bookmarkRibbon.position.set(-0.08, -1.78, 0.21);
+
+  // Weighted brass page-holder arms that lift cleanly when flipping
+  const pageHoldArms = [];
+  for (const side of [-1, 1]) {
+    const armPivot = new THREE.Group();
+    armPivot.position.set(side * 1.56, -1.86, 0.25);
+    bookRoot.add(armPivot);
+    addBox(0.05, 0.52, 0.05, brass, 0, 0.24, 0, armPivot);
+    addDisc(0.075, 0.06, brass, armPivot, [0, 0.48, 0.01], 18);
+    pageHoldArms.push({ pivot: armPivot, side });
+  }
+
   const frame = new THREE.Group();
   frame.name = "narrow-brass-reading-frame";
   group.add(frame);
-  for (const x of [-2.72, 2.72]) {
-    addBox(0.055, 3.92, 0.08, agedBrass, x, 2.49, -0.43, frame);
-    addBox(0.42, 0.08, 0.44, brass, x, 0.5, 0.02, frame);
+  for (const x of [-2.76, 2.76]) {
+    addBox(0.06, 3.96, 0.085, agedBrass, x, 2.5, -0.43, frame);
+    addBox(0.46, 0.09, 0.48, brass, x, 0.5, 0.02, frame);
   }
   addTube(
     [
-      [-2.72, 4.42, -0.43],
-      [-1.9, 4.62, -0.43],
-      [0, 4.68, -0.43],
-      [1.9, 4.62, -0.43],
-      [2.72, 4.42, -0.43],
+      [-2.76, 4.44, -0.43],
+      [-1.92, 4.66, -0.43],
+      [0, 4.74, -0.43],
+      [1.92, 4.66, -0.43],
+      [2.76, 4.44, -0.43],
     ],
-    0.028,
+    0.032,
     brass,
     frame,
     58,
-    7,
+    8,
   );
-  addBox(3.2, 0.045, 0.1, brass, 0, 0.54, -0.35, frame);
-  addBox(3.2, 0.045, 0.1, brass, 0, 4.34, -0.35, frame);
+  // Sculpted overhead brass reading lamp shade mounted on the arch apex
+  const lampHood = new THREE.Group();
+  lampHood.position.set(0, 4.74, -0.14);
+  frame.add(lampHood);
+  addBox(0.08, 0.08, 0.52, agedBrass, 0, 0.02, -0.18, lampHood);
+  addRounded(1.96, 0.14, 0.3, oliveEdge, lampHood, [0, 0.02, 0.14], 0.04);
+  addBox(1.88, 0.03, 0.04, brass, 0, -0.05, 0.28, lampHood);
+  const lampTubeMat = ownMaterial(new THREE.MeshBasicMaterial({ color: "#f6dba1", toneMapped: false }));
+  const lampTube = addBox(1.66, 0.032, 0.09, lampTubeMat, 0, -0.06, 0.14, lampHood);
+  lampTube.castShadow = false;
+  addBox(3.26, 0.045, 0.1, brass, 0, 0.54, -0.35, frame);
+  addBox(3.26, 0.045, 0.1, brass, 0, 4.34, -0.35, frame);
 
   const paddleRoots = [];
   for (const [direction, id, label] of [
@@ -285,7 +351,14 @@ export function buildExperience(kit) {
     paddleRoot.position.set(direction * 3.66, 2.31, 0.37);
     group.add(paddleRoot);
     addBox(0.84, 0.055, 0.07, agedBrass, -direction * 0.46, 0, -0.1, paddleRoot);
-    const paddle = addRounded(0.42, 0.98, 0.48, brass, paddleRoot, [0, 0, 0], 0.09);
+    const paddleMat = localMaterial({
+      color: "#c8a052",
+      roughness: 0.26,
+      metalness: 0.86,
+      emissive: "#3b290a",
+      emissiveIntensity: 0,
+    });
+    const paddle = addRounded(0.44, 1.02, 0.48, paddleMat, paddleRoot, [0, 0, 0], 0.09);
     paddle.name = id;
     for (let slot = -1; slot <= 1; slot += 1) {
       addBox(0.21, 0.028, 0.022, oliveEdge, 0, slot * 0.16, 0.257, paddleRoot);
@@ -296,39 +369,64 @@ export function buildExperience(kit) {
         [0, 0, 0.266],
         [direction * 0.085, 0.075, 0.266],
       ],
-      0.012,
+      0.013,
       ink,
       paddleRoot,
       12,
       5,
     );
     chevron.castShadow = false;
+    const paddleEntry = { root: paddleRoot, direction, baseX: direction * 3.66, hovered: false, mat: paddleMat };
     register(paddleRoot, {
       id,
       label,
+      mode: "click",
+      beaconRadius: 0.9,
       hint: direction < 0 ? "点按左侧拨片，换到上一册真实藏书" : "点按右侧拨片，换到下一册真实藏书",
+      stateText: () => `第 ${bookCode(items[state.selected], state.selected)}/${items.length} 册`,
       anchor: [0, 0, 0.22],
+      onHover(active) {
+        paddleEntry.hovered = active;
+        invalidate();
+      },
       onClick() {
         selectBook(state.selected + direction, true);
       },
     });
-    paddleRoots.push({ root: paddleRoot, direction, baseX: direction * 3.66 });
+    paddleRoots.push(paddleEntry);
   }
 
   const openingHandle = new THREE.Group();
   openingHandle.name = "opening-handle-assembly";
   openingHandle.position.set(0, 0.68, 1.24);
   group.add(openingHandle);
-  addBox(1.64, 0.06, 0.2, agedBrass, 0, -0.09, -0.14, openingHandle);
-  addRounded(1.38, 0.18, 0.28, brass, openingHandle, [0, 0, 0], 0.07);
+  addBox(1.72, 0.06, 0.22, agedBrass, 0, -0.09, -0.14, openingHandle);
+  const latchMat = localMaterial({
+    color: "#d4a853",
+    roughness: 0.24,
+    metalness: 0.88,
+    emissive: "#3b290a",
+    emissiveIntensity: 0,
+  });
+  addRounded(1.44, 0.2, 0.28, latchMat, openingHandle, [0, 0, 0], 0.07);
   for (let notch = -4; notch <= 4; notch += 1) {
     addBox(0.026, 0.12, 0.02, oliveEdge, notch * 0.13, 0, 0.151, openingHandle);
   }
+  // Diegetic open/closed status jewel on the latch
+  const latchBeacon = kit.sculpt.beacon?.(0.055, "#e6b85c", openingHandle, [0.84, 0, 0.1], agedBrass);
+  let latchHovered = false;
   register(openingHandle, {
     id: "books-open-latch",
     label: "中央开卷拉手",
-    hint: "点按拉手翻开或合上当前书封",
+    mode: "click",
+    beaconRadius: 0.95,
+    hint: "点按拉手翻开或合上当前书封；灯亮绿即可点书页读全文",
+    stateText: () => (state.opening >= 0.5 ? "已展卷 · 可读全文" : "已合上 · 点按展卷"),
     anchor: [0, 0, 0.17],
+    onHover(active) {
+      latchHovered = active;
+      invalidate();
+    },
     onClick() {
       setCoverOpen(state.opening < 0.5);
     },
@@ -595,8 +693,13 @@ export function buildExperience(kit) {
     coverTexture.needsUpdate = true;
   }
   function redrawVolume() {
-    drawCover(items[state.selected], state.selected);
-    drawInsidePages(items[state.selected], state.selected);
+    const item = items[state.selected];
+    drawCover(item, state.selected);
+    drawInsidePages(item, state.selected);
+    volumePlaque?.userData?.updatePlaque?.(
+      bookTitle(item),
+      `${bookCode(item, state.selected)} / ${items.length} · ${bookAuthor(item)}`,
+    );
   }
   function selectBook(index, announce = true) {
     const next = ((Number(index) || 0) % items.length + items.length) % items.length;
@@ -641,7 +744,10 @@ export function buildExperience(kit) {
   register(cover, {
     id: "books-current-cover",
     label: "当前藏书封面",
+    mode: "click",
+    beaconRadius: 1.35,
     hint: "点按封面将它翻开，翻开后点按书面进入作品详情",
+    stateText: () => bookTitle(items[state.selected]),
     anchor: [0, coverHeight * 0.18, 0.075],
     onClick() {
       if (state.opening < 0.5) setCoverOpen(true);
@@ -651,7 +757,10 @@ export function buildExperience(kit) {
   register(pageProxy, {
     id: "books-reading-page",
     label: "翻开后的藏书页",
+    mode: "click",
+    beaconRadius: 1.25,
     hint: "点按真实作者与藏书文字所在的书面，进入当前作品详情",
+    stateText: () => (state.opening >= 0.5 ? "点按读全文" : "需先翻开封面"),
     anchor: [0, 0, 0.02],
     onClick() {
       openSelected();
@@ -666,19 +775,28 @@ export function buildExperience(kit) {
     bookRoot.rotation.z = state.direction * selectionKick * 0.007;
     bookRoot.position.y = 2.56 + Math.sin(time * 0.00075) * 0.008 + Math.sin(opening * Math.PI) * 0.018;
     folioWings.forEach(({ node, side, layer }) => {
-      node.position.x = side * (1.8 + layer * 0.1) + opening * side * 0.035;
-      node.position.y = 2.38 - layer * 0.025 + Math.sin(time * 0.0006 + layer) * 0.004;
+      node.position.x = side * (1.84 + layer * 0.11) + opening * side * 0.045;
+      node.position.y = 2.4 - layer * 0.025 + Math.sin(time * 0.0006 + layer) * 0.004;
       node.rotation.z = side * (0.015 + layer * 0.006) + selectionKick * side * 0.006;
     });
-    paddleRoots.forEach(({ root, direction, baseX }) => {
-      root.position.x = baseX + selectionKick * direction * 0.04;
+    bookmarkRibbon.rotation.z = Math.sin(time * 1.4) * 0.04 + opening * 0.16;
+    bookmarkRibbon.rotation.x = opening * 0.18;
+    pageHoldArms.forEach(({ pivot, side }) => {
+      pivot.rotation.z = side * (0.34 - opening * 0.34);
+      pivot.rotation.x = Math.sin(opening * Math.PI) * 0.28;
+    });
+    paddleRoots.forEach(({ root, direction, baseX, hovered, mat }) => {
+      root.position.x = baseX + selectionKick * direction * 0.045 + (hovered ? direction * 0.05 : 0);
       root.position.z = 0.37 + selectionKick * direction * 0.055;
       root.rotation.y = selectionKick * direction * 0.025;
+      mat.emissiveIntensity = hovered ? 0.44 : 0;
     });
-    openingHandle.position.z = 1.24 + opening * 0.11;
+    openingHandle.position.z = 1.24 + opening * 0.12 + (latchHovered ? 0.035 : 0);
     openingHandle.rotation.x = opening * -0.035;
-    readingLight.intensity = 10.8 + opening * 4.4;
-    reflectedWarmth.intensity = 2.7 + opening * 1.4;
+    latchMat.emissiveIntensity = latchHovered ? 0.42 : 0;
+    latchBeacon?.setState(opening >= 0.5 ? "#5ed49a" : "#e6b85c", opening >= 0.5 ? 1.1 : 0.72);
+    readingLight.intensity = 11.2 + opening * 4.8;
+    reflectedWarmth.intensity = 2.9 + opening * 1.5;
   }
 
   redrawVolume();
@@ -687,6 +805,7 @@ export function buildExperience(kit) {
 
   return {
     group,
+    hasContactShadow: true,
     focus: new THREE.Vector3(0, 2.55, 0),
     update(time, delta, active) {
       activeNow = Boolean(active);
