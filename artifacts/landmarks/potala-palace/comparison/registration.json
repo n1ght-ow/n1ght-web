@@ -1,0 +1,368 @@
+{
+  "southwest": {
+    "pose": [
+      [
+        -10.587158519805117,
+        2.0898392135565977,
+        3.8000000000000953
+      ],
+      [
+        -3.9689098805907346,
+        1.8051955371708304,
+        1.5377526821697551
+      ],
+      30.541441660312323
+    ],
+    "imageSize": [
+      1120,
+      746
+    ],
+    "boundReached": [
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0
+    ],
+    "points": [
+      {
+        "label": "highest canopy finial",
+        "world": [
+          -0.46,
+          4.13225,
+          -0.84
+        ],
+        "photoPx": [
+          398,
+          83
+        ],
+        "modelPx": [
+          421.41,
+          63.32
+        ],
+        "fitted": true,
+        "deltaPx": 30.58
+      },
+      {
+        "label": "west  upper block near roof corner",
+        "world": [
+          -3.77,
+          3.35,
+          -0.04
+        ],
+        "photoPx": [
+          307,
+          85
+        ],
+        "modelPx": [
+          304.37,
+          91.72
+        ],
+        "fitted": true,
+        "deltaPx": 7.22
+      },
+      {
+        "label": "east edge of upper red palace",
+        "world": [
+          0.2,
+          3.8,
+          -0.08
+        ],
+        "photoPx": [
+          557,
+          115
+        ],
+        "modelPx": [
+          538.11,
+          111.98
+        ],
+        "fitted": true,
+        "deltaPx": 19.13
+      },
+      {
+        "label": "east white palace roof shoulder",
+        "world": [
+          2.99,
+          3.13,
+          0.75
+        ],
+        "photoPx": [
+          711,
+          198
+        ],
+        "modelPx": [
+          709.25,
+          214.19
+        ],
+        "fitted": true,
+        "deltaPx": 16.28
+      },
+      {
+        "label": "west white lower cornice end",
+        "world": [
+          -4.1,
+          2.84,
+          0.76
+        ],
+        "photoPx": [
+          282,
+          123
+        ],
+        "modelPx": [
+          409.92,
+          172.63
+        ],
+        "fitted": false,
+        "deltaPx": 137.21
+      },
+      {
+        "label": "eastern court outer edge",
+        "world": [
+          3.275,
+          2.18,
+          2.13
+        ],
+        "photoPx": [
+          785,
+          277
+        ],
+        "modelPx": [
+          850.76,
+          308.36
+        ],
+        "fitted": false,
+        "deltaPx": 72.86
+      },
+      {
+        "label": "red hall south cornice east edge",
+        "world": [
+          0.92,
+          3.62,
+          0.51
+        ],
+        "photoPx": [
+          565,
+          139
+        ],
+        "modelPx": [
+          630.01,
+          141.29
+        ],
+        "fitted": false,
+        "deltaPx": 65.05
+      }
+    ],
+    "rendered": {
+      "id": "potala-palace",
+      "position": [
+        -10.587158519805117,
+        2.0898392135565977,
+        3.8000000000000953
+      ],
+      "target": [
+        -3.9689098805907346,
+        1.8051955371708304,
+        1.5377526821697551
+      ],
+      "direction": [
+        0.9454640913163407,
+        -0.04066338234082393,
+        -0.3231781882614769
+      ],
+      "fov": 30.541441660312323,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1120,
+        "fullHeight": 746,
+        "offsetX": 0,
+        "offsetY": 48.49,
+        "width": 1120,
+        "height": 746
+      },
+      "shadowUpdate": false,
+      "calls": 46,
+      "triangles": 98742,
+      "geometries": 49,
+      "textures": 9,
+      "time": 2462.399999976158,
+      "submitMs": 0.2999999523162842,
+      "azimuth": -1.2414276457876847
+    }
+  },
+  "north": {
+    "pose": [
+      [
+        4.283795519075109,
+        1.6999999999999997,
+        -9.115655080725826
+      ],
+      [
+        1.618437662021563,
+        0.8865232340140795,
+        -2.6942749296178095
+      ],
+      64.43872525549163
+    ],
+    "imageSize": [
+      1120,
+      776
+    ],
+    "boundReached": [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "points": [
+      {
+        "label": "east shoulder of northeast white return",
+        "world": [
+          3.11,
+          3.29,
+          -2.27
+        ],
+        "photoPx": [
+          390,
+          179
+        ],
+        "modelPx": [
+          415.04,
+          165.31
+        ],
+        "fitted": true,
+        "deltaPx": 28.54
+      },
+      {
+        "label": "east shoulder of central north return",
+        "world": [
+          1.62,
+          3.32,
+          -2.4
+        ],
+        "photoPx": [
+          590,
+          177
+        ],
+        "modelPx": [
+          549.93,
+          172.23
+        ],
+        "fitted": true,
+        "deltaPx": 40.35
+      },
+      {
+        "label": "west flank far roof corner",
+        "world": [
+          -4.08,
+          2.84,
+          -2.12
+        ],
+        "photoPx": [
+          885,
+          217
+        ],
+        "modelPx": [
+          887.87,
+          241.34
+        ],
+        "fitted": true,
+        "deltaPx": 24.51
+      },
+      {
+        "label": "earth and central white wall joint",
+        "world": [
+          0.2,
+          2.02,
+          -2.43
+        ],
+        "photoPx": [
+          645,
+          296
+        ],
+        "modelPx": [
+          657.27,
+          290.04
+        ],
+        "fitted": true,
+        "deltaPx": 13.64
+      },
+      {
+        "label": "step between central white return and west flank",
+        "world": [
+          -1.04,
+          3.27,
+          -2.4
+        ],
+        "photoPx": [
+          696,
+          199
+        ],
+        "modelPx": [
+          740.16,
+          194.39
+        ],
+        "fitted": false,
+        "deltaPx": 44.4
+      },
+      {
+        "label": "east side of the visible rocky ridge",
+        "world": [
+          2.73,
+          1.2,
+          -2.42
+        ],
+        "photoPx": [
+          479,
+          330
+        ],
+        "modelPx": [
+          457.41,
+          361.6
+        ],
+        "fitted": false,
+        "deltaPx": 38.27
+      }
+    ],
+    "rendered": {
+      "id": "potala-palace",
+      "position": [
+        4.283795519075109,
+        1.6999999999999997,
+        -9.115655080725826
+      ],
+      "target": [
+        1.618437662021563,
+        0.8865232340140795,
+        -2.6942749296178095
+      ],
+      "direction": [
+        -0.38076540815050647,
+        -0.11621096656941717,
+        0.9173400215868597
+      ],
+      "fov": 64.43872525549163,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1120,
+        "fullHeight": 776,
+        "offsetX": 0,
+        "offsetY": 50.440000000000005,
+        "width": 1120,
+        "height": 776
+      },
+      "shadowUpdate": true,
+      "calls": 90,
+      "triangles": 197480,
+      "geometries": 49,
+      "textures": 9,
+      "time": 1624.5,
+      "submitMs": 0.6999999284744263,
+      "azimuth": 2.7481580491575364
+    }
+  }
+}

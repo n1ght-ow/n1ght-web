@@ -6,31 +6,17 @@ import {
   bunch,
   cylinder,
   footprint,
+  frameWithHole,
   gridSurface,
-  lathe,
   loftPlans,
   pbrMat,
   relief,
-  roundedRectPlan,
   stone,
   type Plan,
   type Point,
 } from './architecturalGeometry';
 
 const TAU = Math.PI * 2;
-
-/* ============================================================================
- * 09. CHEONG WA DAE MAIN BUILDING (青瓦台本馆 · Cheong Wa Dae · Seoul, South Korea)
- * Authentic 1991 Korean traditional Paljak-jibung (팔작지붕) palace architecture:
- * - Sweeping double-eaved cobalt-blue glazed ceramic tile roof (~150,000 cheonggiwa)
- *   with upturned corner flying eaves (choma), recessed triangular Hapgak gable walls,
- *   gently curved Yongmaru ridge & fluted tile ribs.
- * - Grand 2-story pale Korean granite Main Hall with clean colonnade, Dancheong
- *   eave brackets, bronze-framed recessed glazing, and projecting front porte-cochère.
- * - Symmetrical Sejong-sil (West) & Chungmu-sil (East) 1-story wing pavilions with
- *   matching cobalt-blue Paljak roofs linked by recessed granite corridors.
- * - Tiered granite ceremonial stairways, circular forecourt apron & Bukaksan terrace.
- * ============================================================================ */
 
 function buildKoreanPaljakRoof(
   ctx: ArchitectureBuilderContext,
@@ -50,6 +36,8 @@ function buildKoreanPaljakRoof(
     cornerLift: number;
     ridgeCurve?: number;
     hasGables?: boolean;
+    yaw?: number;
+    id: string;
     layer: ArchLayer;
     explode: Point;
   },
@@ -65,6 +53,8 @@ function buildKoreanPaljakRoof(
     cornerLift,
     ridgeCurve = 0.055,
     hasGables = true,
+    yaw = 0,
+    id,
     layer,
     explode,
   } = opts;
@@ -114,20 +104,27 @@ function buildKoreanPaljakRoof(
     tileShells.push(mainSlope);
 
     // Dense fluted cobalt-blue ceramic tile ribs (기왓골) down front & back slopes
-    const ribCount = Math.max(12, Math.round(w * 9.5));
+    const ribCount = Math.max(12, Math.round(w * 24));
     for (let i = 0; i <= ribCount; i++) {
       const s = (i / ribCount) * 2 - 1;
       const absU = Math.abs(s);
-      for (let seg = 0; seg < 4; seg++) {
-        const v0 = seg / 4;
-        const v1 = (seg + 1) / 4;
+      for (let seg = 0; seg < 7; seg++) {
+        const v0 = seg / 7;
+        const v1 = (seg + 1) / 7;
         const x0 = cx + s * halfXAtV(v0);
         const x1 = cx + s * halfXAtV(v1);
         const z0 = cz + side * halfD * (1 - v0);
         const z1 = cz + side * halfD * (1 - v1);
         const y0 = yBase + slopeY(v0, absU) + 0.012;
         const y1 = yBase + slopeY(v1, absU) + 0.012;
-        ribs.push(bar([x0, y0, z0], [x1, y1, z1], 0.018, 0.018));
+        ribs.push(bar([x0, y0, z0], [x1, y1, z1], .011, .010));
+      }
+      if (i > 0 && i < ribCount) {
+        const z = cz + side * (halfD + .003);
+        const x = cx + s * halfW;
+        const y = yBase + slopeY(0, absU) + .011;
+        ribs.push(cylinder(.008, .008, .007, 0, 0, 0, 7)
+          .rotateX(Math.PI / 2).translate(x, y, z + .004));
       }
     }
 
@@ -146,17 +143,17 @@ function buildKoreanPaljakRoof(
     tileShells.push(hipSlope);
 
     // Hip tile ribs on East/West slopes
-    const sideRibs = Math.max(8, Math.round(d * 6));
+    const hipPoint = (s: number, v: number, lift: number): Point => [
+      cx + side * halfXAtV(v),
+      yBase + slopeY(v, Math.max(Math.abs(s), 1 - (1 - Math.abs(s)) * (1 - v * .4))) + lift,
+      cz + s * halfD * (1 - v),
+    ];
+    const sideRibs = Math.max(8, Math.round(d * 15));
     for (let i = 1; i < sideRibs; i++) {
       const s = (i / sideRibs) * 2 - 1;
-      const absU = Math.abs(s);
-      const p0: Point = [cx + side * halfW, yBase + slopeY(0, absU) + 0.012, cz + s * halfD];
-      const p1: Point = [
-        cx + gableX,
-        yBase + slopeY(hipTopV, Math.max(absU, 0.65)) + 0.012,
-        cz + s * halfD * (1 - hipTopV),
-      ];
-      ribs.push(bar(p0, p1, 0.016, 0.016));
+      for (let j = 0; j < 4; j++) {
+        ribs.push(bar(hipPoint(s, j * hipTopV / 4, .012), hipPoint(s, (j + 1) * hipTopV / 4, .012), .009, .009));
+      }
     }
 
     // Corner diagonal hip ridges (추녀 / 내림마루)
@@ -188,6 +185,14 @@ function buildKoreanPaljakRoof(
         .rotateY(Math.PI / 2)
         .translate(cx + side * (Math.abs(gableX) - (side > 0 ? 0.06 : 0)), yBase, cz);
       gableWalls.push(gableGeo);
+      if (yaw !== 0) {
+        const centerY = yBase + (baseH + peakH) / 2;
+        const medallion = (r: number, x: number) =>
+          cylinder(r, r, .015, 0, 0, 0, 28).rotateZ(-side * Math.PI / 2).translate(cx + gableX + side * x, centerY, cz);
+        underTrim.push(medallion(.083, .003));
+        gableWalls.push(medallion(.067, .018));
+        underTrim.push(medallion(.054, .033));
+      }
       // Dark timber bargeboard framing the gable triangle
       ridgeParts.push(
         bar([cx + gableX, yBase + baseH, cz - baseZ], [cx + gableX, yBase + peakH + 0.02, cz], 0.045, 0.045),
@@ -204,784 +209,541 @@ function buildKoreanPaljakRoof(
     const s1 = ((i + 1) / ridgeSegs) * 2 - 1;
     const y0 = yBase + rise + ridgeCurve * Math.pow(Math.abs(s0), 2.2) + 0.045;
     const y1 = yBase + rise + ridgeCurve * Math.pow(Math.abs(s1), 2.2) + 0.045;
-    ridgeParts.push(bar([cx + s0 * rSpan, y0, cz], [cx + s1 * rSpan, y1, cz], 0.068, 0.088));
+    ridgeParts.push(bar([cx + s0 * rSpan, y0, cz], [cx + s1 * rSpan, y1, cz], .034, .042));
+    underTrim.push(bar([cx + s0 * rSpan, y0 - .025, cz], [cx + s1 * rSpan, y1 - .025, cz], .052, .035));
   }
   for (const side of [-1, 1]) {
     const ry = yBase + rise + ridgeCurve + 0.095;
-    ridgeParts.push(box(0.085, 0.14, 0.095, cx + side * (rSpan + 0.02), ry, cz));
+    ridgeParts.push(box(.044, .080, .053, cx + side * (rSpan + .013), ry - .035, cz));
   }
 
   // Timber rafter soffit & subtle Korean Dancheong painted eave underside
-  underTrim.push(box(w * 0.94, 0.055, d * 0.94, cx, yBase - 0.025, cz));
+  underTrim.push(box(w * .975, .031, d * .955, cx, yBase - .018, cz));
   const dancheongBand: THREE.BufferGeometry[] = [
-    box(w * 0.88, 0.075, d * 0.88, cx, yBase - 0.08, cz),
+    box(w * .865, .042, d * .79, cx, yBase - .041, cz),
   ];
-
-  bunch(ctx, tileMat, [...tileShells, ...ribs], layer, explode);
-  bunch(ctx, ridgeMat, ridgeParts, layer, explode);
-  if (gableWalls.length) bunch(ctx, gableMat, gableWalls, layer, explode);
-  bunch(ctx, soffitMat, underTrim, layer, explode);
-  bunch(ctx, dancheongMat, dancheongBand, layer, explode);
+  for (const sign of [-1, 1]) {
+    const count = Math.round(w * 8.5);
+    for (let col = 0; col <= count; col++) {
+      const x = cx + (col / count - .5) * w * .93;
+      const y = yBase + cornerLift * Math.pow(Math.abs((x - cx) / halfW), 2.8) * .65;
+      dancheongBand.push(bar([x, y - .055, cz + sign * halfD * .70],
+        [x, y - .017, cz + sign * halfD * .966], .018, .021));
+    }
+  }
+  const mount = (name: string, material: THREE.Material, geometry: THREE.BufferGeometry[]) => {
+    if (yaw) geometry.forEach(g => g.translate(-cx, 0, -cz).rotateY(yaw).translate(cx, 0, cz));
+    const mesh = bunch(ctx, material, geometry, layer, explode);
+    if (mesh) mesh.name = `cheong-wa-dae:${id}-${name}`;
+  };
+  mount('glazed-shell-and-tiles', tileMat, [...tileShells, ...ribs]);
+  mount('crest-and-ridge-endcaps', ridgeMat, ridgeParts);
+  mount('gables', gableMat, gableWalls);
+  mount('soffit-and-ridge-bedding', soffitMat, underTrim);
+  mount('painted-rafters', dancheongMat, dancheongBand);
 }
 
-export function buildCheongWaDae(ctx: ArchitectureBuilderContext) {
-  // Signature ~150,000 cobalt-blue glazed ceramic Korean roof tiles (청기와)
-  const cheonggiwaMat = pbrMat(ctx, {
-    color: 0x164a84,
-    roughness: 0.18,
-    metalness: 0.0,
-    surface: 'glazedCeramic',
-    clearcoat: 0.90,
-    clearcoatRoughness: 0.10,
-  });
-  const ridgeBlueMat = pbrMat(ctx, {
-    color: 0x1d5898,
-    roughness: 0.24,
-    metalness: 0.02,
-    surface: 'glazedCeramic',
-    clearcoat: 0.78,
-    clearcoatRoughness: 0.14,
-  });
-  const graniteMat = stone(ctx, 0xd8d5ce, 0.72, 0.0, 'masonry');
-  const graniteLightMat = stone(ctx, 0xe6e3dc, 0.64, 0.0, 'marble');
-  const graniteDarkMat = stone(ctx, 0xa8a59e, 0.84, 0.0, 'masonry');
-  const lawnMat = stone(ctx, 0x3b593c, 0.94, 0.0, 'plaster');
-  const timberSoffitMat = stone(ctx, 0x523927, 0.72, 0.0, 'timber');
-  const dancheongMat = pbrMat(ctx, {
-    color: 0x265d52,
-    roughness: 0.50,
-    metalness: 0.0,
-    surface: 'lacquer',
-  });
-  const bronzeTrimMat = stone(ctx, 0x4c4236, 0.36, 0.80, 'bronze');
-  const windowGlassMat = ctx.registerNightGlow(
-    pbrMat(ctx, {
-      color: 0x1d2b38,
-      roughness: 0.12,
-      metalness: 0.10,
-      surface: 'architecturalGlass',
-      clearcoat: 0.92,
-      clearcoatRoughness: 0.08,
-    }),
-    0xffca7a,
-    0.92,
-    0.04,
-  );
-  const goldSealMat = pbrMat(ctx, {
-    color: 0xe3b952,
-    roughness: 0.22,
-    metalness: 0.92,
-    surface: 'gildedMetal',
-  });
-
-  // 1. Ceremonial granite terrace plinth, Daejeongwon circular forecourt apron & lawn border
-  const basePlinth: THREE.BufferGeometry[] = [
-    box(9.2, 0.09, 5.1, 0, 0.045, 0.28),
-    box(8.5, 0.14, 3.65, 0, 0.16, -0.18),
-    // Elevated central podium for Main Hall (본관 기단)
-    box(4.65, 0.18, 2.72, 0, 0.32, -0.18),
-  ];
-  const lawnParts: THREE.BufferGeometry[] = [
-    box(2.55, 0.03, 1.38, -2.95, 0.105, 1.88),
-    box(2.55, 0.03, 1.38, 2.95, 0.105, 1.88),
-  ];
-  // Broad ceremonial granite grand steps in front (+Z) of Main Hall & circular driveway ramp
-  const stairParts: THREE.BufferGeometry[] = [];
-  for (let s = 0; s < 6; s++) {
-    const h = 0.055 * (s + 1);
-    const z = 1.72 - s * 0.105;
-    stairParts.push(box(2.70, 0.055, 0.12, 0, 0.09 + h - 0.0275, z));
-  }
-  // Low carved granite curbs & ceremonial flagstone court
-  stairParts.push(
-    cylinder(1.42, 1.48, 0.04, 0, 0.09, 2.10, 48),
-    box(0.14, 0.22, 0.72, -1.42, 0.22, 1.45),
-    box(0.14, 0.22, 0.72, 1.42, 0.22, 1.45),
-  );
-  // Subtle Bukaksan dark-granite rear garden retaining wall
-  const rearWall: THREE.BufferGeometry[] = [
-    box(8.8, 0.24, 0.22, 0, 0.21, -2.08),
-  ];
-  bunch(ctx, graniteDarkMat, [...basePlinth, ...rearWall], 'foundation', [0, -0.35, 0]);
-  bunch(ctx, graniteLightMat, stairParts, 'foundation', [0, -0.25, 0.28]);
-  bunch(ctx, lawnMat, lawnParts, 'foundation', [0, -0.35, 0]);
-
-  // 2. Central 2-Story Main Hall (본관, y = 0.41..1.74)
-  const hallY = 0.41;
-  const f1H = 0.68;
-  const f2Y = hallY + f1H; // 1.09
-  const f2H = 0.62;
-  const hallW = 3.88;
-  const hallD = 2.12;
-
-  const hallGranite: THREE.BufferGeometry[] = [
-    // Solid structural core slightly recessed behind perimeter granite colonnade
-    box(hallW - 0.24, f1H + f2H, hallD - 0.24, 0, hallY + (f1H + f2H) / 2, -0.18),
-    // Crisp horizontal granite spandrel belt separating Floor 1 & Floor 2
-    box(hallW + 0.08, 0.11, hallD + 0.08, 0, f2Y, -0.18),
-    // Upper granite entablature cornice
-    box(hallW + 0.14, 0.09, hallD + 0.14, 0, f2Y + f2H, -0.18),
-  ];
-  const hallGlass: THREE.BufferGeometry[] = [];
-  const hallBronze: THREE.BufferGeometry[] = [];
-
-  // Front (+Z) & Rear (-Z) monumental 9-bay Korean granite colonnade
-  const frontCols = 10;
-  for (const zSign of [-1, 1]) {
-    const faceZ = -0.18 + zSign * (hallD / 2);
-    for (let i = 0; i < frontCols; i++) {
-      const x = -hallW / 2 + (i / (frontCols - 1)) * hallW;
-      // Clean square-fluted Korean granite column rising full 2 stories
-      hallGranite.push(
-        box(0.115, f1H + f2H, 0.125, x, hallY + (f1H + f2H) / 2, faceZ),
-        box(0.15, 0.06, 0.155, x, hallY + 0.03, faceZ),
-        box(0.145, 0.055, 0.15, x, f2Y + f2H - 0.03, faceZ),
-      );
-      if (i < frontCols - 1) {
-        const bx = x + hallW / (frontCols - 1) / 2;
-        const bw = hallW / (frontCols - 1) - 0.14;
-        // Ground & 2nd floor tall recessed bronze-framed glass bays
-        hallGlass.push(
-          box(bw, f1H - 0.14, 0.04, bx, hallY + f1H * 0.5, faceZ - zSign * 0.075),
-          box(bw, f2H - 0.14, 0.04, bx, f2Y + f2H * 0.52, faceZ - zSign * 0.075),
-        );
-        hallBronze.push(
-          box(bw + 0.02, 0.022, 0.05, bx, hallY + f1H * 0.5, faceZ - zSign * 0.06),
-          box(0.02, f1H - 0.12, 0.05, bx, hallY + f1H * 0.5, faceZ - zSign * 0.06),
-          box(bw + 0.02, 0.022, 0.05, bx, f2Y + f2H * 0.52, faceZ - zSign * 0.06),
-          box(0.02, f2H - 0.12, 0.05, bx, f2Y + f2H * 0.52, faceZ - zSign * 0.06),
-        );
-      }
-    }
-  }
-  // East & West side colonnades of Main Hall
-  for (const xSign of [-1, 1]) {
-    const faceX = xSign * (hallW / 2);
-    for (let i = 1; i < 4; i++) {
-      const z = -0.18 - hallD / 2 + (i / 4) * hallD;
-      hallGranite.push(box(0.125, f1H + f2H, 0.115, faceX, hallY + (f1H + f2H) / 2, z));
-    }
-    hallGlass.push(
-      box(0.04, f1H - 0.16, hallD - 0.34, faceX - xSign * 0.075, hallY + f1H * 0.5, -0.18),
-      box(0.04, f2H - 0.16, hallD - 0.34, faceX - xSign * 0.075, f2Y + f2H * 0.52, -0.18),
-    );
-  }
-
-  // 3. Projecting Front Ceremonial Porte-Cochère Porch (현관 캐노피 포치) + Presidential Phoenix Emblem
-  const porchZ = 1.24;
-  const porchW = 1.56;
-  const porchD = 0.78;
-  const porchH = 0.66;
-  const porchParts: THREE.BufferGeometry[] = [
-    // Porch roof slab & stepped frieze
-    box(porchW + 0.18, 0.10, porchD + 0.16, 0, hallY + porchH, porchZ),
-    box(porchW + 0.26, 0.055, porchD + 0.24, 0, hallY + porchH + 0.07, porchZ),
-    // 4 heavy paired front granite piers + rear tie piers
-    box(0.14, porchH, 0.14, -porchW / 2 + 0.08, hallY + porchH / 2, porchZ + porchD / 2 - 0.06),
-    box(0.14, porchH, 0.14, porchW / 2 - 0.08, hallY + porchH / 2, porchZ + porchD / 2 - 0.06),
-    box(0.12, porchH, 0.12, -porchW / 2 + 0.32, hallY + porchH / 2, porchZ + porchD / 2 - 0.06),
-    box(0.12, porchH, 0.12, porchW / 2 - 0.32, hallY + porchH / 2, porchZ + porchD / 2 - 0.06),
-  ];
-  // Golden Presidential Seal medallion above the entrance portico
-  bunch(ctx, goldSealMat, [
-    new THREE.CylinderGeometry(0.095, 0.095, 0.03, 20)
-      .rotateX(Math.PI / 2)
-      .translate(0, hallY + porchH + 0.02, porchZ + porchD / 2 + 0.12),
-  ], 'facade', [0, 0.65, 0.45], 'accent');
-
-  bunch(ctx, graniteMat, hallGranite, 'structure', [0, 0.38, 0]);
-  bunch(ctx, graniteLightMat, porchParts, 'facade', [0, 0.45, 0.42]);
-  bunch(ctx, windowGlassMat, hallGlass, 'facade', [0, 0.42, 0], 'glazing');
-  bunch(ctx, bronzeTrimMat, hallBronze, 'facade', [0, 0.42, 0], 'dark');
-
-  // 4. Central Main Hall DOUBLE-EAVED Cobalt-Blue Paljak-Jibung Roof!
-  // Lower secondary eave skirt wrapping around the upper story waist (like real Cheong Wa Dae's double-eaved silhouette)
-  buildKoreanPaljakRoof(ctx, cheonggiwaMat, ridgeBlueMat, graniteLightMat, timberSoffitMat, dancheongMat, {
-    cx: 0,
-    cz: -0.18,
-    yBase: f2Y + 0.06,
-    w: 4.30,
-    d: 2.58,
-    ridgeW: 3.35,
-    rise: 0.26,
-    cornerLift: 0.075,
-    ridgeCurve: 0.02,
-    hasGables: false,
-    layer: 'facade',
-    explode: [0, 0.92, 0],
-  });
-  // Monumental Upper Sweeping Paljak-jibung Main Roof (~150,000 cobalt-blue ceramic tiles!)
-  buildKoreanPaljakRoof(ctx, cheonggiwaMat, ridgeBlueMat, graniteLightMat, timberSoffitMat, dancheongMat, {
-    cx: 0,
-    cz: -0.18,
-    yBase: f2Y + f2H + 0.06, // 1.77
-    w: 5.05,
-    d: 3.18,
-    ridgeW: 2.55,
-    rise: 1.06,
-    cornerLift: 0.175,
-    ridgeCurve: 0.075,
-    hasGables: true,
-    layer: 'crown',
-    explode: [0, 1.85, 0],
-  });
-
-  // 5. Symmetrical Side Wing Pavilions: Sejong-sil (세종실, West -X) & Chungmu-sil (충무실, East +X)
-  // Connected via recessed granite gallery corridors
-  const wingBaseY = 0.23;
-  const wingH = 0.72;
-  const wingW = 1.62;
-  const wingD = 1.68;
-  const wingOffset = 3.22;
-
-  for (const side of [-1, 1]) {
-    const wx = side * wingOffset;
-    const wz = -0.12;
-    const wingLift: Point = [side * 0.58, 0.32, 0];
-
-    const wStone: THREE.BufferGeometry[] = [
-      // Recessed connecting corridor linking wing to Main Hall
-      box(0.76, 0.56, 1.02, side * 2.18, wingBaseY + 0.28, -0.26),
-      box(0.80, 0.07, 1.12, side * 2.18, wingBaseY + 0.58, -0.26),
-      // Wing podium & body
-      box(wingW + 0.22, 0.10, wingD + 0.22, wx, wingBaseY + 0.05, wz),
-      box(wingW - 0.14, wingH, wingD - 0.14, wx, wingBaseY + 0.10 + wingH / 2, wz),
-      box(wingW + 0.08, 0.07, wingD + 0.08, wx, wingBaseY + 0.10 + wingH, wz),
-    ];
-    const wGlass: THREE.BufferGeometry[] = [];
-    const wBronze: THREE.BufferGeometry[] = [];
-
-    // 4-bay granite colonnade on front & back of each side pavilion
-    for (const zSign of [-1, 1]) {
-      const fz = wz + zSign * (wingD / 2);
-      for (let i = 0; i <= 4; i++) {
-        const px = wx - wingW / 2 + (i / 4) * wingW;
-        wStone.push(box(0.088, wingH, 0.095, px, wingBaseY + 0.10 + wingH / 2, fz));
-        if (i < 4) {
-          const bx = px + wingW / 8;
-          wGlass.push(box(wingW / 4 - 0.10, wingH - 0.16, 0.035, bx, wingBaseY + 0.10 + wingH / 2, fz - zSign * 0.055));
-          wBronze.push(box(0.018, wingH - 0.14, 0.042, bx, wingBaseY + 0.10 + wingH / 2, fz - zSign * 0.045));
-        }
-      }
-    }
-    // Corridor gallery windows
-    wGlass.push(box(0.58, 0.34, 1.05, side * 2.18, wingBaseY + 0.30, -0.26));
-
-    bunch(ctx, graniteMat, wStone, 'structure', wingLift);
-    bunch(ctx, windowGlassMat, wGlass, 'facade', wingLift, 'glazing');
-    bunch(ctx, bronzeTrimMat, wBronze, 'facade', wingLift, 'dark');
-
-    // Matching sweeping cobalt-blue Paljak-jibung roof crowning each side wing!
-    buildKoreanPaljakRoof(ctx, cheonggiwaMat, ridgeBlueMat, graniteLightMat, timberSoffitMat, dancheongMat, {
-      cx: wx,
-      cz: wz,
-      yBase: wingBaseY + 0.10 + wingH + 0.04, // 1.09
-      w: wingW + 0.68,
-      d: wingD + 0.62,
-      ridgeW: 1.02,
-      rise: 0.62,
-      cornerLift: 0.115,
-      ridgeCurve: 0.045,
-      hasGables: true,
-      layer: 'crown',
-      explode: [side * 0.72, 1.35, 0],
-    });
-  }
-}
-
-/* ============================================================================
- * 17. POTALA PALACE (布达拉宫 · Lhasa, Tibet, China)
- * Authentic 17th-century Tibetan fortress-palace rising 117m on Marpo Ri cliff:
- * - Sculpted faceted rocky Marpo Ri hill + lower white outer walls & watchtowers.
- * - Dramatic zigzag ceremonial white stone stairways climbing the southern facade.
- * - Cascading battered (inward-sloping) White Palace (Potrang Karpo) blocks with
- *   dark maroon Pema-gye twig friezes & dense trapezoidal black-framed Tibetan windows.
- * - Towering central crimson-ochre Red Palace (Potrang Marpo) crowned by 7 gilded
- *   copper Chinese-Tibetan hip-and-gable roofs (金顶) with upturned eaves & finials.
- * ============================================================================ */
-
-function batteredBlock(
-  cx: number,
-  cz: number,
-  w: number,
-  d: number,
-  y0: number,
-  h: number,
-  taper = 0.085,
-): THREE.BufferGeometry {
-  const hw = w / 2;
-  const hd = d / 2;
-  const thw = Math.max(0.06, hw - h * taper);
-  const thd = Math.max(0.06, hd - h * taper);
-  const bot: Plan[] = [
-    [cx - hw, cz - hd],
-    [cx + hw, cz - hd],
-    [cx + hw, cz + hd],
-    [cx - hw, cz + hd],
-  ];
-  const top: Plan[] = [
-    [cx - thw, cz - thd],
-    [cx + thw, cz - thd],
-    [cx + thw, cz + thd],
-    [cx - thw, cz + thd],
-  ];
-  // Combine side walls + flat top cap
-  const walls = loftPlans(bot, top, y0, y0 + h);
-  const cap = footprint(top, y0 + h - 0.02, 0.025);
-  // Keep uniform non-indexed buffer without UVs via bunch() later, or return both via helper
-  walls.deleteAttribute('uv');
-  cap.deleteAttribute('uv');
-  const g1 = walls.index ? walls.toNonIndexed() : walls;
-  const g2 = cap.index ? cap.toNonIndexed() : cap;
-  if (g1 !== walls) walls.dispose();
-  if (g2 !== cap) cap.dispose();
-  // Simple combine via position attribute concatenation
-  const p1 = g1.getAttribute('position');
-  const p2 = g2.getAttribute('position');
-  const mergedPos = new Float32Array((p1.count + p2.count) * 3);
-  mergedPos.set(p1.array as Float32Array, 0);
-  mergedPos.set(p2.array as Float32Array, p1.count * 3);
-  g1.dispose();
-  g2.dispose();
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.BufferAttribute(mergedPos, 3));
-  out.computeVertexNormals();
-  return out;
+interface PotalaBlock {
+  name: string;
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+  base: number;
+  top: number;
+  rows: readonly number[];
+  red?: boolean;
 }
 
 export function buildPotalaPalace(ctx: ArchitectureBuilderContext) {
-  const cliffMat = stone(ctx, 0x6c655c, 0.94, 0.0, 'sandstone');
-  const cliffWarmMat = stone(ctx, 0x827668, 0.92, 0.0, 'sandstone');
-  const whitePalaceMat = stone(ctx, 0xeae5d9, 0.80, 0.0, 'plaster');
-  const ochreTrimMat = stone(ctx, 0xc79248, 0.74, 0.0, 'plaster');
-  const redPalaceMat = stone(ctx, 0x7c2922, 0.78, 0.0, 'masonry');
-  const pemaFriezeMat = stone(ctx, 0x3f1715, 0.86, 0.0, 'masonry');
-  const windowFrameMat = stone(ctx, 0x1d1b1a, 0.74, 0.0, 'timber');
-  const windowGlowMat = ctx.registerNightGlow(
-    stone(ctx, 0x2a2420, 0.42, 0.0, 'architecturalGlass'),
-    0xffc76e,
-    1.15,
-    0.04,
-  );
-  const goldRoofMat = pbrMat(ctx, {
-    color: 0xe6b848,
-    roughness: 0.22,
-    metalness: 0.93,
-    surface: 'gildedMetal',
-  });
-
-  // 1. Marpo Ri (红山) terraced rocky mountain base + lower Shol perimeter fortification wall
-  const hillRock: THREE.BufferGeometry[] = [
-    batteredBlock(0, -0.15, 8.6, 4.9, 0.0, 0.52, 0.32),
-    batteredBlock(0, -0.35, 7.6, 3.9, 0.45, 0.72, 0.28),
-    batteredBlock(0.15, -0.55, 6.2, 3.0, 1.05, 0.85, 0.24),
-  ];
-  // Sculpted angular granite rock outcrops clinging to Marpo Ri slopes
-  const rockCrags: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * TAU;
-    const rx = Math.cos(a) * (3.3 + (i % 3) * 0.45);
-    const rz = Math.sin(a) * (1.7 + (i % 2) * 0.35) - 0.1;
-    const rh = 0.35 + (i % 4) * 0.18;
-    rockCrags.push(batteredBlock(rx, rz, 0.85, 0.72, 0.0, rh, 0.35));
-  }
-  bunch(ctx, cliffMat, hillRock, 'foundation', [0, -0.45, 0]);
-  bunch(ctx, cliffWarmMat, rockCrags, 'foundation', [0, -0.42, 0]);
-
-  // 2. Lower Outer White Fortress Wall, South Gatehouse & Corner Watchtowers (角楼)
-  const whiteWalls: THREE.BufferGeometry[] = [
-    batteredBlock(0, 1.72, 6.8, 0.26, 0.16, 0.56, 0.07),
-    batteredBlock(-3.45, 0.55, 0.28, 2.55, 0.16, 0.62, 0.07),
-    batteredBlock(3.45, 0.55, 0.28, 2.55, 0.16, 0.62, 0.07),
-    // South-East & South-West round-cornered defensive bastions
-    batteredBlock(-3.45, 1.72, 0.68, 0.68, 0.16, 0.88, 0.08),
-    batteredBlock(3.45, 1.72, 0.68, 0.68, 0.16, 0.88, 0.08),
-    // Iconic Potala grand zigzag ceremonial stone staircases climbing the southern cliff!
-    bar([-2.25, 0.52, 1.62], [0.85, 1.18, 1.24], 0.34, 0.24),
-    bar([0.85, 1.18, 1.24], [-1.35, 1.78, 0.92], 0.34, 0.24),
-    bar([2.45, 0.62, 1.56], [0.55, 1.48, 1.08], 0.32, 0.24),
-  ];
-  const pemaBands: THREE.BufferGeometry[] = [
-    box(0.60, 0.08, 0.60, -3.45, 1.04, 1.72),
-    box(0.60, 0.08, 0.60, 3.45, 1.04, 1.72),
-  ];
-
-  // Helper to stamp authentic rows of black-framed Tibetan windows onto any battered front face
-  const winFrames: THREE.BufferGeometry[] = [];
-  const winPanes: THREE.BufferGeometry[] = [];
-  const addTibetanWindows = (
-    cx: number,
-    frontZ: number,
-    yStart: number,
-    rows: number,
-    cols: number,
-    spanW: number,
-    rowStep: number,
-    taperSlope = 0.085,
-  ) => {
-    for (let r = 0; r < rows; r++) {
-      const y = yStart + r * rowStep;
-      const zFace = frontZ - r * rowStep * taperSlope + 0.012;
-      const rowW = spanW * (1 - r * 0.035);
-      for (let c = 0; c < cols; c++) {
-        const u = cols === 1 ? 0 : c / (cols - 1) - 0.5;
-        const wx = cx + u * rowW;
-        winFrames.push(
-          box(0.115, 0.145, 0.032, wx, y, zFace),
-          box(0.145, 0.028, 0.048, wx, y + 0.075, zFace + 0.008),
-        );
-        winPanes.push(box(0.068, 0.095, 0.036, wx, y - 0.006, zFace + 0.004));
-      }
-    }
+  // 28 m per unit, model datum at the foot of Marpo Ri, +Z faces south.
+  const white = stone(ctx, 0xdfd7b9, .93, 0, 'plaster');
+  const red = stone(ctx, 0x7d342c, .92, 0, 'plaster');
+  const earth = stone(ctx, 0x817565, .96, 0, 'sandstone');
+  const bedrock = stone(ctx, 0x6d6254, .94, 0, 'masonry');
+  const paving = stone(ctx, 0xb0a28a, .93, .0, 'sandstone');
+  const dark = stone(ctx, 0x2f2520, .84, 0, 'timber');
+  const fabric = stone(ctx, 0x422c24, .93, .0, 'timber');
+  const pema = stone(ctx, 0x512b22, .95, 0, 'timber');
+  const stain = stone(ctx, 0xc7bc9d, .97, 0, 'plaster');
+  const gilt = pbrMat(ctx, {color: 0xbf8e32, roughness: .32, metalness: .76, surface: 'gildedMetal'});
+  const ochre = stone(ctx, 0xba8445, .92, 0, 'plaster');
+  const foundation: Point = [0, -.42, 0];
+  const whiteLift: Point = [.22, .31, .03];
+  const redLift: Point = [-.15, .68, -.10];
+  const roofLift: Point = [-.15, 1.11, -.1];
+  const routeLift: Point = [0, .22, .44];
+  const add = (id: string, mat: THREE.Material, geos: THREE.BufferGeometry[], layer: ArchLayer, lift: Point,
+    role: Parameters<typeof bunch>[5] = 'stone') => {
+    const mesh = bunch(ctx, mat, geos, layer, lift, role);
+    if (mesh) mesh.name = 'potala-palace:' + id;
   };
 
-  // 3. Cascading Battered WHITE PALACE (白宫 · Potrang Karpo) Tiers
-  const whiteBlocks: Array<[number, number, number, number, number, number, number, number]> = [
-    // [cx, cz, w, d, y0, h, winRows, winCols]
-    [0.0, 0.22, 5.90, 1.85, 0.88, 1.08, 3, 14], // Great lower white fortress podium
-    [-2.15, -0.08, 2.35, 1.65, 1.48, 1.24, 4, 6], // Western White Monastery wing (扎厦)
-    [2.12, -0.05, 2.42, 1.72, 1.48, 1.38, 4, 7], // Eastern White Palace main residence (东白宫)
-    [-2.85, -0.45, 1.35, 1.32, 1.95, 0.92, 3, 4], // Far-west bastion
-    [2.92, -0.35, 1.28, 1.25, 1.92, 0.85, 3, 4], // Far-east bastion
-    [0.0, -0.32, 4.30, 1.55, 1.80, 0.92, 3, 11], // Central White plinth beneath Red Palace & Deyangshar
+  const contour = (cx: number, cz: number, w: number, d: number, roughness: number): Plan[] =>
+    Array.from({length: 48}, (_, i) => {
+      const theta = i * TAU / 48;
+      const r = 1 + roughness * (.51 * Math.sin(theta * 5 + .8) + .29 * Math.sin(theta * 11) + .20 * Math.cos(theta * 17));
+      return [cx + Math.cos(theta) * w * r / 2, cz + Math.sin(theta) * d * r / 2];
+    });
+  const slope = [
+    {y: .02, outline: contour(-.40, -.44, 11.06, 6.64, .08)},
+    {y: .34, outline: contour(-.68, -.49, 10.45, 5.83, .08)},
+    {y: .73, outline: contour(-.88, -.63, 9.95, 5.17, .09)},
+    {y: 1.14, outline: contour(-.76, -.61, 9.37, 4.53, .10)},
+    {y: 1.62, outline: contour(-.55, -.66, 8.30, 3.81, .09)},
+    {y: 1.97, outline: contour(-.72, -.71, 7.62, 3.46, .07)},
+    {y: 2.15, outline: contour(-.95, -.78, 6.74, 3.27, .06)},
   ];
-
-  const ochreAccents: THREE.BufferGeometry[] = [];
-  for (const [cx, cz, w, d, y0, h, rows, cols] of whiteBlocks) {
-    whiteWalls.push(batteredBlock(cx, cz, w, d, y0, h, 0.085));
-    const topW = w - h * 0.17;
-    const topD = d - h * 0.17;
-    // Signature dark maroon Pema-gye (边玛墙) crown frieze beneath cornice
-    pemaBands.push(box(topW + 0.02, 0.11, topD + 0.02, cx, y0 + h - 0.05, cz));
-    ochreAccents.push(box(topW + 0.05, 0.032, topD + 0.05, cx, y0 + h + 0.015, cz));
-    addTibetanWindows(cx, cz + d / 2 - 0.04, y0 + 0.24, rows, cols, w * 0.78, (h - 0.34) / Math.max(1, rows));
+  const hill: THREE.BufferGeometry[] = [];
+  for (let i = 1; i < slope.length; i++) {
+    const a = slope[i - 1];
+    const b = slope[i];
+    hill.push(loftPlans(a.outline, b.outline, a.y, b.y));
   }
+  hill.push(footprint(slope.at(-1)!.outline, 2.15, .014));
+  add('c01-marpo-ri-hill', earth, hill, 'foundation', foundation);
+  const ledges: THREE.BufferGeometry[] = [];
+  for (let i = 2; i < 6; i++) {
+    const a = slope[i - 1];
+    const b = slope[i];
+    for (const j of [5, 21, 24, 27, 33, 36, 40]) {
+      const lower = a.outline[j];
+      const upper = b.outline[j + (i % 2)];
+      ledges.push(bar([lower[0] * 1.015, a.y - .047, lower[1] * 1.021],
+        [upper[0] * 1.015, b.y + .024, upper[1] * 1.021], .17 + (j % 3) * .036, .08));
+    }
+  }
+  add('c01-exposed-ledge-faces', bedrock, ledges, 'foundation', foundation);
+  add('c01-cut-display-base', paving, [box(11.48, .05, 7.10, -.27, .025, -.28)], 'foundation', foundation);
 
-  // Iconic warm ochre-yellow central chapel block (措钦厦) flanking East White Palace
-  const ochreBlocks: THREE.BufferGeometry[] = [
-    batteredBlock(1.48, 0.42, 0.92, 0.78, 1.96, 0.98, 0.08),
+  const blocks: PotalaBlock[] = [
+    {name: 'c04-west-flank', x: -2.86, z: -.68, w: 2.67, d: 3.13, base: 1.69, top: 2.83, rows: [10, 9, 8]},
+    {name: 'c04-west-upper', x: -3.06, z: -.82, w: 1.52, d: 1.86, base: 2.65, top: 3.34, rows: [5, 4]},
+    {name: 'c04-central-retaining', x: -.13, z: -.23, w: 3.84, d: 3.06, base: 1.62, top: 2.69, rows: [18, 15]},
+    {name: 'c04-westerly-wing', x: -1.94, z: -.12, w: 1.36, d: 2.16, base: 2.43, top: 3.05, rows: [5, 5, 4]},
+    {name: 'c04-east-palace', x: 1.98, z: -.56, w: 2.42, d: 2.91, base: 1.70, top: 3.12, rows: [10, 9, 11, 9]},
+    {name: 'c04-east-residential-wing', x: 3.09, z: -.75, w: 1.50, d: 2.28, base: 1.46, top: 2.82, rows: [6, 7, 6]},
+    {name: 'c04-north-return', x: .47, z: -1.87, w: 2.59, d: 1.37, base: 1.64, top: 3.31, rows: [8, 9, 8, 7]},
+    {name: 'c04-northeast-return', x: 2.39, z: -1.63, w: 1.66, d: 1.56, base: 1.48, top: 3.28, rows: [6, 6, 6]},
+    {name: 'c04-northwest-return', x: -1.66, z: -1.83, w: 1.81, d: 1.44, base: 1.73, top: 3.26, rows: [6, 6, 6]},
+    {name: 'c05-red-hall', x: -.37, z: -.61, w: 2.83, d: 2.47, base: 2.60, top: 3.61, rows: [12, 11, 10, 11], red: true},
+    {name: 'c05-red-west-chapels', x: -1.89, z: -.87, w: 1.35, d: 1.85, base: 2.77, top: 3.47, rows: [5, 5, 6], red: true},
+    {name: 'c05-red-east-chapels', x: 1.15, z: -.76, w: 1.35, d: 1.76, base: 2.68, top: 3.45, rows: [5, 6, 5], red: true},
+    {name: 'c05-red-upper', x: -.46, z: -.84, w: 1.51, d: 1.64, base: 3.48, top: 3.80, rows: [6, 6], red: true},
   ];
-  pemaBands.push(box(0.80, 0.10, 0.66, 1.48, 2.90, 0.42));
-  addTibetanWindows(1.48, 0.42 + 0.36, 2.18, 3, 3, 0.56, 0.22);
 
-  bunch(ctx, whitePalaceMat, whiteWalls, 'structure', [0, 0.32, 0]);
-  bunch(ctx, ochreTrimMat, [...ochreAccents, ...ochreBlocks], 'facade', [0, 0.48, 0]);
+  const friezes = {white: [] as THREE.BufferGeometry[], red: [] as THREE.BufferGeometry[]};
+  const windowWood = {white: [] as THREE.BufferGeometry[], red: [] as THREE.BufferGeometry[]};
+  const windowScreens = {white: [] as THREE.BufferGeometry[], red: [] as THREE.BufferGeometry[]};
+  const lintels = {white: [] as THREE.BufferGeometry[], red: [] as THREE.BufferGeometry[]};
+  const drips: THREE.BufferGeometry[] = [];
+  for (const block of blocks) {
+    const {x, z, w, d, base, top, rows} = block;
+    const height = top - base;
+    const batter = .11;
+    const color = block.red ? 'red' : 'white';
+    const lift = block.red ? redLift : whiteLift;
+    const shells: THREE.BufferGeometry[] = [box(w - height * .219, .039, d - height * .219, x, top - .013, z)];
+    for (let face = 0; face < 4; face++) {
+      const span = face % 2 ? d : w;
+      const depth = face % 2 ? w : d;
+      const skin = .074;
+      const pose = (geometry: THREE.BufferGeometry, outward = 0) => {
+        const verts = geometry.getAttribute('position');
+        for (let i = 0; i < verts.count; i++) {
+          const dy = verts.getY(i);
+          verts.setXYZ(i, verts.getX(i) * (1 - (2 * batter * dy) / span), base + dy,
+            verts.getZ(i) + depth / 2 - skin - dy * batter + outward);
+        }
+        geometry.computeVertexNormals();
+        return geometry.rotateY(face * Math.PI / 2).translate(x, 0, z);
+      };
+      const bottomOfWindows = height * (block.name === 'c04-central-retaining' ? .65 : .23);
+      const rowHeight = (height - bottomOfWindows - .083) / rows.length;
+      const rectangle = (left: number, bottom: number, right: number, high: number): Plan[] =>
+        [[left, bottom], [right, bottom], [right, high], [left, high]];
+      shells.push(pose(relief(rectangle(-span / 2, 0, span / 2, bottomOfWindows), skin)));
+      for (const [row, count] of rows.entries()) {
+        const columns = face === 0 ? count : Math.max(3, Math.round(count * span / w * (face === 2 ? .81 : .69)));
+        const pitch = span / columns;
+        const y = bottomOfWindows + row * rowHeight;
+        for (let col = 0; col < columns; col++) {
+          const left = -span / 2 + pitch * col;
+          const center = left + pitch / 2;
+          const outside = rectangle(left, y, left + pitch, y + rowHeight);
+          const hasWindow = col > 0 && col < columns - 1 && (col + row * 3 + face) % 13 !== 0;
+          if (!hasWindow) {
+            shells.push(pose(relief(outside, skin)));
+            continue;
+          }
+          const width = Math.min(pitch * .58, .108);
+          const sill = y + rowHeight * .20;
+          const head = y + rowHeight * .84;
+          const opening: Plan[] = [[center - width / 2, sill], [center + width / 2, sill],
+            [center + width * .43, head], [center - width * .43, head]];
+          shells.push(pose(frameWithHole(outside, opening, skin)));
+          const frame: Plan[] = [[center - width * .65, sill - .008], [center + width * .65, sill - .008],
+            [center + width * .56, head + .007], [center - width * .56, head + .007]];
+          windowWood[color].push(pose(frameWithHole(frame, opening, .026), .064));
+          windowScreens[color].push(pose(relief(opening, .016), .010),
+            pose(box(.008, head - sill, .013, center, (head + sill) / 2, .030)));
+          lintels[color].push(pose(box(width + .033, .015, .083, center, head + .018, .080)),
+            pose(box(width + .023, .012, .052, center, sill - .010, .082)));
+        }
+      }
+      friezes[color].push(pose(box(span + .036, .086, .104, 0, height - .042, .040)),
+        pose(box(span + .042, .018, .126, 0, height + .004, .045)));
+      if (!block.red && bottomOfWindows > .33) {
+        for (let j = 2; j < 22; j++) {
+          const center = (j / 23 - .5) * span;
+          const thin = .0025 + (j % 3) * .0018;
+          const y = bottomOfWindows - .042 - (j % 4) * .032;
+          drips.push(pose(relief([[center, y], [center + thin, y - .11 - .019 * (j % 5)],
+            [center + thin * 2, y + .012]], .0014), .0744));
+        }
+      }
+    }
+    add(block.name, block.red ? red : white, shells, 'structure', lift);
+  }
+  add('c06-white-pema-friezes', pema, friezes.white, 'facade', whiteLift);
+  add('c06-red-pema-friezes', pema, friezes.red, 'facade', redLift);
+  add('c07-white-timber-casings', dark, windowWood.white, 'facade', whiteLift, 'dark');
+  add('c07-red-timber-casings', dark, windowWood.red, 'facade', redLift, 'dark');
+  add('c07-white-recessed-shutters', fabric, windowScreens.white, 'facade', whiteLift, 'recess');
+  add('c07-red-recessed-shutters', fabric, windowScreens.red, 'facade', redLift, 'recess');
+  add('c07-white-sills-and-hoods', dark, lintels.white, 'facade', whiteLift, 'dark');
+  add('c07-red-sills-and-hoods', pema, lintels.red, 'facade', redLift, 'dark');
+  add('c09-lime-finish-vertical-runs', stain, drips, 'facade', whiteLift);
 
-  // 4. Towering Central RED PALACE (红宫 · Potrang Marpo)
-  const redBlocks: THREE.BufferGeometry[] = [
-    // Main colossal Red Palace fortress core
-    batteredBlock(0.0, -0.36, 2.68, 1.48, 2.52, 1.38, 0.08),
-    // Upper central sanctuary pavilion (西大殿 & 灵塔殿群)
-    batteredBlock(-0.08, -0.42, 1.72, 1.15, 3.65, 0.52, 0.07),
-    // Flanking elevated Red Palace side chapels
-    batteredBlock(-1.42, -0.40, 0.82, 1.05, 2.52, 1.12, 0.08),
-    batteredBlock(1.38, -0.38, 0.85, 1.05, 2.52, 1.08, 0.08),
+  // The entrance turn at the east edge of the palace opens into a 1,500 m² court.
+  const courtX = 2.59;
+  const courtZ = 1.43;
+  const courtW = 1.37;
+  const courtD = 1500 / (28 * 28 * courtW);
+  const courtY = 2.074;
+  const courtRock: Plan[] = [[1.78, .74], [3.68, .46], [4.00, 1.92], [3.62, 2.18], [1.87, 1.98]];
+  const courtLedge: Plan[] = [[1.92, .75], [3.25, .73], [3.32, 1.90], [3.19, 2.07], [1.99, 2.10]];
+  add('c01-deyangshar-rock-buttress', bedrock, [loftPlans(courtRock, courtLedge, .50, 1.58)], 'foundation', foundation);
+  const guard: THREE.BufferGeometry[] = [
+    box(courtW, .556, courtD, courtX, courtY - .287, courtZ),
+    box(courtW, .119, .065, courtX, courtY + .056, courtZ + courtD / 2 - .032),
+    box(.065, .15, courtD, courtX + courtW / 2 - .033, courtY + .070, courtZ),
+    box(.062, .146, .47, courtX - courtW / 2, courtY + .068, courtZ - .44),
   ];
-  // Red Palace maroon Pema-gye friezes + gold roundel trims
-  pemaBands.push(
-    box(2.50, 0.13, 1.30, 0.0, 3.84, -0.36),
-    box(1.66, 0.11, 1.10, -0.08, 4.13, -0.42),
-    box(0.68, 0.10, 0.92, -1.42, 3.60, -0.40),
-    box(0.71, 0.10, 0.92, 1.38, 3.56, -0.38),
-  );
-  addTibetanWindows(0.0, -0.36 + 0.72, 2.74, 4, 8, 2.15, 0.26);
-  addTibetanWindows(-1.42, -0.40 + 0.50, 2.72, 3, 3, 0.48, 0.25);
-  addTibetanWindows(1.38, -0.38 + 0.50, 2.72, 3, 3, 0.48, 0.25);
+  add('c03-deyangshar-platform-walls', white, guard, 'structure', whiteLift);
+  add('c03-deyangshar-ramped-earth-deck', paving, [box(courtW, .024, courtD, courtX, courtY - .011, courtZ)],
+    'structure', whiteLift);
+  const galleryZ = .91;
+  const gateOutline: Plan[] = [[-.33, courtY], [.33, courtY], [.33, 2.489], [-.33, 2.489]];
+  const gateHole: Plan[] = [[-.19, courtY + .012], [.19, courtY + .012], [.172, 2.399], [-.172, 2.399]];
+  add('c03-east-court-doorway', white, [frameWithHole(gateOutline, gateHole, .139).translate(2.57, 0, galleryZ - .09)],
+    'structure', whiteLift);
+  const portalTreads: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 9; i++) {
+    portalTreads.push(box(.53, .022 * (i + 1), .047, 2.57, courtY + .011 * (i + 1), 1.458 - .045 * i));
+  }
+  add('c03-court-treads', dark, portalTreads, 'facade', whiteLift);
+  add('c03-court-portal-jamb-and-eave', dark, [
+    bar([2.38, courtY, 1.05], [2.395, 2.398, 1.05], .034, .047),
+    bar([2.76, courtY, 1.05], [2.745, 2.398, 1.05], .034, .047),
+    box(.59, .045, .287, 2.57, 2.418, 1.045),
+  ], 'facade', whiteLift);
 
-  bunch(ctx, redPalaceMat, redBlocks, 'facade', [0, 0.88, 0]);
-  bunch(ctx, pemaFriezeMat, pemaBands, 'facade', [0, 0.78, 0]);
-  bunch(ctx, windowFrameMat, winFrames, 'facade', [0, 0.56, 0], 'dark');
-  bunch(ctx, windowGlowMat, winPanes, 'facade', [0, 0.56, 0], 'recess');
+  const stairs: THREE.BufferGeometry[] = [];
+  const stairWalls: THREE.BufferGeometry[] = [];
+  const route: Point[] = [[3.90, .27, 2.92], [1.34, .66, 2.68], [3.43, 1.08, 2.45],
+    [1.26, 1.50, 2.26], [2.54, 1.89, 1.98], [2.54, 2.075, 1.25]];
+  for (let index = 1; index < route.length; index++) {
+    const a = new THREE.Vector3(...route[index - 1]);
+    const b = new THREE.Vector3(...route[index]);
+    const delta = b.clone().sub(a);
+    const width = index === 5 ? .178 : .193;
+    const steps = Math.ceil(delta.y / .014);
+    const run = Math.hypot(delta.x, delta.z);
+    const heading = Math.atan2(delta.x, delta.z);
+    const side = new THREE.Vector3(delta.z / run, 0, -delta.x / run);
+    const retainingFace: Plan[] = [[0, .048], [run, .048], [run, b.y - .034], [0, a.y - .034]];
+    stairWalls.push(relief(retainingFace, width * .83)
+      .rotateY(heading - Math.PI / 2)
+      .translate(a.x - side.x * width * .415, 0, a.z - side.z * width * .415));
+    for (let i = 0; i < steps; i++) {
+      const p = a.clone().lerp(b, (i + .5) / steps);
+      stairs.push(box(width - .035, .026, run / steps + .005, 0, 0, 0)
+        .rotateY(heading).translate(p.x, p.y - .008, p.z));
+    }
+    for (const sign of [-1, 1]) {
+      const offset = side.clone().multiplyScalar(sign * .5 * width);
+      const lo = a.clone().add(offset);
+      const hi = b.clone().add(offset);
+      stairWalls.push(bar([lo.x, lo.y - .056, lo.z], [hi.x, hi.y - .056, hi.z], .039, .204),
+        bar([lo.x, lo.y + .047, lo.z], [hi.x, hi.y + .047, hi.z], .047, .018));
+    }
+    stairs.push(box(width + .054, .047, width + .059, b.x, b.y - .022, b.z));
+  }
+  add('c02-south-switchback-tread-surfaces', paving, stairs, 'structure', routeLift);
+  add('c02-south-switchback-retaining-cheeks', white, stairWalls, 'structure', routeLift);
 
-  // 5. Iconic Gilded Copper Roofs (金顶群) + Upturned Eaves & Golden Victory Banners (宝幢)
-  const goldRoofs: THREE.BufferGeometry[] = [];
-  const addGildedRoof = (cx: number, cz: number, yBase: number, w: number, d: number, h: number) => {
-    // Full 4-sided sweeping concave pyramidal gilded Chinese-Tibetan hip-and-gable canopy
-    const rFront = gridSurface(10, 6, (u, v) => {
-      const s = u * 2 - 1;
-      const x = s * THREE.MathUtils.lerp(w / 2, w * 0.30, v);
-      const z = (d / 2) * (1 - v);
-      const y = h * Math.pow(v, 1.48) + 0.048 * Math.pow(Math.abs(s), 2.5) * (1 - v);
-      return [cx + x, yBase + y, cz + z];
-    });
-    const rBack = gridSurface(10, 6, (u, v) => {
-      const s = u * 2 - 1;
-      const x = -s * THREE.MathUtils.lerp(w / 2, w * 0.30, v);
-      const z = -(d / 2) * (1 - v);
-      const y = h * Math.pow(v, 1.48) + 0.048 * Math.pow(Math.abs(s), 2.5) * (1 - v);
-      return [cx + x, yBase + y, cz + z];
-    });
-    const rRight = gridSurface(8, 6, (u, v) => {
-      const s = u * 2 - 1;
-      const x = THREE.MathUtils.lerp(w / 2, w * 0.30, v);
-      const z = -s * (d / 2) * (1 - v);
-      const y = h * Math.pow(v, 1.48) + 0.048 * Math.pow(Math.abs(s), 2.5) * (1 - v);
-      return [cx + x, yBase + y, cz + z];
-    });
-    const rLeft = gridSurface(8, 6, (u, v) => {
-      const s = u * 2 - 1;
-      const x = -THREE.MathUtils.lerp(w / 2, w * 0.30, v);
-      const z = s * (d / 2) * (1 - v);
-      const y = h * Math.pow(v, 1.48) + 0.048 * Math.pow(Math.abs(s), 2.5) * (1 - v);
-      return [cx + x, yBase + y, cz + z];
-    });
-    goldRoofs.push(
-      rFront,
-      rBack,
-      rRight,
-      rLeft,
-      box(w * 0.90, 0.045, d * 0.90, cx, yBase, cz),
-      box(w * 0.64, 0.06, 0.068, cx, yBase + h + 0.025, cz),
-      cylinder(0.036, 0.015, 0.20, cx, yBase + h + 0.04, cz, 10),
-      cylinder(0.025, 0.012, 0.14, cx - w * 0.28, yBase + h + 0.04, cz, 8),
-      cylinder(0.025, 0.012, 0.14, cx + w * 0.28, yBase + h + 0.04, cz, 8),
-    );
+  const perimeter: THREE.BufferGeometry[] = [
+    box(3.49, .247, .128, -1.48, .157, 3.03), box(3.78, .247, .128, 2.53, .157, 3.03),
+    box(.131, .231, 1.54, 4.42, .151, 2.32), box(.131, .26, 1.87, 4.37, .165, .40),
+    box(.130, .238, 1.32, -3.24, .152, 2.40), box(.125, .27, 1.66, -3.40, .169, .672),
+  ];
+  const outer: Plan[] = [[-.28, .05], [.28, .05], [.28, .414], [-.28, .414]];
+  const opening: Plan[] = [[-.13, .058], [.13, .058], [.116, .292], [-.116, .292]];
+  const sideOuter: Plan[] = [[-.30, .044], [.30, .044], [.30, .333], [-.30, .333]];
+  const sideOpening: Plan[] = [[-.13, .049], [.13, .049], [.115, .24], [-.115, .24]];
+  perimeter.push(frameWithHole(outer, opening, .20).translate(.42, 0, 2.96));
+  perimeter.push(frameWithHole(sideOuter, sideOpening, .155).rotateY(Math.PI / 2).translate(4.32, 0, 1.54),
+    frameWithHole(sideOuter, sideOpening, .155).rotateY(-Math.PI / 2).translate(-3.28, 0, 1.59));
+  const towers: THREE.BufferGeometry[] = [];
+  const caps: THREE.BufferGeometry[] = [box(.62, .060, .29, .42, .415, 3.058)];
+  for (const [x, z, y] of [[4.41, 2.53, .045], [-3.49, -1.81, 1.35]]) {
+    towers.push(cylinder(.265, .219, .495, x, y, z, 24));
+    caps.push(cylinder(.24, .24, .056, x, y + .474, z, 24));
+  }
+  add('c10-enclosure-wall-and-south-gate', white, perimeter, 'foundation', foundation);
+  add('c10-southeast-and-northwest-corner-towers', white, towers, 'structure', whiteLift);
+  add('c10-perimeter-cap-and-gate-timber', pema, caps, 'facade', whiteLift);
+
+  // Low gilded roofs correspond to five documented copper-clad palace buildings.
+  const roofSupports: THREE.BufferGeometry[] = [];
+  const roofFinials: THREE.BufferGeometry[] = [];
+  for (const [index, roof] of [
+    [-.46, -.84, 3.80, .89, .69, .233],
+    [-1.81, -.99, 3.474, .58, .44, .169],
+    [.58, -.93, 3.614, .53, .44, .173],
+    [-.98, -.02, 3.61, .58, .45, .154],
+    [.41, .064, 3.61, .50, .40, .149],
+  ].entries()) {
+    const [x, z, y, width, depth, rise] = roof;
+    const ridge = width * .29;
+    const shape = (x0: number, z0: number, x1: number, z1: number, t: number): Point => [
+      x + THREE.MathUtils.lerp(x0, x1, t),
+      y + rise * t ** 1.7 + .026 * (1 - t) * (Math.abs(x0) / (width / 2)) ** 2.8,
+      z + THREE.MathUtils.lerp(z0, z1, t),
+    ];
+    const shell: THREE.BufferGeometry[] = [];
+    for (const s of [-1, 1]) {
+      shell.push(gridSurface(16, 9, (u, v) => {
+        const ratio = s * (u * 2 - 1);
+        return shape(ratio * width / 2, s * depth / 2, ratio * ridge, 0, v);
+      }), gridSurface(11, 8, (u, v) =>
+        shape(s * width / 2, -s * (u - .5) * depth, s * ridge, 0, v)));
+      for (let a = -11; a <= 11; a++) {
+        const u = a / 11;
+        for (let j = 0; j < 4; j++) {
+          const p = shape(u * width / 2, s * depth / 2, u * ridge, 0, j / 4);
+          const q = shape(u * width / 2, s * depth / 2, u * ridge, 0, (j + 1) / 4);
+          shell.push(bar([p[0], p[1] + .005, p[2]], [q[0], q[1] + .005, q[2]], .005, .007));
+        }
+      }
+      roofFinials.push(cylinder(.014, .008, .047, x + s * ridge, y + rise, z, 12));
+    }
+    roofSupports.push(box(width * .83, .035, depth * .79, x, y - .012, z),
+      box(width * .67, .036, depth * .66, x, y - .04, z));
+    roofFinials.push(box(2 * ridge + .023, .020, .026, x, y + rise + .006, z),
+      cylinder(.020, .011, index === 0 ? 115.703 / 28 - y - rise : .078, x, y + rise, z, 14));
+    add('c08-gilded-canopy-' + (index + 1), gilt, shell, 'crown', roofLift, 'accent');
+  }
+  const roundels: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 12; i++) {
+    roundels.push(cylinder(.030, .027, .014, 0, 0, 0, 18).rotateX(Math.PI / 2)
+      .translate(-1.53 + i * .204, 3.571, .561));
+  }
+  add('c06-red-frieze-gilt-roundels', gilt, roundels, 'facade', redLift, 'accent');
+  add('c08-ochre-support-bands', ochre, roofSupports, 'crown', roofLift);
+  add('c08-ridge-caps-and-victory-finials', gilt, roofFinials, 'crown', roofLift, 'accent');
+}
+
+export function buildCheongWaDae(ctx: ArchitectureBuilderContext) {
+  const glazed = (color: number) => pbrMat(ctx, {
+    color, roughness: .28, metalness: .01, surface: 'glazedCeramic', clearcoat: .66, clearcoatRoughness: .23,
+  });
+  const blue = glazed(0x204e62);
+  const blueRidge = glazed(0x286779);
+  const porchTile = glazed(0x2d605b);
+  const granite = stone(ctx, 0xc9c8be, .83, 0, 'sandstone');
+  const pale = stone(ctx, 0xe3ded0, .85, 0, 'sandstone');
+  const darkGranite = stone(ctx, 0x9b9b91, .92, 0, 'masonry');
+  const grass = stone(ctx, 0x465a36, .98, 0, 'plaster');
+  const timber = stone(ctx, 0x603c31, .74, 0, 'timber');
+  const green = stone(ctx, 0x3b6c60, .58, 0, 'lacquer');
+  const indigo = stone(ctx, 0x327182, .61, 0, 'lacquer');
+  const red = stone(ctx, 0xad6851, .62, 0, 'lacquer');
+  const bronze = stone(ctx, 0x554639, .48, .56, 'bronze');
+  const glass = ctx.registerNightGlow(stone(ctx, 0x3f4744, .19, .08, 'architecturalGlass'), 0xffd6a0, .57, 0);
+  const add = (id: string, mat: THREE.Material, pieces: THREE.BufferGeometry[], layer: ArchLayer, lift: Point,
+    role: Parameters<typeof bunch>[5] = 'stone') => {
+    const mesh = bunch(ctx, mat, pieces, layer, lift, role);
+    if (mesh) mesh.name = 'cheong-wa-dae:' + id;
   };
-
-  // 7 shimmering golden roofs crowning the Red Palace Stupa Halls
-  addGildedRoof(-0.08, -0.42, 4.18, 1.18, 0.78, 0.29); // Supreme central gilded canopy
-  addGildedRoof(-0.92, -0.38, 3.92, 0.74, 0.56, 0.22);
-  addGildedRoof(0.84, -0.38, 3.92, 0.74, 0.56, 0.22);
-  addGildedRoof(-1.42, -0.40, 3.65, 0.62, 0.52, 0.20);
-  addGildedRoof(1.38, -0.38, 3.62, 0.62, 0.52, 0.20);
-  addGildedRoof(-0.46, -0.18, 3.90, 0.54, 0.44, 0.18);
-  addGildedRoof(0.42, -0.18, 3.90, 0.54, 0.44, 0.18);
-
-  // Decorative gilded roundel plaques along the Red Palace Pema-gye frieze
-  for (let i = -4; i <= 4; i++) {
-    goldRoofs.push(
-      new THREE.CylinderGeometry(0.048, 0.048, 0.025, 12)
-        .rotateX(Math.PI / 2)
-        .translate(i * 0.27, 3.84, 0.30),
-    );
+  const f: Point = [0, -.21, 0];
+  const h: Point = [0, .35, 0];
+  const plinth: THREE.BufferGeometry[] = [
+    box(9.38, .048, 5.51, 0, .024, .41),
+    box(8.66, .084, 3.71, 0, .068, -.13),
+    box(4.47, .101, 3.36, 0, .102, -.18),
+  ];
+  const steps: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 5; i++) {
+    const rise = .023 * (i + 1);
+    steps.push(box(1.97, rise, .116, 0, .052 + rise / 2, 2.57 - .112 * i));
   }
-  bunch(ctx, goldRoofMat, goldRoofs, 'crown', [0, 1.75, 0], 'accent');
-}
+  steps.push(box(2.10, .064, .53, 0, .138, 1.91), box(2.32, .022, .094, 0, .062, 2.681),
+    box(.13, .088, .59, 1.09, .092, 2.34), box(.13, .088, .59, -1.09, .092, 2.34),
+    box(.78, .015, .84, 0, .054, 2.85));
+  add('c01-raised-granite-platform', darkGranite, plinth, 'foundation', f);
+  add('c01-approach-and-ceremonial-treads', pale, steps, 'foundation', f);
+  add('c01-lawn-and-slope', grass, [
+    footprint([[-4.58, 1.72], [-1.17, 1.72], [-.69, 2.7], [-.47, 3.02], [-4.64, 3.07]], .05, .026),
+    footprint([[1.17, 1.72], [4.62, 1.72], [4.64, 3.07], [.47, 3.02], [.69, 2.7]], .05, .026),
+  ], 'foundation', f);
 
-/* ============================================================================
- * 18. PETRONAS TWIN TOWERS (吉隆坡双子塔 · Kuala Lumpur, Malaysia)
- * Authentic 451.9m César Pelli 8-pointed Islamic Rub el Hizb star-plan towers:
- * - True 16-faceted Rub el Hizb star floorplan (8 sharp 90° corners alternating
- *   with 8 semicircular recessed bays) — zero fake cylinders!
- * - Brushed stainless-steel horizontal sunshade ribbons wrapping every tier +
- *   reflective turquoise-silver low-E glazing.
- * - Authentic side cylindrical Bustle Annex Towers (副塔) clinging to each outer
- *   flank up to Floor 44.
- * - 5 progressive stepped setbacks, conical ringed steel crowns & 73.5m needle spires.
- * - World-famous Floors 41–42 Double-Deck Skybridge supported by hinged V-arch steel legs!
- * ============================================================================ */
-
-function rubElHizbPlan(radius: number): Plan[] {
-  // Exact Petronas Towers plan: 8 sharp 90° points at angles k*PI/4 + 8 circular lobe bulges between them
-  const pts: Plan[] = [];
-  const points = 8;
-  for (let i = 0; i < points; i++) {
-    const aTip = (i * TAU) / points + Math.PI / 8;
-    const aNext = ((i + 1) * TAU) / points + Math.PI / 8;
-    const aMid = (aTip + aNext) / 2;
-    // Sharp 90° Islamic star corner
-    pts.push([Math.cos(aTip) * radius, Math.sin(aTip) * radius]);
-    // Recessed notch stepping into semicircular curved bay lobe
-    const notchA1 = aTip + (aMid - aTip) * 0.36;
-    const notchA2 = aNext - (aNext - aMid) * 0.36;
-    pts.push(
-      [Math.cos(notchA1) * radius * 0.855, Math.sin(notchA1) * radius * 0.855],
-      [Math.cos(aMid) * radius * 0.945, Math.sin(aMid) * radius * 0.945],
-      [Math.cos(notchA2) * radius * 0.855, Math.sin(notchA2) * radius * 0.855],
-    );
+  const frame = (panes: THREE.BufferGeometry[], mullions: THREE.BufferGeometry[], center: number, low: number,
+    high: number, width: number, z: number, number: number) => {
+    const height = high - low;
+    const middle = (low + high) / 2;
+    panes.push(box(width, height, .019, center, middle, z));
+    for (let i = 0; i <= number; i++) mullions.push(box(.012, height + .018, .026,
+      center + (i / number - .5) * width, middle, z + .013));
+    for (const y of [low, low + height * .77, high]) {
+      mullions.push(box(width + .018, .014, .027, center, y, z + .012));
+    }
+  };
+  const main: THREE.BufferGeometry[] = [];
+  const mainPiers: THREE.BufferGeometry[] = [];
+  const glassPanes: THREE.BufferGeometry[] = [];
+  const metalFrames: THREE.BufferGeometry[] = [];
+  const hall = { w: 4.32, d: 3.18, z: -.18, eave: 1.262 };
+  for (const sign of [-1, 1]) {
+    const wallZ = hall.d / 2;
+    const place = (g: THREE.BufferGeometry) => g.rotateY(sign < 0 ? Math.PI : 0).translate(0, 0, hall.z);
+    const panes: THREE.BufferGeometry[] = [];
+    const mullions: THREE.BufferGeometry[] = [];
+    const bays = sign === 1 ? 10 : 8;
+    const pitch = hall.w / bays;
+    for (let i = 0; i < bays; i++) {
+      const x = (i + .5 - bays / 2) * pitch;
+      const outer: Plan[] = [[-pitch / 2, .15], [pitch / 2, .15], [pitch / 2, 1.092], [-pitch / 2, 1.092]];
+      const hole: Plan[] = [[-.147, .237], [.147, .237], [.147, .531], [-.147, .531]];
+      const upper: Plan[] = [[-.155, .668], [.155, .668], [.155, 1.004], [-.155, 1.004]];
+      main.push(place(frameWithHole(outer.map(([u, y]): Plan => [u, Math.min(y, .618)]), hole, .066)
+        .translate(x, 0, wallZ - .142)),
+      place(frameWithHole(outer.map(([u, y]): Plan => [u, Math.max(y, .618)]), upper, .066)
+        .translate(x, 0, wallZ - .142)));
+      frame(panes, mullions, x, .237, .531, .294, wallZ - .13, 3);
+      frame(panes, mullions, x, .668, 1.004, .31, wallZ - .13, 4);
+    }
+    for (let i = 0; i <= bays; i++) {
+      const x = (i / bays - .5) * hall.w;
+      mainPiers.push(place(box(.104, .442, .142, x, .371, wallZ - .016)),
+        place(box(.139, .034, .161, x, .173, wallZ - .015)),
+        place(box(.096, .412, .087, x, .861, wallZ - .035)));
+    }
+    glassPanes.push(...panes.map(place));
+    metalFrames.push(...mullions.map(place));
+    mainPiers.push(place(box(hall.w + .09, .054, .21, 0, .616, wallZ - .062)),
+      place(box(hall.w + .15, .036, .26, 0, 1.073, wallZ - .056)));
+    main.push(box(.13, .938, hall.d - .055, sign * (hall.w / 2 - .036), .618, hall.z));
   }
-  return pts;
-}
+  main.push(box(hall.w, .042, hall.d, 0, .596, hall.z), box(hall.w, .047, hall.d, 0, .171, hall.z),
+    box(hall.w, .162, hall.d, 0, 1.155, hall.z));
+  add('c02-two-storey-hall-and-wall-reveals', granite, main, 'structure', h);
+  add('c05-granite-piers-and-flat-string-course', pale, mainPiers, 'structure', h);
+  add('c09-hall-recessed-panes', glass, glassPanes, 'facade', h, 'glazing');
+  add('c09-hall-bronze-mullions', bronze, metalFrames, 'facade', h);
 
-export function buildPetronasTowers(ctx: ArchitectureBuilderContext) {
-  const steelMat = pbrMat(ctx, {
-    color: 0xd6dde4,
-    roughness: 0.24,
-    metalness: 0.88,
-    surface: 'brushedMetal',
-  });
-  const brightSteelMat = pbrMat(ctx, {
-    color: 0xeaf0f6,
-    roughness: 0.18,
-    metalness: 0.94,
-    surface: 'brushedMetal',
-  });
-  const glassMat = ctx.registerNightGlow(
-    pbrMat(ctx, {
-      color: 0x3b6578,
-      roughness: 0.10,
-      metalness: 0.16,
-      surface: 'architecturalGlass',
-      clearcoat: 0.94,
-      clearcoatRoughness: 0.06,
-    }),
-    0xa9dcff,
-    0.72,
-    0.04,
-  );
-  const podiumStoneMat = stone(ctx, 0xc9c6bf, 0.72, 0.0, 'masonry');
-  const poolWaterMat = pbrMat(ctx, {
-    color: 0x164152,
-    roughness: 0.07,
-    metalness: 0.04,
-    surface: 'water',
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.05,
+  buildKoreanPaljakRoof(ctx, blue, blueRidge, timber, pale, green, {
+    id: 'c03-main-roof', cx: 0, cz: hall.z, yBase: hall.eave, w: 5.04, d: 3.61, ridgeW: 3.14, rise: .442,
+    cornerLift: .119, ridgeCurve: .038, layer: 'crown', explode: [0, 1.12, 0],
   });
 
-  // 1. Suria KLCC Crescent Podium, Esplanade Plaza & Reflecting Pool
-  const podiumParts: THREE.BufferGeometry[] = [
-    footprint(roundedRectPlan(4.55, 2.55, 0.65, 6), 0, 0.12),
-    // Suria KLCC central curved podium link + twin circular tower entry lobbies
-    footprint(roundedRectPlan(3.82, 1.56, 0.48, 6), 0.12, 0.34),
-    cylinder(0.76, 0.74, 0.42, -1.06, 0.12, 0, 32),
-    cylinder(0.76, 0.74, 0.42, 1.06, 0.12, 0, 32),
-  ];
-  const poolParts: THREE.BufferGeometry[] = [
-    box(2.35, 0.025, 0.48, 0, 0.135, 0.95),
-  ];
-  bunch(ctx, podiumStoneMat, podiumParts, 'foundation', [0, -0.35, 0]);
-  bunch(ctx, poolWaterMat, poolParts, 'foundation', [0, -0.35, 0], 'glazing');
+  const porchLift: Point = [0, .43, .43];
+  const porch: THREE.BufferGeometry[] = [];
+  const porchY = .169;
+  const porchZ = 2.011;
+  for (const x of [-.79, -.29, .29, .79]) {
+    porch.push(cylinder(.059, .052, .445, x, porchY + .026, porchZ, 24),
+      cylinder(.076, .061, .028, x, porchY, porchZ, 24),
+      box(.16, .02, .16, x, porchY + .009, porchZ),
+      cylinder(.065, .077, .034, x, .616, porchZ, 20));
+  }
+  porch.push(box(1.73, .042, .155, 0, .662, porchZ));
+  add('c04-four-round-porch-columns', pale, porch, 'structure', porchLift);
+  const entryPanes: THREE.BufferGeometry[] = [];
+  const entryMullions: THREE.BufferGeometry[] = [];
+  for (const [x, w, n] of [[-.51, .34, 2], [0, .60, 4], [.51, .34, 2]]) {
+    frame(entryPanes, entryMullions, x, .183, .612, w, 1.474, n);
+    for (const dx of [-.039, .039]) {
+      entryMullions.push(box(.009, .063, .021, x + dx, .366, 1.496));
+    }
+  }
+  add('c09-porch-recessed-glass', glass, entryPanes, 'facade', porchLift, 'glazing');
+  add('c09-porch-door-frames-and-handles', bronze, entryMullions, 'facade', porchLift);
+  buildKoreanPaljakRoof(ctx, porchTile, green, timber, pale, green, {
+    id: 'c04-porch-roof', cx: 0, cz: 1.80, yBase: .681, w: 2.42, d: 1.01, ridgeW: .96, rise: .282,
+    cornerLift: .087, ridgeCurve: .029, layer: 'crown', explode: porchLift,
+  });
 
-  // 2. Twin 88-Story Rub el Hizb Star Towers (Center-to-center spacing = 2.12 units, height = 8.22 units)
-  const towerSpacing = 1.06;
-  const tiers: Array<{ y0: number; h: number; r: number; bands: number; layer: ArchLayer; liftY: number }> = [
-    { y0: 0.46, h: 4.18, r: 0.56, bands: 24, layer: 'structure', liftY: 0.32 }, // Floors 1–60
-    { y0: 4.64, h: 0.92, r: 0.47, bands: 6, layer: 'facade', liftY: 0.95 },    // Floors 60–73
-    { y0: 5.56, h: 0.62, r: 0.38, bands: 4, layer: 'facade', liftY: 1.35 },    // Floors 73–82
-    { y0: 6.18, h: 0.34, r: 0.29, bands: 3, layer: 'crown', liftY: 1.72 },     // Floors 82–85
-  ];
+  const ornaments = (prefix: string, width: number, base: number, depth: number, count: number, lift: Point) => {
+    const heels: THREE.BufferGeometry[] = [];
+    const heads: THREE.BufferGeometry[] = [];
+    const detail: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < count; i++) {
+      const x = ((i + .5) / count - .5) * width;
+      heels.push(box(.043, .035, .092, x, base - .123, depth - .087));
+      for (let tier = 0; tier < 4; tier++) {
+        heads.push(box(.059 - tier * .004, .019, .079 + tier * .033, x, base - .100 + tier * .022, depth - .067 + tier * .018));
+        detail.push(box(.039, .008, .005, x, base - .100 + tier * .022, depth - .023 + tier * .035));
+      }
+    }
+    add(prefix + '-bearing-blocks', pale, heels, 'facade', lift);
+    add(prefix + '-layered-brackets-and-rafter-heads', green, heads, 'facade', lift);
+    add(prefix + '-pigment-bands', indigo, detail, 'facade', lift);
+  };
+  ornaments('c08-main-eave', 4.37, 1.276, 1.57, 37, [0, 1.12, 0]);
+  ornaments('c08-porch-eave', 2.16, .693, 2.24, 16, porchLift);
+  add('c08-entry-painted-beam', red, [box(1.85, .026, .051, 0, .637, 2.159),
+    box(1.68, .018, .049, 0, .662, 2.178)], 'facade', porchLift);
+  const armProfile: Plan[] = [[-.035, .01], [.012, .005], [.045, .029], [.065, .061],
+    [.101, .084], [.140, .075], [.169, .055], [.154, .082], [.117, .102], [.069, .095], [.028, .069], [-.032, .04]];
+  const paintedArms: THREE.BufferGeometry[] = [];
+  for (const x of [-.79, -.29, .29, .79]) {
+    for (const y of [.597, .625]) {
+      paintedArms.push(relief(armProfile, .034).rotateY(-Math.PI / 2).translate(x + .017, y, 2.057));
+    }
+  }
+  add('c08-porch-curved-console-arms', green, paintedArms, 'facade', porchLift);
 
   for (const side of [-1, 1]) {
-    const tx = side * towerSpacing;
-    const xExplode = side * 0.35;
-
-    for (const tier of tiers) {
-      const starGlassPlan = rubElHizbPlan(tier.r * 0.96);
-      const starRibbonPlan = rubElHizbPlan(tier.r * 1.03);
-      const glassGeo = footprint(starGlassPlan, tier.y0, tier.h).translate(tx, 0, 0);
-      const steelParts: THREE.BufferGeometry[] = [];
-
-      // Signature horizontal stainless-steel visor ribbons wrapping the star contour
-      for (let b = 0; b <= tier.bands; b++) {
-        const by = tier.y0 + (b / tier.bands) * tier.h;
-        steelParts.push(footprint(starRibbonPlan, by - 0.018, 0.036).translate(tx, 0, 0));
-      }
-      // 8 crisp vertical stainless-steel spine fins along the 8 sharp Islamic star tips
-      for (let k = 0; k < 8; k++) {
-        const a = (k * TAU) / 8 + Math.PI / 8;
-        const fx = tx + Math.cos(a) * tier.r * 1.01;
-        const fz = Math.sin(a) * tier.r * 1.01;
-        steelParts.push(box(0.036, tier.h, 0.036, fx, tier.y0 + tier.h / 2, fz));
-      }
-      // Setback parapet cap ring
-      steelParts.push(footprint(starRibbonPlan, tier.y0 + tier.h - 0.04, 0.055).translate(tx, 0, 0));
-
-      bunch(ctx, glassMat, [glassGeo], tier.layer, [xExplode, tier.liftY, 0], 'glazing');
-      bunch(ctx, steelMat, steelParts, tier.layer, [xExplode, tier.liftY, 0]);
-    }
-
-    // Authentic Side Bustle Annex Tower (副塔, attached to outer flank ±X, rising to ~Floor 44)
-    const bx = tx + side * 0.56;
-    const bustleGlass: THREE.BufferGeometry[] = [
-      cylinder(0.26, 0.25, 2.75, bx, 0.46, 0, 20),
-      cylinder(0.20, 0.19, 0.42, bx, 3.21, 0, 20),
-      cylinder(0.14, 0.12, 0.26, bx, 3.63, 0, 18),
+    const x = side * 3.62;
+    const z = .59;
+    const id = side < 0 ? 'sejong' : 'chungmu';
+    const wingLift: Point = [side * .39, .32, 0];
+    const masonry: THREE.BufferGeometry[] = [
+      box(1.80, .078, 2.54, x, .104, z), box(1.67, .55, 2.30, x, .43, z - .055),
     ];
-    const bustleSteel: THREE.BufferGeometry[] = [];
-    for (let i = 0; i <= 16; i++) {
-      const y = 0.46 + (i / 16) * 2.75;
-      bustleSteel.push(cylinder(0.275, 0.275, 0.032, bx, y, 0, 20));
+    const panes: THREE.BufferGeometry[] = [];
+    const frames: THREE.BufferGeometry[] = [];
+    for (let i = 0; i <= 4; i++) {
+      const px = x + (i / 4 - .5) * 1.68;
+      masonry.push(box(.081, .555, .11, px, .421, z + 1.192), box(.114, .028, .136, px, .159, z + 1.191));
+      if (i < 4) frame(panes, frames, px + .213, .199, .644, .316, z + 1.109, 3);
     }
-    bustleSteel.push(
-      cylinder(0.215, 0.215, 0.035, bx, 3.40, 0, 20),
-      cylinder(0.155, 0.155, 0.035, bx, 3.63, 0, 18),
-      // Bustle conical steel cap & mini finial
-      lathe([[0.13, 0], [0.06, 0.22], [0.008, 0.44]], bx, 3.89, 0, 16),
-    );
-    bunch(ctx, glassMat, bustleGlass, 'structure', [xExplode * 1.4, 0.45, 0], 'glazing');
-    bunch(ctx, steelMat, bustleSteel, 'structure', [xExplode * 1.4, 0.45, 0]);
-
-    // Tapered Conical Steel-and-Glass Crown (Floors 85–88) + 73.5m Ring-Ball Pinnacle Spire!
-    const crownY = 6.52;
-    const crownGlass: THREE.BufferGeometry[] = [
-      cylinder(0.27, 0.11, 0.58, tx, crownY, 0, 16),
-    ];
-    const pinnacleParts: THREE.BufferGeometry[] = [];
-    // Stepped concentric louvered steel crown rings
-    for (let r = 0; r < 6; r++) {
-      const t = r / 5;
-      const rad = THREE.MathUtils.lerp(0.295, 0.125, t);
-      pinnacleParts.push(cylinder(rad, rad * 0.96, 0.038, tx, crownY + t * 0.56, 0, 16));
-    }
-    // Iconic Petronas ring-ball spire mast reaching y = 8.22
-    const spireProfile: Plan[] = [
-      [0.115, 0.0],
-      [0.088, 0.26],
-      [0.105, 0.30], // Lower stainless ring
-      [0.062, 0.35],
-      [0.044, 0.68],
-      [0.066, 0.74], // Iconic pinnacle sphere/orb
-      [0.032, 0.80],
-      [0.018, 1.06],
-      [0.006, 1.14],
-    ];
-    pinnacleParts.push(lathe(spireProfile, tx, crownY + 0.56, 0, 20));
-    // Vertical crown lattice ribs
-    for (let k = 0; k < 8; k++) {
-      const a = (k * TAU) / 8;
-      pinnacleParts.push(
-        bar(
-          [tx + Math.cos(a) * 0.28, crownY, Math.sin(a) * 0.28],
-          [tx + Math.cos(a) * 0.11, crownY + 0.58, Math.sin(a) * 0.11],
-          0.022,
-          0.022,
-        ),
-      );
-    }
-    bunch(ctx, glassMat, crownGlass, 'crown', [xExplode, 2.25, 0], 'glazing');
-    bunch(ctx, brightSteelMat, pinnacleParts, 'crown', [xExplode, 2.35, 0], 'accent');
+    add('c06-'+id+'-wing-piers-and-base', granite, masonry, 'structure', wingLift);
+    add('c06-'+id+'-wing-recessed-doors', glass, panes, 'facade', wingLift, 'glazing');
+    add('c06-'+id+'-wing-window-frames', bronze, frames, 'facade', wingLift);
+    buildKoreanPaljakRoof(ctx, blue, blueRidge, timber, pale, green, {
+      id: 'c06-' + id + '-wing-roof', cx: x, cz: z, yBase: .722, w: 2.86, d: 2.09, ridgeW: 1.79,
+      rise: .468, cornerLift: .091, ridgeCurve: .033, yaw: Math.PI / 2, layer: 'crown', explode: wingLift,
+    });
+    const linkX = side * 2.50;
+    add('c07-'+id+'-lower-connector', granite, [
+      box(.76, .354, 1.73, linkX, .286, -.289), box(.82, .051, 1.80, linkX, .471, -.289),
+    ], 'structure', wingLift);
+    add('c07-'+id+'-connector-glazing', glass, [
+      box(.38, .250, .019, linkX, .284, .581),
+      box(.397, .193, .022, linkX, .299, -1.169),
+    ], 'facade', wingLift, 'glazing');
   }
-
-  // 3. World-Famous Floors 41–42 DOUBLE-DECK SKYBRIDGE (y = 3.24) + Hinged Parabolic V-Leg Steel Arch!
-  const bridgeY = 3.24;
-  const spanX = towerSpacing * 2 - 0.96; // clean bridge span between inner faces
-  const bridgeSteel: THREE.BufferGeometry[] = [
-    // Lower & upper bridge structural steel deck chords
-    box(spanX + 0.24, 0.048, 0.30, 0, bridgeY - 0.12, 0),
-    box(spanX + 0.24, 0.038, 0.28, 0, bridgeY + 0.01, 0),
-    box(spanX + 0.24, 0.048, 0.30, 0, bridgeY + 0.14, 0),
-    // Central hinged bearing saddle beneath Skybridge midpoint
-    new THREE.CylinderGeometry(0.11, 0.11, 0.24, 16)
-      .rotateX(Math.PI / 2)
-      .translate(0, bridgeY - 0.22, 0),
-  ];
-  const bridgeGlass: THREE.BufferGeometry[] = [
-    box(spanX + 0.12, 0.22, 0.25, 0, bridgeY + 0.01, 0),
-  ];
-  // Vertical window mullions along the Skybridge
-  for (let i = -4; i <= 4; i++) {
-    const mx = i * (spanX / 9);
-    bridgeSteel.push(
-      box(0.022, 0.26, 0.31, mx, bridgeY + 0.01, 0),
-    );
-  }
-  // Iconic Three-Hinged Inverted-V Steel Arch Legs descending from bridge center to Floor 29 of both towers!
-  const legAnchorY = 2.24;
-  for (const side of [-1, 1]) {
-    for (const zOff of [-0.095, 0.095]) {
-      const pTop: Point = [side * 0.06, bridgeY - 0.14, zOff];
-      const pBot: Point = [side * (towerSpacing - 0.44), legAnchorY, zOff * 1.15];
-      bridgeSteel.push(bar(pTop, pBot, 0.056, 0.056));
-    }
-    // Cross-bracing tie bars linking the paired cylindrical arch legs
-    for (let k = 1; k <= 3; k++) {
-      const t = k / 4;
-      const lx = THREE.MathUtils.lerp(side * 0.06, side * (towerSpacing - 0.44), t);
-      const ly = THREE.MathUtils.lerp(bridgeY - 0.14, legAnchorY, t);
-      bridgeSteel.push(box(0.036, 0.036, 0.21, lx, ly, 0));
-    }
-  }
-  bunch(ctx, brightSteelMat, bridgeSteel, 'facade', [0, 1.05, 0.55], 'accent');
-  bunch(ctx, glassMat, bridgeGlass, 'facade', [0, 1.05, 0.55], 'glazing');
 }

@@ -1,0 +1,381 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "browser": "158.0.8127.88",
+  "views": {
+    "V01-front": {
+      "id": "cheong-wa-dae",
+      "position": [
+        0.06,
+        1.35,
+        13.9
+      ],
+      "target": [
+        0,
+        1.22,
+        -0.18
+      ],
+      "direction": [
+        -0.004261143326738637,
+        -0.009232477207933723,
+        -0.9999483006746669
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 68,
+      "triangles": 53820,
+      "geometries": 38,
+      "textures": 9,
+      "time": 3223.5,
+      "submitMs": 0.6000000238418579,
+      "azimuth": 0.004261337842298026
+    },
+    "V02-southeast": {
+      "id": "cheong-wa-dae",
+      "position": [
+        9.1,
+        2.42,
+        11.1
+      ],
+      "target": [
+        0,
+        1.14,
+        -0.18
+      ],
+      "direction": [
+        -0.625452745693063,
+        -0.08797577082276054,
+        -0.7752864803755769
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 68,
+      "triangles": 53820,
+      "geometries": 38,
+      "textures": 9,
+      "time": 3399.399999976158,
+      "submitMs": 0.8000000715255737,
+      "azimuth": 0.6788357469231617
+    },
+    "V03-east": {
+      "id": "cheong-wa-dae",
+      "position": [
+        13.35,
+        1.63,
+        0.2
+      ],
+      "target": [
+        0,
+        1.05,
+        -0.16
+      ],
+      "direction": [
+        -0.9986952036196325,
+        -0.043389005101077655,
+        -0.026931106614461964
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 68,
+      "triangles": 53820,
+      "geometries": 38,
+      "textures": 9,
+      "time": 3568.6999999284744,
+      "submitMs": 0.5,
+      "azimuth": 1.5438365682672648
+    },
+    "V04-southwest": {
+      "id": "cheong-wa-dae",
+      "position": [
+        -7.8,
+        1.9,
+        11.4
+      ],
+      "target": [
+        0,
+        1.18,
+        -0.15
+      ],
+      "direction": [
+        0.5589123631243833,
+        -0.05159191044225077,
+        -0.8276202300111062
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 68,
+      "triangles": 53820,
+      "geometries": 38,
+      "textures": 9,
+      "time": 3738.399999976158,
+      "submitMs": 0.5,
+      "azimuth": -0.5939726818721051
+    },
+    "V05-roof": {
+      "id": "cheong-wa-dae",
+      "position": [
+        -1.7,
+        10.5,
+        -4.3
+      ],
+      "target": [
+        0,
+        0.88,
+        -0.18
+      ],
+      "direction": [
+        0.16034254242323587,
+        -0.9073501518303114,
+        0.3885948675198423
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 35,
+      "triangles": 26912,
+      "geometries": 38,
+      "textures": 9,
+      "time": 3968.6999999284744,
+      "submitMs": 0.5,
+      "azimuth": -2.750253366918267
+    },
+    "V06-low": {
+      "id": "cheong-wa-dae",
+      "position": [
+        0.15,
+        0.13,
+        5.79
+      ],
+      "target": [
+        0,
+        1.13,
+        0.33
+      ],
+      "direction": [
+        -0.02701317429606829,
+        0.18008782864045525,
+        -0.9832795443768859
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 35,
+      "triangles": 26912,
+      "geometries": 38,
+      "textures": 9,
+      "time": 4138.299999952316,
+      "submitMs": 0.3999999761581421,
+      "azimuth": 0.027465619064371744
+    },
+    "V07-porch": {
+      "id": "cheong-wa-dae",
+      "position": [
+        0.71,
+        0.58,
+        2.77
+      ],
+      "target": [
+        0.43,
+        1.05,
+        0.97
+      ],
+      "direction": [
+        -0.14883303682503984,
+        0.2498268832420312,
+        -0.9567838081609705
+      ],
+      "fov": 54,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 35,
+      "triangles": 26912,
+      "geometries": 38,
+      "textures": 9,
+      "time": 4302,
+      "submitMs": 0.5,
+      "azimuth": 0.15431877592611903
+    },
+    "V08-eave": {
+      "id": "cheong-wa-dae",
+      "position": [
+        -2.84,
+        0.77,
+        2.89
+      ],
+      "target": [
+        -1.96,
+        1.7,
+        0.9
+      ],
+      "direction": [
+        0.3718877951746715,
+        0.3930177835368689,
+        -0.8409735368154508
+      ],
+      "fov": 53,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 34,
+      "triangles": 26832,
+      "geometries": 38,
+      "textures": 9,
+      "time": 4489.699999928474,
+      "submitMs": 0.2999999523162842,
+      "azimuth": -0.4163577895163717
+    },
+    "V09-link": {
+      "id": "cheong-wa-dae",
+      "position": [
+        4.48,
+        1.92,
+        2.49
+      ],
+      "target": [
+        2.54,
+        0.91,
+        0.36
+      ],
+      "direction": [
+        -0.6354476746229054,
+        -0.3308258512212032,
+        -0.6976822406942208
+      ],
+      "fov": 51,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 35,
+      "triangles": 26912,
+      "geometries": 38,
+      "textures": 9,
+      "time": 4701.799999952316,
+      "submitMs": 0.3999999761581421,
+      "azimuth": 0.7387489846679892
+    },
+    "V10-north": {
+      "id": "cheong-wa-dae",
+      "position": [
+        -0.18,
+        1.72,
+        -13.78
+      ],
+      "target": [
+        0,
+        1.1,
+        -0.15
+      ],
+      "direction": [
+        0.01319137340531457,
+        -0.045436952840527955,
+        0.9988801084135419
+      ],
+      "fov": 51,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 35,
+      "triangles": 26912,
+      "geometries": 38,
+      "textures": 9,
+      "time": 4865.299999952316,
+      "submitMs": 0.2999999523162842,
+      "azimuth": -3.128387258363779
+    }
+  },
+  "errors": []
+}

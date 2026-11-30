@@ -1,0 +1,352 @@
+{
+  "south": {
+    "imageSize": [
+      800,
+      600
+    ],
+    "pose": [
+      [
+        0.1149595525307743,
+        -0.09999999998821593,
+        13.45872437649085
+      ],
+      [
+        0.2276604362457112,
+        1.0266482385035707,
+        4.530232776141258
+      ],
+      36.06907432288993
+    ],
+    "points": [
+      {
+        "label": "main finial",
+        "photoPx": [
+          373,
+          77
+        ],
+        "modelPx": [
+          381.25,
+          74.35
+        ],
+        "deltaPx": 8.66,
+        "fitted": true
+      },
+      {
+        "label": "near west minaret tip",
+        "photoPx": [
+          107,
+          123
+        ],
+        "modelPx": [
+          114.1,
+          116.36
+        ],
+        "deltaPx": 9.72,
+        "fitted": true
+      },
+      {
+        "label": "near east minaret tip",
+        "photoPx": [
+          645,
+          114
+        ],
+        "modelPx": [
+          641.77,
+          118.51
+        ],
+        "deltaPx": 5.54,
+        "fitted": true
+      },
+      {
+        "label": "west plinth corner",
+        "photoPx": [
+          83,
+          371
+        ],
+        "modelPx": [
+          75.75,
+          364.4
+        ],
+        "deltaPx": 9.8,
+        "fitted": true
+      },
+      {
+        "label": "east plinth corner",
+        "photoPx": [
+          680,
+          354
+        ],
+        "modelPx": [
+          677.61,
+          364.83
+        ],
+        "deltaPx": 11.09,
+        "fitted": true
+      },
+      {
+        "label": "far west minaret tip",
+        "photoPx": [
+          206,
+          226
+        ],
+        "modelPx": [
+          213.64,
+          225.25
+        ],
+        "deltaPx": 7.68,
+        "fitted": false
+      },
+      {
+        "label": "far east minaret tip",
+        "photoPx": [
+          541,
+          216
+        ],
+        "modelPx": [
+          550.15,
+          226.12
+        ],
+        "deltaPx": 13.65,
+        "fitted": false
+      },
+      {
+        "label": "west roof chhatri tip",
+        "photoPx": [
+          299,
+          187
+        ],
+        "modelPx": [
+          298.5,
+          182.12
+        ],
+        "deltaPx": 4.91,
+        "fitted": false
+      },
+      {
+        "label": "east roof chhatri tip",
+        "photoPx": [
+          457,
+          184
+        ],
+        "modelPx": [
+          461.85,
+          182.64
+        ],
+        "deltaPx": 5.04,
+        "fitted": false
+      },
+      {
+        "label": "centre of big arch apex",
+        "photoPx": [
+          381,
+          256
+        ],
+        "modelPx": [
+          379.41,
+          249.94
+        ],
+        "deltaPx": 6.27,
+        "fitted": false
+      }
+    ],
+    "rendered": {
+      "id": "taj-mahal",
+      "position": [
+        0.1149595525307743,
+        -0.09999999998821593,
+        13.45872437649085
+      ],
+      "target": [
+        0.2276604362457112,
+        1.0266482385035707,
+        4.530232776141258
+      ],
+      "direction": [
+        0.01252232041277077,
+        0.12518313761019853,
+        -0.992054622261066
+      ],
+      "fov": 36.06907432288993,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 800,
+        "fullHeight": 600,
+        "offsetX": 0,
+        "offsetY": 39,
+        "width": 800,
+        "height": 600
+      },
+      "shadowUpdate": true,
+      "calls": 84,
+      "triangles": 242292,
+      "geometries": 46,
+      "textures": 9,
+      "time": 2503.399999976158,
+      "submitMs": 0.7999999523162842,
+      "azimuth": -0.012621941507606598
+    }
+  },
+  "river": {
+    "imageSize": [
+      960,
+      624
+    ],
+    "pose": [
+      [
+        -5.87618459444625,
+        0.36727189997114407,
+        -36.3934655371699
+      ],
+      [
+        -3.762261094806303,
+        1.5183972226500746,
+        -27.72131252138672
+      ],
+      37.66021561607783
+    ],
+    "points": [
+      {
+        "label": "main finial",
+        "photoPx": [
+          551,
+          316
+        ],
+        "modelPx": [
+          551.86,
+          313.33
+        ],
+        "deltaPx": 2.81,
+        "fitted": true
+      },
+      {
+        "label": "near west minaret tip",
+        "photoPx": [
+          459,
+          351
+        ],
+        "modelPx": [
+          458.75,
+          350.34
+        ],
+        "deltaPx": 0.7,
+        "fitted": true
+      },
+      {
+        "label": "near east minaret tip",
+        "photoPx": [
+          623,
+          346
+        ],
+        "modelPx": [
+          622.64,
+          346.87
+        ],
+        "deltaPx": 0.95,
+        "fitted": true
+      },
+      {
+        "label": "far west minaret tip",
+        "photoPx": [
+          494,
+          364
+        ],
+        "modelPx": [
+          494.73,
+          361.99
+        ],
+        "deltaPx": 2.14,
+        "fitted": true
+      },
+      {
+        "label": "far east minaret tip",
+        "photoPx": [
+          636,
+          355
+        ],
+        "modelPx": [
+          635.1,
+          359.47
+        ],
+        "deltaPx": 4.56,
+        "fitted": true
+      },
+      {
+        "label": "west roof chhatri tip",
+        "photoPx": [
+          523,
+          361
+        ],
+        "modelPx": [
+          519.58,
+          360.37
+        ],
+        "deltaPx": 3.48,
+        "fitted": false
+      },
+      {
+        "label": "east roof chhatri tip",
+        "photoPx": [
+          578,
+          356
+        ],
+        "modelPx": [
+          576.33,
+          359.34
+        ],
+        "deltaPx": 3.73,
+        "fitted": false
+      },
+      {
+        "label": "centre of big arch apex",
+        "photoPx": [
+          543,
+          391
+        ],
+        "modelPx": [
+          544.07,
+          387.18
+        ],
+        "deltaPx": 3.97,
+        "fitted": false
+      }
+    ],
+    "rendered": {
+      "id": "taj-mahal",
+      "position": [
+        -5.87618459444625,
+        0.36727189997114407,
+        -36.3934655371699
+      ],
+      "target": [
+        -3.762261094806303,
+        1.5183972226500746,
+        -27.72131252138672
+      ],
+      "direction": [
+        0.23488038884888304,
+        0.12790281363099232,
+        0.9635725573092424
+      ],
+      "fov": 37.66021561607783,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 960,
+        "fullHeight": 624,
+        "offsetX": 0,
+        "offsetY": 40.56,
+        "width": 960,
+        "height": 624
+      },
+      "shadowUpdate": true,
+      "calls": 84,
+      "triangles": 242292,
+      "geometries": 46,
+      "textures": 9,
+      "time": 1911,
+      "submitMs": 1,
+      "azimuth": -2.9024955559021657
+    }
+  }
+}

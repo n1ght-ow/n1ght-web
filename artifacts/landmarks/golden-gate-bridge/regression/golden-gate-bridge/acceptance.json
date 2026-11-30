@@ -1,0 +1,532 @@
+{
+  "browser": "158.0.8127.88",
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU (0x000025E2) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "dev": "http://127.0.0.1:3000/",
+  "production": "http://127.0.0.1:4187/night-web/",
+  "clickToFirstSubmittedFrameMs": 1068,
+  "modelBuilderMs": 183.79999995231628,
+  "firstRenderSubmitMs": 824.2999999523163,
+  "normal": {
+    "id": "golden-gate-bridge",
+    "position": [
+      -5.787994716757762,
+      2.497316126131183,
+      10.325017346955178
+    ],
+    "target": [
+      -0.24307799339294434,
+      0.5661554742006779,
+      0
+    ],
+    "direction": [
+      0.46683138500706917,
+      -0.16258610305418608,
+      -0.8692722341510944
+    ],
+    "fov": 40,
+    "near": 0.008,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 79,
+    "triangles": 199816,
+    "geometries": 82,
+    "textures": 9,
+    "time": 6806.799999952316,
+    "submitMs": 0.2999999523162842,
+    "azimuth": -0.4928363969936007
+  },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "staticRenderLoop": {
+    "n": 120,
+    "medianMs": 6.049999952316284,
+    "p95Ms": 6.5,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.5,
+    "lastCalls": 79,
+    "lastTriangles": 199816,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null
+  },
+  "rotatingRenderLoop": {
+    "n": 120,
+    "medianMs": 6.099999904632568,
+    "p95Ms": 6.5,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.5,
+    "lastCalls": 79,
+    "lastTriangles": 199816,
+    "shadowUpdateFrames": 60,
+    "maxShadowCalls": 128,
+    "maxShadowTriangles": 266116
+  },
+  "near": {
+    "id": "golden-gate-bridge",
+    "position": [
+      -2.865819304103607,
+      0.3358233428447881,
+      0.055149460941747525
+    ],
+    "target": [
+      -2.880441099243436,
+      0.3517766219847228,
+      0.023913328153385358
+    ],
+    "direction": [
+      -0.3847840826270813,
+      0.41982313526143994,
+      -0.8220034944305834
+    ],
+    "fov": 40,
+    "near": 0.008,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 34,
+    "triangles": 164020,
+    "geometries": 82,
+    "textures": 9,
+    "time": 10703.399999976158,
+    "submitMs": 0.3999999761581421,
+    "azimuth": 0.43780775832607793
+  },
+  "orbitedNear": {
+    "id": "golden-gate-bridge",
+    "position": [
+      -2.8935141573021355,
+      0.3390460681755424,
+      0.05724541708740556
+    ],
+    "target": [
+      -2.880441099243436,
+      0.3517766219847228,
+      0.023913328153385358
+    ],
+    "direction": [
+      0.3440278436499874,
+      0.3350145739258007,
+      -0.8771602351057953
+    ],
+    "fov": 40,
+    "near": 0.008,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 22,
+    "triangles": 136468,
+    "geometries": 82,
+    "textures": 9,
+    "time": 13993.799999952316,
+    "submitMs": 0.20000004768371582,
+    "azimuth": -0.3737697395189746
+  },
+  "userDrag": {
+    "n": 120,
+    "medianMs": 6.099999964237213,
+    "p95Ms": 7.100000023841858,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.3999999761581421,
+    "lastCalls": 34,
+    "lastTriangles": 164020,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null,
+    "panTargetShift": 0.004350387308820113
+  },
+  "focus": {
+    "国际橘色装饰艺术桥塔": {
+      "id": "golden-gate-bridge",
+      "position": [
+        -4.205940751873747,
+        0.4775843766736532,
+        0.2976559338308144
+      ],
+      "target": [
+        -3.1889370826177963,
+        0.7592743751679705,
+        -1.964568393610382e-08
+      ],
+      "direction": [
+        0.9275259496586628,
+        0.25690643137397906,
+        -0.27146767437115416
+      ],
+      "fov": 40,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 73,
+      "triangles": 198600,
+      "geometries": 82,
+      "textures": 9,
+      "time": 16109,
+      "submitMs": 0.5,
+      "azimuth": -1.286069200438623
+    },
+    "索夹与双绳吊索": {
+      "id": "golden-gate-bridge",
+      "position": [
+        -2.3125957044314376,
+        0.6965262309484435,
+        0.25150948897536085
+      ],
+      "target": [
+        -2.2028968015641928,
+        0.7373790384569486,
+        0.0687508184409794
+      ],
+      "direction": [
+        0.5054469073301747,
+        0.1882327413603922,
+        -0.8420759223195456
+      ],
+      "fov": 40,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 18,
+      "triangles": 135412,
+      "geometries": 82,
+      "textures": 9,
+      "time": 17460.399999976158,
+      "submitMs": 0.5,
+      "azimuth": -0.540595302409194
+    },
+    "桥面下的加劲桁架": {
+      "id": "golden-gate-bridge",
+      "position": [
+        -2.7808920615464894,
+        0.24316464784238878,
+        0.23654245812637978
+      ],
+      "target": [
+        -2.880446641793093,
+        0.35177617167388964,
+        0.023913378408433113
+      ],
+      "direction": [
+        -0.38484645263967127,
+        0.41985772587061093,
+        -0.8219566277592878
+      ],
+      "fov": 40,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 37,
+      "triangles": 165064,
+      "geometries": 82,
+      "textures": 9,
+      "time": 18745.199999928474,
+      "submitMs": 0.5,
+      "azimuth": 0.43789188975254895
+    },
+    "塔顶铸钢鞍座": {
+      "id": "golden-gate-bridge",
+      "position": [
+        -3.3093079347436,
+        1.2008681224838582,
+        0.22492907557489655
+      ],
+      "target": [
+        -3.188937022827365,
+        1.1278900535082828,
+        0.06874184458595596
+      ],
+      "direction": [
+        0.572485129606878,
+        -0.347084346299674,
+        -0.742827862248532
+      ],
+      "fov": 40,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 39,
+      "triangles": 165280,
+      "geometries": 82,
+      "textures": 9,
+      "time": 20060.099999904633,
+      "submitMs": 0.3999999761581421,
+      "azimuth": -0.6566076279967483
+    },
+    "南塔椭圆防撞墩": {
+      "id": "golden-gate-bridge",
+      "position": [
+        -3.6383640239682427,
+        0.17902034134165945,
+        0.5779267562647569
+      ],
+      "target": [
+        -3.1885386082989977,
+        0.058973146694582264,
+        0.005976743265445504
+      ],
+      "direction": [
+        0.6099468965527852,
+        -0.1627796279716952,
+        -0.7755434069754075
+      ],
+      "fov": 40,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 37,
+      "triangles": 165200,
+      "geometries": 82,
+      "textures": 9,
+      "time": 21387.299999952316,
+      "submitMs": 0.5,
+      "azimuth": -0.6664405223619302
+    },
+    "南跨端与锚碇": {
+      "id": "golden-gate-bridge",
+      "position": [
+        -4.405379409700416,
+        0.5774698923713595,
+        0.45839189095584665
+      ],
+      "target": [
+        -5.170825124671756,
+        0.29704675343482806,
+        0.03884883122539575
+      ],
+      "direction": [
+        -0.834891167285473,
+        -0.3058646710294054,
+        -0.45760631748783154
+      ],
+      "fov": 40,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 22,
+      "triangles": 61376,
+      "geometries": 82,
+      "textures": 9,
+      "time": 22677.799999952316,
+      "submitMs": 0.2999999523162842,
+      "azimuth": 1.0694107455009236
+    }
+  },
+  "detailOrbit": null,
+  "gpuResources": {
+    "initial": {
+      "id": null,
+      "position": [
+        6.219913608976408,
+        4.334569845356468,
+        -6.9079138952856125
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        -0.6064382790875885,
+        -0.42261826174069955,
+        0.6735179422261545
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 3,
+      "textures": 3,
+      "time": 1115.8999999761581,
+      "submitMs": 0.20000004768371582,
+      "azimuth": 2.408554367752175
+    },
+    "afterFirst": {
+      "id": null,
+      "position": [
+        -3.542034414061015,
+        2.840805866071377,
+        7.101712054783452
+      ],
+      "target": [
+        -0.19761532791460842,
+        0.4601835400756602,
+        -2.841572477468349e-45
+      ],
+      "direction": [
+        0.40771407552610517,
+        -0.2902187811451988,
+        -0.8657611054375731
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 22750.399999976158,
+      "submitMs": 0.20000004768371582,
+      "azimuth": -0.4401234803814872
+    },
+    "afterSwitches": {
+      "id": null,
+      "position": [
+        4.558346167382696,
+        4.467053145024029,
+        10.722157636402335
+      ],
+      "target": [
+        -6.596911715988589e-46,
+        2.950724026320558,
+        -2.1675850893680777e-46
+      ],
+      "direction": [
+        -0.38797254381249724,
+        -0.12905866378685618,
+        -0.9125903607584354
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 25950,
+      "submitMs": 0.20000004768371582,
+      "azimuth": 0.40198354107869017
+    }
+  },
+  "productionResources": {
+    "requests": 16,
+    "bytes": 2937119,
+    "scripts": 1401453,
+    "selectionRequests": 0,
+    "selectionBytes": 0,
+    "standaloneModel": 0
+  },
+  "focusAfterEscape": "golden-gate-bridge",
+  "narrow": {
+    "390": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    },
+    "320": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    }
+  },
+  "recovery": {
+    "deliberatelyAborted": [
+      "http://127.0.0.1:4187/night-web/assets/landmarks/earth-day.webp"
+    ],
+    "rapidModelSwitches": 4,
+    "lastModel": "golden-gate-bridge",
+    "canvasCount": 1,
+    "exceptions": []
+  },
+  "webglUnavailableFallback": "visible, dossier usable",
+  "errors": []
+}

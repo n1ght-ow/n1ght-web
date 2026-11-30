@@ -1,0 +1,316 @@
+{
+  "forecourt": {
+    "pose": [
+      [
+        0.996626621292263,
+        0.10000000000000975,
+        6.247528005450199
+      ],
+      [
+        0.022262076961219623,
+        2.787077934531604,
+        -0.14232535034005522
+      ],
+      58.772861069162
+    ],
+    "imageSize": [
+      580,
+      870
+    ],
+    "boundReached": [
+      0,
+      -1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "points": [
+      {
+        "label": "left outer column foot",
+        "photoPx": [
+          51,
+          742
+        ],
+        "modelPx": [
+          59.57,
+          748.19
+        ],
+        "fitted": true,
+        "deltaPx": 10.57
+      },
+      {
+        "label": "right outer column foot",
+        "photoPx": [
+          516,
+          748
+        ],
+        "modelPx": [
+          525.57,
+          747.48
+        ],
+        "fitted": true,
+        "deltaPx": 9.59
+      },
+      {
+        "label": "stone urn",
+        "photoPx": [
+          292,
+          182
+        ],
+        "modelPx": [
+          290.35,
+          170.65
+        ],
+        "fitted": true,
+        "deltaPx": 11.47
+      },
+      {
+        "label": "right broken gable eave",
+        "photoPx": [
+          503,
+          221
+        ],
+        "modelPx": [
+          481.11,
+          225.16
+        ],
+        "fitted": true,
+        "deltaPx": 22.28
+      },
+      {
+        "label": "left broken gable eave",
+        "photoPx": [
+          85,
+          271
+        ],
+        "modelPx": [
+          103.3,
+          260.49
+        ],
+        "fitted": false,
+        "deltaPx": 21.11
+      },
+      {
+        "label": "lower pediment apex",
+        "photoPx": [
+          287,
+          404
+        ],
+        "modelPx": [
+          280.42,
+          403.82
+        ],
+        "fitted": false,
+        "deltaPx": 6.58
+      },
+      {
+        "label": "portal lintel centre",
+        "photoPx": [
+          301,
+          558
+        ],
+        "modelPx": [
+          298.45,
+          562.98
+        ],
+        "fitted": false,
+        "deltaPx": 5.6
+      }
+    ],
+    "rendered": {
+      "id": "petra-treasury",
+      "position": [
+        0.996626621292263,
+        0.10000000000000975,
+        6.247528005450199
+      ],
+      "target": [
+        0.022262076961219623,
+        2.787077934531604,
+        -0.14232535034005522
+      ],
+      "direction": [
+        -0.1391949349044348,
+        0.3838682763616563,
+        -0.9128361936843221
+      ],
+      "fov": 58.772861069162,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 580,
+        "fullHeight": 870,
+        "offsetX": 0,
+        "offsetY": 56.550000000000004,
+        "width": 580,
+        "height": 870
+      },
+      "shadowUpdate": false,
+      "calls": 20,
+      "triangles": 44640,
+      "geometries": 23,
+      "textures": 9,
+      "time": 2897.8000000715256,
+      "submitMs": 0.40000009536743164,
+      "azimuth": 0.15132056115620954
+    }
+  },
+  "high": {
+    "pose": [
+      [
+        13.961950765105247,
+        28.797146960709224,
+        30.723263142552884
+      ],
+      [
+        11.217174640872626,
+        25.29393980417265,
+        25.320139634226106
+      ],
+      25.000000000000064
+    ],
+    "imageSize": [
+      586,
+      880
+    ],
+    "boundReached": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      -1
+    ],
+    "points": [
+      {
+        "label": "left outer column foot",
+        "photoPx": [
+          288,
+          778
+        ],
+        "modelPx": [
+          286.49,
+          780.68
+        ],
+        "fitted": true,
+        "deltaPx": 3.08
+      },
+      {
+        "label": "right outer column foot",
+        "photoPx": [
+          434,
+          831
+        ],
+        "modelPx": [
+          431.8,
+          828.66
+        ],
+        "fitted": true,
+        "deltaPx": 3.21
+      },
+      {
+        "label": "left broken gable eave",
+        "photoPx": [
+          281,
+          607
+        ],
+        "modelPx": [
+          282.78,
+          604.8
+        ],
+        "fitted": true,
+        "deltaPx": 2.83
+      },
+      {
+        "label": "right broken gable eave",
+        "photoPx": [
+          446,
+          651
+        ],
+        "modelPx": [
+          447.75,
+          652.88
+        ],
+        "fitted": true,
+        "deltaPx": 2.57
+      },
+      {
+        "label": "lower pediment apex",
+        "photoPx": [
+          354,
+          698
+        ],
+        "modelPx": [
+          358.55,
+          701.52
+        ],
+        "fitted": false,
+        "deltaPx": 5.76
+      },
+      {
+        "label": "right edge of rock canopy cut",
+        "photoPx": [
+          456,
+          573
+        ],
+        "modelPx": [
+          465.21,
+          582.7
+        ],
+        "fitted": false,
+        "deltaPx": 13.38
+      },
+      {
+        "label": "left edge of rock canopy cut",
+        "photoPx": [
+          271,
+          558
+        ],
+        "modelPx": [
+          297.11,
+          537.77
+        ],
+        "fitted": false,
+        "deltaPx": 33.03
+      }
+    ],
+    "rendered": {
+      "id": "petra-treasury",
+      "position": [
+        13.961950765105247,
+        28.797146960709224,
+        30.723263142552884
+      ],
+      "target": [
+        11.217174640872626,
+        25.29393980417265,
+        25.320139634226106
+      ],
+      "direction": [
+        -0.3921108748903744,
+        -0.5004581652195107,
+        -0.7718747869038256
+      ],
+      "fov": 25.000000000000064,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 586,
+        "fullHeight": 880,
+        "offsetX": 0,
+        "offsetY": 57.2,
+        "width": 586,
+        "height": 880
+      },
+      "shadowUpdate": true,
+      "calls": 38,
+      "triangles": 89276,
+      "geometries": 23,
+      "textures": 9,
+      "time": 1389.7999999523163,
+      "submitMs": 0.5,
+      "azimuth": 0.47002554573063143
+    }
+  }
+}

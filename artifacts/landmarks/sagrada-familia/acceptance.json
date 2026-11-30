@@ -1,0 +1,495 @@
+{
+  "browser": "158.0.8127.88",
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU (0x000025E2) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "dev": "http://127.0.0.1:3000/",
+  "production": "http://127.0.0.1:4187/night-web/",
+  "clickToFirstSubmittedFrameMs": 1502.1999999284744,
+  "modelBuilderMs": 132.10000002384186,
+  "firstRenderSubmitMs": 1327.7999999523163,
+  "normal": {
+    "id": "sagrada-familia",
+    "position": [
+      14.64817853473317,
+      8.340601970166917,
+      9.024856946552509
+    ],
+    "target": [
+      -0.18586671352386475,
+      4.099999904632568,
+      0.07605791091918945
+    ],
+    "direction": [
+      -0.8317047043653151,
+      -0.23775906222617163,
+      -0.5017349031769021
+    ],
+    "fov": 40,
+    "near": 0.01,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 72,
+    "triangles": 163836,
+    "geometries": 75,
+    "textures": 9,
+    "time": 7701,
+    "submitMs": 0.3999999761581421,
+    "azimuth": 1.027982577308376
+  },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "staticRenderLoop": {
+    "n": 120,
+    "medianMs": 6.0,
+    "p95Ms": 6.300000071525574,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.3999999761581421,
+    "lastCalls": 72,
+    "lastTriangles": 163836,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null
+  },
+  "rotatingRenderLoop": {
+    "n": 120,
+    "medianMs": 6.0,
+    "p95Ms": 6.399999976158142,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.3999999761581421,
+    "lastCalls": 142,
+    "lastTriangles": 327668,
+    "shadowUpdateFrames": 61,
+    "maxShadowCalls": 142,
+    "maxShadowTriangles": 327668
+  },
+  "near": {
+    "id": "sagrada-familia",
+    "position": [
+      1.7030690398444452,
+      1.2851557788505854,
+      0.04630101398553091
+    ],
+    "target": [
+      1.5653774899108708,
+      1.247529260815614,
+      0.00020023072261949283
+    ],
+    "direction": [
+      -0.9179436662238302,
+      -0.2508434535664755,
+      -0.3073385550860761
+    ],
+    "fov": 40,
+    "near": 0.01,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 25,
+    "triangles": 72080,
+    "geometries": 75,
+    "textures": 9,
+    "time": 11524.699999928474,
+    "submitMs": 0.19999992847442627,
+    "azimuth": 1.247715562959951
+  },
+  "orbitedNear": {
+    "id": "sagrada-familia",
+    "position": [
+      1.6267194878845517,
+      1.30095260141834,
+      0.12622842583562652
+    ],
+    "target": [
+      1.5653774899108708,
+      1.247529260815614,
+      0.00020023072261949283
+    ],
+    "direction": [
+      -0.4089466531578718,
+      -0.3561556040181713,
+      -0.8401879674200452
+    ],
+    "fov": 40,
+    "near": 0.01,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 21,
+    "triangles": 71396,
+    "geometries": 75,
+    "textures": 9,
+    "time": 14681.799999952316,
+    "submitMs": 0.19999992847442627,
+    "azimuth": 0.45297725340548733
+  },
+  "userDrag": {
+    "n": 120,
+    "medianMs": 6.099999904632568,
+    "p95Ms": 6.5,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.20000004768371582,
+    "lastCalls": 25,
+    "lastTriangles": 72080,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null,
+    "panTargetShift": 0.017172581476907645
+  },
+  "focus": {
+    "诞生立面": {
+      "id": "sagrada-familia",
+      "position": [
+        4.197552778151795,
+        1.9668044822748774,
+        0.881470035454538
+      ],
+      "target": [
+        1.5653826656021232,
+        1.2475205632441941,
+        0.00020007446734461077
+      ],
+      "direction": [
+        -0.9179449103420305,
+        -0.2508435945750922,
+        -0.3073347241003019
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 35,
+      "triangles": 73124,
+      "geometries": 75,
+      "textures": 9,
+      "time": 16572.699999928474,
+      "submitMs": 0.2999999523162842,
+      "azimuth": 1.2477197237625601
+    },
+    "受难立面": {
+      "id": "sagrada-familia",
+      "position": [
+        -3.9367487046915315,
+        1.3225563637641196,
+        0.4952607603998514
+      ],
+      "target": [
+        -1.537581574066989,
+        0.8358400843178859,
+        0.00013583627703557554
+      ],
+      "direction": [
+        0.9605860466548648,
+        -0.19487298769140585,
+        -0.1982396671713389
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 28,
+      "triangles": 72448,
+      "geometries": 75,
+      "textures": 9,
+      "time": 17802.899999976158,
+      "submitMs": 0.2999999523162842,
+      "azimuth": -1.367279817746454
+    },
+    "后殿与圣母塔": {
+      "id": "sagrada-familia",
+      "position": [
+        3.025737912465861,
+        6.703625087800086,
+        -4.669673441590594
+      ],
+      "target": [
+        -0.00041069264080471153,
+        5.756332049940644,
+        -1.11735718046186
+      ],
+      "direction": [
+        -0.6355170851625572,
+        -0.19893963872074838,
+        0.7460167924464872
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 54,
+      "triangles": 148016,
+      "geometries": 75,
+      "textures": 9,
+      "time": 19106.100000023842,
+      "submitMs": 0.5,
+      "azimuth": 2.4360079314876097
+    },
+    "西圣器室": {
+      "id": "sagrada-familia",
+      "position": [
+        -3.1691962406738297,
+        1.6116334493404176,
+        -2.819522717284019
+      ],
+      "target": [
+        -1.258146178156138,
+        1.045281183198441,
+        -1.447366211879029
+      ],
+      "direction": [
+        0.7897386085447179,
+        -0.23404423535606453,
+        0.5670416440354695
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 30,
+      "triangles": 72956,
+      "geometries": 75,
+      "textures": 9,
+      "time": 20342.100000023842,
+      "submitMs": 0.40000009536743164,
+      "azimuth": -2.1935087437479797
+    },
+    "中央塔群": {
+      "id": "sagrada-familia",
+      "position": [
+        3.174861854551289,
+        8.399820064880776,
+        2.619462891343538
+      ],
+      "target": [
+        -0.0005630481238398368,
+        7.6890944792583324,
+        0.00023040308420113452
+      ],
+      "direction": [
+        -0.7601838753212828,
+        -0.17014482991340726,
+        -0.6270336614211828
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 27,
+      "triangles": 76444,
+      "geometries": 75,
+      "textures": 9,
+      "time": 21614.699999928474,
+      "submitMs": 0.3999999761581421,
+      "azimuth": 0.8810886788929189
+    }
+  },
+  "detailOrbit": null,
+  "gpuResources": {
+    "initial": {
+      "id": null,
+      "position": [
+        6.219913608976408,
+        4.334569845356468,
+        -6.9079138952856125
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        -0.6064382790875885,
+        -0.42261826174069955,
+        0.6735179422261545
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 3,
+      "textures": 6,
+      "time": 1786.5,
+      "submitMs": 0.20000004768371582,
+      "azimuth": 2.408554367752175
+    },
+    "afterFirst": {
+      "id": null,
+      "position": [
+        12.377683539082565,
+        7.417578498103042,
+        5.950637030101948
+      ],
+      "target": [
+        -0.15564064973994055,
+        3.433248681231852,
+        0.06368920205717868
+      ],
+      "direction": [
+        -0.8698345296690381,
+        -0.2765194293302706,
+        -0.40856443334963055
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 21675,
+      "submitMs": 0.10000002384185791,
+      "azimuth": 1.131678216933947
+    },
+    "afterSwitches": {
+      "id": null,
+      "position": [
+        4.499505734947453,
+        4.47174472385962,
+        11.346484405705082
+      ],
+      "target": [
+        -3.843035272482068e-37,
+        3.0552168524072556,
+        1.590785457145323e-37
+      ],
+      "direction": [
+        -0.3661708748416771,
+        -0.11527738389100835,
+        -0.9233796701145883
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 23711.100000023842,
+      "submitMs": 0.20000004768371582,
+      "azimuth": 0.37753307270778036
+    }
+  },
+  "productionResources": {
+    "requests": 16,
+    "bytes": 2937119,
+    "scripts": 1401453,
+    "selectionRequests": 0,
+    "selectionBytes": 0,
+    "standaloneModel": 0
+  },
+  "focusAfterEscape": "sagrada-familia",
+  "narrow": {
+    "390": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    },
+    "320": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    }
+  },
+  "recovery": {
+    "deliberatelyAborted": [
+      "http://127.0.0.1:4187/night-web/assets/landmarks/earth-day.webp"
+    ],
+    "rapidModelSwitches": 4,
+    "lastModel": "sagrada-familia",
+    "canvasCount": 1,
+    "exceptions": []
+  },
+  "webglUnavailableFallback": "visible, dossier usable",
+  "errors": []
+}

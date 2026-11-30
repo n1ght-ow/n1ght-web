@@ -1,0 +1,458 @@
+{
+  "browser": "158.0.8127.88",
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU (0x000025E2) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "dev": "http://127.0.0.1:3000/",
+  "production": "http://127.0.0.1:4187/night-web/",
+  "clickToFirstSubmittedFrameMs": 1542.6000000238419,
+  "modelBuilderMs": 137.79999995231628,
+  "firstRenderSubmitMs": 1358.1000000238419,
+  "normal": {
+    "id": "empire-state",
+    "position": [
+      10.634120049196266,
+      6.146320994028596,
+      12.225675197238623
+    ],
+    "target": [
+      0,
+      4.110000133544206,
+      0.007750034332275395
+    ],
+    "direction": [
+      -0.6513970329271841,
+      -0.12473560204988621,
+      -0.7484136122993178
+    ],
+    "fov": 40,
+    "near": 0.008,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 78,
+    "triangles": 150082,
+    "geometries": 81,
+    "textures": 10,
+    "time": 7762.600000023842,
+    "submitMs": 0.2999999523162842,
+    "azimuth": 0.7162018847788657
+  },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "staticRenderLoop": {
+    "n": 120,
+    "medianMs": 6.049999952316284,
+    "p95Ms": 6.300000071525574,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.3999999761581421,
+    "lastCalls": 78,
+    "lastTriangles": 150082,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null
+  },
+  "rotatingRenderLoop": {
+    "n": 120,
+    "medianMs": 6.099999904632568,
+    "p95Ms": 6.399999976158142,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.3999999761581421,
+    "lastCalls": 153,
+    "lastTriangles": 300158,
+    "shadowUpdateFrames": 61,
+    "maxShadowCalls": 153,
+    "maxShadowTriangles": 300158
+  },
+  "near": {
+    "id": "empire-state",
+    "position": [
+      0.035408068361897145,
+      0.24846548164380797,
+      1.337990947082975
+    ],
+    "target": [
+      0,
+      0.23486643210653282,
+      1.236870550789438
+    ],
+    "direction": [
+      -0.32785248483238083,
+      -0.12591712534514016,
+      -0.9362999656808975
+    ],
+    "fov": 40,
+    "near": 0.008,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 29,
+    "triangles": 50576,
+    "geometries": 81,
+    "textures": 10,
+    "time": 11580.399999976158,
+    "submitMs": 0.2999999523162842,
+    "azimuth": 0.33681515246003557
+  },
+  "orbitedNear": {
+    "id": "empire-state",
+    "position": [
+      -0.0481987076365159,
+      0.2582114607792997,
+      1.3306569795434826
+    ],
+    "target": [
+      0,
+      0.23486643210653282,
+      1.236870550789438
+    ],
+    "direction": [
+      0.44628432996773726,
+      -0.2161576728959882,
+      -0.8683928588337417
+    ],
+    "fov": 40,
+    "near": 0.008,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 29,
+    "triangles": 50576,
+    "geometries": 81,
+    "textures": 10,
+    "time": 14343.600000023842,
+    "submitMs": 0.10000002384185791,
+    "azimuth": -0.47472137775455725
+  },
+  "userDrag": {
+    "n": 120,
+    "medianMs": 6.099999904632568,
+    "p95Ms": 6.400000095367432,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.2999999523162842,
+    "lastCalls": 29,
+    "lastTriangles": 50576,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null,
+    "panTargetShift": 0.012361840441132197
+  },
+  "focus": {
+    "五层街区基座": {
+      "id": "empire-state",
+      "position": [
+        0.41603115736108215,
+        0.394652796722305,
+        2.424967907721113
+      ],
+      "target": [
+        -1.2847519133605153e-07,
+        0.23487218060174989,
+        1.2368686630400108
+      ],
+      "direction": [
+        -0.3278590683412264,
+        -0.12591727046433798,
+        -0.9362976408734747
+      ],
+      "fov": 40,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 37,
+      "triangles": 60062,
+      "geometries": 81,
+      "textures": 10,
+      "time": 16319.300000071526,
+      "submitMs": 0.20000004768371582,
+      "azimuth": 0.3368221903802477
+    },
+    "装饰艺术对称退台": {
+      "id": "empire-state",
+      "position": [
+        3.5431310721211937,
+        2.9205226751591655,
+        3.139638991043654
+      ],
+      "target": [
+        0.2591546278793192,
+        2.3357875480285055,
+        0.5582043972132571
+      ],
+      "direction": [
+        -0.7785909681665423,
+        -0.13863360364594468,
+        -0.612026819861373
+      ],
+      "fov": 40,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 45,
+      "triangles": 124260,
+      "geometries": 81,
+      "textures": 10,
+      "time": 17622.399999976158,
+      "submitMs": 0.5,
+      "azimuth": 0.9046073353766131
+    },
+    "102 层系泊圆塔与塔尖": {
+      "id": "empire-state",
+      "position": [
+        1.8956114981843395,
+        7.216862374344754,
+        2.099678057285246
+      ],
+      "target": [
+        -7.903448571444695e-20,
+        6.762226648954182,
+        2.264802274677292e-05
+      ],
+      "direction": [
+        -0.6616298144768354,
+        -0.15868259447298116,
+        -0.7328477487218419
+      ],
+      "fov": 40,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 28,
+      "triangles": 24574,
+      "geometries": 81,
+      "textures": 10,
+      "time": 18888.899999976158,
+      "submitMs": 0.2999999523162842,
+      "azimuth": 0.7343710878364743
+    },
+    "86 层室外观景台": {
+      "id": "empire-state",
+      "position": [
+        1.2656216896789552,
+        6.229771772394607,
+        1.4893624935218566
+      ],
+      "target": [
+        0.21939996809708082,
+        5.954954277544232,
+        0.23936655732339768
+      ],
+      "direction": [
+        -0.6329015315815673,
+        -0.16624813823711138,
+        -0.7561727367833363
+      ],
+      "fov": 40,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 33,
+      "triangles": 78806,
+      "geometries": 81,
+      "textures": 10,
+      "time": 20167.5,
+      "submitMs": 0.2999999523162842,
+      "azimuth": 0.696886609043921
+    }
+  },
+  "detailOrbit": null,
+  "gpuResources": {
+    "initial": {
+      "id": null,
+      "position": [
+        6.219913608976408,
+        4.334569845356468,
+        -6.9079138952856125
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        -0.6064382790875885,
+        -0.42261826174069955,
+        0.6735179422261545
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 3,
+      "textures": 6,
+      "time": 1835.8999999761581,
+      "submitMs": 0.19999992847442627,
+      "azimuth": 2.408554367752175
+    },
+    "afterFirst": {
+      "id": null,
+      "position": [
+        9.897027133844986,
+        5.843791206590913,
+        9.030710676132152
+      ],
+      "target": [
+        -2.3240762663717346e-30,
+        3.4237041884960724,
+        0.006455918282785679
+      ],
+      "direction": [
+        -0.7271622890496208,
+        -0.177810567959253,
+        -0.6630372593649045
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 20228.899999976158,
+      "submitMs": 0.09999990463256836,
+      "azimuth": 0.8314919843283141
+    },
+    "afterSwitches": {
+      "id": null,
+      "position": [
+        4.502496641329712,
+        4.471506247143843,
+        11.314749375188802
+      ],
+      "target": [
+        -2.1951618416078406e-31,
+        3.0499053982335114,
+        -1.232674328843566e-31
+      ],
+      "direction": [
+        -0.36723949281167456,
+        -0.11595077494167658,
+        -0.9228708320831517
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 22155.100000023842,
+      "submitMs": 0.20000004768371582,
+      "azimuth": 0.37872202719565046
+    }
+  },
+  "productionResources": {
+    "requests": 16,
+    "bytes": 2937119,
+    "scripts": 1401453,
+    "selectionRequests": 0,
+    "selectionBytes": 0,
+    "standaloneModel": 0
+  },
+  "focusAfterEscape": "empire-state",
+  "narrow": {
+    "390": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    },
+    "320": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    }
+  },
+  "recovery": {
+    "deliberatelyAborted": [
+      "http://127.0.0.1:4187/night-web/assets/landmarks/earth-day.webp"
+    ],
+    "rapidModelSwitches": 4,
+    "lastModel": "empire-state",
+    "canvasCount": 1,
+    "exceptions": []
+  },
+  "webglUnavailableFallback": "visible, dossier usable",
+  "errors": []
+}

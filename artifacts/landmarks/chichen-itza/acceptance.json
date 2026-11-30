@@ -3,7 +3,9 @@
   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU (0x000025E2) Direct3D11 vs_5_0 ps_5_0, D3D11)",
   "dev": "http://127.0.0.1:3000/",
   "production": "http://127.0.0.1:4187/night-web/",
-  "clickToFirstSubmittedFrameMs": 1155.5,
+  "clickToFirstSubmittedFrameMs": 727.5,
+  "modelBuilderMs": 31.399999976158142,
+  "firstRenderSubmitMs": 664.3000000715256,
   "normal": {
     "id": "chichen-itza",
     "position": [
@@ -32,48 +34,60 @@
       "width": 1440,
       "height": 836
     },
+    "shadowUpdate": false,
     "calls": 60,
     "triangles": 22396,
     "geometries": 63,
     "textures": 9,
-    "time": 7331.600000023842,
+    "time": 6560.100000023842,
     "submitMs": 0.3999999761581421,
     "azimuth": 0.6122612753630161
   },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
   "staticRenderLoop": {
+    "n": 120,
+    "medianMs": 6.099999904632568,
+    "p95Ms": 6.300000071525574,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.30000007152557373,
+    "lastCalls": 60,
+    "lastTriangles": 22396,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null
+  },
+  "rotatingRenderLoop": {
     "n": 120,
     "medianMs": 6.0,
     "p95Ms": 6.399999976158142,
     "longOver32Ms": 0,
-    "medianCpuSubmitMs": 0.3999999761581421,
-    "lastCalls": 60,
-    "lastTriangles": 22396
-  },
-  "rotatingRenderLoop": {
-    "n": 120,
-    "medianMs": 6.099999904632568,
-    "p95Ms": 6.800000071525574,
-    "longOver32Ms": 0,
-    "medianCpuSubmitMs": 0.3999999761581421,
-    "lastCalls": 60,
-    "lastTriangles": 22396
+    "medianCpuSubmitMs": 0.30000007152557373,
+    "lastCalls": 118,
+    "lastTriangles": 44788,
+    "shadowUpdateFrames": 61,
+    "maxShadowCalls": 118,
+    "maxShadowTriangles": 44788
   },
   "near": {
     "id": "chichen-itza",
     "position": [
-      0.05668891012014712,
-      1.8686808709240723,
-      1.9724402338326106
+      0.05668891021855041,
+      1.8686808726506483,
+      1.9724402325077492
     ],
     "target": [
-      0.019999980926513665,
-      1.8092568065519508,
-      0.0818918137936979
+      0.019999980926513672,
+      1.8092568083200944,
+      0.08189181379369792
     ],
     "direction": [
-      -0.01939327321199504,
-      -0.031410759078128445,
-      -0.9993184002950515
+      -0.019393273277575444,
+      -0.03141075907812844,
+      -0.9993184002937789
     ],
     "fov": 40,
     "near": 0.025,
@@ -86,30 +100,31 @@
       "width": 1440,
       "height": 836
     },
+    "shadowUpdate": false,
     "calls": 57,
     "triangles": 13380,
     "geometries": 63,
     "textures": 9,
-    "time": 10137.800000071526,
-    "submitMs": 0.9000000953674316,
-    "azimuth": 0.01940406498541238
+    "time": 9329.600000023842,
+    "submitMs": 0.3999999761581421,
+    "azimuth": 0.019404065051037506
   },
   "orbitedNear": {
     "id": "chichen-itza",
     "position": [
-      -1.4766209802583368,
-      2.082404186955544,
-      1.7872593972238358
+      -1.476620979100448,
+      2.082404188529483,
+      1.7872593960438052
     ],
     "target": [
-      0.019999980926513665,
-      1.8092568065519508,
-      0.0818918137936979
+      0.019999980926513672,
+      1.8092568083200944,
+      0.08189181379369792
     ],
     "direction": [
-      0.6548799431630247,
-      -0.11952173970102539,
-      -0.7462216921141022
+      0.6548799431326383,
+      -0.11952173970297132,
+      -0.7462216921404574
     ],
     "fov": 40,
     "near": 0.025,
@@ -122,14 +137,130 @@
       "width": 1440,
       "height": 836
     },
+    "shadowUpdate": false,
     "calls": 57,
     "triangles": 13380,
     "geometries": 63,
     "textures": 9,
-    "time": 10603.700000047684,
+    "time": 9789.800000071526,
     "submitMs": 0.20000004768371582,
-    "azimuth": -0.7204534260510149
+    "azimuth": -0.7204534260104866
   },
+  "userDrag": null,
+  "focus": {
+    "北阶与蛇首": {
+      "id": "chichen-itza",
+      "position": [
+        1.8965538859745823,
+        0.9380587877416282,
+        4.750601727782542
+      ],
+      "target": [
+        0.3787451148127252,
+        0.31522609736748536,
+        3.1692006392626015
+      ],
+      "direction": [
+        -0.6660841208820082,
+        -0.27332755806047243,
+        -0.6939913471460155
+      ],
+      "fov": 40,
+      "near": 0.025,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 50,
+      "triangles": 20296,
+      "geometries": 63,
+      "textures": 9,
+      "time": 11074.600000023842,
+      "submitMs": 0.2999999523162842,
+      "azimuth": 0.7648821616259627
+    },
+    "九层台基与石板饰带": {
+      "id": "chichen-itza",
+      "position": [
+        4.024119810809789,
+        1.8758550204173383,
+        3.517501566203208
+      ],
+      "target": [
+        1.902924683919051,
+        1.4214572036394926,
+        1.7537179123197806
+      ],
+      "direction": [
+        -0.7586892460225089,
+        -0.16252476381594838,
+        -0.6308536511080581
+      ],
+      "fov": 40,
+      "near": 0.025,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 59,
+      "triangles": 21204,
+      "geometries": 63,
+      "textures": 9,
+      "time": 12335.300000071526,
+      "submitMs": 0.5,
+      "azimuth": 0.8771382328098246
+    },
+    "顶殿北檐廊": {
+      "id": "chichen-itza",
+      "position": [
+        0.45023409536596876,
+        3.677881079082897,
+        3.017841775713522
+      ],
+      "target": [
+        6.49908570438369e-05,
+        3.2552857433127,
+        0.5783813745602532
+      ],
+      "direction": [
+        -0.17889498462331524,
+        -0.16793730475343024,
+        -0.9694295467690149
+      ],
+      "fov": 40,
+      "near": 0.025,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 58,
+      "triangles": 14572,
+      "geometries": 63,
+      "textures": 9,
+      "time": 13565.300000071526,
+      "submitMs": 0.20000004768371582,
+      "azimuth": 0.1824834168714816
+    }
+  },
+  "detailOrbit": null,
   "gpuResources": {
     "initial": {
       "id": null,
@@ -159,30 +290,31 @@
         "width": 1440,
         "height": 836
       },
+      "shadowUpdate": false,
       "calls": 4,
       "triangles": 36288,
       "geometries": 3,
-      "textures": 3,
-      "time": 1440.1000000238419,
-      "submitMs": 0.20000004768371582,
+      "textures": 6,
+      "time": 1761,
+      "submitMs": 0.19999992847442627,
       "azimuth": 2.408554367752175
     },
     "afterFirst": {
       "id": null,
       "position": [
-        8.13947115455865,
-        5.759354622672894,
-        8.625366509276331
+        8.121740059798736,
+        5.7461937805000565,
+        8.481884451434645
       ],
       "target": [
-        0.016184133033249712,
-        1.4640640344839368,
-        0.06626746363614411
+        0.016034639001627625,
+        1.4505403669128516,
+        0.06565534618234016
       ],
       "direction": [
-        -0.6468776740124822,
-        -0.34204473848243055,
-        -0.6815824761103286
+        -0.6510911078098194,
+        -0.34504852997044705,
+        -0.6760339350182177
       ],
       "fov": 40,
       "near": 0.04,
@@ -195,30 +327,31 @@
         "width": 1440,
         "height": 836
       },
+      "shadowUpdate": false,
       "calls": 4,
       "triangles": 36288,
       "geometries": 5,
       "textures": 9,
-      "time": 14609.300000071526,
-      "submitMs": 0.20000004768371582,
-      "azimuth": 0.7592800217599708
+      "time": 13633.399999976158,
+      "submitMs": 0.19999992847442627,
+      "azimuth": 0.7666057436133038
     },
     "afterSwitches": {
       "id": null,
       "position": [
-        4.617034589932048,
-        4.46237368653382,
-        10.099443768926358
+        4.5005032812466625,
+        4.471665185574276,
+        11.335899934578004
       ],
       "target": [
         0,
-        2.846501149687201,
+        3.0534453421099537,
         0
       ],
       "direction": [
-        -0.41143763541591283,
-        -0.14399519058042629,
-        -0.8999913650991711
+        -0.36652682847966506,
+        -0.11550166477557004,
+        -0.923210403666851
       ],
       "fov": 40,
       "near": 0.04,
@@ -231,19 +364,22 @@
         "width": 1440,
         "height": 836
       },
+      "shadowUpdate": false,
       "calls": 4,
       "triangles": 36288,
       "geometries": 5,
       "textures": 9,
-      "time": 20463.300000071526,
-      "submitMs": 0.30000007152557373,
-      "azimuth": 0.4287899855784715
+      "time": 16195.100000023842,
+      "submitMs": 0.10000002384185791,
+      "azimuth": 0.3779290052590702
     }
   },
   "productionResources": {
     "requests": 16,
-    "bytes": 2835189,
-    "scripts": 1299523,
+    "bytes": 2937119,
+    "scripts": 1401453,
+    "selectionRequests": 0,
+    "selectionBytes": 0,
     "standaloneModel": 0
   },
   "focusAfterEscape": "chichen-itza",
@@ -259,6 +395,7 @@
       "errors": []
     }
   },
+  "recovery": null,
   "webglUnavailableFallback": "visible, dossier usable",
   "errors": []
 }

@@ -1,0 +1,458 @@
+{
+  "browser": "158.0.8127.88",
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU (0x000025E2) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "dev": "http://127.0.0.1:3000/",
+  "production": "http://127.0.0.1:4187/night-web/",
+  "clickToFirstSubmittedFrameMs": 913.3999999761581,
+  "modelBuilderMs": 216.80000007152557,
+  "firstRenderSubmitMs": 650.2999999523163,
+  "normal": {
+    "id": "giza-pyramid",
+    "position": [
+      10.71165702453457,
+      5.7994789316034225,
+      10.868439712102317
+    ],
+    "target": [
+      0.10000002384185819,
+      1.9743467569351196,
+      0.009999990463256836
+    ],
+    "direction": [
+      -0.6777539014346439,
+      -0.24430663888923204,
+      -0.6935156200726595
+    ],
+    "fov": 40,
+    "near": 0.01,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 33,
+    "triangles": 229836,
+    "geometries": 36,
+    "textures": 9,
+    "time": 6711.200000047684,
+    "submitMs": 0.20000004768371582,
+    "azimuth": 0.7739044166824175
+  },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "staticRenderLoop": {
+    "n": 120,
+    "medianMs": 6.099999964237213,
+    "p95Ms": 6.200000047683716,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.20000004768371582,
+    "lastCalls": 33,
+    "lastTriangles": 229836,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null
+  },
+  "rotatingRenderLoop": {
+    "n": 120,
+    "medianMs": 6.099999904632568,
+    "p95Ms": 6.300000071525574,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.2999999523162842,
+    "lastCalls": 64,
+    "lastTriangles": 459668,
+    "shadowUpdateFrames": 61,
+    "maxShadowCalls": 64,
+    "maxShadowTriangles": 459668
+  },
+  "near": {
+    "id": "giza-pyramid",
+    "position": [
+      -0.03360109748912389,
+      0.49355417411781716,
+      2.9969534164698457
+    ],
+    "target": [
+      -0.06950291856972936,
+      0.49434024179978275,
+      2.861637337082747
+    ],
+    "direction": [
+      -0.2564415791471818,
+      0.005614769156897115,
+      -0.9665434241935612
+    ],
+    "fov": 40,
+    "near": 0.01,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 31,
+    "triangles": 229524,
+    "geometries": 36,
+    "textures": 9,
+    "time": 10516.899999976158,
+    "submitMs": 0.19999992847442627,
+    "azimuth": 0.25934304474260905
+  },
+  "orbitedNear": {
+    "id": "giza-pyramid",
+    "position": [
+      -0.14267049391845624,
+      0.5063670069257954,
+      2.98038860165788
+    ],
+    "target": [
+      -0.06950291856972936,
+      0.49434024179978275,
+      2.861637337082747
+    ],
+    "direction": [
+      0.522625538205177,
+      -0.0859054651858021,
+      -0.8482233183937825
+    ],
+    "fov": 40,
+    "near": 0.01,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 30,
+    "triangles": 229512,
+    "geometries": 36,
+    "textures": 9,
+    "time": 13225.700000047684,
+    "submitMs": 0.20000004768371582,
+    "azimuth": -0.5522037397267117
+  },
+  "userDrag": {
+    "n": 120,
+    "medianMs": 6.099999964237213,
+    "p95Ms": 6.399999976158142,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.20000004768371582,
+    "lastCalls": 31,
+    "lastTriangles": 229524,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null,
+    "panTargetShift": 0.016030673691231293
+  },
+  "focus": {
+    "现存塔顶与缺失的顶石": {
+      "id": "giza-pyramid",
+      "position": [
+        3.82770676017385,
+        4.40561018304213,
+        4.127132733846177
+      ],
+      "target": [
+        0.00040065149619297074,
+        3.4440845442216848,
+        3.994596704481835e-05
+      ],
+      "direction": [
+        -0.6702648496201181,
+        -0.16838915399232124,
+        -0.7227656080510962
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 29,
+      "triangles": 229620,
+      "geometries": 36,
+      "textures": 9,
+      "time": 15128.5,
+      "submitMs": 0.3999999761581421,
+      "azimuth": 0.7477278296385791
+    },
+    "阶梯状巨石垒层": {
+      "id": "giza-pyramid",
+      "position": [
+        1.6096565333290616,
+        0.8461391866961403,
+        4.839643286364013
+      ],
+      "target": [
+        0.7877591134625056,
+        0.4848531328195528,
+        2.960386921157665
+      ],
+      "direction": [
+        -0.3946303572828716,
+        -0.17346987723332313,
+        -0.9023165092158344
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 32,
+      "triangles": 229608,
+      "geometries": 36,
+      "textures": 9,
+      "time": 16334.399999976158,
+      "submitMs": 0.19999992847442627,
+      "azimuth": 0.4122866094589133
+    },
+    "北面原入口与盗洞": {
+      "id": "giza-pyramid",
+      "position": [
+        0.33046143097865477,
+        0.485592480067743,
+        4.369071027878737
+      ],
+      "target": [
+        -0.06950263017880583,
+        0.4943427598679269,
+        2.8616324853302255
+      ],
+      "direction": [
+        -0.2564494640735975,
+        0.005610515501710914,
+        -0.9665413568452049
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 32,
+      "triangles": 229608,
+      "geometries": 36,
+      "textures": 9,
+      "time": 17516.100000023842,
+      "submitMs": 0.2999999523162842,
+      "azimuth": 0.2593511962772513
+    },
+    "内部墓室与廊道（示意）": {
+      "id": "giza-pyramid",
+      "position": [
+        4.2275342101835305,
+        4.30634047031546,
+        4.676294355707234
+      ],
+      "target": [
+        -0.11906974110061092,
+        1.3625977339818862,
+        0.04983086199629712
+      ],
+      "direction": [
+        -0.6211795675616713,
+        -0.4206946067465541,
+        -0.6611747066383116
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 30,
+      "triangles": 229476,
+      "geometries": 36,
+      "textures": 9,
+      "time": 18882.800000071526,
+      "submitMs": 0.40000009536743164,
+      "azimuth": 0.7542194329121217
+    }
+  },
+  "detailOrbit": null,
+  "gpuResources": {
+    "initial": {
+      "id": null,
+      "position": [
+        6.219913608976408,
+        4.334569845356468,
+        -6.9079138952856125
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        -0.6064382790875885,
+        -0.42261826174069955,
+        0.6735179422261545
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 3,
+      "textures": 6,
+      "time": 1761.2000000476837,
+      "submitMs": 0.10000002384185791,
+      "azimuth": 2.408554367752175
+    },
+    "afterFirst": {
+      "id": null,
+      "position": [
+        10.912072314862755,
+        5.205475245420359,
+        9.422875906712175
+      ],
+      "target": [
+        0.0016300613715521536,
+        0.9971727337367441,
+        0.005960579162588265
+      ],
+      "direction": [
+        -0.7266754575375882,
+        -0.2802883771421575,
+        -0.6272010882097963
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 18933.600000023842,
+      "submitMs": 0.10000002384185791,
+      "azimuth": 0.8587401137551719
+    },
+    "afterSwitches": {
+      "id": null,
+      "position": [
+        4.498507608713918,
+        4.471824308385411,
+        11.357075030228883
+      ],
+      "target": [
+        -2.2857071338058974e-28,
+        3.056989392591222,
+        -1.455630646188925e-28
+      ],
+      "direction": [
+        -0.3658151728962106,
+        -0.11505328530250387,
+        -0.9235485914774686
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 21618.399999976158,
+      "submitMs": 0.09999990463256836,
+      "azimuth": 0.37713752448668186
+    }
+  },
+  "productionResources": {
+    "requests": 16,
+    "bytes": 2937119,
+    "scripts": 1401453,
+    "selectionRequests": 0,
+    "selectionBytes": 0,
+    "standaloneModel": 0
+  },
+  "focusAfterEscape": "giza-pyramid",
+  "narrow": {
+    "390": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    },
+    "320": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    }
+  },
+  "recovery": {
+    "deliberatelyAborted": [
+      "http://127.0.0.1:4187/night-web/assets/landmarks/earth-day.webp"
+    ],
+    "rapidModelSwitches": 4,
+    "lastModel": "giza-pyramid",
+    "canvasCount": 1,
+    "exceptions": []
+  },
+  "webglUnavailableFallback": "visible, dossier usable",
+  "errors": []
+}

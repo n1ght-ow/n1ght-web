@@ -1,0 +1,381 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "browser": "158.0.8127.88",
+  "views": {
+    "V01-red-square": {
+      "id": "st-basils",
+      "position": [
+        -7.6,
+        2.2,
+        -13.5
+      ],
+      "target": [
+        0,
+        2.55,
+        0
+      ],
+      "direction": [
+        0.4904425266276109,
+        0.022586168989429424,
+        0.8711808038779931
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 58,
+      "triangles": 34332,
+      "geometries": 33,
+      "textures": 9,
+      "time": 3150.1999999284744,
+      "submitMs": 0.3999999761581421,
+      "azimuth": -2.628851575853321
+    },
+    "V02-west": {
+      "id": "st-basils",
+      "position": [
+        -15,
+        2,
+        -0.15
+      ],
+      "target": [
+        0,
+        2.57,
+        0
+      ],
+      "direction": [
+        0.9992288928273029,
+        0.03797069792743749,
+        0.009992288928272643
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 30,
+      "triangles": 17168,
+      "geometries": 33,
+      "textures": 9,
+      "time": 3344.1999999284744,
+      "submitMs": 0.3999999761581421,
+      "azimuth": -1.5807959934815619
+    },
+    "V03-south": {
+      "id": "st-basils",
+      "position": [
+        -0.5,
+        2.05,
+        14.5
+      ],
+      "target": [
+        0,
+        2.55,
+        0
+      ],
+      "direction": [
+        0.034441829515914534,
+        0.034441829515914534,
+        -0.9988130559615215
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 58,
+      "triangles": 34332,
+      "geometries": 33,
+      "textures": 9,
+      "time": 3538.1999999284744,
+      "submitMs": 0.5999999046325684,
+      "azimuth": -0.034469100999508014
+    },
+    "V04-east": {
+      "id": "st-basils",
+      "position": [
+        14.5,
+        2.12,
+        0.3
+      ],
+      "target": [
+        0,
+        2.58,
+        0
+      ],
+      "direction": [
+        -0.9992835293522048,
+        0.03170140851738029,
+        -0.020674831641769864
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 58,
+      "triangles": 34332,
+      "geometries": 33,
+      "textures": 9,
+      "time": 3732.100000023842,
+      "submitMs": 0.5,
+      "azimuth": 1.5501096230150524
+    },
+    "V05-top": {
+      "id": "st-basils",
+      "position": [
+        -2.7,
+        12.5,
+        -0.7
+      ],
+      "target": [
+        0,
+        2,
+        0
+      ],
+      "direction": [
+        0.24852355686268973,
+        -0.9664804989104592,
+        0.06443203326069737
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 58,
+      "triangles": 34332,
+      "geometries": 33,
+      "textures": 9,
+      "time": 3938.100000023842,
+      "submitMs": 0.6000000238418579,
+      "azimuth": -1.8244704229335393
+    },
+    "V06-low": {
+      "id": "st-basils",
+      "position": [
+        -5.3,
+        0.15,
+        -5.5
+      ],
+      "target": [
+        0,
+        2.15,
+        0
+      ],
+      "direction": [
+        0.6712626307263716,
+        0.2533066531042912,
+        0.6965932960368003
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 58,
+      "triangles": 34332,
+      "geometries": 33,
+      "textures": 9,
+      "time": 4156.199999928474,
+      "submitMs": 0.5,
+      "azimuth": -2.374710892260354
+    },
+    "V07-west-stair": {
+      "id": "st-basils",
+      "position": [
+        -4.53,
+        0.42,
+        -3.46
+      ],
+      "target": [
+        -1.8,
+        0.76,
+        -1.81
+      ],
+      "direction": [
+        0.8510084216897058,
+        0.10598639684047616,
+        0.5143457493728991
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 23,
+      "triangles": 13240,
+      "geometries": 33,
+      "textures": 9,
+      "time": 4355.899999976158,
+      "submitMs": 0.20000004768371582,
+      "azimuth": -2.1144416223281017
+    },
+    "V08-lower-churches": {
+      "id": "st-basils",
+      "position": [
+        5.3,
+        0.4,
+        -2.32
+      ],
+      "target": [
+        2,
+        0.8,
+        -0.75
+      ],
+      "direction": [
+        -0.8976510052610785,
+        0.1088061824558883,
+        0.4270642661393612
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 23,
+      "triangles": 13240,
+      "geometries": 33,
+      "textures": 9,
+      "time": 4538,
+      "submitMs": 0.3999999761581421,
+      "azimuth": 2.01486259553418
+    },
+    "V09-domes": {
+      "id": "st-basils",
+      "position": [
+        -4.3,
+        5.67,
+        2
+      ],
+      "target": [
+        -0.39,
+        4.12,
+        0.39
+      ],
+      "direction": [
+        0.8681881900738011,
+        -0.3441666738144224,
+        -0.35748925473627113
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 30,
+      "triangles": 17168,
+      "geometries": 33,
+      "textures": 9,
+      "time": 4774.199999928474,
+      "submitMs": 0.2999999523162842,
+      "azimuth": -1.1801892830972098
+    },
+    "V10-belfry": {
+      "id": "st-basils",
+      "position": [
+        4.55,
+        2.95,
+        5.52
+      ],
+      "target": [
+        2.04,
+        2.14,
+        1.48
+      ],
+      "direction": [
+        -0.5202388191737011,
+        -0.16788583407597527,
+        -0.8373565057616542
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 30,
+      "triangles": 17168,
+      "geometries": 33,
+      "textures": 9,
+      "time": 5010.600000023842,
+      "submitMs": 0.40000009536743164,
+      "azimuth": 0.5559249290296294
+    }
+  },
+  "errors": []
+}

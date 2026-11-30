@@ -1,0 +1,381 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "browser": "158.0.8127.88",
+  "views": {
+    "V01-trocadero": {
+      "id": "eiffel",
+      "position": [
+        0.1,
+        2.1,
+        18
+      ],
+      "target": [
+        0,
+        3.95,
+        0
+      ],
+      "direction": [
+        -0.005526359179600531,
+        0.10223764482260986,
+        -0.9947446523280958
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 60,
+      "triangles": 50188,
+      "geometries": 34,
+      "textures": 9,
+      "time": 2808.4000000953674,
+      "submitMs": 0.30000007152557373,
+      "azimuth": 0.005555498400692622
+    },
+    "V02-mars": {
+      "id": "eiffel",
+      "position": [
+        4,
+        0.09,
+        -15.8
+      ],
+      "target": [
+        0,
+        3.7,
+        0
+      ],
+      "direction": [
+        -0.23961458320508186,
+        0.2162521613425864,
+        0.9464776036600735
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 60,
+      "triangles": 50188,
+      "geometries": 34,
+      "textures": 9,
+      "time": 2984.3000000715256,
+      "submitMs": 0.3999999761581421,
+      "azimuth": 2.8936378087741024
+    },
+    "V03-west": {
+      "id": "eiffel",
+      "position": [
+        -16.6,
+        2.7,
+        3.4
+      ],
+      "target": [
+        0,
+        3.8,
+        0
+      ],
+      "direction": [
+        0.9776044551050692,
+        0.06478101810937203,
+        -0.20023223779260452
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 60,
+      "triangles": 50188,
+      "geometries": 34,
+      "textures": 9,
+      "time": 3148,
+      "submitMs": 0.5999999046325684,
+      "azimuth": -1.3687711703913044
+    },
+    "V04-back": {
+      "id": "eiffel",
+      "position": [
+        -0.2,
+        4,
+        -17
+      ],
+      "target": [
+        0,
+        4,
+        0
+      ],
+      "direction": [
+        0.011763891800361704,
+        -0.0,
+        0.9999308030307446
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 60,
+      "triangles": 50188,
+      "geometries": 34,
+      "textures": 9,
+      "time": 3311.8000000715256,
+      "submitMs": 0.7000000476837158,
+      "azimuth": -3.1298284904400346
+    },
+    "V05-overhead": {
+      "id": "eiffel",
+      "position": [
+        2.7,
+        16,
+        4.2
+      ],
+      "target": [
+        0,
+        4.9,
+        0
+      ],
+      "direction": [
+        -0.22183373630122386,
+        -0.9119831381272533,
+        -0.3450747009130149
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 31,
+      "triangles": 25096,
+      "geometries": 34,
+      "textures": 9,
+      "time": 3493.100000023842,
+      "submitMs": 0.2999999523162842,
+      "azimuth": 0.5713374798336268
+    },
+    "V06-foot": {
+      "id": "eiffel",
+      "position": [
+        2.3,
+        0.32,
+        2.65
+      ],
+      "target": [
+        1.12,
+        0.5,
+        1.13
+      ],
+      "direction": [
+        -0.6105554002430105,
+        0.09313556952859482,
+        -0.7864781426859119
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 17,
+      "triangles": 16432,
+      "geometries": 34,
+      "textures": 9,
+      "time": 3729.600000023842,
+      "submitMs": 0.3999999761581421,
+      "azimuth": 0.6601315920749262
+    },
+    "V07-arch": {
+      "id": "eiffel",
+      "position": [
+        0.06,
+        0.3,
+        3.75
+      ],
+      "target": [
+        0.33,
+        0.98,
+        1.04
+      ],
+      "direction": [
+        0.09618717950184603,
+        0.24224919281946397,
+        -0.965434283148158
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 20,
+      "triangles": 18016,
+      "geometries": 34,
+      "textures": 9,
+      "time": 3996.2000000476837,
+      "submitMs": 0.5,
+      "azimuth": -0.09930328897070052
+    },
+    "V08-first-deck": {
+      "id": "eiffel",
+      "position": [
+        1.62,
+        2.26,
+        2.28
+      ],
+      "target": [
+        0,
+        1.35,
+        0.32
+      ],
+      "direction": [
+        -0.5998313468565319,
+        -0.3369422997774345,
+        -0.7257218764437051
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 17,
+      "triangles": 16432,
+      "geometries": 34,
+      "textures": 9,
+      "time": 4250.600000023842,
+      "submitMs": 0.2999999523162842,
+      "azimuth": 0.6907101006024987
+    },
+    "V09-summit": {
+      "id": "eiffel",
+      "position": [
+        1.65,
+        7.77,
+        2.15
+      ],
+      "target": [
+        0,
+        7.22,
+        0
+      ],
+      "direction": [
+        -0.5966562598206206,
+        -0.19888541994020678,
+        -0.7774611870389903
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 37,
+      "triangles": 29090,
+      "geometries": 34,
+      "textures": 9,
+      "time": 4414.100000023842,
+      "submitMs": 0.2999999523162842,
+      "azimuth": 0.6545707673233914
+    },
+    "V10-montparnasse": {
+      "id": "eiffel",
+      "position": [
+        11.8,
+        13,
+        -31
+      ],
+      "target": [
+        0,
+        4,
+        0
+      ],
+      "direction": [
+        -0.3433309338936673,
+        -0.26186257669855983,
+        0.9019710975172615
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 31,
+      "triangles": 25096,
+      "geometries": 34,
+      "textures": 9,
+      "time": 4565.900000095367,
+      "submitMs": 0.40000009536743164,
+      "azimuth": 2.777882009389246
+    }
+  },
+  "errors": []
+}

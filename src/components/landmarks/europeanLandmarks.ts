@@ -5,15 +5,13 @@ import {
   box,
   bunch,
   cylinder,
-  footprint,
   frameWithHole,
   gridSurface,
-  lathe,
+  pbrMat,
   relief,
   rotate,
   sphere,
   stone,
-  variation,
   type Plan,
   type Point,
 } from './architecturalGeometry';
@@ -71,14 +69,14 @@ function clockMarks(number: number, radius: number, height: number, z: number) {
   const labels = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
   const a = (number * TAU) / 12;
   const label = labels[number];
-  const size = 0.0112;
+  const size = 0.039;
   const mark = (start: Plan, end: Plan) => {
     const pt = ([x, y]: Plan): Point => [
       Math.sin(a) * radius + Math.cos(a) * x * size + Math.sin(a) * y * size,
       height + Math.cos(a) * radius - Math.sin(a) * x * size + Math.cos(a) * y * size,
       z,
     ];
-    return bar(pt(start), pt(end), 0.0026, 0.0042);
+    return bar(pt(start), pt(end), 0.0046, 0.0035);
   };
   const marks: THREE.BufferGeometry[] = [];
   for (let i = 0; i < label.length; i++) {
@@ -91,16 +89,70 @@ function clockMarks(number: number, radius: number, height: number, z: number) {
   return marks;
 }
 
+const ELIZABETH_METRES = 7.7475 / 96.3;
+const DIAL_RADIUS = 3.5 * ELIZABETH_METRES;
+const DIAL_Y = 55 * ELIZABETH_METRES;
+// The contractor's key separates rectangular chapter/minute panes from
+// the rosette. The inner fragment boundaries are sampled from the small key.
+const CLOCK_PANE_RINGS = [
+  [0, .120, 6], [.120, .204, 14], [.204, .290, 12], [.290, .388, 12],
+  [.388, .459, 26], [.459, .500, 24], [.500, .540, 24], [.540, .580, 24],
+  [.580, .775, 50], [.775, .838, 36], [.838, .925, 60], [.925, 1, 36],
+] as const;
+
+function elizabethClockGlazing() {
+  const panes: THREE.BufferGeometry[] = [];
+  const leading: THREE.BufferGeometry[] = [];
+  const front = .557;
+  for (const [ringIndex, [inner, outer, count]] of CLOCK_PANE_RINGS.entries()) {
+    const step = TAU / count;
+    const rosette = inner > 0 && outer <= .580;
+    const point = (radius: number, angle: number): Plan =>
+      [Math.sin(angle) * radius * DIAL_RADIUS, DIAL_Y + Math.cos(angle) * radius * DIAL_RADIUS];
+    const spacing = .004;
+    for (let i = 0; i < count; i++) {
+      const a = (i + (rosette && ringIndex % 2 ? .5 : 0)) * step;
+      const well = (outer - inner) * (rosette ? .23 : 0);
+      const low = i % 2 === 0 ? inner : inner + well * .45;
+      const outline: Plan[] = [
+        point(outer - spacing, a + .006), point(outer - spacing - well, a + step * .5),
+        point(outer - spacing, a + step - .006),
+        point(low + spacing, a + step - .008), point(inner + spacing + well, a + step * .5),
+        point(low + spacing, a + .008),
+      ];
+      panes.push(relief(outline, .009).translate(0, 0, front));
+      if (rosette || inner === 0) {
+        const edge = outline.map(([x, y]): Point => [x, y, front + .0095]);
+        for (const j of [0, 1, 2, 3]) leading.push(bar(edge[j], edge[j + 1], .00155));
+      }
+    }
+  }
+  return { panes, leading };
+}
+
+function elizabethClockHand(length: number, broad: number, counter: number, angle: number, depth: number) {
+  const outer: Plan[] = [[0, length - counter], [broad * .42, length - counter - .025],
+    [broad, length - counter - .067], [broad * .47, .028], [broad * .90, -.02], [broad * .62, -counter],
+    [-broad * .62, -counter], [-broad * .90, -.02], [-broad * .47, .028], [-broad, length - counter - .067],
+    [-broad * .42, length - counter - .025]];
+  const hole: Plan[] = [[0, length - counter - .037], [broad * .46, length - counter - .065],
+    [0, length - counter - .112], [-broad * .46, length - counter - .065]];
+  return frameWithHole(outer, hole, .009).rotateZ(-angle).translate(0, DIAL_Y, depth);
+}
+
 export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
   // Authentic honey-gold Anston limestone, restored 2022 Prussian-blue dial metalwork, 24k gold leaf, dark cast-iron spire.
-  const stonework = stone(ctx, 0xc3ae87, 0.82, 0.0, 'masonry');
-  const brightStone = stone(ctx, 0xd6c39c, 0.74, 0.0, 'masonry');
+  const stonework = pbrMat(ctx, { surface: 'masonry', color: 0xb69c75, roughness: .82, scale: 18, bumpStrength: .00035 });
+  const brightStone = pbrMat(ctx, { surface: 'masonry', color: 0xc6ad81, roughness: .74, scale: 18, bumpStrength: .00025 });
   const plinthStone = stone(ctx, 0x94846c, 0.88, 0.0, 'masonry');
   const recess = stone(ctx, 0x2c2b28, 0.78, 0.0, 'masonry');
-  const castIron = stone(ctx, 0x353d42, 0.42, 0.70, 'wroughtIron');
-  const gold = stone(ctx, 0xe6b84c, 0.20, 0.94, 'gildedMetal');
-  const enamel = ctx.registerNightGlow(stone(ctx, 0xf2f0e4, 0.22, 0.0, 'glazedCeramic'), 0xcde0f8, 0.92, 0.04);
-  const prussianBlue = stone(ctx, 0x1a3c69, 0.28, 0.72, 'wroughtIron');
+  const castIron = pbrMat(ctx, { surface: 'plaster', color: 0x303238, roughness: .56, metalness: .18, scale: 29, bumpStrength: .00018 });
+  const gold = pbrMat(ctx, { surface: 'gildedMetal', color: 0xd4a63c, roughness: .34, metalness: .8, bumpStrength: .00008 });
+  const enamel = ctx.registerNightGlow(pbrMat(ctx, { surface: 'glazedCeramic', color: 0xdbe5ec, roughness: .27,
+    metalness: 0, bumpStrength: 0, clearcoat: .05 }), 0xcde0f8, 0.92, 0.04);
+  const prussianBlue = pbrMat(ctx, { surface: 'plaster', color: 0x183151, roughness: .48, metalness: .14, bumpStrength: .0001 });
+  const red = stone(ctx, 0x922f22, .57, .03, 'plaster');
+  const paleShield = pbrMat(ctx, { surface: 'plaster', color: 0xdedbd1, roughness: .66, bumpStrength: .0001 });
   const ayrtonLight = ctx.registerNightGlow(stone(ctx, 0xfff0c8, 0.12, 0.12, 'architecturalGlass'), 0xffe49e, 1.55, 0.15);
 
   // Base Westminster plinth
@@ -117,7 +169,7 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
     const y0 = 0.16 + section * 0.90;
     const h = 0.90;
     const move: Point = [0, 0.16 + section * 0.22, 0];
-    const body = [box(0.94, h, 0.94, 0, y0 + h / 2, 0)];
+    const body: THREE.BufferGeometry[] = [box(.69, h, .69, 0, y0 + h / 2, 0)];
     const ribs: THREE.BufferGeometry[] = [];
     const recessed: THREE.BufferGeometry[] = [];
 
@@ -132,6 +184,9 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
       const bayCount = 5;
       const span = 0.78;
       const bayW = span / bayCount;
+      const openingBase = y0 + h * .14;
+      const openingSpring = y0 + h * .66;
+      const openingTop = y0 + h * .79;
       for (let b = 0; b <= bayCount; b++) {
         const bx = -span / 2 + b * bayW;
         // Continuous vertical limestone mullion rib
@@ -139,14 +194,21 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
         if (b < bayCount) {
           const cx = bx + bayW / 2;
           // Recessed narrow Gothic lancet light + upper tracery cusps (2 vertical lights per bay)
-          recessed.push(turn(box(bayW * 0.56, h * 0.62, 0.016, cx, y0 + h * 0.46, 0.47)));
+          const opening = pointed(bayW * .61, openingBase, openingSpring, openingTop);
+          const wall: Plan[] = [[-bayW / 2, y0], [bayW / 2, y0], [bayW / 2, y0 + h], [-bayW / 2, y0 + h]];
+          body.push(turn(frameWithHole(wall, opening, .109).translate(cx, 0, .358)));
+          recessed.push(turn(relief(opening, .012).translate(cx, 0, .372)));
           ribs.push(
-            turn(box(0.011, h * 0.68, 0.024, cx, y0 + h * 0.46, 0.482)),
+            turn(box(.011, openingSpring - openingBase, .017, cx, (openingSpring + openingBase) / 2, .455)),
+            turn(box(bayW * .76, .016, .036, cx, openingBase - .002, .470)),
             // Transom horizontal Gothic tracery bar mid-way & quatrefoil spandrel panel below cornice
             turn(box(bayW * 0.85, 0.022, 0.028, cx, y0 + h * 0.48, 0.482)),
             turn(box(bayW * 0.85, 0.026, 0.028, cx, y0 + h * 0.78, 0.482)),
           );
         }
+      }
+      for (const side of [-1, 1]) {
+        body.push(turn(box(.082, h, .13, side * .43, y0 + h / 2, .403)));
       }
       // Crisp Gothic stringcourse cornice band between sections
       ribs.push(
@@ -154,13 +216,14 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
         turn(box(1.00, 0.022, 0.075, 0, y0 + h - 0.048, 0.484)),
       );
     }
-    bunch(ctx, stonework, body, 'structure', move);
+    const wallMesh = bunch(ctx, stonework, body, 'structure', move);
+    if (wallMesh) wallMesh.name = `elizabeth-tower:c03-stone-wall-${section}`;
     bunch(ctx, brightStone, ribs, 'facade', move);
     bunch(ctx, recess, recessed, 'facade', move, 'recess');
   }
 
   // 2. Corbelled Overhang + Gilded Royal Shields & Latin Inscription Band beneath Clock Stage (y = 3.76..3.94).
-  const dialY = 4.46; // 55m dial center on 96m tower
+  const dialY = DIAL_Y;
   const transMove: Point = [0, 1.32, 0];
   const corbels: THREE.BufferGeometry[] = [box(0.98, 0.16, 0.98, 0, 3.84, 0)];
   const shieldsGold: THREE.BufferGeometry[] = [];
@@ -182,89 +245,89 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
   // 3. Clock Stage (y = 3.92..5.08): Square gilded Gothic frames, opal glass dials, Prussian-blue numerals & ornate pierced hands!
   const dialMove: Point = [0, 1.56, 0];
   const clockCore: THREE.BufferGeometry[] = [
-    box(1.06, 1.14, 1.06, 0, dialY, 0),
+    box(.98, 1.035, .98, 0, dialY - .0525, 0),
     box(1.13, 0.065, 1.13, 0, dialY - 0.56, 0),
-    box(1.14, 0.07, 1.14, 0, dialY + 0.57, 0),
+    box(1.14, .044, 1.14, 0, dialY + .485, 0),
   ];
-  const dials: THREE.BufferGeometry[] = [];
   const goldFrames: THREE.BufferGeometry[] = [];
   const blueWork: THREE.BufferGeometry[] = [];
+  const shields: THREE.BufferGeometry[] = [];
+  const crosses: THREE.BufferGeometry[] = [];
+  const glazing = elizabethClockGlazing();
 
-  for (const a of CARDINALS) {
+  for (const [face, a] of CARDINALS.entries()) {
     const turn = (g: THREE.BufferGeometry) => g.rotateY(a);
-    // Square Gothic recessed clock housing + corner spandrel gilding
-    clockCore.push(turn(box(0.84, 0.84, 0.06, 0, dialY, 0.54)));
-    for (const sx of [-0.31, 0.31]) {
-      for (const sy of [-0.31, 0.31]) {
-        goldFrames.push(turn(box(0.16, 0.16, 0.03, sx, dialY + sy, 0.562)));
+    const aperture: Plan[] = Array.from({ length: 96 }, (_, i) =>
+      [Math.sin(i * TAU / 96) * DIAL_RADIUS, dialY + Math.cos(i * TAU / 96) * DIAL_RADIUS]);
+    const square: Plan[] = [[-.481, dialY - .442], [.481, dialY - .442],
+      [.481, dialY + .442], [-.481, dialY + .442]];
+    clockCore.push(turn(frameWithHole(square, aperture, .075).translate(0, 0, .491)));
+    for (const sx of [-.327, .327]) {
+      for (const sy of [-.327, .327]) {
+        goldFrames.push(turn(new THREE.TorusGeometry(.053, .006, 6, 22).translate(sx, dialY + sy, .574)));
+        for (let i = 0; i < 8; i++) {
+          const rotation = i * TAU / 8;
+          const px = sx + Math.cos(rotation) * .028;
+          const py = dialY + sy + Math.sin(rotation) * .028;
+          goldFrames.push(turn(sphere(.013, px, py, .583, 6, 4)));
+        }
       }
     }
-    // Flanking Gothic pinnacle pilasters on both sides of each clock face
-    for (const sx of [-0.46, 0.46]) {
-      goldFrames.push(turn(box(0.048, 1.04, 0.06, sx, dialY, 0.54)));
-      goldFrames.push(turn(cylinder(0.032, 0.008, 0.14, sx, dialY + 0.52, 0.55, 8)));
+    for (const sx of [-.460, .460]) {
+      clockCore.push(turn(box(.040, .91, .055, sx, dialY, .556)));
+      goldFrames.push(turn(box(.006, .91, .009, sx, dialY, .588)));
+      for (let i = 0; i < 9; i++) {
+        goldFrames.push(turn(box(.032, .014, .022, sx, dialY - .4 + i * .10, .585)));
+      }
     }
-    // Opal-glass illuminated clock face disk (r = 0.286)
-    dials.push(
-      turn(
-        cylinder(0.286, 0.286, 0.02, 0, 0, 0, 64)
-          .rotateX(Math.PI / 2)
-          .translate(0, dialY, 0.568),
-      ),
-    );
-    // Gilded outer Gothic bezel rings
+    const shieldY = dialY + .396;
+    for (let i = 0; i < 6; i++) {
+      const x = (i - 2.5) * .142;
+      const shape: Plan[] = [[-.031, .036], [.031, .036], [.030, -.014], [0, -.041], [-.030, -.014]];
+      shields.push(turn(relief(shape, .008).translate(x, shieldY, .575)));
+      crosses.push(turn(box(.011, .062, .004, x, shieldY + .001, .585)),
+        turn(box(.053, .011, .004, x, shieldY + .010, .585)));
+    }
+    const dial = bunch(ctx, enamel, glazing.panes.map((part) => turn(part.clone())), 'facade', dialMove, 'glazing');
+    if (dial) {
+      dial.name = `elizabeth-tower:c05-face-${face}-324-panes`;
+      dial.userData.paneCount = glazing.panes.length;
+    }
+    goldFrames.push(...glazing.leading.map((part) => turn(part.clone())));
     goldFrames.push(
-      turn(new THREE.TorusGeometry(0.305, 0.018, 8, 64).translate(0, dialY, 0.582)),
-      turn(new THREE.TorusGeometry(0.282, 0.008, 7, 64).translate(0, dialY, 0.592)),
+      turn(new THREE.TorusGeometry(DIAL_RADIUS + .010, .005, 6, 92).translate(0, dialY, .572)),
+      turn(new THREE.TorusGeometry(DIAL_RADIUS + .029, .0035, 6, 92).translate(0, dialY, .564)),
     );
-    // Prussian-blue ironwork chapter rings, radial leaded-glass mullions, 60 minute ticks & Roman numerals!
-    for (const r of [0.105, 0.184, 0.254]) {
-      blueWork.push(turn(new THREE.TorusGeometry(r, 0.003, 5, 60).translate(0, dialY, 0.586)));
-    }
-    for (let s = 0; s < 24; s++) {
-      const ra = (s * TAU) / 24;
-      blueWork.push(turn(box(0.0036, 0.155, 0.003, 0, 0.112, 0).rotateZ(ra).translate(0, dialY, 0.586)));
+    for (const r of [.565, .596, .789, .816, .887, .957, .993]) {
+      blueWork.push(turn(new THREE.TorusGeometry(r * DIAL_RADIUS, .0026, 5, 68).translate(0, dialY, .568)));
     }
     for (let i = 0; i < 60; i++) {
       const p = (i * TAU) / 60;
       blueWork.push(
         turn(
-          box(0.0042, i % 5 === 0 ? 0.024 : 0.01, 0.0035, 0, 0.258, 0)
+          box(i % 5 === 0 ? .0046 : .0026, i % 5 === 0 ? .047 : .027, .0035, 0, DIAL_RADIUS * .914, 0)
             .rotateZ(-p)
-            .translate(0, dialY, 0.589),
+            .translate(0, dialY, .571),
         ),
       );
-      if (i < 12) blueWork.push(...clockMarks(i, 0.228, dialY, 0.592).map(turn));
+      if (i < 12) blueWork.push(...clockMarks(i, DIAL_RADIUS * .699, dialY, .572).map(turn));
     }
-    // Ornate Victorian Gothic pierced hands (10:10 iconic watchmaker symmetry: slender minute + broad spade hour!)
-    const minAng = Math.PI / 3; // 10 min
-    const hrAng = -Math.PI / 3; // 10 hr
+    // Shared display pose. The advertised hand lengths include the counterweights.
     blueWork.push(
-      turn(bar([0, dialY, 0.606], [Math.sin(minAng) * 0.242, dialY + Math.cos(minAng) * 0.242, 0.606], 0.012, 0.01)),
-      turn(bar([0, dialY, 0.606], [-Math.sin(minAng) * 0.05, dialY - Math.cos(minAng) * 0.05, 0.606], 0.016, 0.01)),
-      turn(bar([0, dialY, 0.608], [Math.sin(hrAng) * 0.158, dialY + Math.cos(hrAng) * 0.158, 0.608], 0.020, 0.01)),
-      // Ornate diamond spade near hour hand tip
-      turn(
-        new THREE.OctahedronGeometry(0.022, 0)
-          .scale(0.85, 1.35, 0.35)
-          .rotateZ(-hrAng)
-          .translate(Math.sin(hrAng) * 0.112, dialY + Math.cos(hrAng) * 0.112, 0.61),
-      ),
-    );
-    goldFrames.push(
-      turn(
-        cylinder(0.022, 0.022, 0.014, 0, 0, 0, 16)
-          .rotateX(Math.PI / 2)
-          .translate(0, dialY, 0.608),
-      ),
+      turn(elizabethClockHand(4.2 * ELIZABETH_METRES, .013, .062, TAU * 43 / 60, .592)),
+      turn(elizabethClockHand(2.7 * ELIZABETH_METRES, .023, .045, TAU * (5 + 43 / 60) / 12, .580)),
+      turn(cylinder(.023, .023, .021, 0, 0, 0, 16).rotateX(Math.PI / 2).translate(0, dialY, .606)),
     );
   }
-  bunch(ctx, stonework, clockCore, 'structure', dialMove);
-  bunch(ctx, enamel, dials, 'facade', dialMove, 'glazing');
+  for (const geometry of [...glazing.panes, ...glazing.leading]) geometry.dispose();
+  const clockWalls = bunch(ctx, stonework, clockCore, 'structure', dialMove);
+  if (clockWalls) clockWalls.name = 'elizabeth-tower:c04-recessed-clock-housing';
   bunch(ctx, gold, goldFrames, 'facade', dialMove, 'accent');
   bunch(ctx, prussianBlue, blueWork, 'facade', dialMove, 'recess');
+  bunch(ctx, paleShield, shields, 'facade', dialMove);
+  bunch(ctx, red, crosses, 'facade', dialMove);
 
-  // 4. Belfry Stage (y = 5.04..6.16): Triple pointed Gothic lancet arches per face with acoustic cast-iron louvers behind!
+  // The exterior screen and recessed louvers separate when the belfry explodes.
   const belfryMove: Point = [0, 1.88, 0];
   const belfryStone: THREE.BufferGeometry[] = [
     box(0.98, 0.08, 0.98, 0, 6.14, 0),
@@ -273,58 +336,43 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
   const belfryLouvers: THREE.BufferGeometry[] = [];
   for (const a of CARDINALS) {
     const turn = (g: THREE.BufferGeometry) => g.rotateY(a);
-    // 4 vertical Gothic stone piers framing 3 tall lancet arches per face
-    for (const px of [-0.44, -0.15, 0.15, 0.44]) {
-      belfryStone.push(turn(box(0.072, 1.08, 0.095, px, 5.58, 0.445)));
+    for (const x of [-.462, .462]) {
+      belfryStone.push(turn(box(.06, 1.08, .117, x, 5.58, .445)));
     }
-    // 3 pointed Gothic lancet arch heads across the top of the belfry bays
-    for (const ax of [-0.295, 0, 0.295]) {
-      const archHead = frameWithHole(
-        [
-          [-0.145, 5.82],
-          [0.145, 5.82],
-          [0.145, 6.10],
-          [-0.145, 6.10],
-        ],
-        pointed(0.22, 5.80, 5.92, 6.07),
-        0.075,
+    for (let i = 0; i < 6; i++) {
+      const x = (i - 2.5) * .144;
+      const wall: Plan[] = [[-.072, 5.03], [.072, 5.03], [.072, 6.13], [-.072, 6.13]];
+      const opening = pointed(.105, 5.14, 5.94, 6.075);
+      belfryStone.push(
+        turn(frameWithHole(wall, opening, .086).translate(x, 0, .411)),
+        turn(box(.016, .83, .022, x + .059, 5.58, .504)),
+        turn(bar([x - .05, 5.82, .504], [x, 6.00, .504], .010)),
+        turn(bar([x + .05, 5.82, .504], [x, 6.00, .504], .010)),
+        turn(bar([x, 5.87, .502], [x, 5.45, .502], .012)),
       );
-      belfryStone.push(turn(archHead.translate(ax, 0, 0.41)));
-    }
-    // Slatted acoustic iron louvers recessed behind the arches
-    for (let s = 0; s < 14; s++) {
-      belfryLouvers.push(
-        turn(
-          box(0.84, 0.032, 0.06, 0, 0, 0)
-            .rotateX(-0.44)
-            .translate(0, 5.10 + s * 0.072, 0.39),
-        ),
-      );
+      for (let slat = 0; slat < 12; slat++) {
+        belfryLouvers.push(turn(new THREE.BoxGeometry(.107, .018, .045).rotateX(-.40)
+          .translate(x, 5.16 + slat * .063, .414)));
+      }
     }
   }
-  bunch(ctx, brightStone, belfryStone, 'structure', belfryMove);
-  bunch(ctx, castIron, belfryLouvers, 'facade', belfryMove, 'recess');
+  const alignBelfry = (parts: THREE.BufferGeometry[]) => parts.map((part) =>
+    part.translate(0, -5.03, 0).scale(1, .38, 1).translate(0, 4.87, 0));
+  const belfry = bunch(ctx, brightStone, alignBelfry(belfryStone), 'structure', belfryMove);
+  if (belfry) belfry.name = 'elizabeth-tower:c06-lancet-stone-screen';
+  const louvers = bunch(ctx, castIron, alignBelfry(belfryLouvers), 'facade', [0, 2.02, 0], 'recess');
+  if (louvers) louvers.name = 'elizabeth-tower:c06-recessed-louvers';
 
-  // 5. Authentic TWO-STAGE CAST-IRON SPIRE ROOF (y = 6.20..7.72):
-  // Stage A: Lower steep concave slate-gray cast-iron roof studded with 3 rows of gilded Gothic dormer windows (lucarnes)
-  //          + 4 tall Gothic corner pinnacle spires!
-  // Stage B: Glowing open-arched Ayrton Light lantern gallery (y = 6.96..7.16)!
-  // Stage C: Slender upper concave spire + gilded orb & cross finial (y = 7.16..7.72)!
+  // The exterior lantern gallery is wider than the glazed Ayrton housing.
+  // Roof break heights are estimates from the restored lantern and facade.
   const crownMove: Point = [0, 2.34, 0];
   const lowerRoofRings: Array<[number, number]> = [
-    [6.20, 0.96],
-    [6.34, 0.84],
-    [6.56, 0.63],
-    [6.78, 0.44],
-    [6.96, 0.32],
+    [5.31, .98], [5.47, .85], [5.62, .73], [5.75, .59], [5.86, .51],
   ];
   const upperSpireRings: Array<[number, number]> = [
-    [7.16, 0.29],
-    [7.32, 0.16],
-    [7.48, 0.075],
-    [7.62, 0.025],
+    [6.31, .525], [6.52, .396], [6.72, .282], [6.94, .179], [7.12, .097], [7.245, .032],
   ];
-  bunch(
+  const roof = bunch(
     ctx,
     castIron,
     [...squareLoft(lowerRoofRings), ...squareLoft(upperSpireRings)],
@@ -332,21 +380,38 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
     crownMove,
     'recess',
   );
+  if (roof) roof.name = 'elizabeth-tower:c08-cast-iron-roof';
 
   const goldTrim: THREE.BufferGeometry[] = [
-    // Lantern floor & cornice caps
-    box(0.35, 0.036, 0.35, 0, 6.96, 0),
-    box(0.34, 0.036, 0.34, 0, 7.16, 0),
-    // Final orb & Gothic cross finial at 96m peak
-    cylinder(0.022, 0.008, 0.12, 0, 7.60, 0, 10),
-    sphere(0.024, 0, 7.66, 0, 10, 8),
-    box(0.068, 0.012, 0.012, 0, 7.705, 0),
-    box(0.012, 0.065, 0.012, 0, 7.715, 0),
+    cylinder(.017, .008, .415, 0, 7.242, 0, 10),
+    cylinder(.028, .039, .051, 0, 7.331, 0, 8),
+    cylinder(.039, .017, .061, 0, 7.382, 0, 8),
+    sphere(.025, 0, 7.662, 0, 12, 8),
+    box(.126, .016, .012, 0, 7.587, 0),
+    box(.012, .016, .126, 0, 7.587, 0),
+    box(.012, .083, .012, 0, 7.706, 0),
   ];
   const lucarneDark: THREE.BufferGeometry[] = [];
-  const lanternGlow: THREE.BufferGeometry[] = [
-    cylinder(0.105, 0.105, 0.16, 0, 6.98, 0, 16),
+  const lanternBase = 5.86;
+  const lanternRoof = 6.31;
+  const lanternBottom = 5.93;
+  const lanternWidth = 2.7 * ELIZABETH_METRES;
+  const lanternTop = lanternBottom + 3.7 * ELIZABETH_METRES;
+  const lanternFrame: THREE.BufferGeometry[] = [
+    box(.56, .035, .56, 0, lanternBase, 0),
+    box(.545, .026, .545, 0, lanternRoof, 0),
+    box(.245, .024, .245, 0, lanternBottom, 0),
+    box(.237, .021, .237, 0, lanternTop, 0),
   ];
+  const lanternGlow: THREE.BufferGeometry[] = [];
+  const tileLines: THREE.BufferGeometry[] = [];
+  const widthAt = (y: number, rings: Array<[number, number]>) => {
+    const i = rings.findIndex(([height]) => height >= y);
+    if (i < 1) return rings[0][1];
+    const [low, a] = rings[i - 1];
+    const [high, b] = rings[i];
+    return THREE.MathUtils.lerp(a, b, (y - low) / (high - low));
+  };
 
   for (const a of CARDINALS) {
     const turn = (g: THREE.BufferGeometry) => g.rotateY(a);
@@ -357,488 +422,82 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
         const [yb, wb] = rings[i + 1];
         const [xa, za] = rotate([wa / 2, wa / 2], a);
         const [xb, zb] = rotate([wb / 2, wb / 2], a);
-        goldTrim.push(bar([xa, ya, za], [xb, yb, zb], 0.015));
+        goldTrim.push(bar([xa, ya, za], [xb, yb, zb], .008));
       }
     }
-    // 4 Tall Gothic Corner Pinnacle Turrets flanking the lower spire!
     const [cx, cz] = rotate([0.495, 0.495], a);
     goldTrim.push(
-      cylinder(0.068, 0.056, 0.28, cx, 6.12, cz, 8),
-      cylinder(0.062, 0.014, 0.26, cx, 6.40, cz, 8),
-      cylinder(0.014, 0.006, 0.10, cx, 6.66, cz, 6),
+      cylinder(.023, .012, .17, cx, 5.40, cz, 8),
+      cylinder(.011, .004, .14, cx, 5.57, cz, 6),
+      sphere(.011, cx, 5.72, cz, 8, 5),
     );
-    // 3 rows of gilded Gothic dormer windows (lucarnes) studding the steep cast-iron roof!
+    lucarneDark.push(box(.066, .082, .066, cx, 5.34, cz),
+      cylinder(.046, .023, .047, cx, 5.38, cz, 8));
     const dormerRows: Array<[number, number, number[]]> = [
-      [6.33, 0.42, [-0.20, 0, 0.20]],
-      [6.55, 0.32, [-0.14, 0, 0.14]],
-      [6.76, 0.23, [-0.08, 0.08]],
+      [5.40, .457, [-.27, -.09, .09, .27]],
+      [5.55, .398, [-.235, -.078, .078, .235]],
+      [5.69, .33, [-.17, 0, .17]],
     ];
     for (const [dy, dz, xs] of dormerRows) {
       for (const dx of xs) {
-        goldTrim.push(
-          turn(box(0.054, 0.085, 0.055, dx, dy, dz)),
-          turn(cylinder(0.036, 0.005, 0.065, dx, dy + 0.045, dz, 4).rotateY(Math.PI / 4)),
-        );
-        lucarneDark.push(turn(box(0.032, 0.052, 0.015, dx, dy - 0.005, dz + 0.025)));
+        const opening = pointed(.031, -.025, .018, .039);
+        const profile = pointed(.051, -.037, .022, .062);
+        goldTrim.push(turn(frameWithHole(profile, opening, .013).translate(dx, dy, dz + .020)));
+        lucarneDark.push(turn(relief(opening, .011).translate(dx, dy, dz + .016)),
+          turn(new THREE.ConeGeometry(.052, .057, 4).rotateY(Math.PI / 4).translate(dx, dy + .055, dz - .013)));
       }
     }
-    // Ayrton Light lantern colonnettes
-    for (const lx of [-0.125, 0.125]) {
-      goldTrim.push(turn(cylinder(0.014, 0.014, 0.18, lx, 6.97, 0.125, 8)));
+    for (const [floor, w] of [[5.329, .999], [5.872, .57], [6.315, .536]]) {
+      lanternFrame.push(turn(box(w, .011, .019, 0, floor, w / 2)));
+      for (let i = 0; i < 14; i++) {
+        const x = (i - 6.5) * w / 14;
+        goldTrim.push(turn(bar([x - .010, floor + .013, w / 2], [x + .010, floor + .047, w / 2], .004)));
+      }
+    }
+    for (let i = 0; i < 9; i++) {
+      const x = (i - 4) * .056;
+      for (const y of [lanternBase + .018, lanternRoof - .027]) {
+        goldTrim.push(turn(new THREE.TorusGeometry(.015, .003, 5, 11).translate(x, y, .266)));
+      }
+      lanternFrame.push(turn(box(.010, lanternRoof - lanternBase, .020, x, (lanternRoof + lanternBase) / 2, .252)));
+      goldTrim.push(turn(box(.003, .38, .004, x, (lanternRoof + lanternBase) / 2, .263)));
+    }
+    for (let i = 0; i < 12; i++) {
+      const y = 6.36 + i * .074;
+      const edge = widthAt(y, upperSpireRings) / 2;
+      const [x, z] = rotate([edge + .006, edge + .006], a);
+      goldTrim.push(sphere(.008, x, y, z, 6, 4));
+    }
+    for (const rings of [lowerRoofRings, upperSpireRings]) {
+      const start = rings[0][0];
+      const end = rings[rings.length - 1][0];
+      const rows = Math.max(8, Math.round((end - start) * 38));
+      for (let i = 1; i < rows; i++) {
+        const y = THREE.MathUtils.lerp(start, end, i / rows);
+        const w = widthAt(y, rings);
+        tileLines.push(turn(box(w * .97, .0030, .0045, 0, y, w / 2 + .002)));
+        const nextY = THREE.MathUtils.lerp(start, end, (i + 1) / rows);
+        const nextW = widthAt(nextY, rings);
+        const count = Math.max(2, Math.round(w / .021));
+        for (let j = 1; j < count; j++) {
+          const u = (j + (i % 2 ? -.35 : 0)) / count - .5;
+          tileLines.push(turn(bar([u * w, y, w / 2 + .002], [u * nextW, nextY, nextW / 2 + .002], .0023)));
+        }
+      }
+    }
+    for (const lx of [-.46, -.155, .155, .46]) {
+      lanternFrame.push(turn(box(.009, lanternTop - lanternBottom, .014, lx * lanternWidth,
+        (lanternBottom + lanternTop) / 2, lanternWidth * .487)));
+    }
+    for (const x of [-.064, 0, .064]) {
+      const glazing = pointed(.057, lanternBottom + .021, lanternTop - .07, lanternTop - .023);
+      lanternGlow.push(turn(relief(glazing, .008).translate(x, 0, lanternWidth * .47)));
     }
   }
   bunch(ctx, gold, goldTrim, 'crown', crownMove, 'accent');
   bunch(ctx, recess, lucarneDark, 'crown', crownMove, 'recess');
+  bunch(ctx, recess, tileLines, 'crown', crownMove, 'recess');
+  const ayrton = bunch(ctx, castIron, lanternFrame, 'crown', crownMove);
+  if (ayrton) ayrton.name = 'elizabeth-tower:c07-ayrton-frame';
   bunch(ctx, ayrtonLight, lanternGlow, 'crown', crownMove, 'glazing');
-}
-
-export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
-  // Authentic Montjuïc warm sandstone (aged darker on older Nativity side, brighter honey-cream on newer 2026 central towers!).
-  const nativityStone = stone(ctx, 0xa8947b, 0.90, 0.0, 'sandstone');
-  const naveStone = stone(ctx, 0xc4ae91, 0.84, 0.0, 'masonry');
-  const brightStone = stone(ctx, 0xdfd0b7, 0.76, 0.0, 'masonry');
-  const whiteCeramic = stone(ctx, 0xf3eee3, 0.18, 0.0, 'glazedCeramic');
-  const roofSlate = stone(ctx, 0x7b7e72, 0.76, 0.0, 'masonry');
-  const cypressGreen = stone(ctx, 0x3b694a, 0.42, 0.0, 'glazedCeramic');
-  const towerRecess = ctx.registerNightGlow(stone(ctx, 0x31363c, 0.20, 0.10, 'architecturalGlass'), 0xf2be74, 0.42, 0);
-  const stainedGlass = [0x3b4d54, 0x52453d, 0x454e4b].map((c) =>
-    ctx.registerNightGlow(stone(ctx, c, 0.12, 0.10, 'architecturalGlass'), 0xf0bd72, 0.48, 0),
-  );
-  // Trencadís Venetian-glass mosaic pinnacle colors (gold, crimson, azure, emerald)
-  const mosaic = [0xd6a536, 0xa84130, 0x2f6c8e, 0x3f7b62].map((c) => stone(ctx, c, 0.16, 0.04, 'glazedCeramic'));
-  const morningStarMat = ctx.registerNightGlow(stone(ctx, 0xf7f2df, 0.10, 0.14, 'architecturalGlass'), 0xffe49c, 1.35, 0.22);
-
-  // 1. Basilica Plinth & Latin-Cross Main Body + 7-Chapel Apse
-  const navePlan: Plan[] = [
-    [-1.34, -1.52],
-    [-1.18, -2.05],
-    [-0.72, -2.44],
-    [0, -2.62],
-    [0.72, -2.44],
-    [1.18, -2.05],
-    [1.34, -1.52],
-    [1.34, 2.26],
-    [-1.34, 2.26],
-  ];
-  bunch(ctx, nativityStone, [box(5.04, 0.1, 5.74, 0, 0.05, -0.11)], 'foundation');
-  bunch(
-    ctx,
-    naveStone,
-    [
-      footprint(navePlan, 0.1, 1.50),
-      // Wide Transept arms spanning Nativity (+X) to Passion (-X)
-      box(4.12, 1.66, 2.08, 0, 0.93, -0.18),
-      // High Central Clerestory Nave volume
-      box(1.62, 0.74, 4.10, 0, 1.88, -0.16),
-      // Central Crossing Drum supporting Jesus Christ Tower
-      box(1.58, 0.62, 1.58, 0, 2.18, -0.26),
-    ],
-    'structure',
-  );
-
-  // Double-tier sawtooth gabled clerestory nave roofs + colorful trencadís fruit-basket pinnacles!
-  const roofGeos: THREE.BufferGeometry[] = [];
-  const facadeTrims: THREE.BufferGeometry[] = [];
-  const fruitPinnacles: THREE.BufferGeometry[][] = mosaic.map(() => []);
-  const naveGlass: THREE.BufferGeometry[][] = [[], [], []];
-
-  for (const sign of [-1, 1]) {
-    for (let bay = 0; bay < 7; bay++) {
-      const z = -1.48 + bay * 0.50;
-      const a = (sign * Math.PI) / 2;
-      const side = (g: THREE.BufferGeometry) => g.rotateY(a).translate(sign * 1.35, 0, z);
-      const inner = pointed(0.28, 0.42, 1.24, 1.48);
-      const outer = pointed(0.34, 0.38, 1.29, 1.56);
-      naveGlass[bay % 3].push(side(relief(inner, 0.018)));
-      facadeTrims.push(
-        side(frameWithHole(outer, inner, 0.032)),
-        side(box(0.02, 0.82, 0.034, 0, 0.84, 0.028)),
-        // Clerestory rose & lancet upper window bay
-        box(0.11, 1.66, 0.11, sign * 1.38, 0.96, z - 0.24),
-        // Sawtooth triangular gable crown above each nave bay (signature Gaudí roofline!)
-        relief(
-          [
-            [-0.22, 1.60],
-            [0.22, 1.60],
-            [0, 1.98],
-          ],
-          0.08,
-        )
-          .rotateY(a)
-          .translate(sign * 1.33, 0, z),
-        // Upper clerestory sawtooth gable
-        relief(
-          [
-            [-0.21, 2.18],
-            [0.21, 2.18],
-            [0, 2.52],
-          ],
-          0.07,
-        )
-          .rotateY(a)
-          .translate(sign * 0.80, 0, z),
-      );
-      // Colorful trencadís fruit-basket pinnacles topping every gable along the nave!
-      fruitPinnacles[bay % mosaic.length].push(
-        sphere(0.068, sign * 1.37, 2.04, z, 10, 8),
-        sphere(0.062, sign * 0.82, 2.58, z, 10, 8),
-      );
-    }
-  }
-
-  // 7-Chapel Radial Apse (-Z) with tall slender Gothic-modernist pinnacles & flying buttresses
-  for (let bay = 0; bay < 7; bay++) {
-    const a = (Math.PI * bay) / 6;
-    const x = 1.30 * Math.cos(a);
-    const z = -1.48 - 1.12 * Math.sin(a);
-    const rot = Math.atan2(x, -1.12 * Math.sin(a));
-    const place = (g: THREE.BufferGeometry) => g.rotateY(rot).translate(x, 0, z);
-    const win = pointed(0.20, 0.34, 1.14, 1.42);
-    facadeTrims.push(
-      place(frameWithHole(pointed(0.26, 0.30, 1.20, 1.50), win, 0.036)),
-      place(box(0.018, 0.84, 0.022, 0, 0.82, 0.04)),
-    );
-    naveGlass[bay % 3].push(place(relief(win, 0.015)));
-    // Tall slender radial apse pinnacle spires (authentic Gaudí crown around the Virgin Mary base!)
-    const px = Math.cos(a + 0.14) * 1.42;
-    const pz = -1.48 - Math.sin(a + 0.14) * 1.24;
-    facadeTrims.push(
-      cylinder(0.075, 0.052, 1.54, px, 0.14, pz, 10),
-      cylinder(0.068, 0.010, 0.56, px, 1.68, pz, 8),
-      bar([px, 1.48, pz], [Math.cos(a + 0.14) * 0.96, 2.02, -1.48 - Math.sin(a + 0.14) * 0.90], 0.06),
-    );
-    fruitPinnacles[bay % mosaic.length].push(sphere(0.048, px, 2.25, pz, 8, 6));
-  }
-
-  // Main pitched nave & transept roof slabs
-  roofGeos.push(
-    relief(
-      [
-        [-0.84, 2.20],
-        [0.84, 2.20],
-        [0, 2.60],
-      ],
-      3.96,
-    ).translate(0, 0, -2.14),
-    relief(
-      [
-        [-0.86, 1.92],
-        [0.86, 1.92],
-        [0, 2.34],
-      ],
-      3.92,
-    )
-      .rotateY(Math.PI / 2)
-      .translate(-1.96, 0, -0.18),
-  );
-  bunch(ctx, roofSlate, roofGeos, 'structure', [0, 0.38, 0]);
-  bunch(ctx, brightStone, facadeTrims, 'facade', [0, 0.45, 0]);
-  for (const [i, batch] of naveGlass.entries()) bunch(ctx, stainedGlass[i], batch, 'facade', [0, 0.45, 0], 'glazing');
-  for (const [i, batch] of fruitPinnacles.entries()) bunch(ctx, mosaic[i], batch, 'crown', [0, 0.65, 0], 'accent');
-
-  // 2. NATIVITY FACADE (+X, East): Organic Gaudí cave-like triple portals + Green Cypress Tree of Life!
-  {
-    const face = (g: THREE.BufferGeometry) => g.rotateY(Math.PI / 2).translate(2.07, 0, -0.18);
-    const portals: THREE.BufferGeometry[] = [];
-    const doors: THREE.BufferGeometry[] = [];
-    const organicCarving: THREE.BufferGeometry[] = [];
-    const cypress: THREE.BufferGeometry[] = [];
-
-    for (const [i, x] of [-0.68, 0, 0.68].entries()) {
-      const central = i === 1;
-      const peak = central ? 1.88 : 1.38;
-      const w = central ? 0.56 : 0.42;
-      const inner = pointed(w, 0.14, peak * 0.62, peak - 0.18);
-      doors.push(face(relief(inner, 0.025).translate(x, 0, 0.02)));
-      portals.push(face(frameWithHole(pointed(w + 0.18, 0.10, peak * 0.68, peak + 0.12), inner, 0.11).translate(x, 0, 0.01)));
-      // Cascading organic stalactite/floral stone relief framing each Nativity portal gable
-      for (let n = 0; n < 12; n++) {
-        const t = n / 11;
-        for (const side of [-1, 1]) {
-          const mx = x + side * (w * 0.62 + Math.sin(t * 7.5) * 0.032) * (1 - t ** 2.4);
-          const mh = 0.28 + t * (peak - 0.08);
-          const sz = 0.055 + variation(n * 19 + i * 13) * 0.038;
-          organicCarving.push(
-            face(new THREE.DodecahedronGeometry(sz, 0).scale(0.85, 1.45, 0.85).translate(mx, mh, 0.12)),
-          );
-        }
-      }
-      // Tall slender spire crown atop each of the 3 Nativity portal gables
-      organicCarving.push(face(cylinder(0.065, 0.012, 0.42, x, peak + 0.06, 0.09, 8)));
-    }
-    // Iconic Green Ceramic Cypress Tree of Life rising above the central Charity Portal!
-    cypress.push(
-      face(
-        lathe(
-          [
-            [0.082, 0],
-            [0.098, 0.16],
-            [0.086, 0.36],
-            [0.055, 0.54],
-            [0.012, 0.72],
-          ],
-          0,
-          1.78,
-          0.14,
-          16,
-        ),
-      ),
-    );
-    const natMove: Point = [0.50, 0.56, 0];
-    bunch(ctx, nativityStone, [...portals, ...organicCarving], 'facade', natMove);
-    bunch(ctx, stainedGlass[0], doors, 'facade', natMove, 'recess');
-    bunch(ctx, cypressGreen, cypress, 'facade', natMove, 'accent');
-  }
-
-  // 3. PASSION FACADE (-X, West): Stark Subirachs Portico with 6 leaning bone-like diagonal columns & crisp triangular pediment!
-  {
-    const face = (g: THREE.BufferGeometry) => g.rotateY(-Math.PI / 2).translate(-2.07, 0, -0.18);
-    const starkStone: THREE.BufferGeometry[] = [];
-    const doors: THREE.BufferGeometry[] = [];
-
-    // 6 monumental leaning bone-like diagonal portico columns supporting a sharp inclined cornice!
-    const colXs = [-0.94, -0.58, -0.22, 0.22, 0.58, 0.94];
-    for (const cx of colXs) {
-      starkStone.push(face(bar([cx * 1.04, 0.10, 0.44], [cx * 0.92, 1.58, 0.14], 0.082, 0.095)));
-      // Diagonal upper rib struts fanning into the stark triangular pediment
-      starkStone.push(face(bar([cx * 0.92, 1.54, 0.16], [cx * 0.62, 2.02, 0.06], 0.052, 0.06)));
-    }
-    // Sharp horizontal bone-beam lintel & bold triangular Subirachs pediment
-    starkStone.push(
-      face(box(2.14, 0.12, 0.24, 0, 1.58, 0.20)),
-      face(bar([-1.08, 1.58, 0.26], [0, 2.28, 0.14], 0.092, 0.12)),
-      face(bar([1.08, 1.58, 0.26], [0, 2.28, 0.14], 0.092, 0.12)),
-    );
-    for (const x of [-0.62, 0, 0.62]) {
-      doors.push(face(box(0.36, 0.92, 0.04, x, 0.60, 0.02)));
-    }
-    const pasMove: Point = [-0.50, 0.56, 0];
-    bunch(ctx, brightStone, starkStone, 'facade', pasMove);
-    bunch(ctx, stainedGlass[1], doors, 'facade', pasMove, 'recess');
-  }
-
-  // 4. EIGHT APOSTLE BELL TOWERS (4 Nativity + 4 Passion):
-  // Square base transitioning smoothly into parabolic circular honeycomb profile, dense horizontal acoustic louver slots,
-  // and vibrant Venetian-glass spherical-miter finials!
-  const buildApostleTower = (x: number, z: number, yStart: number, yTop: number, rBase: number, idx: number, isNativity: boolean) => {
-    const h = yTop - yStart;
-    const segs = 12;
-    const body = gridSurface(segs, 32, (u, v) => {
-      const a = -v * TAU;
-      // Smooth square-to-circle cross section transition (square near bottom u=0, circular ribbed cone above u=0.28!)
-      const sqBlend = Math.max(0, 1 - u * 3.2);
-      const rParabolic = rBase * Math.pow(1 - u * 0.72, 0.78);
-      const sqR = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)));
-      const fluting = 1 + (1 - sqBlend) * 0.045 * Math.cos(a * 12);
-      const r = rParabolic * THREE.MathUtils.lerp(fluting, Math.min(sqR, 1.24), sqBlend);
-      return [x + r * Math.cos(a), yStart + u * h, z + r * Math.sin(a)];
-    });
-
-    const louvers: THREE.BufferGeometry[] = [];
-    const ribs: THREE.BufferGeometry[] = [];
-    // Dense horizontal acoustic louver bands perforating all 8 Apostle towers (signature honeycomb texture!)
-    for (let row = 2; row < 14; row++) {
-      const u = row / 15;
-      const ry = yStart + u * h;
-      const r = rBase * Math.pow(1 - u * 0.72, 0.78);
-      for (let k = 0; k < 8; k++) {
-        const a = (k * TAU) / 8;
-        louvers.push(
-          box(r * 0.42, 0.055, 0.024, 0, 0, 0)
-            .translate(0, ry, r * 0.99)
-            .rotateY(a)
-            .translate(x, 0, z),
-        );
-      }
-    }
-    // Vertical stone ribs converging to pinnacle neck
-    for (let k = 0; k < 8; k++) {
-      const a = (k * TAU) / 8;
-      ribs.push(
-        bar(
-          [x + Math.cos(a) * rBase * 0.96, yStart + h * 0.2, z + Math.sin(a) * rBase * 0.96],
-          [x + Math.cos(a) * rBase * 0.38, yTop, z + Math.sin(a) * rBase * 0.38],
-          0.02,
-        ),
-      );
-    }
-
-    const lift: Point = [x * 0.26, 0.85, z * 0.26];
-    bunch(ctx, isNativity ? nativityStone : brightStone, [body], 'structure', lift);
-    bunch(ctx, isNativity ? naveStone : whiteCeramic, ribs, 'facade', lift);
-    bunch(ctx, towerRecess, louvers, 'facade', lift, 'recess');
-
-    // Venetian-glass spherical-miter trencadís pinnacle finial (ball cluster + pointed bishop's miter!)
-    const finial: THREE.BufferGeometry[] = [
-      cylinder(rBase * 0.36, rBase * 0.28, 0.16, x, yTop - 0.02, z, 12),
-      sphere(rBase * 0.44, x, yTop + 0.16, z, 12, 10),
-      cylinder(rBase * 0.34, 0.015, 0.26, x, yTop + 0.28, z, 10),
-    ];
-    for (let k = 0; k < 6; k++) {
-      const a = (k * TAU) / 6;
-      finial.push(sphere(rBase * 0.15, x + Math.cos(a) * rBase * 0.38, yTop + 0.14, z + Math.sin(a) * rBase * 0.38, 8, 6));
-    }
-    bunch(ctx, mosaic[idx % mosaic.length], finial, 'crown', [lift[0], lift[1] + 0.45, lift[2]], 'accent');
-  };
-
-  for (const sign of [-1, 1]) {
-    const isNativity = sign === 1;
-    for (let i = 0; i < 4; i++) {
-      const isInner = i === 1 || i === 2;
-      buildApostleTower(
-        sign * 1.68,
-        -1.18 + i * 0.67,
-        1.10,
-        isInner ? 5.26 : 4.78,
-        isInner ? 0.31 : 0.285,
-        i + (isNativity ? 0 : 2),
-        isNativity,
-      );
-    }
-  }
-
-  // 5. SIX CENTRAL TOWERS (2026 Inauguration Architecture: 12-sided Hyperboloid Stone & Triangular Window Lattice!)
-  const buildCentralTower = (
-    x: number,
-    z: number,
-    yStart: number,
-    yTop: number,
-    rBase: number,
-    kind: 'crossing' | 'mary' | 'evangelist',
-    evangIdx = 0,
-  ) => {
-    const h = yTop - yStart;
-    const sides = 12;
-    const levels = 12;
-    const radiusAt = (u: number) => rBase * Math.pow(1 - u * 0.64, 0.72);
-    const body = gridSurface(levels, sides * 2, (u, v) => {
-      const a = -v * TAU;
-      const r = radiusAt(u) * (1 + 0.035 * Math.cos(a * sides));
-      return [x + r * Math.cos(a), yStart + u * h, z + r * Math.sin(a)];
-    });
-    const ribs: THREE.BufferGeometry[] = [];
-    const windows: THREE.BufferGeometry[] = [];
-    for (let s = 0; s < sides; s++) {
-      const a = (s * TAU) / sides;
-      for (let i = 0; i < levels; i++) {
-        const u0 = i / levels;
-        const u1 = (i + 1) / levels;
-        const r0 = radiusAt(u0) * 1.03;
-        const r1 = radiusAt(u1) * 1.03;
-        ribs.push(
-          bar(
-            [x + Math.cos(a) * r0, yStart + u0 * h, z + Math.sin(a) * r0],
-            [x + Math.cos(a) * r1, yStart + u1 * h, z + Math.sin(a) * r1],
-            0.022 + rBase * 0.032,
-          ),
-        );
-        // Recessed narrow dark window apertures nestled cleanly behind the 12-sided hyperboloid stone ribs
-        if (i >= 1 && i < levels - 1) {
-          const rm = (r0 + r1) * 0.485;
-          const ym = yStart + (u0 + u1) * 0.5 * h;
-          const am = a + Math.PI / sides;
-          windows.push(
-            box(rBase * 0.17, (h / levels) * 0.48, 0.016, 0, 0, 0)
-              .translate(0, ym, rm)
-              .rotateY(am)
-              .translate(x, 0, z),
-          );
-        }
-      }
-    }
-
-    const lift: Point = [x * 0.24, kind === 'crossing' ? 1.38 : 1.15, z * 0.24];
-    bunch(ctx, brightStone, [body], 'structure', lift);
-    bunch(ctx, kind === 'mary' ? whiteCeramic : brightStone, ribs, 'facade', lift);
-    bunch(ctx, towerRecess, windows, 'facade', lift, 'recess');
-
-    const tipLift: Point = [lift[0], lift[1] + 0.52, lift[2]];
-    if (kind === 'crossing') {
-      // TOWER OF JESUS CHRIST (172.5m): Upper glazed lantern gallery + monumental 17m white ceramic/glass 4-ARMS 3D CROSS!
-      const crossParts: THREE.BufferGeometry[] = [
-        // Pedestal crown & panoramic glass lantern neck
-        cylinder(rBase * 0.44, rBase * 0.34, 0.26, x, yTop - 0.04, z, 12),
-        // Vertical 4-faced tapered cross shaft
-        cylinder(0.088, 0.072, 0.64, x, yTop + 0.18, z, 8),
-        // 4 monumental horizontal cross arms radiating symmetrically along +X, -X, +Z, -Z!
-        box(0.56, 0.115, 0.11, x, yTop + 0.52, z),
-        box(0.11, 0.115, 0.56, x, yTop + 0.52, z),
-        // Flared terminal finials on all 4 arms + top apex
-        sphere(0.072, x + 0.28, yTop + 0.52, z, 10, 8),
-        sphere(0.072, x - 0.28, yTop + 0.52, z, 10, 8),
-        sphere(0.072, x, yTop + 0.52, z + 0.28, 10, 8),
-        sphere(0.072, x, yTop + 0.52, z - 0.28, 10, 8),
-        sphere(0.072, x, yTop + 0.82, z, 10, 8),
-      ];
-      bunch(ctx, whiteCeramic, crossParts, 'crown', tipLift, 'accent');
-    } else if (kind === 'mary') {
-      // TOWER OF THE VIRGIN MARY (138m): Iconic luminous 12-POINTED GLASS MORNING STAR!
-      const starParts: THREE.BufferGeometry[] = [
-        new THREE.DodecahedronGeometry(0.10).translate(x, yTop + 0.22, z),
-      ];
-      const phi = (1 + Math.sqrt(5)) / 2;
-      const up = new THREE.Vector3(0, 1, 0);
-      for (const i of [-1, 1]) {
-        for (const j of [-phi, phi]) {
-          for (const ray of [
-            [0, i, j],
-            [i, j, 0],
-            [j, 0, i],
-          ]) {
-            const dir = new THREE.Vector3(...ray).normalize();
-            starParts.push(
-              new THREE.ConeGeometry(0.068, 0.21, 5)
-                .translate(0, 0.16, 0)
-                .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, dir))
-                .translate(x, yTop + 0.22, z),
-            );
-          }
-        }
-      }
-      // Blue-white trencadís collar beneath the Morning Star
-      bunch(ctx, mosaic[2], [cylinder(rBase * 0.46, rBase * 0.30, 0.16, x, yTop - 0.02, z, 12)], 'crown', tipLift, 'accent');
-      bunch(ctx, morningStarMat, starParts, 'crown', tipLift, 'glazing');
-    } else {
-      // 4 EVANGELIST TOWERS (135m): Open Gospel Book pedestal + sculpted WINGED TETRAMORPH finials!
-      const tetramorph: THREE.BufferGeometry[] = [
-        cylinder(rBase * 0.42, rBase * 0.36, 0.12, x, yTop - 0.02, z, 12),
-        // Open Gospel book pedestal
-        box(0.20, 0.06, 0.15, x, yTop + 0.12, z),
-        // Central sculpted figure torso (Angel / Lion / Ox / Eagle)
-        cylinder(0.055, 0.042, 0.22, x, yTop + 0.15, z, 10),
-        sphere(0.058, x, yTop + 0.38, z, 10, 8),
-        // Sweeping outstretched sculpted wings on both sides!
-        bar([x, yTop + 0.22, z], [x + 0.18 * (evangIdx % 2 === 0 ? 1 : -1), yTop + 0.44, z + 0.08], 0.04, 0.11),
-        bar([x, yTop + 0.22, z], [x - 0.18 * (evangIdx % 2 === 0 ? 1 : -1), yTop + 0.44, z - 0.08], 0.04, 0.11),
-      ];
-      bunch(ctx, whiteCeramic, tetramorph, 'crown', tipLift, 'accent');
-    }
-  };
-
-  // Tower of Jesus Christ (172.5m -> top of cross ≈ 8.20)
-  buildCentralTower(0, -0.26, 2.38, 7.36, 0.56, 'crossing');
-  // Tower of the Virgin Mary (138m -> star tip ≈ 6.56)
-  buildCentralTower(0, -1.56, 1.96, 6.18, 0.41, 'mary');
-  // Four Evangelist Towers (135m -> wing tips ≈ 6.38) + 4 radial stone sky-bridges linking them to Jesus Christ Tower!
-  const evangCoords: Plan[] = [
-    [-0.64, -0.96],
-    [0.64, -0.96],
-    [-0.64, 0.46],
-    [0.64, 0.46],
-  ];
-  const bridges: THREE.BufferGeometry[] = [];
-  for (const [idx, [ex, ez]] of evangCoords.entries()) {
-    buildCentralTower(ex, ez, 2.08, 5.96, 0.37, 'evangelist', idx);
-    bridges.push(bar([ex, 4.18, ez], [0, 4.18, -0.26], 0.14, 0.15));
-  }
-  bunch(ctx, brightStone, bridges, 'structure', [0, 1.18, 0]);
-
-  // Glory Facade (+Z) emerging lower plinth construction massing (authentic 2026 state)
-  bunch(
-    ctx,
-    naveStone,
-    [box(2.04, 0.54, 0.30, 0, 0.37, 2.26), box(1.18, 0.52, 0.26, 0, 1.50, 2.24)],
-    'facade',
-    [0, 0.52, 0.32],
-  );
 }

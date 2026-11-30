@@ -1,0 +1,492 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "browser": "158.0.8127.88",
+  "views": {
+    "V01-nativity": {
+      "id": "sagrada-familia",
+      "position": [
+        16.2,
+        2.1,
+        0
+      ],
+      "target": [
+        0,
+        3.85,
+        0
+      ],
+      "direction": [
+        -0.9942159064753586,
+        0.10739986644023938,
+        -0.0
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 72,
+      "triangles": 163836,
+      "geometries": 75,
+      "textures": 9,
+      "time": 3468.7000000476837,
+      "submitMs": 0.6000000238418579,
+      "azimuth": 1.5707963267948966
+    },
+    "V02-passion": {
+      "id": "sagrada-familia",
+      "position": [
+        -16.2,
+        2.1,
+        0
+      ],
+      "target": [
+        0,
+        3.85,
+        0
+      ],
+      "direction": [
+        0.9942159064753586,
+        0.10739986644023938,
+        -0.0
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 72,
+      "triangles": 163836,
+      "geometries": 75,
+      "textures": 9,
+      "time": 3686.600000023842,
+      "submitMs": 0.30000007152557373,
+      "azimuth": -1.5707963267948966
+    },
+    "V03-glory": {
+      "id": "sagrada-familia",
+      "position": [
+        4.5,
+        1.4,
+        15.7
+      ],
+      "target": [
+        0,
+        3.85,
+        0
+      ],
+      "direction": [
+        -0.27248092521578676,
+        0.14835072595081722,
+        -0.9506556724195226
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 72,
+      "triangles": 163836,
+      "geometries": 75,
+      "textures": 9,
+      "time": 3905.2000000476837,
+      "submitMs": 0.7000000476837158,
+      "azimuth": 0.2791407016999942
+    },
+    "V04-apse": {
+      "id": "sagrada-familia",
+      "position": [
+        -5.3,
+        2.2,
+        -15.6
+      ],
+      "target": [
+        0,
+        3.9,
+        -0.2
+      ],
+      "direction": [
+        0.32366449934699376,
+        0.10381691488488479,
+        0.9404591113101328
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 142,
+      "triangles": 327668,
+      "geometries": 75,
+      "textures": 9,
+      "time": 4117,
+      "submitMs": 0.5,
+      "azimuth": -2.810133666359042
+    },
+    "V05-top": {
+      "id": "sagrada-familia",
+      "position": [
+        2.4,
+        14.8,
+        2.6
+      ],
+      "target": [
+        0,
+        3.5,
+        0
+      ],
+      "direction": [
+        -0.20268506429908031,
+        -0.954308844408169,
+        -0.21957548632400392
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 72,
+      "triangles": 163836,
+      "geometries": 75,
+      "textures": 9,
+      "time": 4312.799999952316,
+      "submitMs": 0.5,
+      "azimuth": 0.7454194762741583
+    },
+    "V06-low": {
+      "id": "sagrada-familia",
+      "position": [
+        -7.1,
+        0.14,
+        6.6
+      ],
+      "target": [
+        -0.3,
+        3,
+        0
+      ],
+      "direction": [
+        0.6869752355209926,
+        0.28893370199853513,
+        -0.666770081535081
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 68,
+      "triangles": 159972,
+      "geometries": 75,
+      "textures": 9,
+      "time": 4547.200000047684,
+      "submitMs": 0.40000009536743164,
+      "azimuth": -0.8003224283875333
+    },
+    "V07-nativity-doors": {
+      "id": "sagrada-familia",
+      "position": [
+        4.2,
+        0.37,
+        0.32
+      ],
+      "target": [
+        1.46,
+        1.21,
+        0
+      ],
+      "direction": [
+        -0.9501753675567208,
+        0.29129463822906765,
+        -0.11096938599202588
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 49,
+      "triangles": 129284,
+      "geometries": 75,
+      "textures": 9,
+      "time": 4710.899999976158,
+      "submitMs": 0.5,
+      "azimuth": 1.4545346807124102
+    },
+    "V08-passion-portico": {
+      "id": "sagrada-familia",
+      "position": [
+        -4.48,
+        0.32,
+        0.27
+      ],
+      "target": [
+        -1.52,
+        0.93,
+        0
+      ],
+      "direction": [
+        0.9755332438274597,
+        0.20103894551849677,
+        -0.08898445129507215
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 36,
+      "triangles": 86180,
+      "geometries": 75,
+      "textures": 9,
+      "time": 4881.100000023842,
+      "submitMs": 0.30000007152557373,
+      "azimuth": -1.4798318401518509
+    },
+    "V09-towers": {
+      "id": "sagrada-familia",
+      "position": [
+        4.25,
+        8.58,
+        4.15
+      ],
+      "target": [
+        0,
+        6.85,
+        -0.14
+      ],
+      "direction": [
+        -0.6765706300027953,
+        -0.27540404468349083,
+        -0.6829383535792923
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 50,
+      "triangles": 149996,
+      "geometries": 75,
+      "textures": 9,
+      "time": 5098.700000047684,
+      "submitMs": 0.40000009536743164,
+      "azimuth": 0.7807143568995176
+    },
+    "V10-east-oblique": {
+      "id": "sagrada-familia",
+      "position": [
+        15,
+        1.3,
+        6.7
+      ],
+      "target": [
+        0,
+        3.9,
+        0
+      ],
+      "direction": [
+        -0.9018325821043218,
+        0.15631764756474906,
+        -0.40281855333993055
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 72,
+      "triangles": 163836,
+      "geometries": 75,
+      "textures": 9,
+      "time": 5316.899999976158,
+      "submitMs": 0.6000000238418579,
+      "azimuth": 1.1507178584256994
+    },
+    "V09a-bridge": {
+      "id": "sagrada-familia",
+      "position": [
+        0.52,
+        4.88,
+        1.62
+      ],
+      "target": [
+        0.37,
+        4.06,
+        0.43
+      ],
+      "direction": [
+        -0.10323979711426776,
+        -0.5643775575579971,
+        -0.8190357237731908
+      ],
+      "fov": 46,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 55,
+      "triangles": 150052,
+      "geometries": 75,
+      "textures": 9,
+      "time": 5486.399999976158,
+      "submitMs": 0.3999999761581421,
+      "azimuth": 0.12538912034151628
+    },
+    "V09b-cross": {
+      "id": "sagrada-familia",
+      "position": [
+        1.13,
+        8.09,
+        1.04
+      ],
+      "target": [
+        0,
+        7.83,
+        0
+      ],
+      "direction": [
+        -0.7254777452575789,
+        -0.1669240829796198,
+        -0.6676963319184797
+      ],
+      "fov": 37,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 6,
+      "triangles": 6170,
+      "geometries": 75,
+      "textures": 9,
+      "time": 5692.5,
+      "submitMs": 0.2999999523162842,
+      "azimuth": 0.8268490614556393
+    },
+    "V06a-sacristy": {
+      "id": "sagrada-familia",
+      "position": [
+        -3.6,
+        0.26,
+        -3.65
+      ],
+      "target": [
+        -1.22,
+        0.97,
+        -1.46
+      ],
+      "direction": [
+        0.7187544733743508,
+        0.2144183513007517,
+        0.6613749145755583
+      ],
+      "fov": 37,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 44,
+      "triangles": 111524,
+      "geometries": 75,
+      "textures": 9,
+      "time": 5886.299999952316,
+      "submitMs": 0.2999999523162842,
+      "azimuth": -2.3146429277495533
+    }
+  },
+  "errors": []
+}

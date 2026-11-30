@@ -1,0 +1,17 @@
+{
+  "landmark": "petronas-towers",
+  "captured": "2014-04-22",
+  "creator": "Jorge Láscar",
+  "sourcePage": "https://commons.wikimedia.org/wiki/File:Petronas_Towers_(18788992518).jpg",
+  "originalFile": "https://upload.wikimedia.org/wikipedia/commons/3/3b/Petronas_Towers_(18788992518).jpg",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "attribution": "Jorge Láscar from Melbourne, Australia, CC BY 2.0, via Wikimedia Commons",
+  "localFile": "holdout-petronas-crown.jpg",
+  "pixelSize": "1068x1600",
+  "bytes": 356751,
+  "sha256": "88d9359e8d0113639a9573caad82ad40126087439fe99cb28a4779a2b935ac98",
+  "modifications": "最长边缩至 1600 px，JPEG 质量 85 转码，未裁切",
+  "checks": "高空俯看单塔：八角星幕墙、六次主要收分、塔冠、环球与针尖",
+  "limitations": "单塔俯视，不能核对双塔中心距、天桥跨度或两塔相对转角；不是主要正面拟合参考"
+}

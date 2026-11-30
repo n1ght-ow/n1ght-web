@@ -1,0 +1,458 @@
+{
+  "browser": "158.0.8127.88",
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU (0x000025E2) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "dev": "http://127.0.0.1:3000/",
+  "production": "http://127.0.0.1:4187/night-web/",
+  "clickToFirstSubmittedFrameMs": 1917,
+  "modelBuilderMs": 143,
+  "firstRenderSubmitMs": 1723.2000000476837,
+  "normal": {
+    "id": "cheong-wa-dae",
+    "position": [
+      6.067286992178073,
+      2.761753175913567,
+      9.409177405302081
+    ],
+    "target": [
+      0,
+      0.9210000037103891,
+      0.4624999761581423
+    ],
+    "direction": [
+      -0.5533041774492041,
+      -0.16786686061594497,
+      -0.8158892108149283
+    ],
+    "fov": 40,
+    "near": 0.007,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 50,
+    "triangles": 111968,
+    "geometries": 53,
+    "textures": 9,
+    "time": 7892.299999952316,
+    "submitMs": 0.2999999523162842,
+    "azimuth": 0.5959180055163009
+  },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "staticRenderLoop": {
+    "n": 120,
+    "medianMs": 6.099999904632568,
+    "p95Ms": 6.399999976158142,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.5,
+    "lastCalls": 50,
+    "lastTriangles": 111968,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null
+  },
+  "rotatingRenderLoop": {
+    "n": 120,
+    "medianMs": 6.0,
+    "p95Ms": 6.5,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.5,
+    "lastCalls": 50,
+    "lastTriangles": 111968,
+    "shadowUpdateFrames": 60,
+    "maxShadowCalls": 98,
+    "maxShadowTriangles": 223932
+  },
+  "near": {
+    "id": "cheong-wa-dae",
+    "position": [
+      -0.23020765282557748,
+      0.45521522203467363,
+      2.089105338404202
+    ],
+    "target": [
+      -0.28866073504461204,
+      0.4422213325900997,
+      2.002853404998643
+    ],
+    "direction": [
+      -0.5566960211336626,
+      -0.12375132804356112,
+      -0.8214469848148471
+    ],
+    "fov": 40,
+    "near": 0.007,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 38,
+    "triangles": 88888,
+    "geometries": 53,
+    "textures": 9,
+    "time": 11764.700000047684,
+    "submitMs": 0.40000009536743164,
+    "azimuth": 0.5956033859730605
+  },
+  "orbitedNear": {
+    "id": "cheong-wa-dae",
+    "position": [
+      -0.31064282174542834,
+      0.4646947716295244,
+      2.1030368986591244
+    ],
+    "target": [
+      -0.28866073504461204,
+      0.4422213325900997,
+      2.002853404998643
+    ],
+    "direction": [
+      0.20935320667443494,
+      -0.21403275275641923,
+      -0.9541285110521752
+    ],
+    "fov": 40,
+    "near": 0.007,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 32,
+    "triangles": 66624,
+    "geometries": 53,
+    "textures": 9,
+    "time": 15031.399999976158,
+    "submitMs": 0.6999999284744263,
+    "azimuth": -0.21599534261918846
+  },
+  "userDrag": {
+    "n": 120,
+    "medianMs": 6.100000023841858,
+    "p95Ms": 6.400000095367432,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.3999999761581421,
+    "lastCalls": 38,
+    "lastTriangles": 88888,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null,
+    "panTargetShift": 0.012018455980620724
+  },
+  "focus": {
+    "十五万片青瓦八作顶": {
+      "id": "cheong-wa-dae",
+      "position": [
+        2.3222480852469465,
+        2.4617821134193063,
+        4.031944817251028
+      ],
+      "target": [
+        0.11929100504817017,
+        1.3574074581183513,
+        0.7184792055099942
+      ],
+      "direction": [
+        -0.5334847013241529,
+        -0.26744369576189514,
+        -0.8024138228185618
+      ],
+      "fov": 40,
+      "near": 0.007,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 47,
+      "triangles": 111344,
+      "geometries": 53,
+      "textures": 9,
+      "time": 16988.399999976158,
+      "submitMs": 0.2999999523162842,
+      "azimuth": 0.5867437452005527
+    },
+    "花岗岩柱廊与迎宾门廊": {
+      "id": "cheong-wa-dae",
+      "position": [
+        0.5555720497121555,
+        0.6298909481779168,
+        3.2485825806951505
+      ],
+      "target": [
+        -0.2886607350446929,
+        0.44222133258108515,
+        2.0028534049986235
+      ],
+      "direction": [
+        -0.556696021133745,
+        -0.12375132804223649,
+        -0.8214469848149908
+      ],
+      "fov": 40,
+      "near": 0.007,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 40,
+      "triangles": 89272,
+      "geometries": 53,
+      "textures": 9,
+      "time": 18242.899999976158,
+      "submitMs": 0.3999999761581421,
+      "azimuth": 0.5956033859730478
+    },
+    "世宗室与忠武室侧翼": {
+      "id": "cheong-wa-dae",
+      "position": [
+        -5.164659173634717,
+        1.663455744733795,
+        3.568377819919554
+      ],
+      "target": [
+        -2.8310920928039653,
+        0.5611323079333871,
+        0.32044696357853997
+      ],
+      "direction": [
+        0.5625142772848766,
+        -0.2657188115480342,
+        -0.7829247735511846
+      ],
+      "fov": 40,
+      "near": 0.007,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 48,
+      "triangles": 111584,
+      "geometries": 53,
+      "textures": 9,
+      "time": 19582.200000047684,
+      "submitMs": 0.5,
+      "azimuth": -0.6230200021204354
+    },
+    "门廊檐底与彩画": {
+      "id": "cheong-wa-dae",
+      "position": [
+        0.7139838155271359,
+        0.4603108987480178,
+        2.9987200670635428
+      ],
+      "target": [
+        0.38826051909277126,
+        0.6711195120876118,
+        2.192250389441584
+      ],
+      "direction": [
+        -0.36395839106315186,
+        0.2355544247931724,
+        -0.9011372828460045
+      ],
+      "fov": 40,
+      "near": 0.007,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 38,
+      "triangles": 88888,
+      "geometries": 53,
+      "textures": 9,
+      "time": 20867.200000047684,
+      "submitMs": 0.8000000715255737,
+      "azimuth": 0.3838534639186752
+    }
+  },
+  "detailOrbit": null,
+  "gpuResources": {
+    "initial": {
+      "id": null,
+      "position": [
+        6.219913608976408,
+        4.334569845356468,
+        -6.9079138952856125
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        -0.6064382790875885,
+        -0.42261826174069955,
+        0.6735179422261545
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 3,
+      "textures": 3,
+      "time": 1093.3999999761581,
+      "submitMs": 0.2999999523162842,
+      "azimuth": 2.408554367752175
+    },
+    "afterFirst": {
+      "id": null,
+      "position": [
+        6.104577041704698,
+        3.146026985620849,
+        5.422552034883457
+      ],
+      "target": [
+        -6.085194818370466e-31,
+        0.6959793849426779,
+        0.3495010289313378
+      ],
+      "direction": [
+        -0.734881068011589,
+        -0.2949415799268575,
+        -0.6107039219690632
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 20951.700000047684,
+      "submitMs": 0.20000004768371582,
+      "azimuth": 0.8774223902181132
+    },
+    "afterSwitches": {
+      "id": null,
+      "position": [
+        4.564118371701156,
+        4.466592904497333,
+        10.660911627072538
+      ],
+      "target": [
+        -4.0269613416725994e-32,
+        2.9404733548515933,
+        -1.0388945187559816e-32
+      ],
+      "direction": [
+        -0.39020213268162945,
+        -0.13047319427364906,
+        -0.9114378976248128
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 23460.799999952316,
+      "submitMs": 0.19999992847442627,
+      "azimuth": 0.40450787819280687
+    }
+  },
+  "productionResources": {
+    "requests": 16,
+    "bytes": 2937119,
+    "scripts": 1401453,
+    "selectionRequests": 0,
+    "selectionBytes": 0,
+    "standaloneModel": 0
+  },
+  "focusAfterEscape": "cheong-wa-dae",
+  "narrow": {
+    "390": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    },
+    "320": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    }
+  },
+  "recovery": {
+    "deliberatelyAborted": [
+      "http://127.0.0.1:4187/night-web/assets/landmarks/earth-day.webp"
+    ],
+    "rapidModelSwitches": 4,
+    "lastModel": "cheong-wa-dae",
+    "canvasCount": 1,
+    "exceptions": []
+  },
+  "webglUnavailableFallback": "visible, dossier usable",
+  "errors": []
+}

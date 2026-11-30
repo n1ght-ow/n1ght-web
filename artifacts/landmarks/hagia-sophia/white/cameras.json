@@ -1,0 +1,381 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "browser": "158.0.8127.88",
+  "views": {
+    "V01-west": {
+      "id": "hagia-sophia",
+      "position": [
+        -10.2,
+        1.54,
+        -0.13
+      ],
+      "target": [
+        -0.3,
+        1.55,
+        0
+      ],
+      "direction": [
+        0.9999132854361261,
+        0.0010100134196324515,
+        0.013130174455221914
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 83,
+      "triangles": 95816,
+      "geometries": 86,
+      "textures": 9,
+      "time": 3728.8000000715256,
+      "submitMs": 0.5,
+      "azimuth": -1.5839268852541177
+    },
+    "V02-south": {
+      "id": "hagia-sophia",
+      "position": [
+        0.07,
+        1.44,
+        9.6
+      ],
+      "target": [
+        -0.14,
+        1.52,
+        0
+      ],
+      "direction": [
+        -0.021869009148688535,
+        0.008331051104262306,
+        -0.9997261325114759
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 164,
+      "triangles": 191628,
+      "geometries": 86,
+      "textures": 9,
+      "time": 3917.100000023842,
+      "submitMs": 1,
+      "azimuth": 0.0218715118250007
+    },
+    "V03-east": {
+      "id": "hagia-sophia",
+      "position": [
+        9.8,
+        1.49,
+        0.46
+      ],
+      "target": [
+        -0.12,
+        1.54,
+        0
+      ],
+      "direction": [
+        -0.9989139361171991,
+        0.0050348484683326615,
+        -0.04632060590866039
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 83,
+      "triangles": 95816,
+      "geometries": 86,
+      "textures": 9,
+      "time": 4104.5,
+      "submitMs": 0.5,
+      "azimuth": 1.524458552886595
+    },
+    "V04-north": {
+      "id": "hagia-sophia",
+      "position": [
+        -0.12,
+        1.51,
+        -9.6
+      ],
+      "target": [
+        -0.13,
+        1.55,
+        0
+      ],
+      "direction": [
+        -0.0010416570594138743,
+        0.004166628237655498,
+        0.9999907770373184
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 164,
+      "triangles": 191628,
+      "geometries": 86,
+      "textures": 9,
+      "time": 4286.700000047684,
+      "submitMs": 0.7999999523162842,
+      "azimuth": 3.1405509872998865
+    },
+    "V05-roofs": {
+      "id": "hagia-sophia",
+      "position": [
+        -3.8,
+        8.5,
+        -4.9
+      ],
+      "target": [
+        -0.2,
+        1.14,
+        0
+      ],
+      "direction": [
+        0.37709340898802834,
+        -0.7709465250421914,
+        0.5132660289003721
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 83,
+      "triangles": 95816,
+      "geometries": 86,
+      "textures": 9,
+      "time": 4492.200000047684,
+      "submitMs": 0.3999999761581421,
+      "azimuth": -2.507959645520048
+    },
+    "V06-low": {
+      "id": "hagia-sophia",
+      "position": [
+        -5.55,
+        0.13,
+        5.4
+      ],
+      "target": [
+        -0.29,
+        1.41,
+        0
+      ],
+      "direction": [
+        0.6879138495280175,
+        0.16740108885852895,
+        -0.7062233436219191
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 82,
+      "triangles": 95744,
+      "geometries": 86,
+      "textures": 9,
+      "time": 4686.100000023842,
+      "submitMs": 0.3999999761581421,
+      "azimuth": -0.7722657101411505
+    },
+    "V07-drum": {
+      "id": "hagia-sophia",
+      "position": [
+        1.2,
+        2.84,
+        -1.9
+      ],
+      "target": [
+        0.33,
+        2.15,
+        -0.67
+      ],
+      "direction": [
+        -0.5250212650404494,
+        -0.41639617572173576,
+        0.7422714436778768
+      ],
+      "fov": 48,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 67,
+      "triangles": 91440,
+      "geometries": 86,
+      "textures": 9,
+      "time": 4861.900000095367,
+      "submitMs": 0.5,
+      "azimuth": 2.5259727641606835
+    },
+    "V08-entry": {
+      "id": "hagia-sophia",
+      "position": [
+        -3.68,
+        0.36,
+        0.58
+      ],
+      "target": [
+        -2.75,
+        0.28,
+        0.12
+      ],
+      "direction": [
+        0.8936938548808152,
+        -0.07687689074243567,
+        -0.44204212176900537
+      ],
+      "fov": 53,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 73,
+      "triangles": 93888,
+      "geometries": 86,
+      "textures": 9,
+      "time": 4983.300000071526,
+      "submitMs": 0.5,
+      "azimuth": -1.1114590359279046
+    },
+    "V09-minaret": {
+      "id": "hagia-sophia",
+      "position": [
+        2.83,
+        2.23,
+        2.52
+      ],
+      "target": [
+        1.95,
+        2.04,
+        1.6
+      ],
+      "direction": [
+        -0.683651109852397,
+        -0.14760648962722203,
+        -0.7147261603002332
+      ],
+      "fov": 46,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 80,
+      "triangles": 95192,
+      "geometries": 86,
+      "textures": 9,
+      "time": 5183.5,
+      "submitMs": 0.6999999284744263,
+      "azimuth": 0.7631795980707293
+    },
+    "V10-buttress": {
+      "id": "hagia-sophia",
+      "position": [
+        1.79,
+        0.35,
+        -3.26
+      ],
+      "target": [
+        1,
+        0.83,
+        -1.69
+      ],
+      "direction": [
+        -0.4336080101763857,
+        0.26345803149957603,
+        0.8617273113631967
+      ],
+      "fov": 51,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 79,
+      "triangles": 94704,
+      "geometries": 86,
+      "textures": 9,
+      "time": 5352.700000047684,
+      "submitMs": 0.6000000238418579,
+      "azimuth": 2.675400520818507
+    }
+  },
+  "errors": []
+}

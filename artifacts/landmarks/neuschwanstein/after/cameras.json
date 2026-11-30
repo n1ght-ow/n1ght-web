@@ -1,0 +1,381 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "browser": "158.0.8127.88",
+  "views": {
+    "V01-northwest": {
+      "id": "neuschwanstein",
+      "position": [
+        -7.7,
+        4.5,
+        -8.8
+      ],
+      "target": [
+        -0.16,
+        1.82,
+        0
+      ],
+      "direction": [
+        0.6339179208620279,
+        -0.22531830608889056,
+        0.7398511543217304
+      ],
+      "fov": 40,
+      "near": 0.009,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 40,
+      "triangles": 106408,
+      "geometries": 43,
+      "textures": 9,
+      "time": 3456.100000023842,
+      "submitMs": 0.2999999523162842,
+      "azimuth": -2.4331535772667503
+    },
+    "V02-north": {
+      "id": "neuschwanstein",
+      "position": [
+        0.09,
+        3.4,
+        -11.06
+      ],
+      "target": [
+        -0.13,
+        1.74,
+        0
+      ],
+      "direction": [
+        -0.01966736254060495,
+        -0.14839919007911012,
+        0.9887319531776855
+      ],
+      "fov": 40,
+      "near": 0.009,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 78,
+      "triangles": 212812,
+      "geometries": 43,
+      "textures": 9,
+      "time": 3638.100000023842,
+      "submitMs": 0.3999999761581421,
+      "azimuth": 3.121703775565026
+    },
+    "V03-south": {
+      "id": "neuschwanstein",
+      "position": [
+        -0.64,
+        3.2,
+        11.23
+      ],
+      "target": [
+        -0.16,
+        1.68,
+        0
+      ],
+      "direction": [
+        0.04231848357857656,
+        -0.13400853133215915,
+        -0.9900761887237809
+      ],
+      "fov": 40,
+      "near": 0.009,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 40,
+      "triangles": 106408,
+      "geometries": 43,
+      "textures": 9,
+      "time": 3826.100000023842,
+      "submitMs": 0.5,
+      "azimuth": -0.04271665275963293
+    },
+    "V04-east": {
+      "id": "neuschwanstein",
+      "position": [
+        10.9,
+        3.3,
+        0.68
+      ],
+      "target": [
+        -0.15,
+        1.71,
+        0
+      ],
+      "direction": [
+        -0.9879745878427493,
+        -0.1421610492914001,
+        -0.0607984361749383
+      ],
+      "fov": 40,
+      "near": 0.009,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 78,
+      "triangles": 212812,
+      "geometries": 43,
+      "textures": 9,
+      "time": 4020,
+      "submitMs": 0.3999999761581421,
+      "azimuth": 1.5093353709121307
+    },
+    "V05-roofs": {
+      "id": "neuschwanstein",
+      "position": [
+        0.79,
+        10.1,
+        -2.2
+      ],
+      "target": [
+        -0.2,
+        1.42,
+        0
+      ],
+      "direction": [
+        -0.10988982623684956,
+        -0.9634784765008637,
+        0.24419961385966582
+      ],
+      "fov": 40,
+      "near": 0.009,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 40,
+      "triangles": 106408,
+      "geometries": 43,
+      "textures": 9,
+      "time": 4225.899999976158,
+      "submitMs": 0.5,
+      "azimuth": 2.7187387274568526
+    },
+    "V06-low": {
+      "id": "neuschwanstein",
+      "position": [
+        -6.23,
+        0.16,
+        7.92
+      ],
+      "target": [
+        -0.27,
+        1.51,
+        0
+      ],
+      "direction": [
+        0.5957900210198653,
+        0.13495243764711712,
+        -0.7917209675297538
+      ],
+      "fov": 40,
+      "near": 0.009,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 40,
+      "triangles": 106408,
+      "geometries": 43,
+      "textures": 9,
+      "time": 4419.800000071526,
+      "submitMs": 0.40000009536743164,
+      "azimuth": -0.6451153123953002
+    },
+    "V07-gate": {
+      "id": "neuschwanstein",
+      "position": [
+        4.4,
+        0.82,
+        0.18
+      ],
+      "target": [
+        3.16,
+        0.92,
+        0
+      ],
+      "direction": [
+        -0.9864910323779053,
+        0.07955572841757305,
+        -0.14320031115163132
+      ],
+      "fov": 54,
+      "near": 0.009,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 40,
+      "triangles": 106408,
+      "geometries": 43,
+      "textures": 9,
+      "time": 4486.300000071526,
+      "submitMs": 0.30000007152557373,
+      "azimuth": 1.4266419396817422
+    },
+    "V08-courtyard": {
+      "id": "neuschwanstein",
+      "position": [
+        2.63,
+        1.53,
+        0.59
+      ],
+      "target": [
+        1.54,
+        1.27,
+        0.46
+      ],
+      "direction": [
+        -0.9662300465766078,
+        -0.23047689184396158,
+        -0.11523844592198088
+      ],
+      "fov": 57,
+      "near": 0.009,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 32,
+      "triangles": 105234,
+      "geometries": 43,
+      "textures": 9,
+      "time": 4759.200000047684,
+      "submitMs": 0.5,
+      "azimuth": 1.4520909896517196
+    },
+    "V09-west-loggia": {
+      "id": "neuschwanstein",
+      "position": [
+        -4.12,
+        2.06,
+        0.29
+      ],
+      "target": [
+        -3.36,
+        2.12,
+        0.16
+      ],
+      "direction": [
+        0.9827129770104555,
+        0.07758260344819391,
+        -0.16809564080441977
+      ],
+      "fov": 52,
+      "near": 0.009,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 39,
+      "triangles": 106312,
+      "geometries": 43,
+      "textures": 9,
+      "time": 4929.600000023842,
+      "submitMs": 0.5,
+      "azimuth": -1.4013832829052784
+    },
+    "V10-north-tower": {
+      "id": "neuschwanstein",
+      "position": [
+        -3.23,
+        3.4,
+        -2.18
+      ],
+      "target": [
+        -2.35,
+        3.13,
+        -0.71
+      ],
+      "direction": [
+        0.5073752971664292,
+        -0.15567196617606352,
+        0.8475473714030126
+      ],
+      "fov": 49,
+      "near": 0.009,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 36,
+      "triangles": 105784,
+      "geometries": 43,
+      "textures": 9,
+      "time": 5135,
+      "submitMs": 0.5,
+      "azimuth": -2.602174153985875
+    }
+  },
+  "errors": []
+}

@@ -47,8 +47,14 @@ if (pose && activeLandmark) {
   camera.position.set(...pose[0]);
   controls.target.set(...pose[1]);
   camera.lookAt(controls.target);
+  if (pose[2] !== undefined) {
+    camera.fov = pose[2];
+    camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+  }
 }
 const beforeRender = performance.now();
+const shadowUpdate = renderer.shadowMap.needsUpdate;
 renderer.render(scene, camera);
 const observedId = activeLandmark?.id ?? null;
 if (window.landmarkSample?.id !== observedId && window.landmarkClickTime) {
@@ -59,7 +65,7 @@ window.landmarkSample = {
   id: observedId,
   position: camera.position.toArray(), target: controls.target.toArray(),
   direction: camera.getWorldDirection(new THREE.Vector3()).toArray(),
-  fov: camera.fov, near: camera.near, viewOffset: camera.view,
+  fov: camera.fov, near: camera.near, viewOffset: camera.view, shadowUpdate,
   calls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
   geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures,
   time: performance.now(), submitMs: performance.now() - beforeRender,

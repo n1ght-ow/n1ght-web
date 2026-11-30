@@ -1,0 +1,344 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "browser": "158.0.8127.88",
+  "views": {
+    "V01-river": {
+      "id": "hungarian-parliament",
+      "position": [
+        0.16,
+        1.52,
+        12.95
+      ],
+      "target": [
+        0,
+        1.72,
+        0
+      ],
+      "direction": [
+        -0.012352796576599533,
+        0.015440995720749412,
+        -0.9998044729185247
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 20,
+      "triangles": 13260,
+      "geometries": 14,
+      "textures": 9,
+      "time": 3095.5,
+      "submitMs": 0.8000000715255737,
+      "azimuth": 0.012354583733158632
+    },
+    "V02-east": {
+      "id": "hungarian-parliament",
+      "position": [
+        -0.12,
+        1.45,
+        -12.3
+      ],
+      "target": [
+        0,
+        1.6,
+        -0.13
+      ],
+      "direction": [
+        0.009859084168644637,
+        0.012323855210805807,
+        0.9998754527700433
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 20,
+      "triangles": 13260,
+      "geometries": 14,
+      "textures": 9,
+      "time": 3270.7999999523163,
+      "submitMs": 0.2999999523162842,
+      "azimuth": -3.1317326608867075
+    },
+    "V03-south": {
+      "id": "hungarian-parliament",
+      "position": [
+        12.32,
+        2.53,
+        0.68
+      ],
+      "target": [
+        0,
+        1.64,
+        0
+      ],
+      "direction": [
+        -0.9958928810908277,
+        -0.07194356040347699,
+        -0.05496811356670185
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 20,
+      "triangles": 13260,
+      "geometries": 14,
+      "textures": 9,
+      "time": 3458.6999999284744,
+      "submitMs": 0.3999999761581421,
+      "azimuth": 1.515657469079079
+    },
+    "V04-north": {
+      "id": "hungarian-parliament",
+      "position": [
+        -12.4,
+        2.71,
+        0.64
+      ],
+      "target": [
+        0,
+        1.73,
+        0
+      ],
+      "direction": [
+        0.9955745563350267,
+        -0.07868250525873595,
+        -0.05138449323019524
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 20,
+      "triangles": 13260,
+      "geometries": 14,
+      "textures": 9,
+      "time": 3646.6999999284744,
+      "submitMs": 0.5,
+      "azimuth": -1.5192291808520604
+    },
+    "V05-roofs": {
+      "id": "hungarian-parliament",
+      "position": [
+        3.75,
+        10.8,
+        -4.4
+      ],
+      "target": [
+        0,
+        1.15,
+        0
+      ],
+      "direction": [
+        -0.3333563809909781,
+        -0.8578370870834502,
+        0.3911381536960812
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 11,
+      "triangles": 6632,
+      "geometries": 14,
+      "textures": 9,
+      "time": 3870.600000023842,
+      "submitMs": 0.40000009536743164,
+      "azimuth": 2.435780632944285
+    },
+    "V06-low": {
+      "id": "hungarian-parliament",
+      "position": [
+        5.45,
+        0.17,
+        -6.8
+      ],
+      "target": [
+        0.18,
+        1.6,
+        -0.22
+      ],
+      "direction": [
+        -0.6163249498074146,
+        0.16723807935950716,
+        0.7695290644654245
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 20,
+      "triangles": 13260,
+      "geometries": 14,
+      "textures": 9,
+      "time": 4046.2999999523163,
+      "submitMs": 0.2999999523162842,
+      "azimuth": 2.4662959500303514
+    },
+    "V07-crown": {
+      "id": "hungarian-parliament",
+      "position": [
+        1.77,
+        3.85,
+        2.21
+      ],
+      "target": [
+        0,
+        2.85,
+        0
+      ],
+      "direction": [
+        -0.5894435659354049,
+        -0.33301896380531354,
+        -0.7359719100097432
+      ],
+      "fov": 51,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 11,
+      "triangles": 6632,
+      "geometries": 14,
+      "textures": 9,
+      "time": 4264.5,
+      "submitMs": 0.30000007152557373,
+      "azimuth": 0.6752925141477609
+    },
+    "V08-river-bay": {
+      "id": "hungarian-parliament",
+      "position": [
+        2.32,
+        0.72,
+        2.23
+      ],
+      "target": [
+        1.71,
+        0.67,
+        0.92
+      ],
+      "direction": [
+        -0.4218751799193222,
+        -0.034579932780272285,
+        -0.9059942388431349
+      ],
+      "fov": 56,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 11,
+      "triangles": 6632,
+      "geometries": 14,
+      "textures": 9,
+      "time": 4404.100000023842,
+      "submitMs": 0.40000009536743164,
+      "azimuth": 0.4357910396070465
+    },
+    "V09-main-entrance": {
+      "id": "hungarian-parliament",
+      "position": [
+        1.25,
+        0.62,
+        -2.98
+      ],
+      "target": [
+        0.15,
+        0.62,
+        -1.1
+      ],
+      "direction": [
+        -0.5050123938240118,
+        -0.0,
+        0.8631120912628565
+      ],
+      "fov": 53,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 11,
+      "triangles": 6632,
+      "geometries": 14,
+      "textures": 9,
+      "time": 4470.600000023842,
+      "submitMs": 0.40000009536743164,
+      "azimuth": 2.612196328867931
+    }
+  },
+  "errors": []
+}

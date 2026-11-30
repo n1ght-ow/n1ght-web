@@ -70,6 +70,103 @@ const globeViewpoints: Record<LandmarkRegion, [number, number]> = {
   OCEANIA: [-29, 146],
 };
 
+interface CloseInspection {
+  obstacles: RegExp;
+  near: number;
+  minDistance: number;
+  maxPolar: number;
+  clearance: number;
+  minHeight: number;
+  radiusSquared: number;
+}
+
+const closeInspection: Partial<Record<LandmarkId, CloseInspection>> = {
+  'hungarian-parliament': {
+    obstacles: /^hungarian-parliament:c(01-embankment|02-.*envelope|04-.*(stair|portal)|05-.*roof|06-.*(drum|cupola))/,
+    near: .007, minDistance: .115, maxPolar: .77, clearance: .018, minHeight: .031, radiusSquared: 106,
+  },
+  'potala-palace': {
+    obstacles: /^potala-palace:c(01-marpo|02-.*cheeks|03-(deyang|east)|04-|05-|10-enclosure)/,
+    near: .008, minDistance: .13, maxPolar: .77, clearance: .019, minHeight: .036, radiusSquared: 104,
+  },
+  'cheong-wa-dae': {
+    obstacles: /^cheong-wa-dae:c(01-raised|02-two|03-.*(glazed|soffit)|04-four|06-.*piers)/,
+    near: .007, minDistance: .105, maxPolar: .77, clearance: .018, minHeight: .028, radiusSquared: 87,
+  },
+  'burj-khalifa': {
+    obstacles: /^burj-khalifa:c(03-.*backing|07-.*(backing|canopies)|08-installed|10-neutral)/,
+    near: .006, minDistance: .09, maxPolar: .78, clearance: .018, minHeight: .022, radiusSquared: 94,
+  },
+  'petra-treasury': {
+    obstacles: /^petra-treasury:c(01-(continuous|upper)|02-(six|outer)|03-(vestibule|four)|06-lower|07-broken|08-tholos)/,
+    near: .008, minDistance: .12, maxPolar: .78, clearance: .019, minHeight: .034, radiusSquared: 84,
+  },
+  neuschwanstein: {
+    obstacles: /^neuschwanstein:c(01-pollat|02-palas|0[345]-.*(shaft|tower)|06-(gatehouse|approach)|07-(upper|knights)|09-west)/,
+    near: .009, minDistance: .14, maxPolar: .77, clearance: .023, minHeight: .037, radiusSquared: 89,
+  },
+  'hagia-sophia': {
+    obstacles: /^hagia-sophia:c(01-(footings|side-gallery)|02-(primary|transverse)|03-(forty-window|main-lead)|0[458]-.*wall|06-stepped|07-double-narthex-and|10-.*shaft)/,
+    near: .010, minDistance: .16, maxPolar: .77, clearance: .024, minHeight: .035, radiusSquared: 84,
+  },
+  'st-basils': {
+    obstacles: /^st-basils:c(01-plinth|02-central|0[34]-.*masonry|0[678]-.*(masonry|wall)|09-porch-.*treads|10-.*arches)/,
+    near: .010, minDistance: .14, maxPolar: .77, clearance: .021, minHeight: .032, radiusSquared: 84,
+  },
+  'petronas-towers': {
+    obstacles: /^petronas-towers:c(02-plaza|06-.*vision|08-(bridge-two|four)|09-.*(bustle-glass|bustle-link))/,
+    near: .008, minDistance: .104, maxPolar: .76, clearance: .018, minHeight: .032, radiusSquared: 91,
+  },
+  'angkor-wat': {
+    obstacles: /^angkor-wat:c(01-outer|0[256]-terrace|0[367]-.*(wall|pillars|corner|axial)|0[89]-.*doorways)/,
+    near: .008, minDistance: .118, maxPolar: .75, clearance: .023, minHeight: .028, radiusSquared: 82,
+  },
+  'sagrada-familia': {
+    obstacles: /^sagrada-familia:c(01-(plinth|nave|seven)|02-bays|03-nativity-portals|04-(six|eighteen|passion)|06-.*vertical-ribs|0[789]-.*stone-panels|11-sacristy)/,
+    near: .010, minDistance: .15, maxPolar: .77, clearance: .025, minHeight: .040, radiusSquared: 90,
+  },
+  'empire-state': {
+    obstacles: /^empire-state:c(01-street|02-fifth-avenue-jambs|03-.*vestibule|04-floors|08-86th-floor-open|09-mast-four)/,
+    near: .008, minDistance: .108, maxPolar: .73, clearance: .026, minHeight: .035, radiusSquared: 90,
+  },
+  colosseum: {
+    obstacles: /^colosseum:c(01-crepidoma|02-(inner|outer)-tier|06-end|08-radial|11-axial|13-east)/,
+    near: .010, minDistance: .16, maxPolar: .76, clearance: .025, minHeight: .035, radiusSquared: 85,
+  },
+  'giza-pyramid': {
+    obstacles: /^giza-pyramid:c(01-cut|02-stepped|04-c05-entrance|12-summit)/,
+    near: .010, minDistance: .14, maxPolar: .76, clearance: .030, minHeight: .045, radiusSquared: 90,
+  },
+  'taj-mahal': {
+    obstacles: /^taj-mahal:c(02-plinth|03-south|05-deep|05-inner|07-drum-and|08-roof|09-minaret)/,
+    near: .010, minDistance: .140, maxPolar: .76, clearance: .027, minHeight: .040, radiusSquared: 84,
+  },
+  'temple-of-heaven': {
+    obstacles: /^temple-of-heaven:c(01-platform|02-rails|03-treads|04-.*columns|05-.*columns|06-.*columns|08-door-frames|09-roof-shell)/,
+    near: .010, minDistance: .13, maxPolar: .76, clearance: .026, minHeight: .035, radiusSquared: 84,
+  },
+  'sydney-opera': {
+    obstacles: /:(tiles|soffit|side-shells|glass|recessed-louvre|upper-deck|wall-core|monumental-stair-treads)$/,
+    near: .025, minDistance: .50, maxPolar: .76, clearance: .055, minHeight: .04, radiusSquared: 60,
+  },
+  'golden-gate-bridge': {
+    obstacles: /^(leg-|cast-steel-saddle-|south-fender$|.*-pier$|.*-pylon$|.*-anchorage-housing$|portal-strut-)|:(roadway|sidewalks-and-curbs|chords-webs-and-verticals|floorbeams-and-knee-braces)$/,
+    near: .008, minDistance: .038, maxPolar: .87, clearance: .014, minHeight: .009, radiusSquared: 60,
+  },
+  eiffel: {
+    obstacles: /^eiffel:(c01-.*-masonry|c02-.*-chords|c04-first-deck|c05-second-deck|c07-summit-decks-and-cupola)$/,
+    near: .016, minDistance: .16, maxPolar: .76, clearance: .055, minHeight: .04, radiusSquared: 90,
+  },
+  'elizabeth-tower': {
+    obstacles: /^elizabeth-tower:(c03-stone|c04-recessed|c06-lancet|c07-ayrton|c08-cast)/,
+    near: .009, minDistance: .12, maxPolar: .71, clearance: .025, minHeight: .035, radiusSquared: 90,
+  },
+  parthenon: {
+    obstacles: /^parthenon:c(01-crepidoma|02-.*shaft|03-.*porch|05-.*wall|06-.*architrave|08-.*tympanum)/,
+    near: .012, minDistance: .14, maxPolar: .76, clearance: .026, minHeight: .035, radiusSquared: 68,
+  },
+};
+
 function globeDistance(aspect: number) {
   const halfFov = Math.atan(Math.tan(THREE.MathUtils.degToRad(20)) * Math.min(0.72, aspect * 0.89));
   return EARTH_RADIUS / Math.sin(halfFov);
@@ -86,7 +183,7 @@ function buildingOverview(
   const direction = new THREE.Vector3(...landmark.defaultCamera.position)
     .sub(new THREE.Vector3(...landmark.defaultCamera.target));
   if (preset === 'low') direction.y = Math.hypot(direction.x, direction.z) * 0.08;
-  if (preset === 'top') direction.y = Math.hypot(direction.x, direction.z) * 2.8;
+  if (preset === 'top') direction.y = Math.hypot(direction.x, direction.z) * (landmark.id === 'golden-gate-bridge' ? 12 : 2.8);
   direction.normalize();
   const right = new THREE.Vector3(0, 1, 0).cross(direction).normalize();
   const up = direction.clone().cross(right);
@@ -479,7 +576,7 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
     const fitContactShadow = (bounds: THREE.Box3) => {
       const size = bounds.getSize(new THREE.Vector3());
       const center = bounds.getCenter(new THREE.Vector3());
-      contact.position.set(center.x, -0.064, center.z);
+      contact.position.set(center.x, ground.position.y + .006, center.z);
       contact.scale.set(size.x * 0.82, 1, size.z * 0.82);
       contact.visible = true;
 
@@ -504,57 +601,58 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
     let lastCommandSeq = -1;
     let lastGlobeFocusId: LandmarkId | null = null;
     let fittedPreset: CameraPreset | null = 'overview';
-    const sydneyObstacles: THREE.Object3D[] = [];
-    const lastSydneyEye = new THREE.Vector3();
-    const sydneyMotion = new THREE.Vector3();
-    const sydneyNormal = new THREE.Vector3();
-    const sydneyTangent = new THREE.Vector3();
-    const sydneyNormalMatrix = new THREE.Matrix3();
-    const sydneyRay = new THREE.Raycaster();
-    const sydneyHits: THREE.Intersection[] = [];
-    let trackSydneyEye = false;
+    const closeObstacles: THREE.Object3D[] = [];
+    const lastEye = new THREE.Vector3();
+    const eyeMotion = new THREE.Vector3();
+    const obstacleNormal = new THREE.Vector3();
+    const obstacleTangent = new THREE.Vector3();
+    const obstacleNormalMatrix = new THREE.Matrix3();
+    const obstacleRay = new THREE.Raycaster();
+    const obstacleHits: THREE.Intersection[] = [];
+    let trackEye = false;
+    let inspection: CloseInspection | undefined;
 
-    const firstSydneyHit = (from: THREE.Vector3, direction: THREE.Vector3, distance: number) => {
-      sydneyRay.set(from, direction);
-      sydneyRay.far = distance;
-      sydneyHits.length = 0;
-      sydneyRay.intersectObjects(sydneyObstacles, false, sydneyHits);
-      return sydneyHits[0];
+    const firstObstacleHit = (from: THREE.Vector3, direction: THREE.Vector3, distance: number) => {
+      obstacleRay.set(from, direction);
+      obstacleRay.far = distance;
+      obstacleHits.length = 0;
+      obstacleRay.intersectObjects(closeObstacles, false, obstacleHits);
+      return obstacleHits[0];
     };
 
-    const constrainSydneyOrbit = (isFlying: boolean) => {
-      if (!sydneyObstacles.length) return;
-      if (trackSydneyEye && !isFlying && currentExplode < .001) {
-        camera.position.y = Math.max(.04, camera.position.y);
-        sydneyMotion.subVectors(camera.position, lastSydneyEye);
-        const travel = sydneyMotion.length();
-        if (travel > .0001 && Math.min(camera.position.lengthSq(), lastSydneyEye.lengthSq()) < 60) {
-          const clearance = .055;
-          sydneyMotion.divideScalar(travel);
+    const constrainCloseOrbit = (isFlying: boolean) => {
+      if (!inspection || !closeObstacles.length) return;
+      if (trackEye && !isFlying && currentExplode < .001) {
+        camera.position.y = Math.max(inspection.minHeight, camera.position.y);
+        eyeMotion.subVectors(camera.position, lastEye);
+        const travel = eyeMotion.length();
+        if (travel > .0001 && Math.min(camera.position.lengthSq(), lastEye.lengthSq()) < inspection.radiusSquared) {
+          const { clearance } = inspection;
+          eyeMotion.divideScalar(travel);
           archStage.updateMatrixWorld(true);
-          const hit = firstSydneyHit(lastSydneyEye, sydneyMotion, travel + clearance);
+          const hit = firstObstacleHit(lastEye, eyeMotion, travel + clearance);
           if (hit?.face) {
             const advance = Math.min(travel, Math.max(0, hit.distance - clearance));
-            sydneyNormal.copy(hit.face.normal)
-              .applyNormalMatrix(sydneyNormalMatrix.getNormalMatrix(hit.object.matrixWorld));
-            if (sydneyNormal.dot(sydneyMotion) > 0) sydneyNormal.negate();
-            sydneyTangent.copy(sydneyMotion).addScaledVector(sydneyNormal, -sydneyMotion.dot(sydneyNormal))
+            obstacleNormal.copy(hit.face.normal)
+              .applyNormalMatrix(obstacleNormalMatrix.getNormalMatrix(hit.object.matrixWorld));
+            if (obstacleNormal.dot(eyeMotion) > 0) obstacleNormal.negate();
+            obstacleTangent.copy(eyeMotion).addScaledVector(obstacleNormal, -eyeMotion.dot(obstacleNormal))
               .multiplyScalar(travel - advance);
-            camera.position.copy(lastSydneyEye).addScaledVector(sydneyMotion, advance);
-            const slide = sydneyTangent.length();
+            camera.position.copy(lastEye).addScaledVector(eyeMotion, advance);
+            const slide = obstacleTangent.length();
             if (slide > .0001) {
-              sydneyTangent.divideScalar(slide);
-              const next = firstSydneyHit(camera.position, sydneyTangent, slide + clearance);
-              camera.position.addScaledVector(sydneyTangent,
+              obstacleTangent.divideScalar(slide);
+              const next = firstObstacleHit(camera.position, obstacleTangent, slide + clearance);
+              camera.position.addScaledVector(obstacleTangent,
                 next ? Math.min(slide, Math.max(0, next.distance - clearance)) : slide);
             }
             camera.lookAt(controls.target);
           }
-          sydneyHits.length = 0;
+          obstacleHits.length = 0;
         }
       }
-      lastSydneyEye.copy(camera.position);
-      trackSydneyEye = !isFlying;
+      lastEye.copy(camera.position);
+      trackEye = !isFlying;
     };
 
     const frameBuilding = (landmark: LandmarkItem, preset: CameraPreset) => {
@@ -573,7 +671,7 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
       camera.position.copy(position);
       controls.target.copy(target);
       controls.update();
-      trackSydneyEye = false;
+      trackEye = false;
     };
 
     // Smooth scripted camera flight state
@@ -783,11 +881,12 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
         }
         currentExplode = 0;
         archStage.rotation.y = 0;
-        const isSydney = targetId === 'sydney-opera';
-        camera.near = targetId === 'pisa-tower' || targetId === 'chichen-itza' || isSydney ? 0.025 : 0.04;
-        controls.enablePan = isSydney;
-        sydneyObstacles.length = 0;
-        trackSydneyEye = false;
+        inspection = targetId ? closeInspection[targetId] : undefined;
+        ground.position.y = targetId === 'golden-gate-bridge' ? -.012 : -.07;
+        camera.near = inspection?.near ?? (targetId === 'pisa-tower' || targetId === 'chichen-itza' ? .025 : .04);
+        controls.enablePan = Boolean(inspection);
+        closeObstacles.length = 0;
+        trackEye = false;
         updateFraming();
 
         if (activeLandmark) {
@@ -797,20 +896,20 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
           appliedDisplayMode = displayMode;
           currentArch.applyDisplayMode(displayMode);
           archStage.add(currentArch.root);
-          if (isSydney) {
+          if (inspection) {
+            const { obstacles } = inspection;
             currentArch.root.traverse((object) => {
-              if (object instanceof THREE.Mesh && /:(tiles|soffit|side-shells|glass|recessed-louvre|upper-deck|wall-core|monumental-stair-treads)$/.test(object.name)) {
+              if (object instanceof THREE.Mesh && obstacles.test(object.name)) {
                 object.geometry.computeBoundingBox();
-                sydneyObstacles.push(object);
+                closeObstacles.push(object);
               }
             });
           }
           fitContactShadow(new THREE.Box3().setFromObject(currentArch.root));
-          controls.minDistance = targetId === 'pisa-tower' || targetId === 'sydney-opera'
-            ? 0.5
-            : targetId === 'chichen-itza' ? 0.8 : 3.5;
+          controls.minDistance = inspection?.minDistance ?? (targetId === 'pisa-tower' ? .5
+            : targetId === 'chichen-itza' ? .8 : 3.5);
           controls.maxDistance = 36;
-          controls.maxPolarAngle = Math.PI * (isSydney ? 0.76 : 0.49);
+          controls.maxPolarAngle = Math.PI * (inspection?.maxPolar ?? .49);
           renderer.domElement.style.cursor = 'grab';
           flightActive = false;
           fittedPreset = 'overview';
@@ -1119,7 +1218,7 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
       }
 
       controls.update();
-      constrainSydneyOrbit(wasFlying);
+      constrainCloseOrbit(wasFlying);
       if (currentExplode < 0.001 && (
         (activeLandmark?.id === 'pisa-tower' && keepPisaCameraOutside(camera.position)) ||
         (activeLandmark?.id === 'chichen-itza' && keepCastilloCameraOutside(camera.position))

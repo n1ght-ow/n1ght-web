@@ -1,0 +1,381 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "browser": "158.0.8127.88",
+  "views": {
+    "V01-red-square": {
+      "id": "st-basils",
+      "position": [
+        -7.6,
+        2.2,
+        -13.5
+      ],
+      "target": [
+        0,
+        2.55,
+        0
+      ],
+      "direction": [
+        0.4904425266276109,
+        0.022586168989429424,
+        0.8711808038779931
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 98,
+      "triangles": 93756,
+      "geometries": 101,
+      "textures": 9,
+      "time": 3464.3000000715256,
+      "submitMs": 0.6000000238418579,
+      "azimuth": -2.628851575853321
+    },
+    "V02-west": {
+      "id": "st-basils",
+      "position": [
+        -15,
+        2,
+        -0.15
+      ],
+      "target": [
+        0,
+        2.57,
+        0
+      ],
+      "direction": [
+        0.9992288928273029,
+        0.03797069792743749,
+        0.009992288928272643
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 194,
+      "triangles": 187508,
+      "geometries": 101,
+      "textures": 9,
+      "time": 3658.4000000953674,
+      "submitMs": 0.7000000476837158,
+      "azimuth": -1.5807959934815619
+    },
+    "V03-south": {
+      "id": "st-basils",
+      "position": [
+        -0.5,
+        2.05,
+        14.5
+      ],
+      "target": [
+        0,
+        2.55,
+        0
+      ],
+      "direction": [
+        0.034441829515914534,
+        0.034441829515914534,
+        -0.9988130559615215
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 194,
+      "triangles": 187508,
+      "geometries": 101,
+      "textures": 9,
+      "time": 3858.3000000715256,
+      "submitMs": 0.6000000238418579,
+      "azimuth": -0.034469100999508014
+    },
+    "V04-east": {
+      "id": "st-basils",
+      "position": [
+        14.5,
+        2.12,
+        0.3
+      ],
+      "target": [
+        0,
+        2.58,
+        0
+      ],
+      "direction": [
+        -0.9992835293522048,
+        0.03170140851738029,
+        -0.020674831641769864
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 98,
+      "triangles": 93756,
+      "geometries": 101,
+      "textures": 9,
+      "time": 4052.100000023842,
+      "submitMs": 0.6000000238418579,
+      "azimuth": 1.5501096230150524
+    },
+    "V05-top": {
+      "id": "st-basils",
+      "position": [
+        -2.7,
+        12.5,
+        -0.7
+      ],
+      "target": [
+        0,
+        2,
+        0
+      ],
+      "direction": [
+        0.24852355686268973,
+        -0.9664804989104592,
+        0.06443203326069737
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 98,
+      "triangles": 93756,
+      "geometries": 101,
+      "textures": 9,
+      "time": 4258.200000047684,
+      "submitMs": 0.6000000238418579,
+      "azimuth": -1.8244704229335393
+    },
+    "V06-low": {
+      "id": "st-basils",
+      "position": [
+        -5.3,
+        0.15,
+        -5.5
+      ],
+      "target": [
+        0,
+        2.15,
+        0
+      ],
+      "direction": [
+        0.6712626307263716,
+        0.2533066531042912,
+        0.6965932960368003
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 97,
+      "triangles": 90508,
+      "geometries": 101,
+      "textures": 9,
+      "time": 4464.200000047684,
+      "submitMs": 0.6000000238418579,
+      "azimuth": -2.374710892260354
+    },
+    "V07-west-stair": {
+      "id": "st-basils",
+      "position": [
+        -3.79,
+        0.33,
+        -5.08
+      ],
+      "target": [
+        -1.75,
+        0.93,
+        -2.8
+      ],
+      "direction": [
+        0.6543303050815759,
+        0.19245008972987526,
+        0.7313103409735259
+      ],
+      "fov": 45,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 95,
+      "triangles": 90412,
+      "geometries": 101,
+      "textures": 9,
+      "time": 4664,
+      "submitMs": 0.3999999761581421,
+      "azimuth": -2.4116929954380617
+    },
+    "V08-lower-churches": {
+      "id": "st-basils",
+      "position": [
+        5.58,
+        0.44,
+        -1.7
+      ],
+      "target": [
+        2.13,
+        0.91,
+        -0.22
+      ],
+      "direction": [
+        -0.9118882563025811,
+        0.1242282552064386,
+        0.39118684618197747
+      ],
+      "fov": 47,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 90,
+      "triangles": 87708,
+      "geometries": 101,
+      "textures": 9,
+      "time": 4833.800000071526,
+      "submitMs": 0.3999999761581421,
+      "azimuth": 1.976037885713495
+    },
+    "V09-domes": {
+      "id": "st-basils",
+      "position": [
+        -4.3,
+        5.71,
+        -0.65
+      ],
+      "target": [
+        -0.25,
+        3.92,
+        0.11
+      ],
+      "direction": [
+        0.9014657953887346,
+        -0.39842562314711977,
+        0.16916395172726875
+      ],
+      "fov": 47,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 91,
+      "triangles": 92076,
+      "geometries": 101,
+      "textures": 9,
+      "time": 5070.100000023842,
+      "submitMs": 0.3999999761581421,
+      "azimuth": -1.7562933525199582
+    },
+    "V10-belfry": {
+      "id": "st-basils",
+      "position": [
+        4.31,
+        2.3,
+        3.8
+      ],
+      "target": [
+        2.43,
+        2.12,
+        1.76
+      ],
+      "direction": [
+        -0.6762589928057553,
+        -0.06474820143884882,
+        -0.733812949640288
+      ],
+      "fov": 45,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 93,
+      "triangles": 90308,
+      "geometries": 101,
+      "textures": 9,
+      "time": 5270.5,
+      "submitMs": 0.7999999523162842,
+      "azimuth": 0.7446044805295827
+    }
+  },
+  "errors": []
+}

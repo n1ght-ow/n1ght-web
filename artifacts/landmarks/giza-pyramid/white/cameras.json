@@ -1,0 +1,344 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "browser": "158.0.8127.88",
+  "views": {
+    "V01-north": {
+      "id": "giza-pyramid",
+      "position": [
+        0.3,
+        0.4,
+        12.4
+      ],
+      "target": [
+        0,
+        1.52,
+        0
+      ],
+      "direction": [
+        -0.024088468857960878,
+        0.08993028373638727,
+        -0.9956567127957165
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 33,
+      "triangles": 229836,
+      "geometries": 36,
+      "textures": 9,
+      "time": 3542.2000000476837,
+      "submitMs": 0.40000009536743164,
+      "azimuth": 0.02418882965883632
+    },
+    "V02-east": {
+      "id": "giza-pyramid",
+      "position": [
+        -12.4,
+        0.5,
+        0.3
+      ],
+      "target": [
+        0,
+        1.52,
+        0
+      ],
+      "direction": [
+        0.9963442860462038,
+        0.08195735256186515,
+        -0.024105103694666452
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 64,
+      "triangles": 459668,
+      "geometries": 36,
+      "textures": 9,
+      "time": 3730.2000000476837,
+      "submitMs": 0.5,
+      "azimuth": -1.5466074971360604
+    },
+    "V03-south": {
+      "id": "giza-pyramid",
+      "position": [
+        -0.2,
+        0.4,
+        -12.4
+      ],
+      "target": [
+        0,
+        1.52,
+        0
+      ],
+      "direction": [
+        0.016061568279135845,
+        0.08994478236316075,
+        0.9958172333064228
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 64,
+      "triangles": 459668,
+      "geometries": 36,
+      "textures": 9,
+      "time": 3912.100000023842,
+      "submitMs": 0.6000000238418579,
+      "azimuth": -3.125465019746157
+    },
+    "V04-west": {
+      "id": "giza-pyramid",
+      "position": [
+        12.4,
+        1.2,
+        0
+      ],
+      "target": [
+        0,
+        1.52,
+        0
+      ],
+      "direction": [
+        -0.9996671797553116,
+        0.025797862703362883,
+        -0.0
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 33,
+      "triangles": 229836,
+      "geometries": 36,
+      "textures": 9,
+      "time": 4117.799999952316,
+      "submitMs": 0.2999999523162842,
+      "azimuth": 1.5707963267948966
+    },
+    "V05-top": {
+      "id": "giza-pyramid",
+      "position": [
+        0.75,
+        13.4,
+        0.3
+      ],
+      "target": [
+        0,
+        1.4,
+        0
+      ],
+      "direction": [
+        -0.06235887785161333,
+        -0.997742045625813,
+        -0.0249435511406454
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 33,
+      "triangles": 229836,
+      "geometries": 36,
+      "textures": 9,
+      "time": 4342.100000023842,
+      "submitMs": 0.3999999761581421,
+      "azimuth": 1.1902899496825317
+    },
+    "V06-low": {
+      "id": "giza-pyramid",
+      "position": [
+        -6.7,
+        0.25,
+        7.7
+      ],
+      "target": [
+        0,
+        1.35,
+        0
+      ],
+      "direction": [
+        0.6526421226085972,
+        0.10715019923424733,
+        -0.7500513946397313
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 33,
+      "triangles": 229836,
+      "geometries": 36,
+      "textures": 9,
+      "time": 4524,
+      "submitMs": 0.3999999761581421,
+      "azimuth": -0.7160650297092397
+    },
+    "V07-entrances": {
+      "id": "giza-pyramid",
+      "position": [
+        -0.6,
+        0.44,
+        4.08
+      ],
+      "target": [
+        -0.04,
+        0.43,
+        2.89
+      ],
+      "direction": [
+        0.42578472845641574,
+        -0.007603298722436004,
+        -0.9047925479698834
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 32,
+      "triangles": 229608,
+      "geometries": 36,
+      "textures": 9,
+      "time": 4590.399999976158,
+      "submitMs": 0.2999999523162842,
+      "azimuth": -0.4398425828157361
+    },
+    "V08-summit": {
+      "id": "giza-pyramid",
+      "position": [
+        0.93,
+        4.44,
+        1.18
+      ],
+      "target": [
+        0,
+        3.79,
+        0
+      ],
+      "direction": [
+        -0.5681091147536179,
+        -0.3970655103116686,
+        -0.7208266187196439
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 28,
+      "triangles": 229608,
+      "geometries": 36,
+      "textures": 9,
+      "time": 4802.700000047684,
+      "submitMs": 0.40000009536743164,
+      "azimuth": 0.6674645633673965
+    },
+    "V10-aerial": {
+      "id": "giza-pyramid",
+      "position": [
+        -7.7,
+        8.2,
+        8.3
+      ],
+      "target": [
+        0,
+        1.55,
+        0
+      ],
+      "direction": [
+        0.5864337351708516,
+        -0.5064654985566445,
+        -0.6321298703789698
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 33,
+      "triangles": 229836,
+      "geometries": 36,
+      "textures": 9,
+      "time": 4996.399999976158,
+      "submitMs": 0.2999999523162842,
+      "azimuth": -0.7479157267057868
+    }
+  },
+  "errors": []
+}

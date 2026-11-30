@@ -1,0 +1,17 @@
+{
+  "landmark": "st-basils",
+  "captured": "2014-03-22",
+  "creator": "Ludvig14",
+  "sourcePage": "https://commons.wikimedia.org/wiki/File:Moscow_StBasilCathedral_d28.jpg",
+  "originalFile": "https://upload.wikimedia.org/wikipedia/commons/b/bc/Moscow_StBasilCathedral_d28.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "attribution": "Ludvig14, CC BY-SA 3.0, via Wikimedia Commons",
+  "localFile": "holdout-st-basils-se.jpg",
+  "pixelSize": "1564x1600",
+  "bytes": 487365,
+  "sha256": "242247b97590d0ecb2b1105d9915e1f415e01a28d2fe92368bc9efcc01cab067",
+  "modifications": "最长边缩至 1600 px，JPEG 质量 85 转码，未裁切",
+  "checks": "南/东南转角（方位按轮廓推定）：八座围塔、中央帐篷顶、东南钟楼、低层廊和 podklet 的高低关系",
+  "limitations": "文件页未标相机坐标；不是红场正面主要拟合参考；透视压缩钟楼与主塔间距，不能逐级量高"
+}

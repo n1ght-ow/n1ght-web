@@ -1,0 +1,421 @@
+{
+  "browser": "158.0.8127.88",
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU (0x000025E2) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "dev": "http://127.0.0.1:3000/",
+  "production": "http://127.0.0.1:4187/night-web/",
+  "clickToFirstSubmittedFrameMs": 2469.6999999284744,
+  "modelBuilderMs": 343.60000002384186,
+  "firstRenderSubmitMs": 2075.6999999284744,
+  "normal": {
+    "id": "petronas-towers",
+    "position": [
+      8.685590224590156,
+      5.515022081609871,
+      14.561136552989383
+    ],
+    "target": [
+      0,
+      4.110000133514404,
+      0
+    ],
+    "direction": [
+      -0.5105283511613201,
+      -0.08258546857021354,
+      -0.8558857651822132
+    ],
+    "fov": 40,
+    "near": 0.008,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 64,
+    "triangles": 403032,
+    "geometries": 67,
+    "textures": 9,
+    "time": 8636,
+    "submitMs": 0.30000007152557373,
+    "azimuth": 0.5378355266934285
+  },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "staticRenderLoop": {
+    "n": 120,
+    "medianMs": 6.099999904632568,
+    "p95Ms": 6.399999976158142,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.30000007152557373,
+    "lastCalls": 64,
+    "lastTriangles": 403032,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null
+  },
+  "rotatingRenderLoop": {
+    "n": 120,
+    "medianMs": 6.099999904632568,
+    "p95Ms": 6.399999976158142,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.3999999761581421,
+    "lastCalls": 126,
+    "lastTriangles": 806060,
+    "shadowUpdateFrames": 61,
+    "maxShadowCalls": 126,
+    "maxShadowTriangles": 806060
+  },
+  "near": {
+    "id": "petronas-towers",
+    "position": [
+      0.032626494123892576,
+      3.145236431921328,
+      0.13782165045595043
+    ],
+    "target": [
+      0,
+      3.132485944604314,
+      0.03989853288730755
+    ],
+    "direction": [
+      -0.31371628965281323,
+      -0.12260083958667632,
+      -0.9415684381600279
+    ],
+    "fov": 40,
+    "near": 0.008,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 18,
+    "triangles": 220924,
+    "geometries": 67,
+    "textures": 9,
+    "time": 12435.699999928474,
+    "submitMs": 0.19999992847442627,
+    "azimuth": 0.3216168664311579
+  },
+  "orbitedNear": {
+    "id": "petronas-towers",
+    "position": [
+      -0.04781736248681032,
+      3.154627044104613,
+      0.12956051790728623
+    ],
+    "target": [
+      0,
+      3.132485944604314,
+      0.03989853288730755
+    ],
+    "direction": [
+      0.45978233160394455,
+      -0.2128951875028754,
+      -0.8621344713459475
+    ],
+    "fov": 40,
+    "near": 0.008,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 16,
+    "triangles": 196284,
+    "geometries": 67,
+    "textures": 9,
+    "time": 15471.299999952316,
+    "submitMs": 0.20000004768371582,
+    "azimuth": -0.4899368090320972
+  },
+  "userDrag": {
+    "n": 120,
+    "medianMs": 6.099999904632568,
+    "p95Ms": 6.399999976158142,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.20000004768371582,
+    "lastCalls": 18,
+    "lastTriangles": 220924,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null,
+    "panTargetShift": 0.011903994496844567
+  },
+  "focus": {
+    "41–42 层双层空中天桥": {
+      "id": "petronas-towers",
+      "position": [
+        0.5706731965560428,
+        3.35550154957541,
+        1.752630491301582
+      ],
+      "target": [
+        -1.1141988825501599e-07,
+        3.13249029520063,
+        0.03989829145273531
+      ],
+      "direction": [
+        -0.3137247497687535,
+        -0.12259930330804,
+        -0.941565819372664
+      ],
+      "fov": 40,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 25,
+      "triangles": 284100,
+      "geometries": 67,
+      "textures": 9,
+      "time": 17374.299999952316,
+      "submitMs": 0.2999999523162842,
+      "azimuth": 0.3216257878616018
+    },
+    "伊斯兰八角星平面与副塔": {
+      "id": "petronas-towers",
+      "position": [
+        -2.422687032625779,
+        3.75432918144058,
+        3.307669958071559
+      ],
+      "target": [
+        -0.9277189301020731,
+        3.3019867386257853,
+        0.5785773972678344
+      ],
+      "direction": [
+        0.4754325460730465,
+        -0.143854787885636,
+        -0.8679111095825881
+      ],
+      "fov": 40,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 28,
+      "triangles": 301872,
+      "geometries": 67,
+      "textures": 9,
+      "time": 18689.299999952316,
+      "submitMs": 0.2999999523162842,
+      "azimuth": -0.5011444646610158
+    },
+    "逐级收分塔冠与双针尖": {
+      "id": "petronas-towers",
+      "position": [
+        2.7168837265192574,
+        8.132595649279311,
+        2.5140776093833597
+      ],
+      "target": [
+        0.9971792712354596,
+        7.380748010028917,
+        -3.0251772736569894e-20
+      ],
+      "direction": [
+        -0.5481313976492974,
+        -0.23964076853754157,
+        -0.8013265707349062
+      ],
+      "fov": 40,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 30,
+      "triangles": 95766,
+      "geometries": 67,
+      "textures": 9,
+      "time": 19998.399999976158,
+      "submitMs": 0.3999999761581421,
+      "azimuth": 0.5999272267388991
+    }
+  },
+  "detailOrbit": null,
+  "gpuResources": {
+    "initial": {
+      "id": null,
+      "position": [
+        6.219913608976408,
+        4.334569845356468,
+        -6.9079138952856125
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        -0.6064382790875885,
+        -0.42261826174069955,
+        0.6735179422261545
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 3,
+      "textures": 6,
+      "time": 1812.2999999523163,
+      "submitMs": 0.20000004768371582,
+      "azimuth": 2.408554367752175
+    },
+    "afterFirst": {
+      "id": null,
+      "position": [
+        8.291814019705583,
+        5.326500197314157,
+        11.132462592072228
+      ],
+      "target": [
+        -1.6482420003741337e-24,
+        3.453620361567893,
+        -9.57527700876085e-25
+      ],
+      "direction": [
+        -0.5919801636252082,
+        -0.13371111664836802,
+        -0.7947835071004673
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 20058.799999952316,
+      "submitMs": 0.20000004768371582,
+      "azimuth": 0.6401853551097825
+    },
+    "afterSwitches": {
+      "id": null,
+      "position": [
+        4.499505734947453,
+        4.471744723859621,
+        11.346484405705084
+      ],
+      "target": [
+        -1.242341534895339e-25,
+        3.055216852407256,
+        -7.217243786659842e-26
+      ],
+      "direction": [
+        -0.3661708748416771,
+        -0.11527738389100836,
+        -0.9233796701145883
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 22028.299999952316,
+      "submitMs": 0.20000004768371582,
+      "azimuth": 0.3775330727077803
+    }
+  },
+  "productionResources": {
+    "requests": 16,
+    "bytes": 2937119,
+    "scripts": 1401453,
+    "selectionRequests": 0,
+    "selectionBytes": 0,
+    "standaloneModel": 0
+  },
+  "focusAfterEscape": "petronas-towers",
+  "narrow": {
+    "390": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    },
+    "320": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    }
+  },
+  "recovery": {
+    "deliberatelyAborted": [
+      "http://127.0.0.1:4187/night-web/assets/landmarks/earth-day.webp"
+    ],
+    "rapidModelSwitches": 4,
+    "lastModel": "petronas-towers",
+    "canvasCount": 1,
+    "exceptions": []
+  },
+  "webglUnavailableFallback": "visible, dossier usable",
+  "errors": []
+}

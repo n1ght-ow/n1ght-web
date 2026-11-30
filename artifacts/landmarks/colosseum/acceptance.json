@@ -1,0 +1,458 @@
+{
+  "browser": "158.0.8127.88",
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU (0x000025E2) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "dev": "http://127.0.0.1:3000/",
+  "production": "http://127.0.0.1:4187/night-web/",
+  "clickToFirstSubmittedFrameMs": 882.1000000238419,
+  "modelBuilderMs": 139.20000004768372,
+  "firstRenderSubmitMs": 694.3000000715256,
+  "normal": {
+    "id": "colosseum",
+    "position": [
+      7.550666445758411,
+      4.364447035909283,
+      7.370888673240355
+    ],
+    "target": [
+      0,
+      1.0385582443252206,
+      0
+    ],
+    "direction": [
+      -0.6824758738379325,
+      -0.30061437300004173,
+      -0.6662264482703627
+    ],
+    "fov": 40,
+    "near": 0.01,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 53,
+    "triangles": 156684,
+    "geometries": 56,
+    "textures": 9,
+    "time": 7117.5,
+    "submitMs": 0.2999999523162842,
+    "azimuth": 0.7974457732516342
+  },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "staticRenderLoop": {
+    "n": 120,
+    "medianMs": 6.100000023841858,
+    "p95Ms": 6.299999952316284,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.2999999523162842,
+    "lastCalls": 53,
+    "lastTriangles": 156684,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null
+  },
+  "rotatingRenderLoop": {
+    "n": 120,
+    "medianMs": 6.0,
+    "p95Ms": 6.300000071525574,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.30000007152557373,
+    "lastCalls": 101,
+    "lastTriangles": 309800,
+    "shadowUpdateFrames": 61,
+    "maxShadowCalls": 101,
+    "maxShadowTriangles": 309800
+  },
+  "near": {
+    "id": "colosseum",
+    "position": [
+      0.2367929072100034,
+      0.9860353709215364,
+      -3.354404686556183
+    ],
+    "target": [
+      0.14959112455551926,
+      0.9701868785623646,
+      -3.2211955487621813
+    ],
+    "direction": [
+      -0.5450111415905259,
+      -0.09905307724482337,
+      0.8325571112125119
+    ],
+    "fov": 40,
+    "near": 0.01,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 48,
+    "triangles": 155660,
+    "geometries": 56,
+    "textures": 9,
+    "time": 10929.600000023842,
+    "submitMs": 0.2999999523162842,
+    "azimuth": 2.561974292403584
+  },
+  "orbitedNear": {
+    "id": "colosseum",
+    "position": [
+      0.3470465885069435,
+      1.003692922193254,
+      -3.346880297840447
+    ],
+    "target": [
+      0.14959112455551926,
+      0.9701868785623646,
+      -3.2211955487621813
+    ],
+    "direction": [
+      -0.8350880883299017,
+      -0.14170536162069006,
+      0.5315519496883252
+    ],
+    "fov": 40,
+    "near": 0.01,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 48,
+    "triangles": 155660,
+    "geometries": 56,
+    "textures": 9,
+    "time": 14110.700000047684,
+    "submitMs": 0.3999999761581421,
+    "azimuth": 2.1376382620005026
+  },
+  "userDrag": {
+    "n": 120,
+    "medianMs": 6.100000023841858,
+    "p95Ms": 6.599999904632568,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.20000004768371582,
+    "lastCalls": 48,
+    "lastTriangles": 155660,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null,
+    "panTargetShift": 0.027352157091239247
+  },
+  "focus": {
+    "四层券柱式外墙": {
+      "id": "colosseum",
+      "position": [
+        1.7358843875552554,
+        1.2584846021994804,
+        -5.644445778072293
+      ],
+      "target": [
+        0.14959152483294474,
+        0.9701868215678104,
+        -3.2212003942424006
+      ],
+      "direction": [
+        -0.5450065279910874,
+        -0.09905117531699323,
+        0.8325603576410676
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 49,
+      "triangles": 155748,
+      "geometries": 56,
+      "textures": 9,
+      "time": 15977.200000047684,
+      "submitMs": 0.2999999523162842,
+      "azimuth": 2.561979958419454
+    },
+    "南侧残壁剖面": {
+      "id": "colosseum",
+      "position": [
+        5.8473490513295605,
+        3.218401305366058,
+        6.0216636225799505
+      ],
+      "target": [
+        1.279456603660829,
+        0.6561402353958773,
+        1.7420293757537686
+      ],
+      "direction": [
+        -0.6753654942620255,
+        -0.37883175529492075,
+        -0.6327463554540471
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 53,
+      "triangles": 156684,
+      "geometries": 56,
+      "textures": 9,
+      "time": 17255.800000071526,
+      "submitMs": 0.30000007152557373,
+      "azimuth": 0.8179672960423451
+    },
+    "地下竞技场迷宫": {
+      "id": "colosseum",
+      "position": [
+        2.728646503283329,
+        5.145360772418246,
+        3.0755178031614823
+      ],
+      "target": [
+        2.0185469256700628e-19,
+        0.18507037369813303,
+        3.2111802379907054e-19
+      ],
+      "direction": [
+        -0.42352317039264414,
+        -0.7699047543191412,
+        -0.47736232928180067
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 51,
+      "triangles": 156268,
+      "geometries": 56,
+      "textures": 9,
+      "time": 18546.5,
+      "submitMs": 0.09999990463256836,
+      "azimuth": 0.7257066716280693
+    },
+    "扶壁与南侧铺装": {
+      "id": "colosseum",
+      "position": [
+        -5.1141540802173004,
+        1.8371531352729176,
+        2.2644530183027065
+      ],
+      "target": [
+        -3.350516852719166,
+        0.7408426404175128,
+        -0.8874880949166843
+      ],
+      "direction": [
+        0.4672473511346173,
+        -0.29044985372016435,
+        -0.8350561629804424
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 48,
+      "triangles": 155660,
+      "geometries": 56,
+      "textures": 9,
+      "time": 19819.300000071526,
+      "submitMs": 0.3999999761581421,
+      "azimuth": -0.5101380939806818
+    }
+  },
+  "detailOrbit": null,
+  "gpuResources": {
+    "initial": {
+      "id": null,
+      "position": [
+        6.219913608976408,
+        4.334569845356468,
+        -6.9079138952856125
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        -0.6064382790875885,
+        -0.42261826174069955,
+        0.6735179422261545
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 3,
+      "textures": 6,
+      "time": 1851.4000000953674,
+      "submitMs": 0.20000004768371582,
+      "azimuth": 2.408554367752175
+    },
+    "afterFirst": {
+      "id": null,
+      "position": [
+        7.338141089274484,
+        4.359675555888748,
+        5.090519605324001
+      ],
+      "target": [
+        2.1355701236641073e-30,
+        0.8726972707440701,
+        3.397345135128377e-30
+      ],
+      "direction": [
+        -0.7653839379005128,
+        -0.3636993536630787,
+        -0.5309521708675489
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 19879.600000023842,
+      "submitMs": 0.10000002384185791,
+      "azimuth": 0.9643063721814399
+    },
+    "afterSwitches": {
+      "id": null,
+      "position": [
+        4.501500250325459,
+        4.47158569331298,
+        11.325321588051647
+      ],
+      "target": [
+        2.273517620344827e-31,
+        3.051674856879763,
+        3.616797192243357e-31
+      ],
+      "direction": [
+        -0.3668830346232486,
+        -0.11572612853401255,
+        -0.9230407911247289
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 22497.600000023842,
+      "submitMs": 0.10000002384185791,
+      "azimuth": 0.37832532345531517
+    }
+  },
+  "productionResources": {
+    "requests": 16,
+    "bytes": 2937119,
+    "scripts": 1401453,
+    "selectionRequests": 0,
+    "selectionBytes": 0,
+    "standaloneModel": 0
+  },
+  "focusAfterEscape": "colosseum",
+  "narrow": {
+    "390": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    },
+    "320": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    }
+  },
+  "recovery": {
+    "deliberatelyAborted": [
+      "http://127.0.0.1:4187/night-web/assets/landmarks/earth-day.webp"
+    ],
+    "rapidModelSwitches": 4,
+    "lastModel": "colosseum",
+    "canvasCount": 1,
+    "exceptions": []
+  },
+  "webglUnavailableFallback": "visible, dossier usable",
+  "errors": []
+}

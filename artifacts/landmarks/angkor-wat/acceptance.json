@@ -1,0 +1,421 @@
+{
+  "browser": "158.0.8127.88",
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU (0x000025E2) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "dev": "http://127.0.0.1:3000/",
+  "production": "http://127.0.0.1:4187/night-web/",
+  "clickToFirstSubmittedFrameMs": 865.3000000715256,
+  "modelBuilderMs": 151.89999997615814,
+  "firstRenderSubmitMs": 673.9000000953674,
+  "normal": {
+    "id": "angkor-wat",
+    "position": [
+      6.611277766643093,
+      5.266362890591712,
+      11.634915823473674
+    ],
+    "target": [
+      0,
+      1.094418644744518,
+      0.942883849143982
+    ],
+    "direction": [
+      -0.4991475476547279,
+      -0.31497931455453526,
+      -0.8072420684485084
+    ],
+    "fov": 40,
+    "near": 0.008,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 63,
+    "triangles": 359960,
+    "geometries": 66,
+    "textures": 9,
+    "time": 6843.200000047684,
+    "submitMs": 0.20000004768371582,
+    "azimuth": 0.5537935084356673
+  },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "staticRenderLoop": {
+    "n": 120,
+    "medianMs": 6.099999964237213,
+    "p95Ms": 6.299999952316284,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.2999999523162842,
+    "lastCalls": 63,
+    "lastTriangles": 359960,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null
+  },
+  "rotatingRenderLoop": {
+    "n": 120,
+    "medianMs": 6.100000023841858,
+    "p95Ms": 6.399999976158142,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.30000007152557373,
+    "lastCalls": 124,
+    "lastTriangles": 719916,
+    "shadowUpdateFrames": 61,
+    "maxShadowCalls": 124,
+    "maxShadowTriangles": 719916
+  },
+  "near": {
+    "id": "angkor-wat",
+    "position": [
+      2.1271740687203735,
+      0.30886561314422206,
+      4.200060991842286
+    ],
+    "target": [
+      2.0607727239430416,
+      0.28363036988817125,
+      4.105837619425619
+    ],
+    "direction": [
+      -0.562723260824846,
+      -0.2138579936953455,
+      -0.7985031560734461
+    ],
+    "fov": 40,
+    "near": 0.008,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 51,
+    "triangles": 346452,
+    "geometries": 66,
+    "textures": 9,
+    "time": 10655,
+    "submitMs": 0.19999992847442627,
+    "azimuth": 0.6138885014163042
+  },
+  "orbitedNear": {
+    "id": "angkor-wat",
+    "position": [
+      2.038672691128832,
+      0.3193081880045184,
+      4.216122168860564
+    ],
+    "target": [
+      2.0607727239430416,
+      0.28363036988817125,
+      4.105837619425619
+    ],
+    "direction": [
+      0.18728841367973514,
+      -0.3023543908164897,
+      -0.9346148257198351
+    ],
+    "fov": 40,
+    "near": 0.008,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 39,
+    "triangles": 340800,
+    "geometries": 66,
+    "textures": 9,
+    "time": 13478.899999976158,
+    "submitMs": 0.19999992847442627,
+    "azimuth": -0.19777150764736817
+  },
+  "userDrag": {
+    "n": 120,
+    "medianMs": 6.099999904632568,
+    "p95Ms": 6.400000095367432,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.2999999523162842,
+    "lastCalls": 51,
+    "lastTriangles": 346452,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null,
+    "panTargetShift": 0.013509097428937508
+  },
+  "focus": {
+    "叠涩回廊": {
+      "id": "angkor-wat",
+      "position": [
+        2.8169988516637807,
+        0.5710359962570891,
+        5.178924014023913
+      ],
+      "target": [
+        2.060767138314427,
+        0.28363251471786605,
+        4.105829343775688
+      ],
+      "direction": [
+        -0.5627217324359276,
+        -0.21386062259089061,
+        -0.798503529077577
+      ],
+      "fov": 40,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 62,
+      "triangles": 359768,
+      "geometries": 66,
+      "textures": 9,
+      "time": 15327.300000071526,
+      "submitMs": 0.30000007152557373,
+      "azimuth": 0.6138870025426363
+    },
+    "圣院台地与陡梯": {
+      "id": "angkor-wat",
+      "position": [
+        1.4380957145324111,
+        1.3038607739714476,
+        2.501946990300249
+      ],
+      "target": [
+        0.5879433827170787,
+        0.581793156398902,
+        1.029696331217822
+      ],
+      "direction": [
+        -0.4602711042743833,
+        -0.3909262461131261,
+        -0.7970741374991033
+      ],
+      "fov": 40,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 57,
+      "triangles": 354060,
+      "geometries": 66,
+      "textures": 9,
+      "time": 16527.200000047684,
+      "submitMs": 0.30000007152557373,
+      "azimuth": 0.5236741759902434
+    },
+    "五塔圣所": {
+      "id": "angkor-wat",
+      "position": [
+        2.3764689183438485,
+        3.1581985251362754,
+        2.744574007625614
+      ],
+      "target": [
+        -3.393493385564007e-19,
+        1.388854954799269,
+        0.0036526141013714267
+      ],
+      "direction": [
+        -0.5887901225222253,
+        -0.4383697213631745,
+        -0.6790862824503495
+      ],
+      "fov": 40,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 61,
+      "triangles": 359132,
+      "geometries": 66,
+      "textures": 9,
+      "time": 17824.100000023842,
+      "submitMs": 0.2999999523162842,
+      "azimuth": 0.7142997819988689
+    }
+  },
+  "detailOrbit": null,
+  "gpuResources": {
+    "initial": {
+      "id": null,
+      "position": [
+        6.219913608976408,
+        4.334569845356468,
+        -6.9079138952856125
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        -0.6064382790875885,
+        -0.42261826174069955,
+        0.6735179422261545
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 3,
+      "textures": 6,
+      "time": 1777.5,
+      "submitMs": 0.10000002384185791,
+      "azimuth": 2.408554367752175
+    },
+    "afterFirst": {
+      "id": null,
+      "position": [
+        6.547633245652837,
+        5.114832606419506,
+        8.619439081069947
+      ],
+      "target": [
+        -9.19076039356485e-24,
+        0.9164418192149504,
+        0.7895499534546232
+      ],
+      "direction": [
+        -0.5932688138995883,
+        -0.38040834438390425,
+        -0.7094516234228186
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 17884.600000023842,
+      "submitMs": 0.20000004768371582,
+      "azimuth": 0.6964487375278343
+    },
+    "afterSwitches": {
+      "id": null,
+      "position": [
+        4.499505734947453,
+        4.47174472385962,
+        11.34648440570508
+      ],
+      "target": [
+        -8.616417921804386e-25,
+        3.0552168524072556,
+        -2.191980435119784e-25
+      ],
+      "direction": [
+        -0.36617087484167726,
+        -0.11527738389100839,
+        -0.9233796701145884
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 20574.899999976158,
+      "submitMs": 0.09999990463256836,
+      "azimuth": 0.3775330727077804
+    }
+  },
+  "productionResources": {
+    "requests": 16,
+    "bytes": 2937119,
+    "scripts": 1401453,
+    "selectionRequests": 0,
+    "selectionBytes": 0,
+    "standaloneModel": 0
+  },
+  "focusAfterEscape": "angkor-wat",
+  "narrow": {
+    "390": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    },
+    "320": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    }
+  },
+  "recovery": {
+    "deliberatelyAborted": [
+      "http://127.0.0.1:4187/night-web/assets/landmarks/earth-day.webp"
+    ],
+    "rapidModelSwitches": 4,
+    "lastModel": "angkor-wat",
+    "canvasCount": 1,
+    "exceptions": []
+  },
+  "webglUnavailableFallback": "visible, dossier usable",
+  "errors": []
+}

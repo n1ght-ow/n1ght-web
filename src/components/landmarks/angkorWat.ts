@@ -1,0 +1,367 @@
+import * as THREE from 'three';
+import type { ArchitectureBuilderContext } from './architectureBuilders';
+import { bar, box, bunch, footprint, lathe, relief, stone, type Plan, type Point } from './architecturalGeometry';
+
+const METRE = 7.24 / 215;
+const SIDES = [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
+const BAKAN_CORNER = 24.5;
+type Geometry = THREE.BufferGeometry;
+
+function outerRoof(width: number, y: number, rise: number): Plan[] {
+  return [[-width / 2, y], [-width * .465, y + rise * .26], [-width * .34, y + rise * .56],
+    [-width * .16, y + rise * .86], [0, y + rise], [width * .16, y + rise * .86],
+    [width * .34, y + rise * .56], [width * .465, y + rise * .26], [width / 2, y]];
+}
+
+function roofShell(width: number, y: number, rise: number, length: number, thickness = .40) {
+  const outer = outerRoof(width, y, rise);
+  return relief([...outer, ...outerRoof(width - 1.3 * thickness, y - thickness, rise - .18).reverse()], length);
+}
+
+function local(geometry: Geometry, angle: number, distance: number, offsetZ: number) {
+  // Gallery components extend along local X and face out along local +Z.
+  return geometry.translate(0, 0, distance).rotateY(angle).translate(0, 0, offsetZ);
+}
+
+export function buildAngkorWat(ctx: ArchitectureBuilderContext) {
+  const sand = stone(ctx, 0x938572, .87, 0, 'sandstone');
+  const dark = stone(ctx, 0x716655, .92, 0, 'sandstone');
+  const inset = stone(ctx, 0x71644f, .91, 0, 'sandstone');
+  const worn = stone(ctx, 0x9a896d, .91, 0, 'sandstone');
+  const cap = stone(ctx, 0x938771, .91, 0, 'masonry');
+  const soil = stone(ctx, 0x72765e, .96, 0, 'sandstone');
+  const add = (id: string, mat: THREE.Material, parts: Geometry[], layer: Parameters<typeof bunch>[3],
+    lift: Point = [0, 6, 0]) => {
+    const mesh = bunch(ctx, mat, parts.map((part) => part.scale(METRE, METRE, METRE)), layer,
+      new THREE.Vector3(...lift).multiplyScalar(METRE).toArray());
+    if (mesh) mesh.name = 'angkor-wat:' + id;
+  };
+
+  // EFEO and INDELEC plans put Bakan east of the third-enclosure centre.
+  const third = { x: 187, z: 215, centre: 15.5, floor: 3.2, ridge: 13.5, depth: 7.2 };
+  const second = { x: 100, z: 115, centre: 6, floor: 9.2, ridge: 18.8, depth: 4.2 };
+  const bakan = { x: 60, z: 60, centre: 0, floor: 20.2, ridge: 32, depth: 4.9 };
+  add('c01-outer-ground', soil, [footprint([
+    [-101, -98], [101, -98], [101, 128], [13, 128], [13, 154], [-13, 154], [-13, 128], [-101, 128],
+  ], 0, .15)], 'foundation', [0, -3, 0]);
+
+  for (const [id, plane, base] of [['c02', third, .15], ['c05', second, 3.2], ['c06', bakan, 9.2]] as const) {
+    const height = plane.floor - base;
+    const foundation = [
+      box(plane.x, height - .32, plane.z, 0, base + (height - .32) / 2, plane.centre),
+      box(plane.x + 1.0, .32, plane.z + 1.0, 0, plane.floor - .16, plane.centre),
+    ];
+    const bands: Geometry[] = [];
+    const breaks = [.024, .12, .20, .40, .58, .76, .89, .96];
+    for (const [index, fraction] of breaks.entries()) {
+      const reach = height * (1 - fraction) * .46 + .25;
+      const thick = index % 3 === 0 ? .30 : .19;
+      const y = base + .16 + fraction * (height - .34);
+      if (id === 'c06') {
+        const gap = 2.62;
+        const face = (extent: number, y0: number, h: number, output: Geometry[]) => {
+          const limit = 30 + extent;
+          const ends = [-limit, -BAKAN_CORNER - gap, -BAKAN_CORNER + gap, -gap, gap,
+            BAKAN_CORNER - gap, BAKAN_CORNER + gap, limit];
+          for (const a of SIDES) {
+            for (let j = 0; j < ends.length; j += 2) {
+              const left = ends[j];
+              const right = ends[j + 1];
+              output.push(footprint([[Math.max(-30, left), 30], [Math.min(30, right), 30],
+                [right, limit], [left, limit]], y0, h).rotateY(a));
+            }
+          }
+        };
+        const bed = index === 0 ? base : base + .16 + breaks[index - 1] * (height - .34);
+        face(reach, y - thick * .5, thick, bands);
+        face(Math.max(.14, reach - .27), bed, y - bed, foundation);
+      } else {
+        bands.push(box(plane.x + reach * 2, thick, plane.z + reach * 2, 0, y, plane.centre));
+      }
+    }
+    add(id + '-terrace', id === 'c02' ? worn : sand, foundation, 'foundation', [0, base * .36 - 2, 0]);
+    add(id + '-mouldings', dark, bands, 'foundation', [0, base * .36 - 2, 0]);
+  }
+
+  const stairs = (bottom: number, top: number, width: number, run: number, n: number, offset: number) => {
+    const geos: Geometry[] = [];
+    const rise = (top - bottom) / n;
+    const going = run / n;
+    const profile: Plan[] = [[0, bottom], [run, bottom]];
+    for (let j = 0; j < n; j++) {
+      profile.push([run - j * going, bottom + (j + 1) * rise],
+        [run - (j + 1) * going, bottom + (j + 1) * rise]);
+    }
+    geos.push(relief(profile, width).rotateY(-Math.PI / 2).translate(offset + width / 2, 0, -.18));
+    for (const s of [-1, 1]) {
+      const wall: Plan[] = [[0, bottom], [run, bottom], [run, bottom + .65], [0, top + .42]];
+      geos.push(relief(wall, .64).rotateY(-Math.PI / 2).translate(offset + s * (width / 2 + .32) + .32, 0, -.18));
+    }
+    return geos;
+  };
+
+  const broadStations: readonly number[][] = [
+    [-88.4, -26.4, 0, 26.4, 88.4], [-101, 0, 101],
+    [-88.4, -26.4, 0, 26.4, 88.4], [-101, 0, 101],
+  ];
+  const sideDepth = (face: number, ring: typeof third) => (face % 2 ? ring.x : ring.z) / 2;
+  const sideSpan = (face: number, ring: typeof third) => face % 2 ? ring.z : ring.x;
+  for (const [side, angle] of SIDES.entries()) {
+    const run = side === 0 ? 6.3 : 4.4;
+    const thirdStairs = broadStations[side].flatMap((offset) => stairs(.15, third.floor, offset === 0 ? 7 : 4.6, run, 12, offset));
+    add('c04-outer-stairs-' + side, sand, thirdStairs.map((g) => local(g, angle, sideDepth(side, third), third.centre)), 'structure');
+    const middleStairs = [-sideSpan(side, second) / 2 + 5, 0, sideSpan(side, second) / 2 - 5]
+      .flatMap((x) => stairs(3.2, second.floor, x ? 3.7 : 5.4, 5.35, 20, x));
+    add('c05-middle-stairs-' + side, sand, middleStairs.map((g) => local(g, angle, sideDepth(side, second), second.centre)), 'structure');
+    const slope = (side === 0 ? 50 : 70) * Math.PI / 180;
+    const flights = (offsets: number[], run: number) => offsets.flatMap((x) =>
+      stairs(second.floor, bakan.floor, x ? 3.65 : 4.4, run, 35, x)
+        .map((g) => local(g, angle, 29.8, 0)));
+    add('c07-bakan-corner-pair-' + side, sand, flights([-BAKAN_CORNER, BAKAN_CORNER], 11 / Math.tan(70 * Math.PI / 180)), 'structure', [0, 8, 0]);
+    add('c07-bakan-axial-' + side, worn, flights([0], 11 / Math.tan(slope)), 'structure', [0, 8, 0]);
+  }
+
+  const spindle = (x: number, y: number, z: number, h: number) =>
+    lathe([[.23, 0], [.21, .07 * h], [.155, .13 * h], [.26, .29 * h], [.17, .34 * h], [.225, .50 * h],
+      [.17, .64 * h], [.26, .72 * h], [.16, .80 * h], [.22, .91 * h], [.21, h]], x, y, z, 8);
+
+  const gallery = (id: string, ring: typeof third, level: number) => {
+    const pillars: Geometry[] = [];
+    const wall: Geometry[] = [];
+    const panels: Geometry[] = [];
+    const profiles: Geometry[] = [];
+    const ribs: Geometry[] = [];
+    const eave = ring.floor + (ring.ridge - ring.floor) * .68;
+    for (const [side, angle] of SIDES.entries()) {
+      const transverse = side % 2 === 0;
+      const span = sideSpan(side, ring);
+      const dist = sideDepth(side, ring) - ring.depth / 2;
+      const place = (g: Geometry) => local(g, angle, dist, ring.centre);
+      const gate = level === 0 ? 8.5 : 5.7;
+      const ends = level === 0 ? 6.4 : 5.4;
+      const ranges: [number, number][] = [[-span / 2 + ends, -gate], [gate, span / 2 - ends]];
+      for (const [half, [start, end]] of ranges.entries()) {
+        const length = end - start;
+        const middle = (start + end) / 2;
+        const n = level === 0 && transverse
+          ? ((side === 0 && half === 0) || (side === 2 && half === 1) ? 20 : 18)
+          : Math.max(3, Math.round(length / (level === 0 ? 4.45 : 2.90)));
+        const bay = length / (n + 1);
+        profiles.push(place(roofShell(ring.depth, eave, ring.ridge - eave, length)
+          .rotateY(Math.PI / 2).translate(start, 0, 0)));
+        for (let t = start + 3.8; t < end - .35; t += 3.8) {
+          profiles.push(place(roofShell(ring.depth + .11, eave, ring.ridge - eave + .07, .18, .10)
+            .rotateY(Math.PI / 2).translate(t, 0, 0)));
+        }
+        ribs.push(place(box(length, .32, ring.depth * 1.03, middle, eave - .08, 0)));
+        for (let index = 1; index <= n; index++) {
+          const x = start + index * bay;
+          const y = ring.floor;
+          const h = eave - y;
+          if (level !== 1) {
+            for (const z of [ring.depth * .36, ring.depth * .59]) {
+              const pierH = z > ring.depth * .5 ? h * .71 : h;
+              pillars.push(place(box(.70, pierH, .77, x, y + pierH / 2, z)),
+                place(box(.96, .36, .95, x, y + .22, z)),
+                place(box(.99, .34, .92, x, y + pierH - .26, z)));
+            }
+          }
+          const roomZ = -ring.depth * .39;
+          const windowW = bay * .57;
+          const sill = y + h * .22;
+          const head = y + h * .75;
+          if (level !== 0) {
+            wall.push(place(box(bay - windowW, h, .63, x - bay / 2, y + h / 2, roomZ)),
+              place(box(windowW, sill - y, .63, x, (y + sill) / 2, roomZ)),
+              place(box(windowW, eave - head, .63, x, (eave + head) / 2, roomZ)));
+          }
+          for (let k = -2; k <= 2; k++) {
+            pillars.push(place(spindle(x + k * windowW / 5.8, sill, roomZ - .27, head - sill)));
+          }
+          ribs.push(place(box(windowW + .26, .22, .82, x, sill, roomZ)),
+            place(box(windowW + .3, .24, .88, x, head, roomZ)));
+        }
+        if (level === 0) {
+          const y = ring.floor;
+          const sideDoor = Math.sign(middle) * 26.4;
+          const stretches = transverse ? [[start, sideDoor - 2.05], [sideDoor + 2.05, end]] : [[start, end]];
+          for (const [left, right] of stretches) {
+            const midpoint = (left + right) / 2;
+            const panelWidth = right - left;
+            wall.push(place(box(panelWidth, eave - y, .61, midpoint, (eave + y) / 2, -ring.depth * .29)));
+            panels.push(place(box(panelWidth, 2, .095, midpoint, y + 2.05, -ring.depth * .29 + .34)));
+            ribs.push(place(box(panelWidth, .18, .25, midpoint, y + 1.04, -ring.depth * .29 + .44)),
+              place(box(panelWidth, .20, .26, midpoint, y + 3.13, -ring.depth * .29 + .44)));
+          }
+          // Thin stone half-vault above the secondary outer aisle.
+          const z = ring.depth / 2;
+          const section: Plan[] = [[z * .62, eave - .06], [z * .84, eave - .37], [z * 1.15, eave - .91],
+            [z * 1.35, eave - 1.73], [z * 1.35, eave - 2.11], [z * 1.08, eave - 1.34],
+            [z * .80, eave - .76], [z * .62, eave - .51]];
+          profiles.push(place(relief(section, length).rotateY(-Math.PI / 2).translate(end, 0, 0)));
+        }
+        if (level === 1) wall.push(place(box(length, eave - ring.floor, .66, middle, (eave + ring.floor) / 2, ring.depth * .42)));
+      }
+    }
+    const lift: Point = [0, 5.5 + level * 4, 0];
+    add(id + '-pillars-and-balusters', sand, pillars, 'facade', lift);
+    add(id + '-gallery-wall', worn, wall, 'structure', lift);
+    add(id + '-stone-architrave', dark, ribs, 'facade', lift);
+    add(id + '-roof-shell', cap, profiles, 'crown', lift);
+    add(id + '-two-metre-relief-bed', inset, panels, 'facade', lift);
+  };
+  gallery('c03-c12', third, 0);
+  gallery('c05', second, 1);
+  gallery('c06', bakan, 2);
+
+  const gopura = (x: number, z: number, floor: number, peak: number, width: number, main = false) => {
+    const parts: Geometry[] = [];
+    const lintel = floor + (peak - floor) * .44;
+    const door = width * .29;
+    const stem = width * .39;
+    for (const a of SIDES) {
+      const turn = (g: Geometry) => g.rotateY(a).translate(x, 0, z);
+      const frontZ = width * .49;
+      parts.push(turn(box(stem, lintel - floor, frontZ, -(stem + door) / 2, (floor + lintel) / 2, frontZ * .75)),
+        turn(box(stem, lintel - floor, frontZ, (stem + door) / 2, (floor + lintel) / 2, frontZ * .75)),
+        turn(box(width * .95, .78, .93, 0, lintel, frontZ * 1.03)),
+        turn(relief(outerRoof(width * .97, lintel + .2, (peak - lintel) * .55), .93).translate(0, 0, frontZ)));
+      for (const s of [-1, 1]) {
+        parts.push(turn(box(.40, lintel - floor + .07, .46, s * (door / 2 + .18), (floor + lintel) / 2, frontZ * 1.02)));
+      }
+    }
+    const tiers = main ? 5 : 4;
+    for (let k = 0; k < tiers; k++) {
+      const span = width * (.81 - k * .54 / tiers);
+      const h = (peak - lintel - .65) / tiers;
+      const y = lintel + h * k;
+      parts.push(box(span, h * .72, span, x, y + h / 2, z),
+        box(span * 1.055, h * .19, span * 1.055, x, y + h * .89, z));
+    }
+    parts.push(box(width * .31, .72, width * .30, x, peak - .36, z));
+    return parts;
+  };
+
+  for (const [id, ring, corner, central] of [
+    ['c02', third, 17.4, 24], ['c05', second, 30, 23.3], ['c06', bakan, 0, 33.5],
+  ] as const) {
+    const structures: Geometry[] = [];
+    for (const [side, a] of SIDES.entries()) {
+      const dist = sideDepth(side, ring) - 3.7;
+      const x = dist * Math.sin(a);
+      const z = ring.centre + dist * Math.cos(a);
+      structures.push(...gopura(x, z, ring.floor, side === 0 ? central : Math.min(central, ring.ridge + 4), id === 'c02' ? 14.3 : 8.5, side === 0));
+      if (id === 'c02' && side % 2 === 0) {
+        for (const offset of [-26.4, 26.4]) structures.push(...gopura(offset, z, ring.floor, 18.8, 8.2));
+      }
+    }
+    if (corner) {
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        structures.push(...gopura(sx * (ring.x / 2 - 4.7), ring.centre + sz * (ring.z / 2 - 4.7),
+          ring.floor, corner, id === 'c02' ? 11.5 : 9.4));
+      }
+    }
+    add(id + '-gopuras-and-pavilions', sand, structures, 'structure', [0, ring.floor * .38 + 4, 0]);
+  }
+
+  const court: Geometry[] = [];
+  const courtRoof: Geometry[] = [];
+  for (const x of [-69, 69]) {
+    const z = 94.4;
+    court.push(box(11.5, .65, 19.0, x, third.floor + .325, z),
+      ...gopura(x, z, third.floor + .65, 18.5, 10.75, true));
+    courtRoof.push(roofShell(8.1, 9.8, 4.4, 17.0).translate(x, 0, z - 8.5));
+  }
+  add('c10-libraries', sand, court, 'structure', [0, 5, 4]);
+  add('c10-library-vaults', cap, courtRoof, 'crown', [0, 5, 4]);
+  const cloister: Geometry[] = [];
+  const cloisterRoof: Geometry[] = [];
+  // Four cells below the crossing cloister remain open at the top.
+  for (const x of [-18.5, 0, 18.5]) {
+    for (const z of [67, 76, 85, 94, 103, 111]) cloister.push(box(.91, 5, .91, x, 5.76, z));
+    cloisterRoof.push(roofShell(4.3, 8.24, 2.7, 49).translate(x, 0, 63));
+  }
+  for (const z of [66, 89, 111]) {
+    for (const x of [-13, -8, -3, 3, 8, 13]) cloister.push(box(.84, 5, .84, x, 5.76, z));
+    cloisterRoof.push(roofShell(4.6, 8.26, 2.75, 37).rotateY(Math.PI / 2).translate(-18.5, 0, z));
+  }
+  add('c11-crossing-cloister', worn, cloister, 'structure', [0, 5, 4]);
+  add('c11-crossing-vaults', cap, cloisterRoof, 'crown', [0, 5, 4]);
+
+  // Bakan temple towers use cruciform tiers and the documented hierarchy of tops.
+  const c = BAKAN_CORNER;
+  for (const [index, [x, z, peak, width]] of [[0, 0, 65, 15.5],
+    [-c, -c, 51, 10.8], [c, -c, 51, 10.8], [-c, c, 51, 10.8], [c, c, 51, 10.8]].entries()) {
+    const stem = bakan.floor + (index === 0 ? 1.8 : 1.0);
+    const porch = gopura(x, z, stem, stem + (index === 0 ? 13 : 10), width, true);
+    const plinth = box(width * 1.065, stem - bakan.floor, width * 1.065, x, (stem + bakan.floor) / 2, z);
+    const upper: Geometry[] = [];
+    const joints: Geometry[] = [];
+    const y0 = stem + (index === 0 ? 10.5 : 7.8);
+    const levels = [0, .25, .44, .60, .73, .84, .93, 1];
+    for (let k = 0; k < levels.length - 1; k++) {
+      const t = levels[k];
+      const w = width * (.82 * Math.pow(1 - t, .70) + .045);
+      const insetW = w * .69;
+      const y = y0 + (peak - .56 - y0) * t;
+      const h = (levels[k + 1] - t) * (peak - .56 - y0);
+      const o = w / 2;
+      const j = insetW / 2;
+      const outline: Plan[] = [[-o, -j], [-j, -j], [-j, -o], [j, -o], [j, -j], [o, -j],
+        [o, j], [j, j], [j, o], [-j, o], [-j, j], [-o, j]];
+      const course = (scale: number, y: number, h: number) =>
+        footprint(outline.map(([px, pz]) => [x + scale * px, z + scale * pz]), y, h);
+      upper.push(course(.915, y, h * .88), course(.82, y + h * .86, h * .15));
+      joints.push(course(1.035, y + h * .16, h * .12), course(1, y + h * .68, h * .075));
+      for (const a of SIDES) {
+        const face = (g: Geometry) => g.rotateY(a).translate(x, 0, z);
+        const arch = outerRoof(w * .48, y + h * .24, h * .43);
+        joints.push(face(relief(arch, .24).translate(0, 0, o + .16)),
+          face(box(w * .31, h * .43, .35, 0, y + h * .28, o + .10)));
+      }
+    }
+    upper.push(lathe([[width * .118, 0], [width * .094, .17], [width * .032, .52], [.26, .56]], x, peak - .56, z, 12));
+    if (index === 0) {
+      for (const side of [0, 1, 2, 3]) {
+        const a = SIDES[side];
+        const lintelY = stem + 5;
+        if (side !== 1) {
+          porch.push(box(width * .30, 4.94, .38, 0, stem + 2.49, width * .50).rotateY(a));
+        }
+        porch.push(box(width * .36, .41, 1.3, 0, lintelY, width * .51).rotateY(a));
+      }
+    }
+    const lift: Point = [x * .13, 10, z * .13];
+    const name = index ? 'c09-corner-' + index : 'c08-central';
+    add(name + '-sanctuary-and-doorways', sand, [plinth, ...porch], 'structure', lift);
+    add(name + '-stepped-tower', cap, upper, 'crown', lift);
+    add(name + '-pediments-and-joints', dark, joints, 'facade', lift);
+  }
+
+  const links: Geometry[] = [];
+  for (const a of SIDES) {
+    links.push(roofShell(5.3, 26.3, 3.5, 14).translate(0, 0, 10).rotateY(a));
+    for (const z of [11, 14.5, 18, 21.5, 24]) for (const x of [-2.13, 2.13]) {
+      links.push(box(.72, 6.15, .74, x, 23.275, z).rotateY(a));
+    }
+  }
+  add('c06-axial-gallery', sand, links, 'structure', [0, 10, 0]);
+
+  const way = [box(15, 1.48, 29.0, 0, .74, 138.5), box(20.5, .35, 7.8, 0, 1.68, 127.6),
+    ...stairs(1.85, 3.2, 5.6, 2.6, 7, 0).map((g) => g.translate(0, 0, 123.1))];
+  for (const x of [-6.95, 6.95]) {
+    for (let z = 126.9; z <= 151.5; z += 2.42) {
+      way.push(box(.49, .67, .60, x, 1.81, z),
+        box(.26, .33, 2.38, x, 2.23, z + 1.1));
+    }
+  }
+  add('c01-c13-causeway-and-balustrade', worn, way, 'foundation', [0, -.7, 2.2]);
+  const join: Geometry[] = [];
+  for (const x of [-7.1, 7.1]) {
+    join.push(bar([x, 2.16, 150.4], [x, 2.94, 152.6], .45));
+    for (let n = -3; n <= 3; n++) {
+      join.push(bar([x, 2.57, 152.25], [x + n * .22, 3.22 - .09 * Math.abs(n), 152.77], .20));
+    }
+  }
+  add('c13-naga-terminals', sand, join, 'facade', [0, 3, 4]);
+}

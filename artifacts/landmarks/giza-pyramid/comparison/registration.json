@@ -1,0 +1,216 @@
+{
+  "registration": [
+    {
+      "label": "east foot, stone line",
+      "photoPx": [
+        63,
+        302
+      ],
+      "modelPx": [
+        62.94,
+        303.67
+      ],
+      "deltaPx": 1.67,
+      "fitted": true
+    },
+    {
+      "label": "north foot, stone line",
+      "photoPx": [
+        595,
+        310
+      ],
+      "modelPx": [
+        594.44,
+        307.91
+      ],
+      "deltaPx": 2.16,
+      "fitted": true
+    },
+    {
+      "label": "summit left",
+      "photoPx": [
+        343,
+        81
+      ],
+      "modelPx": [
+        334.59,
+        80.3
+      ],
+      "deltaPx": 8.44,
+      "fitted": true
+    },
+    {
+      "label": "summit right",
+      "photoPx": [
+        352,
+        81
+      ],
+      "modelPx": [
+        361.07,
+        82.18
+      ],
+      "deltaPx": 9.14,
+      "fitted": true
+    },
+    {
+      "label": "east arris, midpoint projection",
+      "photoPx": [
+        199,
+        191
+      ],
+      "modelPx": [
+        207.37,
+        188.61
+      ],
+      "deltaPx": 8.71,
+      "fitted": false
+    },
+    {
+      "label": "north arris, midpoint projection",
+      "photoPx": [
+        465,
+        194
+      ],
+      "modelPx": [
+        478.56,
+        199.24
+      ],
+      "deltaPx": 14.54,
+      "fitted": false
+    }
+  ],
+  "views": {
+    "northeast": {
+      "imageSize": [
+        667,
+        500
+      ],
+      "dpr": 1,
+      "rendered": {
+        "id": "giza-pyramid",
+        "position": [
+          -11.54065726529292,
+          -0.39999999999999997,
+          7.000000000000001
+        ],
+        "target": [
+          -2.2922871211700038,
+          0.7466468511742954,
+          1.1559559656015637
+        ],
+        "direction": [
+          0.8407609221929924,
+          0.10424062283402684,
+          -0.5312767303998579
+        ],
+        "fov": 34.441193916531574,
+        "near": 0.01,
+        "viewOffset": {
+          "enabled": false,
+          "fullWidth": 667,
+          "fullHeight": 500,
+          "offsetX": 0,
+          "offsetY": 32.5,
+          "width": 667,
+          "height": 500
+        },
+        "shadowUpdate": true,
+        "calls": 64,
+        "triangles": 459668,
+        "geometries": 36,
+        "textures": 9,
+        "time": 2108.7000000476837,
+        "submitMs": 0.5,
+        "azimuth": -1.0072506755020205
+      }
+    },
+    "entrances": {
+      "imageSize": [
+        920,
+        690
+      ],
+      "dpr": 1,
+      "rendered": {
+        "id": "giza-pyramid",
+        "position": [
+          0.01,
+          0.17,
+          4.55
+        ],
+        "target": [
+          -0.03,
+          0.49,
+          2.9
+        ],
+        "direction": [
+          -0.023792249004319265,
+          0.1903379920345541,
+          -0.9814302714281695
+        ],
+        "fov": 38,
+        "near": 0.01,
+        "viewOffset": {
+          "enabled": false,
+          "fullWidth": 920,
+          "fullHeight": 690,
+          "offsetX": 0,
+          "offsetY": 44.85,
+          "width": 920,
+          "height": 690
+        },
+        "shadowUpdate": false,
+        "calls": 32,
+        "triangles": 229608,
+        "geometries": 36,
+        "textures": 9,
+        "time": 1649.7999999523163,
+        "submitMs": 0.2999999523162842,
+        "azimuth": 0.024237676864737292
+      }
+    },
+    "aerial": {
+      "imageSize": [
+        920,
+        610
+      ],
+      "dpr": 1,
+      "rendered": {
+        "id": "giza-pyramid",
+        "position": [
+          -7.3,
+          6.7,
+          11.2
+        ],
+        "target": [
+          0,
+          1.45,
+          0
+        ],
+        "direction": [
+          0.5082543924839077,
+          -0.3655254192521255,
+          -0.7797875610712008
+        ],
+        "fov": 41,
+        "near": 0.01,
+        "viewOffset": {
+          "enabled": false,
+          "fullWidth": 920,
+          "fullHeight": 610,
+          "offsetX": 0,
+          "offsetY": 39.65,
+          "width": 920,
+          "height": 610
+        },
+        "shadowUpdate": true,
+        "calls": 64,
+        "triangles": 459668,
+        "geometries": 36,
+        "textures": 9,
+        "time": 1558.6000000238419,
+        "submitMs": 0.20000004768371582,
+        "azimuth": -0.5776295316298389
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "landmark": "eiffel",
+  "captured": "2022-05-17",
+  "creator": "Pointois",
+  "sourcePage": "https://commons.wikimedia.org/wiki/File:Eiffel_Tower_from_Montparnasse_Tower,_May_2022.jpg",
+  "originalFile": "https://upload.wikimedia.org/wikipedia/commons/3/36/Eiffel_Tower_from_Montparnasse_Tower%2C_May_2022.jpg",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "attribution": "Pointois, Eiffel Tower from Montparnasse Tower, May 2022, CC BY-SA 4.0",
+  "modifications": "Resized to 1600 px; no crop",
+  "checks": "overall taper, platform intervals, summit lantern and antenna",
+  "limitations": "Long distance; base details, elevators, stairs and lattice nodes are not measurable."
+}

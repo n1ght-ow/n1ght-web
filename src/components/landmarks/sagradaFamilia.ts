@@ -1,0 +1,469 @@
+import * as THREE from 'three';
+import type { ArchitectureBuilderContext } from './architectureBuilders';
+import {
+  bar, box, bunch, cylinder, footprint, frameWithHole, gridSurface, lathe,
+  relief, sphere, stone, type Plan, type Point,
+} from './architecturalGeometry';
+
+const METRE = 8.2 / 172.5;
+const TAU = 2 * Math.PI;
+type Geometry = THREE.BufferGeometry;
+
+function lancet(width: number, bottom: number, spring: number, top: number): Plan[] {
+  const x = width / 2;
+  const crown = new THREE.QuadraticBezierCurve(
+    new THREE.Vector2(x, spring), new THREE.Vector2(x * .84, top - .22 * (top - spring)),
+    new THREE.Vector2(0, top),
+  ).getPoints(5);
+  return [[-x, bottom], [x, bottom], ...crown.map(({ x, y }): Plan => [x, y]),
+    ...crown.slice(0, -1).reverse().map(({ x, y }): Plan => [-x, y])];
+}
+
+function mount(geo: Geometry, centre: Plan, angle: number) {
+  return geo.rotateY(angle).translate(centre[0], 0, centre[1]);
+}
+
+export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
+  const aged = stone(ctx, 0x988271, .88, 0, 'sandstone');
+  const wall = stone(ctx, 0xb5a28c, .84, 0, 'masonry');
+  const light = stone(ctx, 0xcebaa0, .8, 0, 'masonry');
+  const roof = stone(ctx, 0xb1a38e, .84, 0, 'masonry');
+  const white = stone(ctx, 0xe7e0d1, .29, 0, 'glazedCeramic');
+  const bronze = stone(ctx, 0x626653, .55, .53, 'bronze');
+  const green = stone(ctx, 0x3b6148, .35, 0, 'glazedCeramic');
+  const blue = stone(ctx, 0x36678a, .3, 0, 'glazedCeramic');
+  const amber = stone(ctx, 0xb97d2d, .3, 0, 'glazedCeramic');
+  const red = stone(ctx, 0x9f4432, .3, 0, 'glazedCeramic');
+  const glass = ctx.registerNightGlow(stone(ctx, 0x455850, .26, .1, 'architecturalGlass'), 0xe7b76a, .55, 0);
+  const star = ctx.registerNightGlow(stone(ctx, 0xd2dfe4, .15, .12, 'architecturalGlass'), 0xf1e7ce, 1.25, .16);
+
+  const add = (name: string, mat: THREE.Material, geos: Geometry[],
+    layer: Parameters<typeof bunch>[3], lift: Point = [0, 9, 0], role: Parameters<typeof bunch>[5] = 'stone') => {
+    const mesh = bunch(ctx, mat, geos.map((g) => g.scale(METRE, METRE, METRE)), layer,
+      new THREE.Vector3(...lift).multiplyScalar(METRE).toArray(), role);
+    if (mesh) mesh.name = 'sagrada-familia:' + name;
+  };
+  const bays: Geometry[] = [];
+  const pane: Geometry[] = [];
+  const tops: Geometry[] = [];
+  const crockets: Geometry[] = [];
+  const windowBay = (centre: Plan, angle: number, span: number, y: number, eave: number, peak: number) => {
+    const width = span * .72;
+    const opening = lancet(width, y + .72, eave - 3, peak - 1.85);
+    const outside: Plan[] = [[-span / 2, y], [span / 2, y],
+      [span / 2, eave], [0, peak], [-span / 2, eave]];
+    const place = (g: Geometry) => mount(g, centre, angle);
+    bays.push(place(frameWithHole(outside, opening, .9)));
+    pane.push(place(relief(opening, .10).translate(0, 0, -.23)));
+    for (const x of [-.23 * width, 0, .23 * width]) {
+      bays.push(place(box(.12, eave - y - 2, .28, x, (y + eave) / 2 - .16, .10)));
+    }
+    bays.push(place(box(width + .22, .22, .44, 0, y + .72, .86)));
+  };
+  const roseWindow = (centre: Plan, angle: number, y: number, r: number) => {
+    const place = (g: Geometry) => mount(g, centre, angle);
+    for (let i = 0; i < 14; i++) {
+      const a = i * TAU / 14;
+      const leaf: Point = [Math.cos(a) * r * .74, y + Math.sin(a) * r * .74, 1.06];
+      bays.push(place(bar([0, y, 1.06], leaf, .085)));
+    }
+    bays.push(place(new THREE.TorusGeometry(r, .082, 5, 28).translate(0, y, 1.06)),
+      place(new THREE.TorusGeometry(r * .74, .07, 5, 28).translate(0, y, 1.06)));
+  };
+
+  // Axes follow the crossing. The long interior arm is 90 m and the transverse one 60 m.
+  add('c01-plinth', aged, [footprint([
+    [-43, -16], [-36, -16], [-36, -42], [-20, -42], [-12, -46.8], [12, -46.8],
+    [24, -36], [35, -31], [35, 22], [25, 22], [25, 47], [10, 50],
+    [-10, 50], [-25, 47], [-25, 22], [-43, 22],
+  ], 0, .72)], 'foundation', [0, -1.5, 0]);
+  add('c01-nave-and-crossing', wall, [
+    box(43.5, 29, 68, 0, 15.2, 9.1),
+    box(59.8, 38, 21.8, 0, 19.2, 0),
+    box(23.8, 21, 56, 0, 39.1, 15.1),
+    box(24.8, 28, 23, 0, 52, 0),
+  ], 'structure');
+
+  for (const side of [-1, 1]) {
+    for (const z of [15, 22.5, 30, 37.5]) {
+      windowBay([side * 22.20, z], side * Math.PI / 2, 7.5, 2, 29, 35);
+      windowBay([side * 12.20, z], side * Math.PI / 2, 7.5, 33.6, 49, 55);
+      roseWindow([side * 22.20, z], side * Math.PI / 2, 18.2, 1.80);
+      roseWindow([side * 12.20, z], side * Math.PI / 2, 46.0, 1.53);
+      bays.push(box(1.4, 31.8, 1.36, side * 22.4, 16.6, z - 3.75));
+      tops.push(cylinder(.68, .16, 3.6, side * 22.9, 34.7, z, 8),
+        cylinder(.59, .12, 4.2, side * 12.8, 53.3, z, 8));
+      const ridge: Plan[] = [[-3.67, 28.5], [3.67, 28.5], [0, 35]];
+      tops.push(mount(relief(ridge, 10.1), [side * 12.25, z], side * Math.PI / 2));
+      for (const offset of [-2.7, 2.7]) {
+        bays.push(bar([side * 22.7, 29.5, z + offset], [side * 12.8, 45.5, z + offset], .66, .9));
+      }
+      crockets.push(sphere(.62, side * 22.9, 38.15, z, 10, 6));
+    }
+    for (const x of [-26.25, -18.75, 18.75, 26.25]) {
+      windowBay([x, side * 11.4], side < 0 ? Math.PI : 0, 7.5, 7, 36.5, 44);
+    }
+  }
+
+  for (const [width, eave, ridge, start, length] of [
+    [24.8, 48.8, 54.2, 10.7, 33.2],
+    [23.2, 37.9, 49, -29.8, 59.6],
+  ]) {
+    const pitched = relief([[-width / 2, eave], [width / 2, eave], [0, ridge]], length);
+    tops.push(width === 24.8 ? pitched.translate(0, 0, start) : pitched.rotateY(Math.PI / 2).translate(start, 0, 0));
+  }
+
+  // Seven polygonal chapel bays share the apse; converging buttresses remain in front of the glass.
+  const apseZ = -24;
+  const apseR = 21;
+  const boundary: Plan[] = Array.from({ length: 8 }, (_, index) => {
+    const a = Math.PI * index / 7;
+    return [apseR * Math.cos(a), apseZ - apseR * Math.sin(a)];
+  });
+  const apse: Geometry[] = [footprint(boundary.map(([x, z]) => [x * .95, apseZ + (z - apseZ) * .95]), .74, 27)];
+  for (let index = 0; index < 7; index++) {
+    const a = Math.PI * (index + .5) / 7;
+    const angle = Math.PI / 2 + a;
+    const r = apseR * Math.cos(Math.PI / 14);
+    const centre: Plan = [r * Math.cos(a), apseZ - r * Math.sin(a)];
+    windowBay(centre, angle, 2 * apseR * Math.sin(Math.PI / 14), 2, 26.7, 32.5);
+    const inner: Plan = [centre[0] * .65, apseZ + (centre[1] - apseZ) * .65];
+    windowBay(inner, angle, 6.2, 28, 48, 54.8);
+    const [px, pz] = [centre[0] * 1.05, apseZ + (centre[1] - apseZ) * 1.05];
+    apse.push(
+      cylinder(.89, .57, 27, px, .72, pz, 7),
+      cylinder(.66, .08, 7, px, 27.7, pz, 7),
+      bar([px, 25.2, pz], [inner[0], 39.6, inner[1]], .95, 1.65),
+      bar([px, 30.8, pz], [inner[0], 43.2, inner[1]], .46, .76),
+    );
+    crockets.push(sphere(.48, px, 34.9, pz, 8, 5));
+    const fan: Plan[] = [boundary[index], boundary[index + 1], [0, apseZ]];
+    tops.push(footprint(fan.map(([x, z]) => [x * .93, apseZ + (z - apseZ) * .93]), 30, .65));
+  }
+  apse.push(footprint(boundary.map(([x, z]) => [x * .59, apseZ + (z - apseZ) * .59]), 24, 45));
+  add('c01-seven-apse-chapels', wall, apse, 'structure');
+  add('c02-bays-and-reveals', light, bays, 'facade', [0, 10, 0]);
+  add('c02-setback-glass', glass, pane, 'facade', [0, 10, 0], 'glazing');
+  add('c02-roof-slopes-and-pinnacles', roof, tops, 'structure', [0, 13, 0]);
+  add('c02-mosaic-fruit', amber, crockets, 'crown', [0, 13, 0], 'accent');
+
+  // Nativity: the portal axes are north (Hope), centre (Charity), and south (Faith).
+  {
+    const place = (g: Geometry) => mount(g, [30, 0], Math.PI / 2);
+    const frames: Geometry[] = [];
+    const backing: Geometry[] = [];
+    const figures: Geometry[] = [];
+    for (const [localX, span, top] of [[15, 9.8, 28.4], [0, 13.6, 38.5], [-15, 9.2, 26.8]]) {
+      const opening = lancet(span * .63, .80, 6.2, top * .38);
+      const upper = lancet(span * .47, top * .46, top * .65, top * .81);
+      const outer = lancet(span, .66, top * .64, top);
+      const stonework = new THREE.Shape(outer.map(([x, y]) => new THREE.Vector2(x, y)));
+      for (const hole of [opening, upper]) {
+        stonework.holes.push(new THREE.Path(hole.map(([x, y]) => new THREE.Vector2(x, y))));
+      }
+      frames.push(place(new THREE.ExtrudeGeometry(stonework, { depth: 3.4, bevelEnabled: false }).translate(localX, 0, .08)));
+      backing.push(place(relief(opening, .19).translate(localX, 0, .10)));
+      backing.push(place(relief(upper, .14).translate(localX, 0, .55)));
+      const openingSill = top * .46;
+      frames.push(place(box(span * .47, .32, .53, localX, openingSill, 3.25)),
+        place(box(.24, top * .25, .51, localX, openingSill + top * .125, 3.06)));
+      for (const s of [-1, 1]) {
+        frames.push(place(cylinder(.70, .52, top * .36, localX + s * span * .35, .75, 3.13, 9)));
+        for (let n = 0; n < 13; n++) {
+          const t = n / 12;
+          const radius = .66 + .2 * Math.cos(n * 2.1);
+          const x = localX + s * span * (.42 - .39 * t ** 1.8);
+          const bulge = 3.5 + .9 * Math.sin(Math.PI * t);
+          figures.push(place(new THREE.DodecahedronGeometry(radius).scale(1.02, 1.7, .78)
+            .translate(x, 3.5 + (top - 3.5) * t, bulge)));
+        }
+      }
+    }
+    const cypress = place(lathe([[.48, 0], [1.95, 1], [2.08, 4], [1.32, 9], [.48, 13], [.05, 14.4]],
+      0, 37.5, 3.1, 20));
+    add('c03-nativity-portals', aged, [...frames, ...figures], 'facade', [10, 10, 0]);
+    add('c03-nativity-recesses', bronze, backing, 'facade', [10, 10, 0], 'recess');
+    add('c03-tree-of-life', green, [cypress], 'crown', [11, 13, 0], 'accent');
+    const birds: Geometry[] = [];
+    for (const [x, y, z] of [[-1.25, 41.5, 4.32], [1.28, 43.1, 4.5], [-.95, 45.2, 4.26], [.7, 47, 4.06], [-.36, 49, 3.8]]) {
+      birds.push(place(sphere(.27, x, y, z, 8, 6)),
+        place(bar([x - .44, y + .19, z], [x + .43, y + .14, z], .12, .18)));
+    }
+    birds.push(place(box(2.2, .30, .30, 0, 52.22, 3.10)), place(box(.31, 2.2, .28, 0, 52.13, 3.1)));
+    add('c03-cypress-birds-and-cross', white, birds, 'crown', [11, 13, 0], 'accent');
+  }
+
+  // Passion: six large supports, each taking three upper ribs.
+  {
+    const place = (g: Geometry) => mount(g, [-30, 0], -Math.PI / 2);
+    const columns: Geometry[] = [];
+    const upper: Geometry[] = [];
+    const entablature: Geometry[] = [
+      place(box(44, 1.05, 3.5, 0, 17.9, 6.65)),
+      place(bar([-22, 24, 6.25], [0, 35.1, 6.25], .82, 1.32)),
+      place(bar([22, 24, 6.25], [0, 35.1, 6.25], .82, 1.32)),
+    ];
+    for (const x of [-20, -12.7, -4.7, 4.7, 12.7, 20]) {
+      const head = x * .89;
+      columns.push(place(cylinder(1.24, 1.11, 1.15, x, .7, 11.2, 8)),
+        place(bar([x, 1.6, 11.2], [head, 17.35, 7.15], 1.43, 1.61)));
+      for (const offset of [-1.1, 0, 1.1]) {
+        const top = (head + offset) * .96;
+        upper.push(place(bar([head + offset, 18.40, 7.25], [top, 34.7 - .49 * Math.abs(top), 6.24], .38, .55)));
+      }
+    }
+    const doors: Geometry[] = [];
+    for (const x of [-12.8, 0, 12.9]) {
+      const w = x ? 5.2 : 7.8;
+      const h = x ? 8.2 : 9.6;
+      const opening: Plan[] = [[-w / 2, .72], [w / 2, .72], [w / 2, h], [-w / 2, h]];
+      entablature.push(place(frameWithHole([[-w / 2 - 1.05, .7], [w / 2 + 1.05, .7],
+        [w / 2 + 1.05, h + 2], [-w / 2 - 1.05, h + 2]], opening, 1.85).translate(x, 0, 0)));
+      for (const s of [-1, 1]) {
+        doors.push(place(box(w / 2 - .09, h - .74, .15, x + s * w / 4, (h + .74) / 2, .25)));
+      }
+    }
+    add('c04-six-passion-columns', light, columns, 'facade', [-12, 12, 0]);
+    add('c04-eighteen-pediment-columns', light, upper, 'facade', [-12, 12, 0]);
+    add('c04-passion-beams-and-jambs', wall, entablature, 'facade', [-12, 12, 0]);
+    add('c04-bronze-doors', bronze, doors, 'facade', [-12, 12, 0], 'recess');
+    add('c04-pediment-cross', light, [place(box(1.1, 7.5, .9, 0, 38.85, 6.25)),
+      place(box(4.25, .83, .9, 0, 40.37, 6.25))], 'crown', [-12, 12, 0]);
+  }
+
+  // Remaining Glory-facing stonework and the construction boundary.
+  {
+    const geos: Geometry[] = [];
+    const lintels: Geometry[] = [];
+    for (const side of [-1, 1]) {
+      geos.push(box(6.5, 19.8, 3.2, side * 18.5, 10.62, 45.3),
+        box(4.2, 11.5, 1.8, side * 9.6, 6.47, 46.1),
+        box(6.6, 5.6, 2.4, side * 13.15, 3.52, 47.1));
+      lintels.push(box(6.6, 1.05, 3.48, side * 18.5, 20.55, 45.3));
+    }
+    geos.push(box(15, 8.7, 1.8, 0, 13.05, 44.9), box(15.5, 2.5, 2.6, 0, 2.12, 46.3));
+    for (let i = 0; i < 4; i++) lintels.push(box(18 - i, .26, .62, 0, .44 + i * .23, 49 - i * .49));
+    add('c05-glory-construction', light, geos, 'facade', [0, 6, 8]);
+    add('c05-glory-sills-and-steps', aged, lintels, 'facade', [0, 6, 8]);
+  }
+
+  const bellStone = [[], []] as Geometry[][];
+  const bellRib = [[], []] as Geometry[][];
+  const bellFinial = [[], []] as Geometry[][];
+  const bellMosaic = [[], []] as Geometry[][];
+  for (const side of [-1, 1]) {
+    const index = side === 1 ? 1 : 0;
+    const ribCount = side === 1 ? 12 : 14;
+    const heights = side === 1 ? [99, 107, 107, 100] : [107, 112, 112, 107];
+    for (const [n, top] of heights.entries()) {
+      const x = side * (n === 0 || n === 3 ? 29.7 : 29.05);
+      const z = -14.6 + n * 9.7;
+      const shoulder = 27;
+      const neck = top - 9.3;
+      const courses = 23;
+      const radiusAt = (t: number) => 4.5 * Math.pow(1 - .89 * t, .64);
+      const point = (t: number, a: number, inset = 0): Point => {
+        const square = Math.max(0, 1 - 4.5 * t);
+        const dx = Math.cos(a);
+        const dz = Math.sin(a);
+        const bend = (1 + square * (1 / Math.max(Math.abs(dx), Math.abs(dz)) - 1));
+        const r = (radiusAt(t) - inset) * bend;
+        return [x + r * dx, shoulder + (neck - shoulder) * t, z + r * dz];
+      };
+      bellStone[index].push(footprint([[x - 4.4, z - 4.4], [x + 4.4, z - 4.4],
+        [x + 4.4, z + 4.4], [x - 4.4, z + 4.4]], 19, 8.04));
+      for (let rib = 0; rib < ribCount; rib++) {
+        const ang = -TAU * rib / ribCount;
+        const step = TAU / ribCount;
+        bellRib[index].push(gridSurface(courses, 4, (u, v) => point(u, ang - step * (v - .5) * .27)));
+        for (let row = 0; row < courses; row++) {
+          if (row >= courses - 2 || (row < 3 && rib % 2 === 1)) {
+            bellStone[index].push(gridSurface(1, 4, (u, v) => point((row + u) / courses, ang - step * v)));
+          } else {
+            bellStone[index].push(gridSurface(1, 4, (u, v) =>
+              point((row + .57 * u) / courses, ang - step * v, (1 - u) * .64)));
+          }
+        }
+      }
+      bellFinial[index].push(cylinder(1.05, .79, 4, x, neck, z, 10),
+        cylinder(.78, 1.23, 2.3, x, top - 5.32, z, 10),
+        sphere(1.22, x, top - 2.39, z, 12, 9),
+        box(.27, 1.4, .27, x, top - .7, z),
+        box(1.25, .26, .27, x, top - .55, z));
+      for (let k = 0; k < 8; k++) {
+        const a = TAU * k / 8;
+        bellMosaic[index].push(sphere(.36, x + 1.10 * Math.cos(a), top - 2.25, z + 1.10 * Math.sin(a), 8, 6));
+      }
+    }
+    const name = side === 1 ? 'nativity' : 'passion';
+    const lift: Point = [side * 14, 16, 0];
+    add('c06-' + name + '-inclined-louvres', side === 1 ? aged : wall, bellStone[index], 'structure', lift);
+    add('c06-' + name + '-vertical-ribs', side === 1 ? aged : light, bellRib[index], 'structure', lift);
+    add('c06-' + name + '-mitres', white, bellFinial[index], 'crown', lift, 'accent');
+    add('c06-' + name + '-trencadis', side === 1 ? red : amber, bellMosaic[index], 'crown', lift, 'accent');
+  }
+
+  // Each lantern is split into the documented count of intersecting curved surfaces.
+  // The parabolic section and openings use representative geometry pending panel surveys.
+  const lantern = (id: string, x: number, z: number, y0: number, top: number,
+    radius0: number, radius1: number, fields: number, courses: number, panelMaterial = light) => {
+    const panels: Geometry[] = [];
+    const jambs: Geometry[] = [];
+    const infill: Geometry[] = [];
+    const point = (i: number, u: number, v: number, inset = 0): Point => {
+      const angle = -(i + v) * TAU / fields;
+      const taper = Math.sqrt(1 - .94 * u * u);
+      const r = radius1 + (radius0 - radius1) * THREE.MathUtils.smoothstep(taper, .24, 1);
+      const field = Math.sin(Math.PI * v);
+      const offset = r - field * (.34 + r * .066) - inset;
+      return [x + Math.cos(angle) * offset, y0 + u * (top - y0), z + Math.sin(angle) * offset];
+    };
+    const patch = (i: number, u0: number, u1: number, v0: number, v1: number, inset = 0) =>
+      gridSurface(2, 4, (u, v) => point(i, THREE.MathUtils.lerp(u0, u1, u), THREE.MathUtils.lerp(v0, v1, v), inset));
+    for (let i = 0; i < fields; i++) {
+      for (let row = 0; row < courses; row++) {
+        const lo = row / courses;
+        const hi = (row + 1) / courses;
+        const sill = lo + (hi - lo) * .27;
+        const head = lo + (hi - lo) * .83;
+        const j = .37;
+        panels.push(patch(i, lo, sill, 0, 1), patch(i, head, hi - .0004, 0, 1),
+          patch(i, sill, head, 0, j), patch(i, sill, head, 1 - j, 1));
+        infill.push(patch(i, sill, head, j, 1 - j, .40));
+        for (const side of [j, 1 - j]) {
+          jambs.push(gridSurface(2, 1, (u, v) =>
+            point(i, THREE.MathUtils.lerp(sill, head, u), side, (side === j ? v : 1 - v) * .42)));
+        }
+        jambs.push(gridSurface(1, 4, (u, v) => point(i, sill, THREE.MathUtils.lerp(j, 1 - j, v), u * .4)));
+        jambs.push(gridSurface(1, 4, (u, v) => point(i, head, THREE.MathUtils.lerp(j, 1 - j, v), (1 - u) * .4)));
+      }
+    }
+    const lift: Point = [x * .5, 26, z * .35];
+    add(id + '-stone-panels', panelMaterial, panels, 'structure', lift);
+    add(id + '-reveals', wall, jambs, 'facade', lift);
+    add(id + '-glazing', glass, infill, 'facade', lift, 'glazing');
+  };
+
+  const evangelists: { name: string; x: number; z: number; silhouette: number }[] = [
+    { name: 'mark', x: -11.3, z: -11.4, silhouette: 0 },
+    { name: 'matthew', x: -11.3, z: 11.4, silhouette: 1 },
+    { name: 'luke', x: 11.3, z: -11.4, silhouette: 2 },
+    { name: 'john', x: 11.3, z: 11.4, silhouette: 3 },
+  ];
+  const bridges: Geometry[] = [];
+  for (const { name, x, z, silhouette } of evangelists) {
+    add('c07-' + name + '-base', light, [cylinder(4.88, 4.52, 29, x, 45, z, 8)], 'structure', [x * .5, 22, z * .35]);
+    lantern('c07-' + name, x, z, 74, 112.5, 4.52, 2.10, 8, 10);
+    const direction = Math.atan2(x, z);
+    const place = (g: Geometry) => mount(g, [x, z], direction);
+    const crest: Geometry[] = [
+      cylinder(2.16, 1.73, 5.3, x, 112.5, z, 8),
+      place(new THREE.IcosahedronGeometry(1.9).translate(0, 118.35, .15)),
+      place(box(3.34, 3.13, 2.79, 0, 121.0, .15)),
+      place(sphere(silhouette === 3 ? .82 : 1.08, 0, 125.1, .87, 9, 7)),
+    ];
+    for (const side of [-1, 1]) {
+      crest.push(place(relief([[side * .76, 120.5], [side * 2.9, 126.8], [side * 3.25, 135],
+        [side * 1.75, 131.7], [side * 1.45, 125.1]], .61).translate(0, 0, -.58)));
+    }
+    if (silhouette === 0) crest.push(place(sphere(1.45, 0, 124.4, .44, 9, 7)));
+    if (silhouette === 2) {
+      for (const s of [-1, 1]) crest.push(place(bar([s * .65, 125.5, .72], [s * 1.58, 127.1, .86], .34)));
+    }
+    if (silhouette === 3) crest.push(place(bar([0, 125.08, 1.22], [0, 124.75, 2.06], .47, .61)));
+    add('c07-' + name + '-pinnacle', white, crest, 'crown', [x * .5, 26, z * .35], 'accent');
+
+    const length = Math.hypot(x, z);
+    const inner = 8.25;
+    const outer = length - 3.25;
+    const mid = (inner + outer) / 2;
+    for (const y of [84.70, 85.98]) {
+      for (const edge of y < 85 ? [0] : [-1.06, 1.06]) {
+        bridges.push(box(y < 85 ? 2.4 : .17, y < 85 ? .6 : .21, outer - inner,
+          edge, y, mid).rotateY(direction));
+      }
+    }
+    for (const edge of [-1.06, 1.06]) {
+      for (const t of [0, .25, .50, .75, 1]) {
+        bridges.push(box(.16, 1, .17, edge, 85.42, THREE.MathUtils.lerp(inner, outer, t)).rotateY(direction));
+      }
+    }
+  }
+  add('c10-four-85m-bridges', light, bridges, 'structure', [0, 18, 0]);
+
+  lantern('c08-mary', 0, -23.5, 68, 108, 7.6, 3.21, 14, 10);
+  add('c08-mary-star-collar', light, [cylinder(3.21, 2.65, 6, 0, 108, -23.5, 14)], 'structure', [0, 26, -8]);
+  lantern('c08-mary-mosaic-shaft', 0, -23.5, 114, 132, 2.66, .45, 12, 5, blue);
+  {
+    const arms: Geometry[] = [];
+    const phi = (1 + Math.sqrt(5)) / 2;
+    const up = new THREE.Vector3(0, 1, 0);
+    const directions: THREE.Vector3[] = [];
+    for (const a of [-1, 1]) {
+      for (const b of [-phi, phi]) {
+        directions.push(new THREE.Vector3(0, a, b).normalize(),
+          new THREE.Vector3(a, b, 0).normalize(), new THREE.Vector3(b, 0, a).normalize());
+      }
+    }
+    const reach = 3.75;
+    const starCentre = 138 - reach * Math.max(...directions.map(({ y }) => y));
+    for (const direction of directions) {
+      arms.push(new THREE.ConeGeometry(.86, reach - .17, 5).translate(0, reach / 2 + .085, 0)
+        .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, direction)).translate(0, starCentre, -23.5));
+    }
+    add('c08-mary-twelve-point-star', star, arms, 'crown', [0, 26, -8], 'glazing');
+  }
+
+  lantern('c09-jesus', 0, 0, 65.5, 143.5, 10.35, 3.2, 12, 17);
+  lantern('c09-jesus-pinnacle-base', 0, 0, 143.5, 155.5, 3.18, 2.22, 12, 3);
+  {
+    // Seven lifted pieces. Each arm transitions from its octagonal core joint to a square tip.
+    const cross: Geometry[] = [];
+    const centre = 164.75;
+    const halfSpan = 6.75;
+    const joint = 2.31;
+    const section = (length: number, junction: number, end: number) => gridSurface(8, 24, (u, v) => {
+      const angle = -v * TAU;
+      const cx = Math.cos(angle);
+      const cz = Math.sin(angle);
+      const twist = 1 + .09 * Math.sin(Math.PI * u) * Math.cos(8 * angle);
+      const edge = 1 / Math.max(Math.abs(cx), Math.abs(cz), .71 + .70 * Math.min(Math.abs(cx), Math.abs(cz)) * (1 - u));
+      const r = edge * twist * THREE.MathUtils.lerp(junction, end, u);
+      return [r * cx, length * u, r * cz];
+    });
+    cross.push(box(2 * joint, 4.5, 2 * joint, 0, centre, 0),
+      section(7.25, 2.11, 1.98).translate(0, 155.5, 0),
+      section(4.90, 1.96, 2.24).translate(0, 167.6, 0),
+      box(4.49, .09, 4.49, 0, 172.455, 0));
+    for (let k = 0; k < 4; k++) {
+      const angle = k * Math.PI / 2;
+      cross.push(section(halfSpan - joint, 1.95, 2.23).rotateZ(-Math.PI / 2)
+        .translate(joint, centre, 0).rotateY(angle));
+      cross.push(box(.09, 4.46, 4.46, halfSpan - .045, centre, 0).rotateY(angle));
+    }
+    add('c09-cross-seven-pieces', white, cross, 'crown', [0, 32, 0], 'accent');
+    add('c09-cross-glazed-core', star, [new THREE.CylinderGeometry(.82, .82, .16, 12)
+      .rotateX(Math.PI / 2).translate(0, centre - .28, 2.34)], 'crown', [0, 32, 0], 'glazing');
+  }
+
+  // Built sacristy is at the Provença/Sardenya corner, beside the apse.
+  const sx = -25.2;
+  const sz = -30.65;
+  add('c11-sacristy-square-base', wall, [box(18.55, 13.8, 18.55, sx, 7.42, sz)], 'structure', [-12, 9, -7]);
+  lantern('c11-sacristy-dome', sx, sz, 14, 41, 9.1, .59, 12, 6);
+  add('c11-sacristy-bronze-crown', bronze, [cylinder(.68, .12, 2, sx, 41, sz, 10)], 'crown', [-12, 9, -7], 'accent');
+  const cloister: Geometry[] = [];
+  const cloisterGlass: Geometry[] = [];
+  for (const orient of [-1, 1]) {
+    for (const z of [-18.6, -22.9, -27.2]) {
+      const angle = orient * Math.PI / 2;
+      const centre: Plan = [orient * 32.4, z];
+      const hole = lancet(2.65, 2.38, 7.2, 9.25);
+      const frame: Plan[] = [[-2.15, .72], [2.15, .72], [2.15, 8.15], [0, 10.3], [-2.15, 8.15]];
+      cloister.push(mount(frameWithHole(frame, hole, 1.3), centre, angle));
+      cloisterGlass.push(mount(relief(hole, .12), centre, angle));
+    }
+  }
+  add('c11-cloister-frames', wall, cloister, 'facade', [-12, 9, -7]);
+  add('c11-cloister-glazing', glass, cloisterGlass, 'facade', [-12, 9, -7], 'glazing');
+}

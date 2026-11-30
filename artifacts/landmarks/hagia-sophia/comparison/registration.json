@@ -1,0 +1,316 @@
+{
+  "west": {
+    "pose": [
+      [
+        -19.299896326526977,
+        0.25000000041272746,
+        20.27837421201301
+      ],
+      [
+        -14.490175657879243,
+        0.5745871695311663,
+        15.202821999767876
+      ],
+      10.420034424976496
+    ],
+    "imageSize": [
+      760,
+      505
+    ],
+    "boundReached": [
+      0,
+      -1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "points": [
+      {
+        "label": "northwest tip",
+        "photoPx": [
+          99,
+          90
+        ],
+        "modelPx": [
+          96.98,
+          107.82
+        ],
+        "fitted": true,
+        "deltaPx": 17.93
+      },
+      {
+        "label": "southwest tip",
+        "photoPx": [
+          348,
+          80
+        ],
+        "modelPx": [
+          348.89,
+          79.42
+        ],
+        "fitted": true,
+        "deltaPx": 1.06
+      },
+      {
+        "label": "southeast tip",
+        "photoPx": [
+          634,
+          116
+        ],
+        "modelPx": [
+          632.05,
+          121.68
+        ],
+        "fitted": true,
+        "deltaPx": 6.01
+      },
+      {
+        "label": "main alem",
+        "photoPx": [
+          383,
+          138
+        ],
+        "modelPx": [
+          385.98,
+          115.07
+        ],
+        "fitted": true,
+        "deltaPx": 23.12
+      },
+      {
+        "label": "west half-dome shoulder",
+        "photoPx": [
+          277,
+          262
+        ],
+        "modelPx": [
+          270.64,
+          265.53
+        ],
+        "fitted": false,
+        "deltaPx": 7.28
+      },
+      {
+        "label": "southwest balcony edge",
+        "photoPx": [
+          362,
+          187
+        ],
+        "modelPx": [
+          357.26,
+          180.16
+        ],
+        "fitted": false,
+        "deltaPx": 8.32
+      },
+      {
+        "label": "southeast balcony",
+        "photoPx": [
+          634,
+          210
+        ],
+        "modelPx": [
+          632.42,
+          209.43
+        ],
+        "fitted": false,
+        "deltaPx": 1.68
+      }
+    ],
+    "rendered": {
+      "id": "hagia-sophia",
+      "position": [
+        -19.299896326526977,
+        0.25000000041272746,
+        20.27837421201301
+      ],
+      "target": [
+        -14.490175657879243,
+        0.5745871695311663,
+        15.202821999767876
+      ],
+      "direction": [
+        0.6871029526639619,
+        0.04636959558834841,
+        -0.7250788874635906
+      ],
+      "fov": 10.420034424976496,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 760,
+        "fullHeight": 505,
+        "offsetX": 0,
+        "offsetY": 32.825,
+        "width": 760,
+        "height": 505
+      },
+      "shadowUpdate": false,
+      "calls": 83,
+      "triangles": 95816,
+      "geometries": 86,
+      "textures": 9,
+      "time": 3862.600000023842,
+      "submitMs": 0.8000000715255737,
+      "azimuth": -0.7585129681360703
+    }
+  },
+  "northwest": {
+    "pose": [
+      [
+        -7.738706288321065,
+        -0.19999999931853177,
+        -1.1800147698626937
+      ],
+      [
+        -1.222162193308777,
+        2.200284652869093,
+        -0.3006475847613792
+      ],
+      31.438323019490007
+    ],
+    "imageSize": [
+      760,
+      584
+    ],
+    "boundReached": [
+      0,
+      -1,
+      0,
+      0,
+      1,
+      0
+    ],
+    "points": [
+      {
+        "label": "northwest tip",
+        "photoPx": [
+          147,
+          85
+        ],
+        "modelPx": [
+          140.59,
+          93.74
+        ],
+        "fitted": true,
+        "deltaPx": 10.84
+      },
+      {
+        "label": "northeast tip",
+        "photoPx": [
+          171,
+          313
+        ],
+        "modelPx": [
+          173.33,
+          297.49
+        ],
+        "fitted": true,
+        "deltaPx": 15.69
+      },
+      {
+        "label": "southeast tip",
+        "photoPx": [
+          533,
+          320
+        ],
+        "modelPx": [
+          524.68,
+          342.96
+        ],
+        "fitted": true,
+        "deltaPx": 24.42
+      },
+      {
+        "label": "main alem",
+        "photoPx": [
+          383,
+          276
+        ],
+        "modelPx": [
+          396.55,
+          258.72
+        ],
+        "fitted": true,
+        "deltaPx": 21.96
+      },
+      {
+        "label": "west lunette apex",
+        "photoPx": [
+          402,
+          428
+        ],
+        "modelPx": [
+          440.4,
+          426.0
+        ],
+        "fitted": false,
+        "deltaPx": 38.45
+      },
+      {
+        "label": "drum left shoulder",
+        "photoPx": [
+          294,
+          363
+        ],
+        "modelPx": [
+          297.21,
+          332.01
+        ],
+        "fitted": false,
+        "deltaPx": 31.16
+      },
+      {
+        "label": "northwest balcony",
+        "photoPx": [
+          144,
+          254
+        ],
+        "modelPx": [
+          127.48,
+          238.53
+        ],
+        "fitted": false,
+        "deltaPx": 22.63
+      }
+    ],
+    "rendered": {
+      "id": "hagia-sophia",
+      "position": [
+        -7.738706288321065,
+        -0.19999999931853177,
+        -1.1800147698626937
+      ],
+      "target": [
+        -1.222162193308777,
+        2.200284652869093,
+        -0.3006475847613792
+      ],
+      "direction": [
+        0.9309348707160412,
+        0.342897807455375,
+        0.12562388358590226
+      ],
+      "fov": 31.438323019490007,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 760,
+        "fullHeight": 584,
+        "offsetX": 0,
+        "offsetY": 37.96,
+        "width": 760,
+        "height": 584
+      },
+      "shadowUpdate": true,
+      "calls": 164,
+      "triangles": 191628,
+      "geometries": 86,
+      "textures": 9,
+      "time": 1475.5,
+      "submitMs": 0.5,
+      "azimuth": -1.7049298545292904
+    }
+  }
+}

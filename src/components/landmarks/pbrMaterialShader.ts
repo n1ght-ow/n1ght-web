@@ -208,6 +208,7 @@ export interface PbrMaterialOptions {
   reflectivity?: number;
   envMapIntensity?: number;
   scale?: number;
+  bumpStrength?: number;
   specializeSurface?: boolean;
 }
 
@@ -609,7 +610,7 @@ export function inferPbrSurfaceType(material: THREE.MeshStandardMaterial): PbrSu
 export function applyArchitecturalPbrShader<T extends THREE.MeshStandardMaterial>(
   material: T,
   explicitSurface?: PbrSurfaceType,
-  overrides?: { scale?: number; envMapIntensity?: number; specializeSurface?: boolean },
+  overrides?: Pick<PbrMaterialOptions, 'scale' | 'bumpStrength' | 'envMapIntensity' | 'specializeSurface'>,
 ): T {
   const surface = explicitSurface ?? inferPbrSurfaceType(material);
   const profile = PBR_SURFACE_PROFILES[surface];
@@ -635,7 +636,7 @@ export function applyArchitecturalPbrShader<T extends THREE.MeshStandardMaterial
     uPbrAlbedoVar: { value: profile.albedoVar },
     uPbrRoughVar: { value: profile.roughnessVar },
     uPbrMetalVar: { value: profile.metalnessVar },
-    uPbrBumpStrength: { value: profile.bumpStrength },
+    uPbrBumpStrength: { value: overrides?.bumpStrength ?? profile.bumpStrength },
     uPbrCavityStrength: { value: profile.cavityStrength },
   };
 
@@ -697,6 +698,7 @@ export function createArchitecturalPbrMaterial(
 
   return applyArchitecturalPbrShader(material, surface, {
     scale: options.scale,
+    bumpStrength: options.bumpStrength,
     envMapIntensity: options.envMapIntensity,
     specializeSurface: options.specializeSurface,
   });

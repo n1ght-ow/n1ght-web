@@ -1,0 +1,458 @@
+{
+  "browser": "158.0.8127.88",
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU (0x000025E2) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "dev": "http://127.0.0.1:3000/",
+  "production": "http://127.0.0.1:4187/night-web/",
+  "clickToFirstSubmittedFrameMs": 1668.8000000715256,
+  "modelBuilderMs": 53.89999997615814,
+  "firstRenderSubmitMs": 1570.6000000238419,
+  "normal": {
+    "id": "petra-treasury",
+    "position": [
+      1.1426700640135963,
+      4.520155920471706,
+      14.888817390789503
+    ],
+    "target": [
+      0.06923079490661621,
+      3.4880027770996094,
+      -0.40769219398498535
+    ],
+    "direction": [
+      -0.06984523464064081,
+      -0.06715887946215468,
+      -0.9952945936291333
+    ],
+    "fov": 40,
+    "near": 0.008,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 20,
+    "triangles": 44640,
+    "geometries": 23,
+    "textures": 9,
+    "time": 7905.799999952316,
+    "submitMs": 1,
+    "azimuth": 0.07006058263845533
+  },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "staticRenderLoop": {
+    "n": 120,
+    "medianMs": 6.099999964237213,
+    "p95Ms": 6.200000047683716,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.20000004768371582,
+    "lastCalls": 20,
+    "lastTriangles": 44640,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null
+  },
+  "rotatingRenderLoop": {
+    "n": 120,
+    "medianMs": 6.099999904632568,
+    "p95Ms": 6.300000071525574,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.20000004768371582,
+    "lastCalls": 20,
+    "lastTriangles": 44640,
+    "shadowUpdateFrames": 60,
+    "maxShadowCalls": 38,
+    "maxShadowTriangles": 89276
+  },
+  "near": {
+    "id": "petra-treasury",
+    "position": [
+      -0.13344789068548493,
+      0.4385720149714943,
+      -0.7084840942000513
+    ],
+    "target": [
+      -0.10952788168982065,
+      0.3981605610048215,
+      -0.8189139251242488
+    ],
+    "direction": [
+      0.19933340829720228,
+      -0.33676211638893977,
+      -0.9202485910349785
+    ],
+    "fov": 40,
+    "near": 0.008,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 12,
+    "triangles": 25938,
+    "geometries": 23,
+    "textures": 9,
+    "time": 11747.100000023842,
+    "submitMs": 0.6000000238418579,
+    "azimuth": -0.21331281452707754
+  },
+  "orbitedNear": {
+    "id": "petra-treasury",
+    "position": [
+      -0.20253229507739037,
+      0.4487416577301192,
+      -0.7624185116422658
+    ],
+    "target": [
+      -0.10952788168982065,
+      0.3981605610048215,
+      -0.8189139251242487
+    ],
+    "direction": [
+      0.7750367782297453,
+      -0.4215091393774796,
+      -0.4707951123498556
+    ],
+    "fov": 40,
+    "near": 0.008,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 12,
+    "triangles": 25938,
+    "geometries": 23,
+    "textures": 9,
+    "time": 15104,
+    "submitMs": 0.20000004768371582,
+    "azimuth": -1.0249178076297552
+  },
+  "userDrag": {
+    "n": 120,
+    "medianMs": 6.099999964237213,
+    "p95Ms": 6.5,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.20000004768371582,
+    "lastCalls": 12,
+    "lastTriangles": 25938,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null,
+    "panTargetShift": 0.013735378266021463
+  },
+  "focus": {
+    "下层六柱与门廊": {
+      "id": "petra-treasury",
+      "position": [
+        1.6283011606804152,
+        1.5404230967275012,
+        3.978165100249629
+      ],
+      "target": [
+        0.39884690442246734,
+        1.0485332629989366,
+        -0.0811424672763466
+      ],
+      "direction": [
+        -0.28793952073933227,
+        -0.11520113274603756,
+        -0.9506942365505502
+      ],
+      "fov": 40,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 17,
+      "triangles": 39000,
+      "geometries": 23,
+      "textures": 9,
+      "time": 17079.600000023842,
+      "submitMs": 0.20000004768371582,
+      "azimuth": 0.29409039434453815
+    },
+    "圆亭与断开山花": {
+      "id": "petra-treasury",
+      "position": [
+        1.857221153547235,
+        5.1774438465652315,
+        4.6498188529594895
+      ],
+      "target": [
+        0.13972584895080958,
+        4.605653523091129,
+        0.17772335394540517
+      ],
+      "direction": [
+        -0.35599009100913503,
+        -0.11851659142644287,
+        -0.9269438346846942
+      ],
+      "fov": 40,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 18,
+      "triangles": 44174,
+      "geometries": 23,
+      "textures": 9,
+      "time": 18473.399999976158,
+      "submitMs": 0.20000004768371582,
+      "azimuth": 0.36667868698804695
+    },
+    "天然砂岩层理": {
+      "id": "petra-treasury",
+      "position": [
+        -4.690296559646873,
+        4.121347154072366,
+        4.993426087426216
+      ],
+      "target": [
+        -2.4514851601813095,
+        3.4600942733901396,
+        -0.3103288878915258
+      ],
+      "direction": [
+        0.38635040818397076,
+        -0.11411203303029016,
+        -0.9152659755578012
+      ],
+      "fov": 40,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 20,
+      "triangles": 44640,
+      "geometries": 23,
+      "textures": 9,
+      "time": 19891.5,
+      "submitMs": 0.30000007152557373,
+      "azimuth": -0.3994271903339426
+    },
+    "前庭台阶与门槛": {
+      "id": "petra-treasury",
+      "position": [
+        -0.4358334489210267,
+        0.949425149848039,
+        0.68748523543337
+      ],
+      "target": [
+        -0.1095281554387845,
+        0.3981558292578379,
+        -0.8189145548569579
+      ],
+      "direction": [
+        0.19933706241159102,
+        -0.33676562764699536,
+        -0.9202465145734825
+      ],
+      "fov": 40,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 14,
+      "triangles": 26856,
+      "geometries": 23,
+      "textures": 9,
+      "time": 21115.5,
+      "submitMs": 0.20000004768371582,
+      "azimuth": -0.21331707422024168
+    }
+  },
+  "detailOrbit": null,
+  "gpuResources": {
+    "initial": {
+      "id": null,
+      "position": [
+        6.219913608976408,
+        4.334569845356468,
+        -6.9079138952856125
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        -0.6064382790875885,
+        -0.42261826174069955,
+        0.6735179422261545
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 3,
+      "textures": 6,
+      "time": 1344.7999999523163,
+      "submitMs": 0.2999999523162842,
+      "azimuth": 2.408554367752175
+    },
+    "afterFirst": {
+      "id": null,
+      "position": [
+        1.9732718112856362,
+        4.489795328765798,
+        11.323023681918789
+      ],
+      "target": [
+        0.05790511814810873,
+        2.9173897711462238,
+        -0.34099658530002147
+      ],
+      "direction": [
+        -0.16062631833224342,
+        -0.13186494082334727,
+        -0.9781670732756669
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 21176.5,
+      "submitMs": 0.20000004768371582,
+      "azimuth": 0.1627589555210578
+    },
+    "afterSwitches": {
+      "id": null,
+      "position": [
+        4.557382178506992,
+        4.467130007644171,
+        10.732386046281484
+      ],
+      "target": [
+        -4.944219819261602e-33,
+        2.952435943071844,
+        -9.62868336199185e-33
+      ],
+      "direction": [
+        -0.38760181332213095,
+        -0.1288235533164869,
+        -0.912781094469156
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 24551.399999976158,
+      "submitMs": 0.20000004768371582,
+      "azimuth": 0.401564245415929
+    }
+  },
+  "productionResources": {
+    "requests": 16,
+    "bytes": 2937119,
+    "scripts": 1401453,
+    "selectionRequests": 0,
+    "selectionBytes": 0,
+    "standaloneModel": 0
+  },
+  "focusAfterEscape": "petra-treasury",
+  "narrow": {
+    "390": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    },
+    "320": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    }
+  },
+  "recovery": {
+    "deliberatelyAborted": [
+      "http://127.0.0.1:4187/night-web/assets/landmarks/earth-day.webp"
+    ],
+    "rapidModelSwitches": 4,
+    "lastModel": "petra-treasury",
+    "canvasCount": 1,
+    "exceptions": []
+  },
+  "webglUnavailableFallback": "visible, dossier usable",
+  "errors": []
+}

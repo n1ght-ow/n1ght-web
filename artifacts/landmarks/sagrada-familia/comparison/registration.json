@@ -1,0 +1,344 @@
+{
+  "eastFit": {
+    "points": [
+      {
+        "label": "Jesus cross top",
+        "photoPx": [
+          357,
+          42
+        ],
+        "modelPx": [
+          354.55,
+          43.07
+        ],
+        "deltaPx": 2.67,
+        "fitted": true
+      },
+      {
+        "label": "Barnabas pinnacle",
+        "photoPx": [
+          292,
+          178
+        ],
+        "modelPx": [
+          291.24,
+          176.48
+        ],
+        "deltaPx": 1.7,
+        "fitted": true
+      },
+      {
+        "label": "Simon pinnacle",
+        "photoPx": [
+          331,
+          152
+        ],
+        "modelPx": [
+          339.35,
+          151.32
+        ],
+        "deltaPx": 8.38,
+        "fitted": true
+      },
+      {
+        "label": "Jude pinnacle",
+        "photoPx": [
+          398,
+          150
+        ],
+        "modelPx": [
+          386.43,
+          151.76
+        ],
+        "deltaPx": 11.7,
+        "fitted": true
+      },
+      {
+        "label": "Matthias pinnacle",
+        "photoPx": [
+          432,
+          181
+        ],
+        "modelPx": [
+          435.81,
+          181.84
+        ],
+        "deltaPx": 3.9,
+        "fitted": true
+      },
+      {
+        "label": "Mary star centre",
+        "photoPx": [
+          442,
+          153
+        ],
+        "modelPx": [
+          444.41,
+          151.35
+        ],
+        "deltaPx": 2.92,
+        "fitted": true
+      },
+      {
+        "label": "outermost upper nave gable pinnacle",
+        "photoPx": [
+          145,
+          382
+        ],
+        "modelPx": [
+          179.75,
+          403.88
+        ],
+        "deltaPx": 41.07,
+        "fitted": false
+      },
+      {
+        "label": "next upper nave gable pinnacle",
+        "photoPx": [
+          178,
+          384
+        ],
+        "modelPx": [
+          216.22,
+          404.05
+        ],
+        "deltaPx": 43.16,
+        "fitted": false
+      }
+    ],
+    "boundReached": [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "captures": {
+    "east": {
+      "imageSize": [
+        675,
+        900
+      ],
+      "pose": [
+        [
+          6.247463494510025,
+          0.4799999999999999,
+          0.3059256516532281
+        ],
+        [
+          1.4809907787002343,
+          1.9890825203902707,
+          0.24754932003342947
+        ],
+        72.27240711139474
+      ],
+      "rendered": {
+        "id": "sagrada-familia",
+        "position": [
+          6.247463494510025,
+          0.4799999999999999,
+          0.3059256516532281
+        ],
+        "target": [
+          1.4809907787002343,
+          1.9890825203902707,
+          0.24754932003342947
+        ],
+        "direction": [
+          -0.9532945431619582,
+          0.30181650407805416,
+          -0.011675266323959765
+        ],
+        "fov": 72.27240711139474,
+        "near": 0.01,
+        "viewOffset": {
+          "enabled": false,
+          "fullWidth": 675,
+          "fullHeight": 900,
+          "offsetX": 0,
+          "offsetY": 58.5,
+          "width": 675,
+          "height": 900
+        },
+        "shadowUpdate": true,
+        "calls": 142,
+        "triangles": 327668,
+        "geometries": 75,
+        "textures": 9,
+        "time": 3205.100000023842,
+        "submitMs": 0.6999999284744263,
+        "azimuth": 1.558549657900286
+      }
+    },
+    "nativity": {
+      "imageSize": [
+        630,
+        850
+      ],
+      "pose": [
+        [
+          3.4,
+          0.32,
+          0.22
+        ],
+        [
+          1.51,
+          1.46,
+          0
+        ],
+        68
+      ],
+      "rendered": {
+        "id": "sagrada-familia",
+        "position": [
+          3.4,
+          0.32,
+          0.22
+        ],
+        "target": [
+          1.51,
+          1.46,
+          0
+        ],
+        "direction": [
+          -0.8520691455654391,
+          0.513946468753757,
+          -0.09918265186475983
+        ],
+        "fov": 68,
+        "near": 0.01,
+        "viewOffset": {
+          "enabled": false,
+          "fullWidth": 630,
+          "fullHeight": 850,
+          "offsetX": 0,
+          "offsetY": 55.25,
+          "width": 630,
+          "height": 850
+        },
+        "shadowUpdate": false,
+        "calls": 71,
+        "triangles": 163788,
+        "geometries": 75,
+        "textures": 9,
+        "time": 1630.5,
+        "submitMs": 0.3999999761581421,
+        "azimuth": 1.4549157056511057
+      }
+    },
+    "apse": {
+      "imageSize": [
+        1080,
+        810
+      ],
+      "pose": [
+        [
+          -1.6,
+          0.16,
+          -4.5
+        ],
+        [
+          0,
+          1.85,
+          -1.07
+        ],
+        62
+      ],
+      "rendered": {
+        "id": "sagrada-familia",
+        "position": [
+          -1.6,
+          0.16,
+          -4.5
+        ],
+        "target": [
+          0,
+          1.85,
+          -1.07
+        ],
+        "direction": [
+          0.3860075184743482,
+          0.40772044138853036,
+          0.8275036177293837
+        ],
+        "fov": 62,
+        "near": 0.01,
+        "viewOffset": {
+          "enabled": false,
+          "fullWidth": 1080,
+          "fullHeight": 810,
+          "offsetX": 0,
+          "offsetY": 52.65,
+          "width": 1080,
+          "height": 810
+        },
+        "shadowUpdate": true,
+        "calls": 139,
+        "triangles": 325124,
+        "geometries": 75,
+        "textures": 9,
+        "time": 1672,
+        "submitMs": 0.5999999046325684,
+        "azimuth": -2.70512511069429
+      }
+    },
+    "passion": {
+      "imageSize": [
+        1000,
+        820
+      ],
+      "pose": [
+        [
+          -5.2,
+          0.28,
+          -0.78
+        ],
+        [
+          -1.52,
+          1.33,
+          0
+        ],
+        44
+      ],
+      "rendered": {
+        "id": "sagrada-familia",
+        "position": [
+          -5.2,
+          0.28,
+          -0.78
+        ],
+        "target": [
+          -1.52,
+          1.33,
+          0
+        ],
+        "direction": [
+          0.9422494935148984,
+          0.2688483609213705,
+          0.19971592525587517
+        ],
+        "fov": 44,
+        "near": 0.01,
+        "viewOffset": {
+          "enabled": false,
+          "fullWidth": 1000,
+          "fullHeight": 820,
+          "offsetX": 0,
+          "offsetY": 53.300000000000004,
+          "width": 1000,
+          "height": 820
+        },
+        "shadowUpdate": false,
+        "calls": 56,
+        "triangles": 146548,
+        "geometries": 75,
+        "textures": 9,
+        "time": 1588.7999999523163,
+        "submitMs": 0.3999999761581421,
+        "azimuth": -1.7796616651895425
+      }
+    }
+  }
+}

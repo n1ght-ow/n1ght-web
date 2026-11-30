@@ -1,0 +1,368 @@
+{
+  "red-square": {
+    "pose": [
+      [
+        -4.653038973334652,
+        0.6199999999995817,
+        -11.490982834937041
+      ],
+      [
+        -2.0061201413415715,
+        1.601096154855,
+        -5.085417205598107
+      ],
+      38.40095836848827
+    ],
+    "imageSize": [
+      531,
+      850
+    ],
+    "boundReached": [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "points": [
+      {
+        "label": "Intercession cross",
+        "photoPx": [
+          279,
+          79
+        ],
+        "modelPx": [
+          273.75,
+          88.78
+        ],
+        "fitted": true,
+        "deltaPx": 11.1
+      },
+      {
+        "label": "Cyprian and Justinia cross",
+        "photoPx": [
+          203,
+          210
+        ],
+        "modelPx": [
+          203.25,
+          217.38
+        ],
+        "fitted": true,
+        "deltaPx": 7.39
+      },
+      {
+        "label": "Trinity cross",
+        "photoPx": [
+          116,
+          264
+        ],
+        "modelPx": [
+          112.92,
+          260.74
+        ],
+        "fitted": true,
+        "deltaPx": 4.48
+      },
+      {
+        "label": "Entry into Jerusalem cross",
+        "photoPx": [
+          409,
+          246
+        ],
+        "modelPx": [
+          416.42,
+          231.74
+        ],
+        "fitted": true,
+        "deltaPx": 16.07
+      },
+      {
+        "label": "north double-tent apex",
+        "photoPx": [
+          390,
+          482
+        ],
+        "modelPx": [
+          366.69,
+          436.91
+        ],
+        "fitted": false,
+        "deltaPx": 50.76
+      },
+      {
+        "label": "Gregory cross",
+        "photoPx": [
+          334,
+          301
+        ],
+        "modelPx": [
+          309.44,
+          311.93
+        ],
+        "fitted": false,
+        "deltaPx": 26.88
+      },
+      {
+        "label": "central tent shoulder",
+        "photoPx": [
+          276,
+          289
+        ],
+        "modelPx": [
+          273.99,
+          331.9
+        ],
+        "fitted": false,
+        "deltaPx": 42.95
+      }
+    ],
+    "rendered": {
+      "id": "st-basils",
+      "position": [
+        -4.653038973334652,
+        0.6199999999995817,
+        -11.490982834937041
+      ],
+      "target": [
+        -2.0061201413415715,
+        1.601096154855,
+        -5.085417205598107
+      ],
+      "direction": [
+        0.37813126171329725,
+        0.14015659355077403,
+        0.9150808041912764
+      ],
+      "fov": 38.40095836848827,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 531,
+        "fullHeight": 850,
+        "offsetX": 0,
+        "offsetY": 55.25,
+        "width": 531,
+        "height": 850
+      },
+      "shadowUpdate": false,
+      "calls": 96,
+      "triangles": 93568,
+      "geometries": 101,
+      "textures": 9,
+      "time": 2933.9000000953674,
+      "submitMs": 0.8000000715255737,
+      "azimuth": -2.7497404610779888
+    }
+  },
+  "south": {
+    "pose": [
+      [
+        -12.52112260207191,
+        0.6499999999999999,
+        25.611438883277305
+      ],
+      [
+        -9.336794625433775,
+        1.2452523414864074,
+        19.406140341937444
+      ],
+      17.000000000000004
+    ],
+    "imageSize": [
+      782,
+      800
+    ],
+    "boundReached": [
+      0,
+      1,
+      0,
+      0,
+      0,
+      -1
+    ],
+    "points": [
+      {
+        "label": "Intercession cross",
+        "photoPx": [
+          341,
+          104
+        ],
+        "modelPx": [
+          339.69,
+          130.37
+        ],
+        "fitted": true,
+        "deltaPx": 26.4
+      },
+      {
+        "label": "Nicholas cross",
+        "photoPx": [
+          409,
+          263
+        ],
+        "modelPx": [
+          417.69,
+          243.15
+        ],
+        "fitted": true,
+        "deltaPx": 21.67
+      },
+      {
+        "label": "Entry into Jerusalem cross",
+        "photoPx": [
+          218,
+          286
+        ],
+        "modelPx": [
+          206.81,
+          284.18
+        ],
+        "fitted": true,
+        "deltaPx": 11.34
+      },
+      {
+        "label": "Trinity cross",
+        "photoPx": [
+          493,
+          300
+        ],
+        "modelPx": [
+          496.73,
+          295.16
+        ],
+        "fitted": true,
+        "deltaPx": 6.11
+      },
+      {
+        "label": "belfry cross",
+        "photoPx": [
+          641,
+          371
+        ],
+        "modelPx": [
+          619.88,
+          332.09
+        ],
+        "fitted": false,
+        "deltaPx": 44.27
+      },
+      {
+        "label": "central gold onion base",
+        "photoPx": [
+          340,
+          180
+        ],
+        "modelPx": [
+          339.62,
+          171.66
+        ],
+        "fitted": false,
+        "deltaPx": 8.35
+      },
+      {
+        "label": "belfry open tier spring",
+        "photoPx": [
+          653,
+          568
+        ],
+        "modelPx": [
+          655.38,
+          491.62
+        ],
+        "fitted": false,
+        "deltaPx": 76.42
+      }
+    ],
+    "rendered": {
+      "id": "st-basils",
+      "position": [
+        -12.52112260207191,
+        0.6499999999999999,
+        25.611438883277305
+      ],
+      "target": [
+        -9.336794625433775,
+        1.2452523414864074,
+        19.406140341937444
+      ],
+      "direction": [
+        0.45490399666259085,
+        0.08503604878377252,
+        -0.8864712201914089
+      ],
+      "fov": 17.000000000000004,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 782,
+        "fullHeight": 800,
+        "offsetX": 0,
+        "offsetY": 52,
+        "width": 782,
+        "height": 800
+      },
+      "shadowUpdate": true,
+      "calls": 194,
+      "triangles": 187508,
+      "geometries": 101,
+      "textures": 9,
+      "time": 1517.8000000715256,
+      "submitMs": 0.6000000238418579,
+      "azimuth": -0.4741222625714513
+    }
+  },
+  "belfry": {
+    "pose": [
+      [
+        5.45,
+        0.36,
+        5.57
+      ],
+      [
+        2.43,
+        2.01,
+        1.76
+      ],
+      48
+    ],
+    "rendered": {
+      "id": "st-basils",
+      "position": [
+        5.45,
+        0.36,
+        5.57
+      ],
+      "target": [
+        2.43,
+        2.01,
+        1.76
+      ],
+      "direction": [
+        -0.5882236448948387,
+        0.32138046823724625,
+        -0.7420967175660051
+      ],
+      "fov": 48,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 660,
+        "fullHeight": 1040,
+        "offsetX": 0,
+        "offsetY": 67.60000000000001,
+        "width": 660,
+        "height": 1040
+      },
+      "shadowUpdate": false,
+      "calls": 93,
+      "triangles": 92844,
+      "geometries": 101,
+      "textures": 9,
+      "time": 1518.6999999284744,
+      "submitMs": 0.8999999761581421,
+      "azimuth": 0.6702437030279885
+    }
+  }
+}

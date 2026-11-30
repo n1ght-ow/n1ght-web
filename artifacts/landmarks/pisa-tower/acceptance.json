@@ -3,7 +3,9 @@
   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU (0x000025E2) Direct3D11 vs_5_0 ps_5_0, D3D11)",
   "dev": "http://127.0.0.1:3000/",
   "production": "http://127.0.0.1:4187/night-web/",
-  "clickToFirstSubmittedFrameMs": 2081,
+  "clickToFirstSubmittedFrameMs": 1374.8999999761581,
+  "modelBuilderMs": 138.39999997615814,
+  "firstRenderSubmitMs": 1197.5,
   "normal": {
     "id": "pisa-tower",
     "position": [
@@ -32,48 +34,60 @@
       "width": 1440,
       "height": 836
     },
+    "shadowUpdate": false,
     "calls": 50,
     "triangles": 340868,
     "geometries": 53,
     "textures": 9,
-    "time": 8369.900000095367,
-    "submitMs": 0.5,
+    "time": 7421.5,
+    "submitMs": 0.19999992847442627,
     "azimuth": 0.29217902459929407
   },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
   "staticRenderLoop": {
     "n": 120,
-    "medianMs": 6.099999904632568,
-    "p95Ms": 6.300000071525574,
+    "medianMs": 6.099999964237213,
+    "p95Ms": 6.299999952316284,
     "longOver32Ms": 0,
-    "medianCpuSubmitMs": 0.5,
+    "medianCpuSubmitMs": 0.2999999523162842,
     "lastCalls": 50,
-    "lastTriangles": 340868
+    "lastTriangles": 340868,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null
   },
   "rotatingRenderLoop": {
     "n": 120,
-    "medianMs": 6.100000023841858,
-    "p95Ms": 6.5,
+    "medianMs": 6.099999904632568,
+    "p95Ms": 6.399999976158142,
     "longOver32Ms": 0,
-    "medianCpuSubmitMs": 0.6000000238418579,
-    "lastCalls": 50,
-    "lastTriangles": 340868
+    "medianCpuSubmitMs": 0.30000007152557373,
+    "lastCalls": 91,
+    "lastTriangles": 647660,
+    "shadowUpdateFrames": 61,
+    "maxShadowCalls": 91,
+    "maxShadowTriangles": 647660
   },
   "near": {
     "id": "pisa-tower",
     "position": [
-      -0.5642580940451665,
-      3.5454864872009937,
-      0.7654687086145351
+      -0.5642580940275509,
+      3.5454864905050725,
+      0.765468708363825
     ],
     "target": [
       0,
-      3.5156012889233277,
+      3.5156012922340767,
       0
     ],
     "direction": [
-      0.593061986246951,
-      -0.03141075907812826,
-      -0.8045438736843116
+      0.5930619863608103,
+      -0.031410759078128556,
+      -0.8045438736003809
     ],
     "fov": 40,
     "near": 0.025,
@@ -86,30 +100,31 @@
       "width": 1440,
       "height": 836
     },
+    "shadowUpdate": false,
     "calls": 22,
     "triangles": 160532,
     "geometries": 53,
     "textures": 9,
-    "time": 11205.600000023842,
-    "submitMs": 0.2999999523162842,
-    "azimuth": -0.6352201928531567
+    "time": 10178.900000095367,
+    "submitMs": 0.20000004768371582,
+    "azimuth": -0.635220192994677
   },
   "orbitedNear": {
     "id": "pisa-tower",
     "position": [
-      -0.9395726203912903,
-      3.647336773288613,
-      0.07121600107890466
+      -0.9395726201916523,
+      3.6473367765699587,
+      0.07121600093004053
     ],
     "target": [
       0,
-      3.5156012889233277,
+      3.5156012922340767,
       0
     ],
     "direction": [
-      0.9875353324181254,
-      -0.13846023449444123,
-      -0.07485139069895086
+      0.9875353324287184,
+      -0.13846023449444197,
+      -0.07485139055919511
     ],
     "fov": 40,
     "near": 0.025,
@@ -122,14 +137,130 @@
       "width": 1440,
       "height": 836
     },
+    "shadowUpdate": false,
     "calls": 22,
     "triangles": 160532,
     "geometries": 53,
     "textures": 9,
-    "time": 11666.300000071526,
-    "submitMs": 0.30000007152557373,
-    "azimuth": -1.495144814937544
+    "time": 10645.5,
+    "submitMs": 0.3999999761581421,
+    "azimuth": -1.495144815079064
   },
+  "userDrag": null,
+  "focus": {
+    "入口与盲拱": {
+      "id": "pisa-tower",
+      "position": [
+        0.626019121905895,
+        0.9714864994289854,
+        3.1170551538624887
+      ],
+      "target": [
+        0.1594803741183092,
+        0.6792415504784735,
+        0.9070446277978835
+      ],
+      "direction": [
+        -0.20484280718357273,
+        -0.12831576372194242,
+        -0.9703476125212082
+      ],
+      "fov": 40,
+      "near": 0.025,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 22,
+      "triangles": 127096,
+      "geometries": 53,
+      "textures": 9,
+      "time": 11954.5,
+      "submitMs": 0.2999999523162842,
+      "azimuth": 0.20804789337740162
+    },
+    "柱廊与券顶": {
+      "id": "pisa-tower",
+      "position": [
+        1.7468851845032551,
+        3.632901700599497,
+        2.695295375942348
+      ],
+      "target": [
+        0.269091552373761,
+        3.5000524924079426,
+        0.8272073647045246
+      ],
+      "direction": [
+        -0.619453878869902,
+        -0.05568704285216624,
+        -0.7830554547485216
+      ],
+      "fov": 40,
+      "near": 0.025,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 31,
+      "triangles": 243976,
+      "geometries": 53,
+      "textures": 9,
+      "time": 13215.100000023842,
+      "submitMs": 0.5,
+      "azimuth": 0.6692737798414067
+    },
+    "露天钟室": {
+      "id": "pisa-tower",
+      "position": [
+        1.466337230323398,
+        8.387736409744,
+        2.2843279061670656
+      ],
+      "target": [
+        0.518368028470614,
+        6.510570974680524,
+        0
+      ],
+      "direction": [
+        -0.3053116173730033,
+        -0.6045770410428698,
+        -0.7357115044233908
+      ],
+      "fov": 40,
+      "near": 0.025,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 34,
+      "triangles": 251004,
+      "geometries": 53,
+      "textures": 9,
+      "time": 14469.600000023842,
+      "submitMs": 0.5,
+      "azimuth": 0.39336012347084637
+    }
+  },
+  "detailOrbit": null,
   "gpuResources": {
     "initial": {
       "id": null,
@@ -159,30 +290,31 @@
         "width": 1440,
         "height": 836
       },
+      "shadowUpdate": false,
       "calls": 4,
       "triangles": 36288,
       "geometries": 3,
       "textures": 6,
-      "time": 1544.8000000715256,
-      "submitMs": 0.30000007152557373,
+      "time": 1847,
+      "submitMs": 0.19999992847442627,
       "azimuth": 2.408554367752175
     },
     "afterFirst": {
       "id": null,
       "position": [
-        4.674546644715658,
-        4.4577880244669945,
-        9.489211758845057
+        4.531142011585166,
+        4.469222239238631,
+        11.01080749837223
       ],
       "target": [
         0,
-        2.7443673466257477,
+        2.99903500914203,
         0
       ],
       "direction": [
-        -0.4362218315215955,
-        -0.15989390267392373,
-        -0.8855193129410824
+        -0.3776862164766653,
+        -0.12254514447523117,
+        -0.9177885428839729
       ],
       "fov": 40,
       "near": 0.04,
@@ -195,30 +327,31 @@
         "width": 1440,
         "height": 836
       },
+      "shadowUpdate": false,
       "calls": 4,
       "triangles": 36288,
       "geometries": 5,
       "textures": 9,
-      "time": 15859.800000071526,
-      "submitMs": 0.30000007152557373,
-      "azimuth": 0.4577237512598473
+      "time": 14529.700000047684,
+      "submitMs": 0.10000002384185791,
+      "azimuth": 0.390395815158039
     },
     "afterSwitches": {
       "id": null,
       "position": [
-        4.624454721226523,
-        4.461782050315362,
-        10.020712420308577
+        4.499505734947453,
+        4.471744723859624,
+        11.346484405705082
       ],
       "target": [
         0,
-        2.8333239778547705,
+        3.055216852407256,
         0
       ],
       "direction": [
-        -0.41453323592078983,
-        -0.14597396558774844,
-        -0.898250409233208
+        -0.3661708748416771,
+        -0.1152773838910086,
+        -0.9233796701145883
       ],
       "fov": 40,
       "near": 0.04,
@@ -231,19 +364,22 @@
         "width": 1440,
         "height": 836
       },
+      "shadowUpdate": false,
       "calls": 4,
       "triangles": 36288,
       "geometries": 5,
       "textures": 9,
-      "time": 20629.600000023842,
-      "submitMs": 0.19999992847442627,
-      "azimuth": 0.4323675065704725
+      "time": 16281,
+      "submitMs": 0.09999990463256836,
+      "azimuth": 0.37753307270778036
     }
   },
   "productionResources": {
     "requests": 16,
-    "bytes": 2835015,
-    "scripts": 1299349,
+    "bytes": 2937119,
+    "scripts": 1401453,
+    "selectionRequests": 0,
+    "selectionBytes": 0,
     "standaloneModel": 0
   },
   "focusAfterEscape": "pisa-tower",
@@ -259,6 +395,7 @@
       "errors": []
     }
   },
+  "recovery": null,
   "webglUnavailableFallback": "visible, dossier usable",
   "errors": []
 }

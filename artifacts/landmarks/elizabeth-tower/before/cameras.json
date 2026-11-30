@@ -1,0 +1,381 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "browser": "158.0.8127.88",
+  "views": {
+    "V01-south-west": {
+      "id": "elizabeth-tower",
+      "position": [
+        6.9,
+        2.45,
+        14
+      ],
+      "target": [
+        0,
+        3.9,
+        0
+      ],
+      "direction": [
+        -0.4401852292712422,
+        0.09250269310772478,
+        -0.893129450695274
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 52,
+      "triangles": 67372,
+      "geometries": 30,
+      "textures": 9,
+      "time": 1609.3999999761581,
+      "submitMs": 0.6000000238418579,
+      "azimuth": 0.45791701270626134
+    },
+    "V02-west": {
+      "id": "elizabeth-tower",
+      "position": [
+        0,
+        3.1,
+        15.4
+      ],
+      "target": [
+        0,
+        3.86,
+        0
+      ],
+      "direction": [
+        -0.0,
+        0.04929066247897051,
+        -0.9987844765475604
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 52,
+      "triangles": 67372,
+      "geometries": 30,
+      "textures": 9,
+      "time": 1821.6000000238419,
+      "submitMs": 0.7000000476837158,
+      "azimuth": 0
+    },
+    "V03-east": {
+      "id": "elizabeth-tower",
+      "position": [
+        -1.2,
+        2.8,
+        -15.4
+      ],
+      "target": [
+        0,
+        3.8,
+        0
+      ],
+      "direction": [
+        0.07752429744596737,
+        0.0646035812049728,
+        0.9948951505565808
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 52,
+      "triangles": 67372,
+      "geometries": 30,
+      "textures": 9,
+      "time": 2033.5,
+      "submitMs": 0.3999999761581421,
+      "azimuth": -3.063827713987061
+    },
+    "V04-north": {
+      "id": "elizabeth-tower",
+      "position": [
+        -15.4,
+        3.5,
+        -0.7
+      ],
+      "target": [
+        0,
+        3.86,
+        0
+      ],
+      "direction": [
+        0.9986962629232988,
+        0.023346146405999187,
+        0.04539528467833187
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 52,
+      "triangles": 67372,
+      "geometries": 30,
+      "textures": 9,
+      "time": 2239.7000000476837,
+      "submitMs": 0.5,
+      "azimuth": -1.6162196062164735
+    },
+    "V05-low": {
+      "id": "elizabeth-tower",
+      "position": [
+        5.2,
+        0.12,
+        11.2
+      ],
+      "target": [
+        0,
+        4.56,
+        0
+      ],
+      "direction": [
+        -0.3962733266439995,
+        0.33835645582679946,
+        -0.8535117804639988
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 27,
+      "triangles": 33688,
+      "geometries": 30,
+      "textures": 9,
+      "time": 2457.7000000476837,
+      "submitMs": 0.5,
+      "azimuth": 0.4346702151492448
+    },
+    "V06-base": {
+      "id": "elizabeth-tower",
+      "position": [
+        1.4,
+        0.6,
+        2.34
+      ],
+      "target": [
+        0.27,
+        0.63,
+        0.41
+      ],
+      "direction": [
+        -0.5052149732822816,
+        0.013412786901299524,
+        -0.8628892906502686
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 9,
+      "triangles": 3124,
+      "geometries": 30,
+      "textures": 9,
+      "time": 2669.5,
+      "submitMs": 0.10000002384185791,
+      "azimuth": 0.5296837164288573
+    },
+    "V07-clock": {
+      "id": "elizabeth-tower",
+      "position": [
+        0.37,
+        4.54,
+        2.2
+      ],
+      "target": [
+        0,
+        4.46,
+        0.5
+      ],
+      "direction": [
+        -0.21244379042917,
+        -0.04593379252522598,
+        -0.9760930911610515
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 12,
+      "triangles": 26446,
+      "geometries": 30,
+      "textures": 9,
+      "time": 2893.7999999523163,
+      "submitMs": 0.3999999761581421,
+      "azimuth": 0.21430488380316753
+    },
+    "V08-belfry": {
+      "id": "elizabeth-tower",
+      "position": [
+        0.86,
+        6.06,
+        3.5
+      ],
+      "target": [
+        0,
+        5.76,
+        0
+      ],
+      "direction": [
+        -0.23779417937643746,
+        -0.08295145792201303,
+        -0.9677670090901525
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 13,
+      "triangles": 28702,
+      "geometries": 30,
+      "textures": 9,
+      "time": 3130.100000023842,
+      "submitMs": 0.30000007152557373,
+      "azimuth": 0.24094100000807706
+    },
+    "V09-spire": {
+      "id": "elizabeth-tower",
+      "position": [
+        1.48,
+        8.4,
+        2.8
+      ],
+      "target": [
+        0,
+        6.83,
+        0
+      ],
+      "direction": [
+        -0.41868593481859123,
+        -0.4441465659899921,
+        -0.7921085253324698
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 13,
+      "triangles": 27470,
+      "geometries": 30,
+      "textures": 9,
+      "time": 3372.600000023842,
+      "submitMs": 0.30000007152557373,
+      "azimuth": 0.486242633087505
+    },
+    "top": {
+      "id": "elizabeth-tower",
+      "position": [
+        2,
+        12,
+        1.9
+      ],
+      "target": [
+        0,
+        5.5,
+        0
+      ],
+      "direction": [
+        -0.28323952577472494,
+        -0.920528458767856,
+        -0.2690775494859885
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 27,
+      "triangles": 33688,
+      "geometries": 30,
+      "textures": 9,
+      "time": 3566.600000023842,
+      "submitMs": 0.5,
+      "azimuth": 0.8110335719191258
+    }
+  },
+  "errors": []
+}

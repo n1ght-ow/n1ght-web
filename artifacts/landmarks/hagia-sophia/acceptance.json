@@ -1,0 +1,458 @@
+{
+  "browser": "158.0.8127.88",
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU (0x000025E2) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "dev": "http://127.0.0.1:3000/",
+  "production": "http://127.0.0.1:4187/night-web/",
+  "clickToFirstSubmittedFrameMs": 2314.100000023842,
+  "modelBuilderMs": 87.39999997615814,
+  "firstRenderSubmitMs": 2179.2000000476837,
+  "normal": {
+    "id": "hagia-sophia",
+    "position": [
+      6.489359605299327,
+      3.4464360661200235,
+      7.765873881960766
+    ],
+    "target": [
+      -0.24000000953674316,
+      1.5451249368488789,
+      -0.010275006294250488
+    ],
+    "direction": [
+      -0.6434711588244831,
+      -0.18180613693771114,
+      -0.7435666724194027
+    ],
+    "fov": 40,
+    "near": 0.01,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 83,
+    "triangles": 95816,
+    "geometries": 86,
+    "textures": 9,
+    "time": 8153.399999976158,
+    "submitMs": 0.5,
+    "azimuth": 0.7133580980106203
+  },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "staticRenderLoop": {
+    "n": 120,
+    "medianMs": 6.099999964237213,
+    "p95Ms": 6.399999976158142,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.5,
+    "lastCalls": 83,
+    "lastTriangles": 95816,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null
+  },
+  "rotatingRenderLoop": {
+    "n": 120,
+    "medianMs": 6.099999904632568,
+    "p95Ms": 6.599999904632568,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.6000000238418579,
+    "lastCalls": 83,
+    "lastTriangles": 95816,
+    "shadowUpdateFrames": 60,
+    "maxShadowCalls": 164,
+    "maxShadowTriangles": 191628
+  },
+  "near": {
+    "id": "hagia-sophia",
+    "position": [
+      -2.8894620879217743,
+      0.2729163317301981,
+      0.14566813768889347
+    ],
+    "target": [
+      -2.7423964288243217,
+      0.2439536296383357,
+      0.08969623579365803
+    ],
+    "direction": [
+      0.9191603693590794,
+      -0.18101688807414007,
+      -0.3498243868452214
+    ],
+    "fov": 40,
+    "near": 0.01,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 45,
+    "triangles": 51992,
+    "geometries": 86,
+    "textures": 9,
+    "time": 12007.399999976158,
+    "submitMs": 0.3999999761581421,
+    "azimuth": -1.2071327787558572
+  },
+  "orbitedNear": {
+    "id": "hagia-sophia",
+    "position": [
+      -2.8812449506770306,
+      0.28719364578138834,
+      0.022977505415549646
+    ],
+    "target": [
+      -2.7423964288243217,
+      0.2439536296383357,
+      0.08969623579365803
+    ],
+    "direction": [
+      0.8678032615794246,
+      -0.27025010089407714,
+      0.4169920648631745
+    ],
+    "fov": 40,
+    "near": 0.01,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 28,
+    "triangles": 36164,
+    "geometries": 86,
+    "textures": 9,
+    "time": 15437.099999904633,
+    "submitMs": 0.2999999523162842,
+    "azimuth": -2.0187343883109636
+  },
+  "userDrag": {
+    "n": 120,
+    "medianMs": 6.100000023841858,
+    "p95Ms": 6.399999976158142,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.3999999761581421,
+    "lastCalls": 43,
+    "lastTriangles": 46832,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null,
+    "panTargetShift": 0.018320769937607454
+  },
+  "focus": {
+    "四十窗帆拱中央穹顶": {
+      "id": "hagia-sophia",
+      "position": [
+        1.3773268618528256,
+        2.9227991952807058,
+        2.518052223155645
+      ],
+      "target": [
+        0.15787332314959496,
+        2.2064648285298794,
+        0.8255318097507464
+      ],
+      "direction": [
+        -0.5528808512702201,
+        -0.32477461577131406,
+        -0.7673618528760158
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 66,
+      "triangles": 88836,
+      "geometries": 86,
+      "textures": 9,
+      "time": 17395,
+      "submitMs": 0.6000000238418579,
+      "azimuth": 0.6243493833496981
+    },
+    "东西级联半穹顶与山墙": {
+      "id": "hagia-sophia",
+      "position": [
+        3.649442336157384,
+        2.8143274738571904,
+        2.7145816138279786
+      ],
+      "target": [
+        1.3987807553883558,
+        1.5698308609596734,
+        0.2879582674379684
+      ],
+      "direction": [
+        -0.6365132077590673,
+        -0.35195808107677706,
+        -0.6862772366274545
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 75,
+      "triangles": 94432,
+      "geometries": 86,
+      "textures": 9,
+      "time": 18721.899999976158,
+      "submitMs": 0.5,
+      "azimuth": 0.7477954032924063
+    },
+    "四角奥斯曼细长宣礼塔": {
+      "id": "hagia-sophia",
+      "position": [
+        3.1719295344358045,
+        2.277725641521973,
+        3.0809690871642736
+      ],
+      "target": [
+        1.9455526263504708,
+        1.9771441806813763,
+        1.6192283337267317
+      ],
+      "direction": [
+        -0.6349057641954974,
+        -0.1556135808166399,
+        -0.7567556303436103
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 78,
+      "triangles": 95040,
+      "geometries": 86,
+      "textures": 9,
+      "time": 20049.399999976158,
+      "submitMs": 0.8000000715255737,
+      "azimuth": 0.6980637630006296
+    },
+    "西侧双前厅": {
+      "id": "hagia-sophia",
+      "position": [
+        -4.087842301692201,
+        0.5089308502701871,
+        0.6017808777316355
+      ],
+      "target": [
+        -2.7423920174780783,
+        0.24395592340485914,
+        0.0896960595624817
+      ],
+      "direction": [
+        0.9191557197796009,
+        -0.18101985817239397,
+        -0.3498350664866091
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 63,
+      "triangles": 71920,
+      "geometries": 86,
+      "textures": 9,
+      "time": 21255.099999904633,
+      "submitMs": 0.5999999046325684,
+      "azimuth": -1.2071209482588425
+    }
+  },
+  "detailOrbit": null,
+  "gpuResources": {
+    "initial": {
+      "id": null,
+      "position": [
+        6.219913608976408,
+        4.334569845356468,
+        -6.9079138952856125
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        -0.6064382790875885,
+        -0.42261826174069955,
+        0.6735179422261545
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 3,
+      "textures": 6,
+      "time": 1271.8999999761581,
+      "submitMs": 0.20000004768371582,
+      "azimuth": 2.408554367752175
+    },
+    "afterFirst": {
+      "id": null,
+      "position": [
+        6.423882601644756,
+        3.6622579358171308,
+        4.200054871736172
+      ],
+      "target": [
+        -0.18167855842599268,
+        1.1696502498337635,
+        -0.007778117738247995
+      ],
+      "direction": [
+        -0.8036914704857785,
+        -0.3032728768907001,
+        -0.5119624814484414
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 21327.399999976158,
+      "submitMs": 0.10000002384185791,
+      "azimuth": 1.0036045494507053
+    },
+    "afterSwitches": {
+      "id": null,
+      "position": [
+        4.561234780449774,
+        4.466822824556136,
+        10.691507989734337
+      ],
+      "target": [
+        3.927581377299057e-32,
+        2.9455942315458215,
+        -7.294225071053989e-32
+      ],
+      "direction": [
+        -0.3890862231194941,
+        -0.12976510007612463,
+        -0.9120158604875469
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 23018.199999928474,
+      "submitMs": 0.19999992847442627,
+      "azimuth": 0.4032438722154439
+    }
+  },
+  "productionResources": {
+    "requests": 16,
+    "bytes": 2937119,
+    "scripts": 1401453,
+    "selectionRequests": 0,
+    "selectionBytes": 0,
+    "standaloneModel": 0
+  },
+  "focusAfterEscape": "hagia-sophia",
+  "narrow": {
+    "390": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    },
+    "320": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    }
+  },
+  "recovery": {
+    "deliberatelyAborted": [
+      "http://127.0.0.1:4187/night-web/assets/landmarks/earth-day.webp"
+    ],
+    "rapidModelSwitches": 4,
+    "lastModel": "hagia-sophia",
+    "canvasCount": 1,
+    "exceptions": []
+  },
+  "webglUnavailableFallback": "visible, dossier usable",
+  "errors": []
+}

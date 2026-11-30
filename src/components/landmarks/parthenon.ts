@@ -1,0 +1,280 @@
+import * as THREE from 'three';
+import type { ArchitectureBuilderContext } from './architectureBuilders';
+import { bar, box, bunch, cylinder, footprint, gridSurface, lathe, relief, stone } from './architecturalGeometry';
+
+const WIDTH = 30.88;
+const LENGTH = 69.52;
+const SCALE = 3.32 / WIDTH;
+const STYLOBATE = 1.78;
+const COLUMN = 10.43;
+const CORNICE = 13.7;
+const PEDIMENT = 3.4;
+const HALF_X = WIDTH / 2 - 1.06;
+const HALF_Z = LENGTH / 2 - 1.06;
+
+// Side centers rise relative to the corners. Chamber walls use their own floor.
+const curve = (x: number, z: number) => (
+  .06 * Math.max(0, 1 - (x / HALF_X) ** 2) + .11 * Math.max(0, 1 - (z / HALF_Z) ** 2)
+);
+
+function columnAxes(count: number, half: number) {
+  const contraction = .47;
+  const regular = (2 * half + 2 * contraction) / (count - 1);
+  return Array.from({ length: count }, (_, i) => {
+    if (i === 0) return -half;
+    if (i === count - 1) return half;
+    return -half + i * regular - contraction;
+  });
+}
+
+type Batch = THREE.BufferGeometry[];
+type Boundary = (position: number) => [number, number];
+
+export function buildParthenon(ctx: ArchitectureBuilderContext) {
+  const marble = stone(ctx, 0xb09c80, .79, 0, 'masonry');
+  const light = stone(ctx, 0xc5b497, .75, 0, 'masonry');
+  const repairs = stone(ctx, 0xddd1b9, .68, 0, 'masonry');
+  const weathered = stone(ctx, 0x9c896f, .84, 0, 'masonry');
+  const limestone = stone(ctx, 0x93846e, .93, 0, 'masonry');
+  const add = (name: string, parts: Batch, tint: THREE.Material,
+    layer: 'foundation' | 'structure' | 'facade' | 'crown', lift = 0) => {
+    const mesh = bunch(ctx, tint, parts.map((part) => part.scale(SCALE, SCALE, SCALE)), layer, [0, lift, 0]);
+    if (mesh) mesh.name = `parthenon:${name}`;
+  };
+
+  // Quartile elevations outside the steps are representational. Preserve the
+  // higher foundation courses on the south and west without modeling the hill.
+  add('c01-limestone-foundation', [
+    footprint([[-17, -36], [17, -37], [19.2, -31], [18.8, 32],
+      [17.5, 37.6], [6, 39], [-17.2, 37], [-18.1, 21]], 0, .31),
+    box(34.0, .42, 72.8, .08, .21, .1),
+    box(33.4, .27, 72.1, .1, .39, .1),
+  ], limestone, 'foundation');
+
+  const stepCourses: Batch[] = [[], [], []];
+  const nosings = [1.22, .61, 0];
+  for (const [index, extension] of nosings.entries()) {
+    const w = WIDTH / 2 + extension;
+    const d = LENGTH / 2 + extension;
+    const top = STYLOBATE - (2 - index) * .43;
+    const course = stepCourses[index];
+    course.push(box(2 * w - 1.9, .45, 2 * d - 1.9, 0, top - .225, 0));
+    const surround = (length: number, project: Boundary, long: boolean) => {
+      const count = Math.round(length / 1.76);
+      for (let i = 0; i < count; i++) {
+        const pitch = length / count;
+        const [x, z] = project(-length / 2 + pitch * (i + .5));
+        // Slender joints reveal individual paving stones at grazing angles.
+        const h = .45 + curve(x, z);
+        course.push(box(long ? 1.16 : pitch - .012, h, long ? pitch - .012 : 1.16,
+          x, top - .45 + h / 2, z));
+      }
+    };
+    surround(2 * w, (x) => [x, -d + .58], false);
+    surround(2 * w, (x) => [x, d - .58], false);
+    surround(2 * (d - 1.16), (z) => [-w + .58, z], true);
+    surround(2 * (d - 1.16), (z) => [w - .58, z], true);
+    add(`c01-crepidoma-course-${index + 1}`, course, index === 2 ? light : marble, 'foundation');
+  }
+
+  const xs = columnAxes(8, HALF_X);
+  const zs = columnAxes(17, HALF_Z);
+  const southHeights = [1, 1, 1, 1, 1, .60, .28, .12, .04, .56, 1, 1, 1, 1, 1, 1, 1];
+  const fluted = (x: number, z: number, base: number, h: number, fraction: number,
+    radius: number, drums: number, fresh = false) => {
+    const height = (h - radius * .62) * fraction;
+    const pitch = height / drums;
+    const shafts: Batch = [];
+    const paleDrum: Batch = [];
+    const inclination = .065 * fraction;
+    const useRadius = (t: number, a: number) => radius * (
+      1 - .213 * t + .037 * Math.sin(Math.PI * t) - .084 * (.5 - .5 * Math.cos(20 * a))
+    );
+    for (let i = 0; i < drums; i++) {
+      const last = i === drums - 1;
+      const surface = gridSurface(last && fraction < 1 ? 2 : 1, 80, (u, v) => {
+        const a = -2 * Math.PI * v;
+        const rise = (i + u) * pitch;
+        const t = (rise / height) * fraction;
+        const r = useRadius(t, a);
+        const damagedTop = last && fraction < 1 ? .09 * u ** 4 * (Math.sin(3 * a + z) + .4 * Math.sin(7 * a)) : 0;
+        return [x - Math.sign(x) * t * inclination + r * Math.cos(a),
+          base + rise + damagedTop - u * .011, z - Math.sign(z) * t * inclination + r * Math.sin(a)];
+      });
+      (fresh && i === 0 ? paleDrum : shafts).push(surface);
+    }
+    const dx = x - Math.sign(x) * fraction * inclination;
+    const dz = z - Math.sign(z) * fraction * inclination;
+    const top = base + height;
+    const head = fraction === 1 ? [
+      lathe([[.79 * radius, 0], [.83 * radius, .09 * radius], [1.14 * radius, .29 * radius],
+        [1.21 * radius, .34 * radius]], dx, top, dz, 48),
+      box(2.49 * radius, .28 * radius, 2.49 * radius, dx, top + .48 * radius, dz),
+    ] : [cylinder(useRadius(fraction, Math.PI / 20), radius * .81, .11, dx, top - .08, dz, 40)];
+    return { shafts, paleDrum, head };
+  };
+
+  function outerColumn(x: number, z: number, id: string, standing: number, fresh = false) {
+    const corner = Math.abs(x) === HALF_X && Math.abs(z) === HALF_Z;
+    const col = fluted(x, z, STYLOBATE + curve(x, z), COLUMN, standing,
+      corner ? .97 : .945, Math.max(1, Math.round(11 * standing)), fresh);
+    add(`c02-${id}-shaft`, col.shafts, standing === 1 ? marble : weathered, 'structure', .18);
+    add(`c02-${id}-capital-or-break`, col.head, marble, 'structure', .18);
+    add(`c11-${id}-lower-drum`, col.paleDrum, repairs, 'structure', .18);
+  }
+  for (const [i, x] of xs.entries()) {
+    outerColumn(x, -HALF_Z, `east-${i + 1}`, 1);
+    outerColumn(x, HALF_Z, `west-${i + 1}`, 1);
+  }
+  for (let i = 1; i < zs.length - 1; i++) {
+    outerColumn(-HALF_X, zs[i], `north-${i + 1}`, 1);
+    outerColumn(HALF_X, zs[i], `south-from-east-${i + 1}`, southHeights[i], i === 4);
+  }
+
+  // Full and partial porch shafts sit on their own slightly raised floor.
+  const roomFloor = STYLOBATE + .36;
+  const porchX = [-9.15, -5.49, -1.83, 1.83, 5.49, 9.15];
+  const porchHeights = [[1, .26, .36, 1, 1, .51], [1, 1, .43, .72, .39, 1]];
+  for (const [face, z] of [-26.3, 26.3].entries()) {
+    for (const [i, x] of porchX.entries()) {
+      const portion = porchHeights[face][i];
+      const col = fluted(x, z, roomFloor, 8.8, portion, .72, Math.round(9 * portion), face === 0 && (i === 3 || i === 4));
+      add(`c03-${face}-porch-${i + 1}`, [...col.shafts, ...col.head], marble, 'structure', .23);
+      add(`c03-${face}-repair-${i + 1}`, col.paleDrum, repairs, 'structure', .23);
+    }
+  }
+
+  // Courses follow the visible discontinuities. Doorways are negative space
+  // between jambs; the cross-wall footings show the room divisions from above.
+  add('c04-cella-floor-and-thresholds', [
+    box(20.5, .38, 52.0, 0, roomFloor - .19, 0),
+    box(4.16, .23, 1.87, 0, roomFloor + .11, -22.8),
+    box(3.76, .19, 1.61, 0, roomFloor + .09, 22.2),
+  ], light, 'foundation');
+  const chamber: Batch[] = [[], []];
+  function wall(name: string, spans: number[], heights: number[], height: number, direction: number,
+    locate: Boundary, repairsFrom?: number) {
+    const blocks: Batch[] = [[], []];
+    for (let course = 0; course < Math.max(...heights); course++) {
+      const spansAtCourse = spans.map((s, i) => (
+        i === 0 || i === spans.length - 1 ? s : s + (course % 2 ? .37 : 0)
+      ));
+      for (let i = 0; i < spans.length - 1; i++) {
+        if (heights[i] <= course) continue;
+        const length = spansAtCourse[i + 1] - spansAtCourse[i];
+        const middle = (spansAtCourse[i] + spansAtCourse[i + 1]) / 2;
+        const [x, z] = locate(middle);
+        const kind = repairsFrom !== undefined && course < 3 && middle > repairsFrom ? 1 : 0;
+        blocks[kind].push(box(length - .021, height - .015, 1.31, 0, 0, 0).rotateY(direction)
+          .translate(x, roomFloor + (course + .5) * height, z));
+      }
+    }
+    add(`c05-${name}-wall`, blocks[0], marble, 'structure', .28);
+    add(`c05-${name}-reassembled-courses`, blocks[1], repairs, 'structure', .28);
+  }
+  wall('north', [-23, -20, -16.5, -13, -9.5, -6, -2.5, 1, 4.5, 8, 11.5, 15, 18.5, 22],
+    [3, 3, 2, 3, 2, 2, 2, 3, 5, 7, 11, 12, 13], .65, Math.PI / 2, (z) => [-10.0, z], -21);
+  wall('south', [-23, -19, -15, -11, -7, -3, 1, 5, 9, 12.5, 16, 19, 22],
+    [4, 3, 2, 1, 1, 1, 1, 2, 3, 6, 10, 12], .65, Math.PI / 2, (z) => [10.0, z], -22);
+  wall('east-jambs', [-10.65, -7, -4.1, -2.08, 2.08, 4.1, 7, 10.65],
+    [5, 3, 3, 0, 3, 3, 5], .65, 0, (x) => [x, -22.65]);
+  wall('west-jambs', [-10.65, -7, -4, -1.88, 1.88, 4, 7, 10.65],
+    [12, 12, 12, 0, 12, 12, 12], .65, 0, (x) => [x, 21.8]);
+  wall('cross', [-10, -6.7, -3.3, 0, 3.3, 6.7, 10], [2, 1, 1, 1, 1, 2], .55, 0, (x) => [x, 8.6]);
+  for (const side of [-1, 1]) {
+    for (const z of [-18.5, -15.5, -12.5, -9.5, -6.5, -3.5, -.5, 2.5, 5.5]) {
+      chamber[0].push(box(1.34, .20, 1.34, side * 7.2, roomFloor + .10, z));
+    }
+  }
+  for (const x of [-4.32, -1.44, 1.44, 4.32]) chamber[0].push(box(1.34, .20, 1.34, x, roomFloor + .10, 5.5));
+  // Back wall carries replacement blocks of the Ionic west frieze.
+  for (let i = 0; i < 9; i++) chamber[1].push(box(2.22, .98, .41, (i - 4) * 2.25, roomFloor + 8.55, 22.68));
+  chamber[1].push(box(20.64, .18, .54, 0, roomFloor + 7.98, 22.65));
+  add('c04-pi-footing-diagram', chamber[0], weathered, 'structure', .07);
+  add('c07-west-ionic-frieze-backing', chamber[1], light, 'facade', .31);
+
+  function entablature(name: string, axes: number[], project: Boundary, yaw: number, corniceLimit: number) {
+    const block: Batch = [];
+    const metopes: Batch = [];
+    const glyphs: Batch = [];
+    const cornice: Batch = [];
+    for (let i = 1; i < axes.length; i++) {
+      const width = axes[i] - axes[i - 1];
+      const [x, z] = project((axes[i] + axes[i - 1]) / 2);
+      const y = STYLOBATE + COLUMN + curve(x, z);
+      const lay = (w: number, h: number, d: number, s: number, up: number, out: number) =>
+        box(w, h, d, s, up, out).rotateY(yaw).translate(x, y, z);
+      const endExtension = (i === 1 ? 1 : 0) + (i === axes.length - 1 ? 1 : 0);
+      const shift = i === 1 ? -.48 : i === axes.length - 1 ? .48 : 0;
+      block.push(lay(width + endExtension * .96 - .013, 1.26, 1.64, shift, .63, 0));
+      block.push(lay(width + endExtension * .96 - .012, .16, 1.78, shift, 1.34, 0));
+      const frieze = 1.21;
+      for (const mark of [-width / 4, width / 4]) {
+        metopes.push(lay(width / 2 - .72, frieze - .05, .45, mark, 1.42 + frieze / 2, .58));
+      }
+      const stops = i === axes.length - 1 ? [-width / 2, 0, width / 2] : [-width / 2, 0];
+      for (const stop of stops) {
+        glyphs.push(lay(.71, frieze, .70, stop, 1.42 + frieze / 2, .60));
+        for (const offset of [-.24, 0, .24]) {
+          glyphs.push(lay(.105, frieze - .05, .095, stop + offset, 1.42 + frieze / 2, .991));
+        }
+      }
+      // The lost eaves leave the exposed frieze top on substantial flank runs.
+      if (i <= corniceLimit) {
+        const loss = name === 'east' && (i === 3 || i === 4) ? .28 : 0;
+        const edge = i === 3 ? -loss / 2 : loss / 2;
+        cornice.push(lay(width + endExtension * .96 - .014 - loss, CORNICE - COLUMN - 2.63, 2.18,
+          shift + edge, (CORNICE - COLUMN + 2.63) / 2, .06));
+      }
+    }
+    add(`c06-${name}-architrave`, block, marble, 'facade', .37);
+    add(`c06-${name}-metope-cores`, metopes, weathered, 'facade', .37);
+    add(`c06-${name}-triglyphs`, glyphs, marble, 'facade', .37);
+    add(`c06-${name}-projecting-cornice`, cornice, light, 'facade', .37);
+  }
+  entablature('west', xs, (x) => [x, HALF_Z], 0, 7);
+  entablature('east', xs, (x) => [-x, -HALF_Z], Math.PI, 7);
+  entablature('north', zs.map((z) => -z).reverse(), (z) => [-HALF_X, z], -Math.PI / 2, 2);
+  entablature('south-east', zs.slice(0, 4).map((z) => -z).reverse(), (z) => [HALF_X, -z], Math.PI / 2, 1);
+  entablature('south-west', zs.slice(10).map((z) => -z).reverse(), (z) => [HALF_X, -z], Math.PI / 2, 0);
+
+  const span = HALF_X + 1.08;
+  const gableY = STYLOBATE + CORNICE + .05;
+  const rake = (x: number) => gableY + PEDIMENT * (1 - Math.abs(x) / span);
+  const westZ = HALF_Z + .36;
+  const edges = [-span, -13.0, -10.1, -7.0, -4.35, -1.42, 1.03, 3.89, 6.54, 9.53, 12.14, span];
+  const heights = [0, .07, .06, .17, .11, .08, .02, .09, .10, .20, .05, 0];
+  for (let i = 0; i < edges.length - 1; i++) {
+    const a = edges[i] + .017;
+    const b = edges[i + 1] - .017;
+    const topA = Math.max(gableY + .05, rake(a) - heights[i]);
+    const topB = Math.max(gableY + .05, rake(b) - heights[i + 1]);
+    const shape: [number, number][] = [[a, gableY], [b, gableY], [b, topB]];
+    if (a < 0 && b > 0) shape.push([0, rake(0)]);
+    shape.push([a, topA]);
+    const block = relief(shape, .55).translate(0, 0, westZ);
+    if (i === 5) {
+      const jointX = -.48;
+      const jointY = topA - .96;
+      add('c12-west-tympanum-6-new-marble', [
+        relief([[a, gableY], [jointX, gableY], [jointX, jointY], [a, jointY - .19]], .56)
+          .translate(0, 0, westZ + .02),
+      ], repairs, 'crown', .54);
+    }
+    add(`c08-west-tympanum-${i + 1}`, [block], i === 6 ? repairs : marble, 'crown', .54);
+  }
+  add('c08-west-tympanum-backing', [
+    relief([[-span, gableY], [span, gableY], [0, rake(0)]], .89).translate(0, 0, westZ - .93),
+    bar([-span, gableY, westZ], [-9.6, rake(-9.6), westZ], .45, 1.35),
+    bar([span, gableY, westZ], [10.9, rake(10.9), westZ], .42, 1.30),
+  ], light, 'crown', .54);
+  const eastZ = -HALF_Z - .83;
+  add('c08-east-fragmented-tympanum', [
+    relief([[-span, gableY], [-7.5, gableY], [-8.5, gableY + .51], [-10, gableY + .54],
+      [-10.5, rake(-10.5)]], .98).translate(0, 0, eastZ),
+    relief([[7.9, gableY], [span, gableY], [12.7, rake(12.7)], [10.1, gableY + .61],
+      [8.4, gableY + .52]], .98).translate(0, 0, eastZ),
+    bar([-span, gableY, eastZ + .44], [-11.5, rake(-11.5), eastZ + .44], .38, 1.48),
+    bar([span, gableY, eastZ + .44], [11.9, rake(11.9), eastZ + .44], .38, 1.48),
+  ], marble, 'crown', .54);
+}

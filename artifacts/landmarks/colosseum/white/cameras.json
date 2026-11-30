@@ -1,0 +1,381 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "browser": "158.0.8127.88",
+  "views": {
+    "V01-north": {
+      "id": "colosseum",
+      "position": [
+        0.2,
+        1.6,
+        -13.2
+      ],
+      "target": [
+        0,
+        0.97,
+        0
+      ],
+      "direction": [
+        -0.015132554884206671,
+        -0.04766754788525102,
+        0.9987486223576401
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 101,
+      "triangles": 309800,
+      "geometries": 56,
+      "textures": 9,
+      "time": 2742.899999976158,
+      "submitMs": 0.6000000238418579,
+      "azimuth": 3.1264422977150232
+    },
+    "V02-south": {
+      "id": "colosseum",
+      "position": [
+        0,
+        2.45,
+        13.4
+      ],
+      "target": [
+        0,
+        0.86,
+        0
+      ],
+      "direction": [
+        -0.0,
+        -0.11783012602451431,
+        -0.9930337664959068
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 53,
+      "triangles": 156684,
+      "geometries": 56,
+      "textures": 9,
+      "time": 3033.7999999523163,
+      "submitMs": 0.5,
+      "azimuth": 0
+    },
+    "V03-east": {
+      "id": "colosseum",
+      "position": [
+        13,
+        2.17,
+        0.2
+      ],
+      "target": [
+        0,
+        0.93,
+        0
+      ],
+      "direction": [
+        -0.9953649699477506,
+        -0.09494250482578542,
+        -0.01531330722996549
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 53,
+      "triangles": 156684,
+      "geometries": 56,
+      "textures": 9,
+      "time": 3288.2999999523163,
+      "submitMs": 0.6000000238418579,
+      "azimuth": 1.5554129250143014
+    },
+    "V04-west": {
+      "id": "colosseum",
+      "position": [
+        -13,
+        2.7,
+        1.4
+      ],
+      "target": [
+        0,
+        0.94,
+        0
+      ],
+      "direction": [
+        0.9853643753546789,
+        -0.133403176971095,
+        -0.10611616349973466
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 101,
+      "triangles": 309800,
+      "geometries": 56,
+      "textures": 9,
+      "time": 3506.6999999284744,
+      "submitMs": 0.7999999523162842,
+      "azimuth": -1.4635174711464938
+    },
+    "V05-top": {
+      "id": "colosseum",
+      "position": [
+        1.7,
+        13.8,
+        0.12
+      ],
+      "target": [
+        0,
+        0.12,
+        0
+      ],
+      "direction": [
+        -0.12331577614242792,
+        -0.9923293044873025,
+        -0.00870464302181895
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": true,
+      "calls": 101,
+      "triangles": 309800,
+      "geometries": 56,
+      "textures": 9,
+      "time": 3724.5999999046326,
+      "submitMs": 0.6000000238418579,
+      "azimuth": 1.5003249822161009
+    },
+    "V06-low": {
+      "id": "colosseum",
+      "position": [
+        5.69,
+        0.27,
+        -7.26
+      ],
+      "target": [
+        1.58,
+        1.01,
+        -2.48
+      ],
+      "direction": [
+        -0.6475203602601293,
+        0.11658517435340528,
+        0.753077207309834
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 53,
+      "triangles": 156684,
+      "geometries": 56,
+      "textures": 9,
+      "time": 3930.6999999284744,
+      "submitMs": 0.6999999284744263,
+      "azimuth": 2.4314178623970393
+    },
+    "V07-attic": {
+      "id": "colosseum",
+      "position": [
+        0.87,
+        1.72,
+        -5.81
+      ],
+      "target": [
+        0,
+        1.75,
+        -3.17
+      ],
+      "direction": [
+        -0.31296988898178535,
+        0.010792065137302954,
+        0.9497017320826584
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 49,
+      "triangles": 155748,
+      "geometries": 56,
+      "textures": 9,
+      "time": 4100.299999952316,
+      "submitMs": 0.6000000238418579,
+      "azimuth": 2.8232550552246893
+    },
+    "V08-cavea": {
+      "id": "colosseum",
+      "position": [
+        -2.6,
+        2.6,
+        3.65
+      ],
+      "target": [
+        -1.14,
+        0.58,
+        0.89
+      ],
+      "direction": [
+        0.3925979669445384,
+        -0.5431834885123066,
+        -0.7421714991554286
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 52,
+      "triangles": 156476,
+      "geometries": 56,
+      "textures": 9,
+      "time": 4288.099999904633,
+      "submitMs": 0.5,
+      "azimuth": -0.4865662314905775
+    },
+    "V09-hypogeum": {
+      "id": "colosseum",
+      "position": [
+        2,
+        3.4,
+        2.29
+      ],
+      "target": [
+        0,
+        0.18,
+        0
+      ],
+      "direction": [
+        -0.4516099661257962,
+        -0.7270920454625318,
+        -0.5170934112140368
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 49,
+      "triangles": 155748,
+      "geometries": 56,
+      "textures": 9,
+      "time": 4463.699999928474,
+      "submitMs": 0.2999999523162842,
+      "azimuth": 0.7179017820664227
+    },
+    "V10-palatine": {
+      "id": "colosseum",
+      "position": [
+        -7.3,
+        3.98,
+        10.8
+      ],
+      "target": [
+        0,
+        1,
+        0
+      ],
+      "direction": [
+        0.5459168167362448,
+        -0.22285371422931646,
+        -0.8076577562673213
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 53,
+      "triangles": 156684,
+      "geometries": 56,
+      "textures": 9,
+      "time": 4657.699999928474,
+      "submitMs": 0.5,
+      "azimuth": -0.5943854955870963
+    }
+  },
+  "errors": []
+}

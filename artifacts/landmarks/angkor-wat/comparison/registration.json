@@ -1,0 +1,390 @@
+{
+  "west": {
+    "imageSize": [
+      1280,
+      960
+    ],
+    "crop": null,
+    "pixelErrorUnits": "pre-enlargement source pixels",
+    "pose": [
+      [
+        0.019343304526450385,
+        0.07000000000000002,
+        9.03344477089674
+      ],
+      [
+        -0.016387759872999844,
+        0.5893605837615893,
+        2.0528296207060563
+      ],
+      37.47642581764478
+    ],
+    "boundReached": [
+      0,
+      -1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "points": [
+      {
+        "label": "central tower top",
+        "photoPx": [
+          644.0,
+          269.0
+        ],
+        "modelPx": [
+          644.15,
+          257.27
+        ],
+        "deltaPx": 11.73,
+        "fitted": true
+      },
+      {
+        "label": "northwest tower top",
+        "photoPx": [
+          491.0,
+          303.0
+        ],
+        "modelPx": [
+          503.42,
+          304.06
+        ],
+        "deltaPx": 12.46,
+        "fitted": true
+      },
+      {
+        "label": "southwest tower top",
+        "photoPx": [
+          797.0,
+          302.0
+        ],
+        "modelPx": [
+          784.45,
+          303.78
+        ],
+        "deltaPx": 12.68,
+        "fitted": true
+      },
+      {
+        "label": "western gate lintel",
+        "photoPx": [
+          639.0,
+          489.0
+        ],
+        "modelPx": [
+          641.51,
+          482.74
+        ],
+        "deltaPx": 6.75,
+        "fitted": true
+      },
+      {
+        "label": "western centre door sill",
+        "photoPx": [
+          644.0,
+          559.0
+        ],
+        "modelPx": [
+          641.51,
+          574.03
+        ],
+        "deltaPx": 15.23,
+        "fitted": true
+      },
+      {
+        "label": "south secondary opening edge (partly obscured)",
+        "photoPx": [
+          1056.0,
+          559.0
+        ],
+        "modelPx": [
+          900.49,
+          574.25
+        ],
+        "deltaPx": 156.26,
+        "fitted": false
+      },
+      {
+        "label": "north secondary opening edge (partly obscured)",
+        "photoPx": [
+          200.0,
+          558.0
+        ],
+        "modelPx": [
+          383.26,
+          574.27
+        ],
+        "deltaPx": 183.98,
+        "fitted": false
+      }
+    ],
+    "rendered": {
+      "id": "angkor-wat",
+      "position": [
+        0.019343304526450385,
+        0.07000000000000002,
+        9.03344477089674
+      ],
+      "target": [
+        -0.016387759872999844,
+        0.5893605837615893,
+        2.0528296207060563
+      ],
+      "direction": [
+        -0.005104437771350033,
+        0.07419436910879848,
+        -0.9972307357415264
+      ],
+      "fov": 37.47642581764478,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1280,
+        "fullHeight": 960,
+        "offsetX": 0,
+        "offsetY": 62.400000000000006,
+        "width": 1280,
+        "height": 960
+      },
+      "shadowUpdate": false,
+      "calls": 63,
+      "triangles": 359960,
+      "geometries": 66,
+      "textures": 9,
+      "time": 2843.100000023842,
+      "submitMs": 0.30000007152557373,
+      "azimuth": 0.005118567859992479
+    }
+  },
+  "aerial": {
+    "imageSize": [
+      1065,
+      516
+    ],
+    "crop": [
+      810,
+      275,
+      1165,
+      447
+    ],
+    "pixelErrorUnits": "pre-enlargement source pixels",
+    "pose": [
+      [
+        28.58290208935962,
+        10.61253193738126,
+        0.5488215493065508
+      ],
+      [
+        21.984491746735966,
+        8.276283113764844,
+        0.6028806327994607
+      ],
+      8.000000000000002
+    ],
+    "boundReached": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      -1
+    ],
+    "points": [
+      {
+        "label": "southwest pavilion",
+        "photoPx": [
+          117.0,
+          381.0
+        ],
+        "modelPx": [
+          99.76,
+          378.9
+        ],
+        "deltaPx": 5.79,
+        "fitted": true
+      },
+      {
+        "label": "southeast pavilion",
+        "photoPx": [
+          1011.0,
+          378.0
+        ],
+        "modelPx": [
+          1029.68,
+          381.68
+        ],
+        "deltaPx": 6.35,
+        "fitted": true
+      },
+      {
+        "label": "northwest pavilion",
+        "photoPx": [
+          153.0,
+          138.0
+        ],
+        "modelPx": [
+          178.84,
+          136.08
+        ],
+        "deltaPx": 8.64,
+        "fitted": true
+      },
+      {
+        "label": "northeast pavilion",
+        "photoPx": [
+          978.0,
+          138.0
+        ],
+        "modelPx": [
+          950.42,
+          138.0
+        ],
+        "deltaPx": 9.19,
+        "fitted": true
+      },
+      {
+        "label": "central tower top",
+        "photoPx": [
+          621.0,
+          78.0
+        ],
+        "modelPx": [
+          629.6,
+          59.94
+        ],
+        "deltaPx": 6.67,
+        "fitted": false
+      },
+      {
+        "label": "southwest Bakan tower top",
+        "photoPx": [
+          519.0,
+          99.0
+        ],
+        "modelPx": [
+          526.32,
+          146.62
+        ],
+        "deltaPx": 16.06,
+        "fitted": false
+      },
+      {
+        "label": "southeast Bakan tower top",
+        "photoPx": [
+          717.0,
+          105.0
+        ],
+        "modelPx": [
+          735.35,
+          147.15
+        ],
+        "deltaPx": 15.32,
+        "fitted": false
+      },
+      {
+        "label": "south gate centre",
+        "photoPx": [
+          627.0,
+          384.0
+        ],
+        "modelPx": [
+          564.27,
+          381.52
+        ],
+        "deltaPx": 20.93,
+        "fitted": false
+      }
+    ],
+    "rendered": {
+      "id": "angkor-wat",
+      "position": [
+        28.58290208935962,
+        10.61253193738126,
+        0.5488215493065508
+      ],
+      "target": [
+        21.984491746735966,
+        8.276283113764844,
+        0.6028806327994607
+      ],
+      "direction": [
+        -0.9426300489462366,
+        -0.3337498319452022,
+        0.007722726213272859
+      ],
+      "fov": 8.000000000000002,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1065,
+        "fullHeight": 516,
+        "offsetX": 0,
+        "offsetY": 33.54,
+        "width": 1065,
+        "height": 516
+      },
+      "shadowUpdate": true,
+      "calls": 124,
+      "triangles": 719916,
+      "geometries": 66,
+      "textures": 9,
+      "time": 1609.3999999761581,
+      "submitMs": 0.6000000238418579,
+      "azimuth": 1.5789888870077216
+    }
+  },
+  "bakan-vault": {
+    "pose": [
+      [
+        0.916,
+        0.74,
+        -0.48
+      ],
+      [
+        0.91,
+        0.773,
+        0.3
+      ],
+      62
+    ],
+    "rendered": {
+      "id": "angkor-wat",
+      "position": [
+        0.916,
+        0.74,
+        -0.48
+      ],
+      "target": [
+        0.91,
+        0.773,
+        0.3
+      ],
+      "direction": [
+        -0.007685205569389807,
+        0.04226863063164393,
+        0.9990767240206739
+      ],
+      "fov": 62,
+      "near": 0.008,
+      "viewOffset": {
+        "enabled": false,
+        "fullWidth": 1000,
+        "fullHeight": 696,
+        "offsetX": 0,
+        "offsetY": 45.24,
+        "width": 1000,
+        "height": 696
+      },
+      "shadowUpdate": false,
+      "calls": 50,
+      "triangles": 348968,
+      "geometries": 66,
+      "textures": 9,
+      "time": 1521.8999999761581,
+      "submitMs": 0.19999992847442627,
+      "azimuth": 3.1339004976141442
+    }
+  }
+}

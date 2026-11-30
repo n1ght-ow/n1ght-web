@@ -1,0 +1,458 @@
+{
+  "browser": "158.0.8127.88",
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Laptop GPU (0x000025E2) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "dev": "http://127.0.0.1:3000/",
+  "production": "http://127.0.0.1:4187/night-web/",
+  "clickToFirstSubmittedFrameMs": 863.6999999284744,
+  "modelBuilderMs": 92.20000004768372,
+  "firstRenderSubmitMs": 730.5999999046326,
+  "normal": {
+    "id": "taj-mahal",
+    "position": [
+      11.27073307208107,
+      5.810074116655895,
+      12.304636223710421
+    ],
+    "target": [
+      0,
+      2.455689273774624,
+      -0.039499998092651374
+    ],
+    "direction": [
+      -0.661089503064637,
+      -0.19675282829304674,
+      -0.7240504081184116
+    ],
+    "fov": 40,
+    "near": 0.01,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 43,
+    "triangles": 121148,
+    "geometries": 46,
+    "textures": 9,
+    "time": 6851.599999904633,
+    "submitMs": 0.2999999523162842,
+    "azimuth": 0.7399748839758714
+  },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "staticRenderLoop": {
+    "n": 120,
+    "medianMs": 6.099999904632568,
+    "p95Ms": 6.300000071525574,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.2999999523162842,
+    "lastCalls": 43,
+    "lastTriangles": 121148,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null
+  },
+  "rotatingRenderLoop": {
+    "n": 120,
+    "medianMs": 6.0,
+    "p95Ms": 6.399999976158142,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.2999999523162842,
+    "lastCalls": 84,
+    "lastTriangles": 242292,
+    "shadowUpdateFrames": 61,
+    "maxShadowCalls": 84,
+    "maxShadowTriangles": 242292
+  },
+  "near": {
+    "id": "taj-mahal",
+    "position": [
+      0.07299392933959009,
+      1.0682792356788289,
+      1.9632799717320446
+    ],
+    "target": [
+      0.019941451963571947,
+      1.0541150173514942,
+      1.8344979482837283
+    ],
+    "direction": [
+      -0.3789462669715579,
+      -0.10117298805239079,
+      -0.9198715960594019
+    ],
+    "fov": 40,
+    "near": 0.01,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 20,
+    "triangles": 77156,
+    "geometries": 46,
+    "textures": 9,
+    "time": 10663.399999976158,
+    "submitMs": 0.20000004768371582,
+    "azimuth": 0.3907702637137523
+  },
+  "orbitedNear": {
+    "id": "taj-mahal",
+    "position": [
+      -0.03617356336135677,
+      1.0809626744428462,
+      1.9599184743701243
+    ],
+    "target": [
+      0.019941451963571947,
+      1.0541150173514942,
+      1.8344979482837283
+    ],
+    "direction": [
+      0.4008215380352033,
+      -0.19176897922394243,
+      -0.895860900617111
+    ],
+    "fov": 40,
+    "near": 0.01,
+    "viewOffset": {
+      "enabled": true,
+      "fullWidth": 1440,
+      "fullHeight": 836,
+      "offsetX": 0,
+      "offsetY": 54.34,
+      "width": 1440,
+      "height": 836
+    },
+    "shadowUpdate": false,
+    "calls": 19,
+    "triangles": 66356,
+    "geometries": 46,
+    "textures": 9,
+    "time": 13408.5,
+    "submitMs": 0.10000002384185791,
+    "azimuth": -0.42070209762732574
+  },
+  "userDrag": {
+    "n": 120,
+    "medianMs": 6.0,
+    "p95Ms": 6.399999976158142,
+    "longOver32Ms": 0,
+    "medianCpuSubmitMs": 0.20000004768371582,
+    "lastCalls": 22,
+    "lastTriangles": 86588,
+    "shadowUpdateFrames": 0,
+    "maxShadowCalls": null,
+    "maxShadowTriangles": null,
+    "panTargetShift": 0.016021255313213578
+  },
+  "focus": {
+    "高耸尖拱门廊": {
+      "id": "taj-mahal",
+      "position": [
+        1.1396926353388572,
+        1.3530629909902665,
+        4.552719825229676
+      ],
+      "target": [
+        0.01994135641835016,
+        1.0541078998755629,
+        1.8345074173430354
+      ],
+      "direction": [
+        -0.37893724706441945,
+        -0.10116998422373831,
+        -0.9198756421818156
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 30,
+      "triangles": 105068,
+      "geometries": 46,
+      "textures": 9,
+      "time": 15287.5,
+      "submitMs": 0.40000009536743164,
+      "azimuth": 0.39076033163289386
+    },
+    "双层洋葱穹顶": {
+      "id": "taj-mahal",
+      "position": [
+        3.6267230761097995,
+        4.454738186532309,
+        4.4275379410862925
+      ],
+      "target": [
+        -2.5383145667515465e-13,
+        3.715595431173805,
+        -0.00013760894120644912
+      ],
+      "direction": [
+        -0.6284456747848487,
+        -0.1280801036928995,
+        -0.7672362875165852
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 36,
+      "triangles": 110636,
+      "geometries": 46,
+      "textures": 9,
+      "time": 16553.899999976158,
+      "submitMs": 0.5,
+      "azimuth": 0.6862811602542213
+    },
+    "四角宣礼塔": {
+      "id": "taj-mahal",
+      "position": [
+        4.71549293684293,
+        3.299762451932288,
+        4.9087621121020355
+      ],
+      "target": [
+        3.08799098772926,
+        2.649247264549815,
+        3.087837969677071
+      ],
+      "direction": [
+        -0.6439458554196619,
+        -0.2573862102165945,
+        -0.7204762828006063
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 40,
+      "triangles": 119364,
+      "geometries": 46,
+      "textures": 9,
+      "time": 17862.899999976158,
+      "submitMs": 0.5,
+      "azimuth": 0.7293668815357326
+    },
+    "南侧登台券洞": {
+      "id": "taj-mahal",
+      "position": [
+        0.7697215752076446,
+        0.5548740741158197,
+        5.2399954311727885
+      ],
+      "target": [
+        0.039887105389513886,
+        0.2462534844380259,
+        3.440151356423101
+      ],
+      "direction": [
+        -0.3711230980802597,
+        -0.15693452982718264,
+        -0.9152263104933288
+      ],
+      "fov": 40,
+      "near": 0.01,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 54.34,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 25,
+      "triangles": 86204,
+      "geometries": 46,
+      "textures": 9,
+      "time": 19080.699999928474,
+      "submitMs": 0.19999992847442627,
+      "azimuth": 0.38523764721904535
+    }
+  },
+  "detailOrbit": null,
+  "gpuResources": {
+    "initial": {
+      "id": null,
+      "position": [
+        6.219913608976408,
+        4.334569845356468,
+        -6.9079138952856125
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "direction": [
+        -0.6064382790875885,
+        -0.42261826174069955,
+        0.6735179422261545
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 3,
+      "textures": 6,
+      "time": 1773.5999999046326,
+      "submitMs": 0.19999992847442627,
+      "azimuth": 2.408554367752175
+    },
+    "afterFirst": {
+      "id": null,
+      "position": [
+        10.497984778201337,
+        5.581441250423815,
+        9.679325282345923
+      ],
+      "target": [
+        -5.5241745114728505e-30,
+        2.1341052769397333,
+        -0.03432728858202165
+      ],
+      "direction": [
+        -0.7135596730075731,
+        -0.23431925097609124,
+        -0.660247742653717
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 19134.899999976158,
+      "submitMs": 0.10000002384185791,
+      "azimuth": 0.8241846723566015
+    },
+    "afterSwitches": {
+      "id": null,
+      "position": [
+        4.500503282435487,
+        4.471665185479489,
+        11.335899921963975
+      ],
+      "target": [
+        -6.160217534759568e-31,
+        3.0534453399987584,
+        -3.0027569121518246e-31
+      ],
+      "direction": [
+        -0.3665268289041457,
+        -0.11550166504304311,
+        -0.9232104034648634
+      ],
+      "fov": 40,
+      "near": 0.04,
+      "viewOffset": {
+        "enabled": true,
+        "fullWidth": 1440,
+        "fullHeight": 836,
+        "offsetX": 0,
+        "offsetY": 45.98,
+        "width": 1440,
+        "height": 836
+      },
+      "shadowUpdate": false,
+      "calls": 4,
+      "triangles": 36288,
+      "geometries": 5,
+      "textures": 9,
+      "time": 21668.099999904633,
+      "submitMs": 0.09999990463256836,
+      "azimuth": 0.37792900573128857
+    }
+  },
+  "productionResources": {
+    "requests": 16,
+    "bytes": 2937119,
+    "scripts": 1401453,
+    "selectionRequests": 0,
+    "selectionBytes": 0,
+    "standaloneModel": 0
+  },
+  "focusAfterEscape": "taj-mahal",
+  "narrow": {
+    "390": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    },
+    "320": {
+      "overflow": 0,
+      "pinchWorked": true,
+      "errors": []
+    }
+  },
+  "recovery": {
+    "deliberatelyAborted": [
+      "http://127.0.0.1:4187/night-web/assets/landmarks/earth-day.webp"
+    ],
+    "rapidModelSwitches": 4,
+    "lastModel": "taj-mahal",
+    "canvasCount": 1,
+    "exceptions": []
+  },
+  "webglUnavailableFallback": "visible, dossier usable",
+  "errors": []
+}
