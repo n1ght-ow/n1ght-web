@@ -81,6 +81,18 @@ interface CloseInspection {
 }
 
 const closeInspection: Partial<Record<LandmarkId, CloseInspection>> = {
+  'white-house': {
+    obstacles: /^white-house:c(01-north|02-c07|04-south-portico|04-six|06-two|03-north|10-colonnade)/,
+    near: .007, minDistance: .115, maxPolar: .77, clearance: .019, minHeight: .037, radiusSquared: 92,
+  },
+  'brasilia-cathedral': {
+    obstacles: /^brasilia-cathedral:c(01-cut|02-sixteen|04-concealed|08-top-oculus-rim|09-campanario|10-baptistery|12-(sunken|passage))/,
+    near: .007, minDistance: .10, maxPolar: .80, clearance: .017, minHeight: .036, radiusSquared: 94,
+  },
+  'great-mosque-djenne': {
+    obstacles: /^great-mosque-djenne:c(01-banco|03-1m|04-three-projecting|06-|07-three|10-flat)/,
+    near: .007, minDistance: .11, maxPolar: .79, clearance: .019, minHeight: .036, radiusSquared: 89,
+  },
   'hungarian-parliament': {
     obstacles: /^hungarian-parliament:c(01-embankment|02-.*envelope|04-.*(stair|portal)|05-.*roof|06-.*(drum|cupola))/,
     near: .007, minDistance: .115, maxPolar: .77, clearance: .018, minHeight: .031, radiusSquared: 106,

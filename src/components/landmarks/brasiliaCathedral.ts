@@ -1,0 +1,252 @@
+import * as THREE from 'three';
+import type { ArchitectureBuilderContext, ArchLayer } from './architectureBuilders';
+import { bar, box, bunch, cylinder, footprint, gridSurface, lathe, pbrMat, relief, sphere, stone, type Plan, type Point } from './architecturalGeometry';
+
+const grade = .31;
+const slab = .30;
+const pillarCount = 16;
+const sector = 2 * Math.PI / pillarCount;
+const front = Math.PI / 2;
+const center = -.45;
+const floor = .065;
+
+// Elevations and radii use 12 metres per model unit. Intermediate sections follow the reference silhouette.
+const section = [
+  [0, 2.50, .079, .135], [.22, 2.20, .131, .139], [.54, 1.77, .175, .166],
+  [.87, 1.31, .209, .181], [1.15, .94, .241, .202], [1.40, .69, .247, .203],
+  [1.667, .542, .258, .221], [1.87, .564, .231, .201], [2.055, .663, .171, .151],
+  [2.23, .775, .111, .109], [2.50, .958, .028, .030],
+] as const;
+const curve = new THREE.SplineCurve(section.map(([h, radius]) => new THREE.Vector2(h, radius)));
+
+function position(radius: number, y: number, angle: number): Point {
+  return [center + radius * Math.cos(angle), y, radius * Math.sin(angle)];
+}
+
+function ring(inner: number, outer: number, y: number, thickness: number, from = 0, to = Math.PI * 2) {
+  const perimeter: Plan[] = Array.from({ length: 91 }, (_, index) => {
+    const [x, , z] = position(outer, y, THREE.MathUtils.lerp(from, to, index / 90));
+    return [x, z];
+  });
+  const reverse: Plan[] = Array.from({ length: 91 }, (_, index) => {
+    const [x, , z] = position(inner, y, THREE.MathUtils.lerp(to, from, index / 90));
+    return [x, z];
+  });
+  return footprint([...perimeter, ...reverse], y, thickness);
+}
+
+function rib(angle: number) {
+  const points: number[] = [];
+  const indices: number[] = [];
+  const sectionCount = 70;
+  const interpolate = (part: number, dimension: 2 | 3) => {
+    const t = part * (section.length - 1);
+    const index = Math.min(section.length - 2, Math.floor(t));
+    return THREE.MathUtils.lerp(section[index][dimension], section[index + 1][dimension], t - index);
+  };
+  for (let index = 0; index <= sectionCount; index++) {
+    const t = index / sectionCount;
+    const { x: y, y: outer } = curve.getPoint(t);
+    const reach = interpolate(t, 2);
+    const depth = interpolate(t, 3);
+    for (const [r, side] of [[outer, -.52], [outer, .52], [outer - depth, 0]]) {
+      const [x, height, z] = position(r, slab + y, angle);
+      points.push(x - Math.sin(angle) * side * reach, height, z + Math.cos(angle) * side * reach);
+    }
+    if (index === sectionCount) continue;
+    for (let face = 0; face < 3; face++) {
+      const a = index * 3 + face;
+      const b = index * 3 + (face + 1) % 3;
+      indices.push(a, a + 3, b + 3, a, b + 3, b);
+    }
+  }
+  indices.push(0, 1, 2, sectionCount * 3, sectionCount * 3 + 2, sectionCount * 3 + 1);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+export function buildBrasiliaCathedral(ctx: ArchitectureBuilderContext) {
+  const concrete = stone(ctx, 0xf2f1eb, .65, 0, 'plaster');
+  const ringConcrete = stone(ctx, 0xb6b6ad, .78, 0, 'masonry');
+  const paving = stone(ctx, 0xb4a48b, .88, 0, 'sandstone');
+  const dark = stone(ctx, 0x32302f, .80, 0, 'masonry');
+  const metal = stone(ctx, 0x36464c, .56, .63, 'wroughtIron');
+  const pole = stone(ctx, 0x8e9897, .40, .65, 'brushedMetal');
+  const bronze = stone(ctx, 0x584736, .58, .64, 'bronze');
+  const water = pbrMat(ctx, { color: 0x687678, roughness: .29, metalness: .03, surface: 'water', clearcoat: .30 });
+  const shellGlass = pbrMat(ctx, { color: 0x405c78, roughness: .20, metalness: .10, surface: 'architecturalGlass',
+    clearcoat: .62, transparent: true, opacity: .26, side: THREE.DoubleSide });
+  const glassColors = [0x253e73, 0x345e81, 0x225753, 0x4f7f87, 0xa1aca0, 0x777c83, 0x33466a];
+  const lightGlass = glassColors.map((color) => ctx.registerNightGlow(
+    pbrMat(ctx, { color, roughness: .24, metalness: .06, surface: 'architecturalGlass', side: THREE.DoubleSide }),
+    color, .78, .02,
+  ));
+  const add = (id: string, mat: THREE.Material, objects: THREE.BufferGeometry[], layer: ArchLayer, lift: Point,
+    appearance: Parameters<typeof bunch>[5] = 'stone') => {
+    const mesh = bunch(ctx, mat, objects, layer, lift, appearance);
+    if (mesh) mesh.name = 'brasilia-cathedral:' + id;
+  };
+  const baseLift: Point = [0, -.21, 0];
+  const roofLift: Point = [0, .62, 0];
+  const fittingLift: Point = [0, .92, 0];
+  const annexLift: Point = [0.46, .22, 0];
+
+  const edge = 3.49;
+  const mouthHalfAngle = .113;
+  const mouthZ = edge * Math.cos(mouthHalfAngle);
+  const mouthWidth = edge * Math.sin(mouthHalfAngle);
+  const dish = Array.from({ length: 100 }, (_, i): Plan => {
+    const a = front - mouthHalfAngle - i / 99 * (Math.PI * 2 - 2 * mouthHalfAngle);
+    const [x, , z] = position(edge, grade, a);
+    return [x, z];
+  });
+  const deck: Plan[] = [[-4.1, -4], [5, -4], [5, 4.52], [center + mouthWidth, 4.52],
+    ...dish, [center - mouthWidth, 4.52], [-4.1, 4.52]];
+  add('c01-cut-plaza-and-paving', paving, [
+    footprint(deck, 0, grade),
+    box(9.1, .039, 8.52, .45, .0195, .26),
+  ], 'foundation', baseLift);
+  const arcStart = front + mouthHalfAngle;
+  const arcEnd = front + Math.PI * 2 - mouthHalfAngle;
+  const apron = [ring(edge - .034, edge, grade - .09, .09, arcStart, arcEnd),
+    ring(2.49, 2.545, .255, .054, arcStart, arcEnd)];
+  add('c01-annular-pool-basin-coping', ringConcrete, apron, 'foundation', baseLift);
+  add('c01-annular-water', water, [ring(2.54, edge - .041, .261, .012, arcStart, arcEnd)], 'foundation', baseLift, 'glazing');
+
+  const columns = Array.from({ length: pillarCount }, (_, index) => rib(front + index * sector));
+  add('c02-sixteen-triangular-concrete-pillars', concrete, columns, 'structure', roofLift);
+  add('c03-lower-tension-ring-and-seats', ringConcrete, [
+    ring(2.33, 2.53, .13, .147, front + .18, front + Math.PI * 2 - .18),
+    ring(2.33, 2.53, .060, .061, front - .18, front + .18),
+    ...Array.from({length: 15}, (_, i) => {
+      const [x, , z] = position(2.46, .27, front + (i + 1) * sector);
+      return box(.144, .026, .130, x, .284, z);
+    }),
+    box(.25, .026, .19, center, .284, 2.46),
+  ], 'structure', [.0, .26, 0]);
+  add('c04-concealed-compression-ring', ringConcrete, [ring(.283, .362, slab + 1.663, .118)], 'structure', roofLift);
+  add('c08-top-oculus-rim-and-cover', concrete, [ring(.174, .638, slab + 1.998, .053)], 'crown', fittingLift);
+  add('c08-top-oculus-glazing', lightGlass[1], [cylinder(.177, .177, .022, center, slab + 2.023, 0, 40)], 'crown', fittingLift, 'glazing');
+
+  const pitch = 13;
+  const heightBands = 23;
+  const panelBatches: THREE.BufferGeometry[][] = glassColors.map(() => []);
+  const outerSkin: THREE.BufferGeometry[] = [];
+  const steel: THREE.BufferGeometry[] = [];
+  const panelPoint = (angle: number, u: number, v: number, offset: number) => {
+    const sectionT = v * .79;
+    const {x: height, y: radius} = curve.getPoint(sectionT);
+    const a = angle + THREE.MathUtils.lerp(.016, sector - .016, u);
+    return position(radius - .050 + offset, slab + height + .006, a);
+  };
+  for (let bay = 0; bay < pillarCount; bay++) {
+    const angle = front + bay * sector;
+    outerSkin.push(gridSurface(9, 24, (u, v) => panelPoint(angle, u, v, .012)));
+    for (let row = 0; row < heightBands; row++) {
+      for (let col = 0; col < pitch; col++) {
+        const u = col / pitch;
+        const v = row / heightBands;
+        const nextU = (col + 1) / pitch;
+        const nextV = (row + 1) / heightBands;
+        const wave = .5 + .24 * Math.sin(v * 8.1 + bay * 1.43) + .16 * Math.cos(u * 10.2 - v * 6.9 + bay * .47);
+        const index = Math.min(glassColors.length - 1, Math.floor(wave * glassColors.length));
+        panelBatches[index].push(gridSurface(1, 1, (s, t) => panelPoint(angle,
+          THREE.MathUtils.lerp(u + .002, nextU - .002, s), THREE.MathUtils.lerp(v + .001, nextV - .001, t), -.024)));
+        if (row % 2 === 0) steel.push(bar(panelPoint(angle, u, v, -.012), panelPoint(angle, nextU, v, -.012), .0031));
+        if (col % 2 === 0) steel.push(bar(panelPoint(angle, u, v, -.011), panelPoint(angle, u, nextV, -.011), .0030));
+      }
+    }
+  }
+  add('c06-separate-exterior-glazed-roof-gore-set', shellGlass, outerSkin, 'facade', [0, 1.15, 0], 'glazing');
+  for (const [index, batch] of panelBatches.entries()) {
+    add('c07-inner-coloured-panels-' + index, lightGlass[index], batch, 'facade', fittingLift, 'glazing');
+  }
+  add('c06-sash-and-secondary-steel-grid', metal, steel, 'facade', fittingLift, 'dark');
+
+  const crossHeight = 2.99;
+  const cross = [bar([center, slab + 2.05, 0], [center, slab + crossHeight, 0], .026, .023),
+    bar([center - .333, slab + 2.74, 0], [center + .333, slab + 2.74, 0], .022)];
+  for (let index = 0; index < 8; index++) {
+    const a = (index + .5) / 8 * Math.PI * 2;
+    cross.push(bar([center, slab + 2.74, 0], [center + Math.cos(a) * .132, slab + 2.74 + Math.sin(a) * .132, 0], .009));
+  }
+  add('c05-metal-cross-and-rays', pole, cross, 'crown', [0, 1.37, 0], 'accent');
+
+  const hall = cylinder(2.43, 2.43, .031, center, floor - .03, 0, 96);
+  const ramp = relief([[2.12, floor], [4.52, grade], [4.52, grade - .044], [2.12, floor - .033]], .67)
+    .rotateY(-Math.PI / 2).translate(center + .335, 0, 0);
+  const walls: THREE.BufferGeometry[] = [];
+  for (const side of [-1, 1]) {
+    const x = center + side * .361;
+    walls.push(box(.069, .299, 1.31, x, .166, 2.98),
+      relief([[3.62, .19], [4.64, .31], [4.24, .46], [3.62, .56]], .062).rotateY(-Math.PI / 2).translate(x + .031, 0, 0),
+      bar([x, .31, 4.44], [x, .238, 3.57], .022));
+  }
+  add('c12-sunken-nave-and-sloping-tread', paving, [hall, ramp], 'structure', [0, -.11, .21]);
+  add('c12-passage-reveals-and-cover', dark, [...walls, box(.817, .105, mouthZ - 2.23, center, .488, (mouthZ + 2.23) / 2)],
+    'structure', [0, .37, .43], 'dark');
+  add('c12-tunnel-ceiling-ribs', ringConcrete, Array.from({length: 11}, (_, i) =>
+    box(.676, .017, .022, center, .427, 2.35 + i * .126)), 'facade', [0, .37, .43]);
+
+  const bellX = 3.33;
+  const bellZ = 1.31;
+  const halfWidth = new THREE.SplineCurve([[.64, grade], [.42, .37], [.23, .54], [.13, .79],
+    [.073, 1.10], [.050, 1.42], [.050, 1.75]].map(([x, y]) => new THREE.Vector2(x, y)));
+  const rightEdge: Plan[] = halfWidth.getPoints(26).map(({x, y}) => [x, y]);
+  const blade = relief([...rightEdge, ...rightEdge.slice().reverse().map(([x, y]): Plan => [-x, y])], .066)
+    .rotateY(-.21).translate(bellX, 0, bellZ);
+  const bellSeat = box(.699, .059, .065, 0, 1.738, -.119).rotateY(-.21).translate(bellX, 0, bellZ);
+  const seatConnection = box(.065, .060, .154, 0, 1.724, -.041).rotateY(-.21).translate(bellX, 0, bellZ);
+  add('c09-campanario-concrete-blade', concrete, [blade, bellSeat, seatConnection], 'structure', annexLift);
+  const hoods: THREE.BufferGeometry[] = [];
+  const bells: THREE.BufferGeometry[] = [];
+  for (let index = 0; index < 4; index++) {
+    const x = (index - 1.5) * .175;
+    const place = (g: THREE.BufferGeometry) => g.translate(x, 0, 0).rotateY(-.21).translate(bellX, 0, bellZ);
+    const shell = gridSurface(16, 4, (u, v) => {
+      const a = Math.PI * u;
+      return [Math.cos(a) * .084, 1.98 - .30 * Math.pow(Math.sin(a), .6), THREE.MathUtils.lerp(-.12, .105, v)];
+    });
+    const liner = shell.clone().scale(-1, .975, 1).translate(0, .043, 0);
+    hoods.push(place(shell), place(liner),
+      place(box(.167, .267, .022, 0, 1.848, -.12)),
+      place(box(.171, .021, .218, 0, 1.97, -.005)));
+    const r = .041 + index * .005;
+    const y = 1.755 - .009 * index;
+    bells.push(place(lathe([[r, 0], [r * .94, .016], [r * .62, .041], [r * .46, .080], [.008, .098]], 0, y, 0, 22)),
+      place(cylinder(.0033, .0033, .042, 0, y + .008, 0, 10)),
+      place(sphere(.009, 0, y - .012, 0, 10, 7)),
+      place(box(.016, 1.957 - y - .098, .018, 0, (1.957 + y + .098) / 2, 0)));
+  }
+  add('c09-four-open-bell-hoods', concrete, hoods, 'structure', annexLift);
+  add('c09-four-bronze-bells-and-clappers', bronze, bells, 'facade', annexLift, 'accent');
+
+  const baptX = -3.16;
+  const baptZ = 2.92;
+  const bapt = [lathe([[.51, grade], [.66, .339], [.756, .392], [.77, .438], [.734, .489],
+    [.60, .537], [.37, .565], [.16, .582], [0, .585]], 0, 0, 0, 64)
+    .scale(1.18, 1, .77).rotateY(.23).translate(baptX, 0, baptZ),
+  cylinder(.186, .186, .087, baptX + .69, grade + .0435, baptZ + .45, 32)];
+  add('c10-baptistery-low-white-vault-and-rim', concrete, bapt, 'structure', annexLift);
+
+  const figures: THREE.BufferGeometry[] = [];
+  const supports: THREE.BufferGeometry[] = [];
+  const apostleBases: Array<[number, number]> = [[-.92, 4.15], [-.90, 3.83], [-.86, 3.48], [.76, 3.89]];
+  for (const [index, [offset, z]] of apostleBases.entries()) {
+    const x = center + offset;
+    const ground = grade + .055;
+    const h = .238 + .009 * index;
+    supports.push(box(.118, .049, .105, x, grade + .0245, z));
+    const robe = lathe([[.040, 0], [.033, .056], [.038, .102], [.033, .174], [.022, .203]], x, ground, z, 12);
+    figures.push(robe, cylinder(.013, .016, h - .203, x + .003, ground + (.203 + h) / 2 - .009, z, 10),
+      sphere(.023, x + .006, ground + h - .018, z + .003, 12, 10),
+      bar([x - .027, ground + .175, z + .007], [x - .019, ground + .101, z + .034], .026),
+      bar([x + .030, ground + .176, z + .005], [x + .023, ground + .133, z + .035], .024),
+      box(.056, .038, .014, x, ground + .130, z + .046));
+  }
+  add('c11-four-evangelist-bronze-masses', bronze, figures, 'facade', [0, .27, .46], 'accent');
+  add('c11-evangelist-plinths', concrete, supports, 'facade', [0, .27, .46]);
+}

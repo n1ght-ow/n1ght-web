@@ -35,6 +35,9 @@ FOCUS = {
     "cheong-wa-dae": ["十五万片青瓦八作顶", "花岗岩柱廊与迎宾门廊", "世宗室与忠武室侧翼", "门廊檐底与彩画"],
     "potala-palace": ["红宫主殿与鎏金铜顶群", "收分白宫与边玛墙", "红山岩基与之字形石阶", "德阳厦东平台与入口"],
     "hungarian-parliament": ["96 米十六瓣肋拱穹顶", "对称双议会厅红顶翼楼", "多瑙河滨尖拱长廊与尖塔林", "科苏特广场三券主入口"],
+    "white-house": ["南侧半圆爱奥尼柱廊", "北侧古典山花门廊", "帕拉第奥窗楣与东西柱廊", "南台弧梯与底层券口"],
+    "brasilia-cathedral": ["十六根双曲白色混凝土拱肋", "蓝绿彩绘玻璃穹幕与十字架", "环形水池、钟楼与蛋形洗礼堂", "下沉坡道与入口暗廊"],
+    "great-mosque-djenne": ["三塔祈祷墙与鸵鸟蛋塔饰", "外露棕榈木脚手梁（Toron）", "生土高台与北入口", "西内院、平屋顶与通风陶盖"],
 }
 NAMES = {"pisa-tower":"比萨斜塔","chichen-itza":"库库尔坎神庙","sydney-opera":"悉尼歌剧院",
          "golden-gate-bridge":"金门大桥","eiffel":"埃菲尔铁塔","elizabeth-tower":"伊丽莎白塔",
@@ -43,7 +46,8 @@ NAMES = {"pisa-tower":"比萨斜塔","chichen-itza":"库库尔坎神庙","sydney
          "angkor-wat":"吴哥窟","petronas-towers":"吉隆坡双子塔","st-basils":"圣巴西尔大教堂",
          "hagia-sophia":"圣索菲亚大教堂","neuschwanstein":"新天鹅堡","petra-treasury":"佩特拉卡兹尼神殿",
          "burj-khalifa":"哈利法塔","cheong-wa-dae":"青瓦台本馆","potala-palace":"布达拉宫",
-         "hungarian-parliament":"匈牙利国会大厦"}
+         "hungarian-parliament":"匈牙利国会大厦","white-house":"白宫",
+         "brasilia-cathedral":"巴西利亚大教堂","great-mosque-djenne":"杰内大清真寺"}
 
 def button(page, name):
     return page.get_by_role("button", name=name, exact=True)
@@ -122,6 +126,9 @@ def main():
         "cheong-wa-dae": ("花岗岩柱廊与迎宾门廊", .45, .020, .004),
         "potala-palace": ("德阳厦东平台与入口", .49, .022, .004),
         "hungarian-parliament": ("科苏特广场三券主入口", .46, .021, .004),
+        "white-house": ("帕拉第奥窗楣与东西柱廊", .42, .021, .004),
+        "brasilia-cathedral": ("下沉坡道与入口暗廊", .46, .020, .004),
+        "great-mosque-djenne": ("外露棕榈木脚手梁（Toron）", .46, .020, .004),
     }.get(landmark)
     output = args.output or ROOT.parent / landmark
     shots = output / 'acceptance'

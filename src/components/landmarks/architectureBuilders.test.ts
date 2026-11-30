@@ -31,8 +31,41 @@ const ASPECT_GUARDRAILS: Record<LandmarkId, { minH: number; maxH: number; minAsp
   'white-house': { minH: 2.2, maxH: 3.1, minAspect: 0.22, maxAspect: 0.38 },
   'golden-gate-bridge': { minH: 1.12, maxH: 1.17, minAspect: 0.095, maxAspect: 0.11 },
   'brasilia-cathedral': { minH: 3.1, maxH: 4.1, minAspect: 0.34, maxAspect: 0.54 },
-  'great-mosque-djenne': { minH: 3.2, maxH: 4.2, minAspect: 0.42, maxAspect: 0.64 },
+  'great-mosque-djenne': { minH: 1.86, maxH: 1.95, minAspect: 0.21, maxAspect: 0.25 },
 };
+
+test('Brasília bell hoods and interior surfaces stay above their supporting blade', () => {
+  const model = buildArchitectureModel('brasilia-cathedral');
+  try {
+    const hoods = model.root.getObjectByName('brasilia-cathedral:c09-four-open-bell-hoods');
+    const blade = model.root.getObjectByName('brasilia-cathedral:c09-campanario-concrete-blade');
+    assert.ok(hoods && blade);
+    const hoodBounds = new THREE.Box3().setFromObject(hoods);
+    const bladeBounds = new THREE.Box3().setFromObject(blade);
+    assert.ok(hoodBounds.min.x > bladeBounds.min.x && hoodBounds.max.x < bladeBounds.max.x);
+    assert.ok(hoodBounds.min.z > .95 && hoodBounds.max.z < 1.65);
+    assert.ok(hoodBounds.min.y < bladeBounds.max.y && hoodBounds.max.y > bladeBounds.max.y);
+  } finally {
+    model.dispose();
+  }
+});
+
+test('Djenné north portal stays clear of the side buttresses', () => {
+  const model = buildArchitectureModel('great-mosque-djenne');
+  try {
+    model.root.updateMatrixWorld(true);
+    const wall = model.root.getObjectByName('great-mosque-djenne:c07-c12-west-and-side-walls-with-deep-openings');
+    const buttresses = model.root.getObjectByName('great-mosque-djenne:c03-c07-buttresses-and-parapet-tips');
+    assert.ok(wall && buttresses);
+    const direction = new THREE.Vector3(-1, 0, 0);
+    const through = new THREE.Raycaster(new THREE.Vector3(3.0, .52, 1.0825), direction, 0, .77);
+    assert.equal(through.intersectObjects([wall, buttresses], false).length, 0);
+    through.set(new THREE.Vector3(3.0, .79, 1.0825), direction);
+    assert.ok(through.intersectObjects([wall, buttresses], false).length > 0);
+  } finally {
+    model.dispose();
+  }
+});
 
 test('all 26 architectural models build cleanly with finite geometry, grounded bases, and authentic proportions', () => {
   assert.equal(LANDMARKS.length, 26);

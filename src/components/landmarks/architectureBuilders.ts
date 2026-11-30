@@ -11,11 +11,9 @@ import { buildNeuschwanstein } from './neuschwanstein';
 import { buildStBasils } from './stBasils';
 import { buildElizabethTower } from './europeanLandmarks';
 import { buildSagradaFamilia } from './sagradaFamilia';
-import {
-  buildBrasiliaCathedral,
-  buildGreatMosqueDjenne,
-  buildWhiteHouse,
-} from './globalIconsLandmarks';
+import { buildBrasiliaCathedral } from './brasiliaCathedral';
+import { buildGreatMosqueDjenne } from './greatMosqueDjenne';
+import { buildWhiteHouse } from './whiteHouse';
 import { buildGoldenGateBridge } from './goldenGateBridge';
 import { buildColosseum, buildGizaPyramid, buildTajMahal } from './historicArchitecture';
 import { buildParthenon } from './parthenon';

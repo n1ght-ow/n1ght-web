@@ -18,3 +18,17 @@ dist/
 !.env.example
 
 archive/books-refresh/books-preview.html
+
+# Local landmark evidence. Keep research text and reusable capture scripts.
+/artifacts/landmarks/local/
+/artifacts/landmarks/QA-LOCAL.md
+/artifacts/landmarks/loading-and-switching.json
+/artifacts/landmarks/*/**
+!/artifacts/landmarks/research/**
+/artifacts/landmarks/research/*/references/*
+!/artifacts/landmarks/research/*/references/metadata.json
+!/artifacts/landmarks/*/*.py
+!/artifacts/landmarks/sydney-opera/qa/
+!/artifacts/landmarks/sydney-opera/qa/*.mjs
+!/artifacts/landmarks/sydney-opera/qa/*.py
+!/artifacts/landmarks/sydney-opera/qa/*.ts

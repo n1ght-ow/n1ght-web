@@ -92,46 +92,47 @@ engine:
 - 祈谷坛三层台面按直径 90.3、79.3、68.2 米及总高 5.2 米取比例。钟楼的钟面中心按离地约 55 米定位，上方留出独立钟室。[北京市公园管理中心](https://gygl.beijing.gov.cn/mlgy/mlgy_gyjg01/201912/t20191211_1048233.html) · [英国议会钟塔资料](https://www.parliament.uk/globalassets/documents/commons-information-office/big-ben.pdf)
 - 八座更新建筑参考 [埃菲尔铁塔官方数据](https://www.toureiffel.paris/en/the-monument/key-figures)、[泰姬陵资料](https://whc.unesco.org/en/list/252)、[悉尼歌剧院球面壳体](https://www.sydneyoperahouse.com/our-story/the-spherical-solution)、[胡夫金字塔资料](https://egymonuments.gov.eg/monuments/the-great-pyramid/)、[斗兽场南侧遗址资料](https://colosseo.it/en/southern-ambulatories/)、[帕特农神庙保护委员会档案](https://www.ysma.gr/en/monuments/parthenon/)、[SOM 哈利法塔项目资料](https://www.som.com/projects/burj-khalifa/)和[帝国大厦官方建筑资料](https://www.esbnyc.com/about/architecture-design)。古迹按今日可辨认的外形重建，金字塔内部按剖面示意。
 - 天坛祈年殿和金阁寺参照[联合国教科文组织的祈年殿照片](https://whc.unesco.org/en/documents/209077)和[金阁寺各层的建筑资料](https://kinkakuji.org/en/golden-pavilion/)。
-- 悉尼歌剧院取 1973 年竣工外观，按保护管理计划图 1.2、1.7、1.8 校准两厅收拢轴线、Bennelong、台基和南阶。两厅各四个主壳轮廓，餐厅两个。侧壳、百叶、玻璃、托肘和放射肋独立表达。主壳以约 75 m 球面拟合，程序化 UV 表现 120 mm 瓷砖和近似砖盖拼接。主体轮廓依据施工与实景资料，逐壳坐标、幕墙分格和踏步级数仍有估算。悉尼单独启用近距避让与平移，六个导览点可直接观察关键细部。逐部位的来源和前后对照放在 `artifacts/landmarks/sydney-opera/research.md`。
+- 悉尼歌剧院取 1973 年竣工外观，按保护管理计划图 1.2、1.7、1.8 校准两厅收拢轴线、Bennelong、台基和南阶。两厅各四个主壳轮廓，餐厅两个。侧壳、百叶、玻璃、托肘和放射肋独立表达。主壳以约 75 m 球面拟合，程序化 UV 表现 120 mm 瓷砖和近似砖盖拼接。主体轮廓依据施工与实景资料，逐壳坐标、幕墙分格和踏步级数仍有估算。悉尼单独启用近距避让与平移，六个导览点可直接观察关键细部。建筑史料见研究索引，前后对照保存在本地。
 
-- 比萨斜塔以加固后的钟楼为范围。按激光剖面校准逐层倾角，重建带进深的六层外廊、开敞钟室和首层入口。库库尔坎神庙按修复后地上遗址建模，四向踏步通向现存平顶神殿，北端保留阶脚蛇首和上部残柱。两栋共用现有材质与拆解，近景相机按各自外形限制穿模。构件证据、待核部位与浏览器复拍记录见 [世界建筑验收索引](artifacts/landmarks/README.md)。
+- 比萨斜塔以加固后的钟楼为范围。按激光剖面校准逐层倾角，重建带进深的六层外廊、开敞钟室和首层入口。库库尔坎神庙按修复后地上遗址建模，四向踏步通向现存平顶神殿，北端保留阶脚蛇首和上部残柱。两栋共用现有材质与拆解，近景相机按各自外形限制穿模。构件证据、待核部位与浏览器复拍记录见 [世界建筑资料与复验](artifacts/landmarks/README.md)。
+- 白宫、巴西利亚大教堂和杰内大清真寺分别按官邸南北门廊、16 根混凝土柱与内外玻璃、三塔东墙和西内院分件。三栋的近景取景点对准窗洞、下沉暗廊和外伸棕榈木，不同年代的照片使用范围见 [世界建筑资料与复验](artifacts/landmarks/README.md)。
 
-- 金门大桥采用 1937 年悬吊主体及现行 International Orange 屏幕近似，三轴统一为每单位 200 米。端部区分压缆塔柱与真正的南北锚碇，南塔墩座外有独立椭圆防撞圈。相机可平移、从桥下仰视，六个导览点覆盖塔门、索夹、桁架、鞍座、防撞墩与入锚。 [构件核对及照片对照](artifacts/landmarks/golden-gate-bridge/README.md)
+- 金门大桥采用 1937 年悬吊主体及现行 International Orange 屏幕近似，三轴统一为每单位 200 米。端部区分压缆塔柱与真正的南北锚碇，南塔墩座外有独立椭圆防撞圈。相机可平移、从桥下仰视，六个导览点覆盖塔门、索夹、桁架、鞍座、防撞墩与入锚。 [构件核对及照片对照](artifacts/landmarks/research/golden-gate-bridge/README.md)
 
-- 埃菲尔铁塔按档案图版校准四脚、装饰拱、平台标高和二层合拢的方箱，展出含 2022 年天线的现状。伊丽莎白塔按 2022 年修缮后的钟楼外观建模，四面各 324 块乳白玻璃，灯笼和铸铁屋面独立分件。 [埃菲尔铁塔](artifacts/landmarks/eiffel/README.md) · [伊丽莎白塔](artifacts/landmarks/elizabeth-tower/README.md)
+- 埃菲尔铁塔按档案图版校准四脚、装饰拱、平台标高和二层合拢的方箱，展出含 2022 年天线的现状。伊丽莎白塔按 2022 年修缮后的钟楼外观建模，四面各 324 块乳白玻璃，灯笼和铸铁屋面独立分件。 [埃菲尔铁塔](artifacts/landmarks/research/eiffel/README.md) · [伊丽莎白塔](artifacts/landmarks/research/elizabeth-tower/README.md)
 
-- 帕特农神庙以 2026 年西山花修复后的露天遗址为范围。校正顶级台面和檐部，南面保留残柱与断檐，西山花的新旧大理石分块表达；内殿的 Π 形柱廊柱位为示意。 [帕特农神庙](artifacts/landmarks/parthenon/README.md)
+- 帕特农神庙以 2026 年西山花修复后的露天遗址为范围。校正顶级台面和檐部，南面保留残柱与断檐，西山花的新旧大理石分块表达；内殿的 Π 形柱廊柱位为示意。 [帕特农神庙](artifacts/landmarks/research/parthenon/README.md)
 
-- 天坛祈年殿采用园方的 36.8 m 通高口径，三层祈谷坛每层八出陛、每处九级。三圈木柱、隔扇门深与梁枋分别表达，屋檐可近看瓦当、滴水、斗拱和南匾。 [天坛祈年殿](artifacts/landmarks/temple-of-heaven/README.md)
+- 天坛祈年殿采用园方的 36.8 m 通高口径，三层祈谷坛每层八出陛、每处九级。三圈木柱、隔扇门深与梁枋分别表达，屋檐可近看瓦当、滴水、斗拱和南匾。 [天坛祈年殿](artifacts/landmarks/research/temple-of-heaven/README.md)
 
-- 泰姬陵展示白台基、外部主陵、四座宣礼塔、穹亭和现行青铜尖顶。四向深券、南阶券洞和屏格按外部可见关系分件，四塔采用垂直轴。 [泰姬陵](artifacts/landmarks/taj-mahal/README.md)
+- 泰姬陵展示白台基、外部主陵、四座宣礼塔、穹亭和现行青铜尖顶。四向深券、南阶券洞和屏格按外部可见关系分件，四塔采用垂直轴。 [泰姬陵](artifacts/landmarks/research/taj-mahal/README.md)
 
-- 胡夫金字塔用 Petrie 东北角砌层标高和 AERA 基座数据校准，展示北面两洞口和第 201 层平台的局部上层残石。导览中可展开标注为示意的内部通道。 [胡夫金字塔](artifacts/landmarks/giza-pyramid/README.md)
+- 胡夫金字塔用 Petrie 东北角砌层标高和 AERA 基座数据校准，展示北面两洞口和第 201 层平台的局部上层残石。导览中可展开标注为示意的内部通道。 [胡夫金字塔](artifacts/landmarks/research/giza-pyramid/README.md)
 
-- 罗马斗兽场按遗址展示北侧残存外环、南侧二层与部分三层残墙、不同的两端砖石扶壁、2026 南侧铺装和地下廊道。西端的量化照片对照仍待补测。 [罗马斗兽场](artifacts/landmarks/colosseum/README.md)
+- 罗马斗兽场按遗址展示北侧残存外环、南侧二层与部分三层残墙、不同的两端砖石扶壁、2026 南侧铺装和地下廊道。西端的量化照片对照仍待补测。 [罗马斗兽场](artifacts/landmarks/research/colosseum/README.md)
 
-- 帝国大厦按档案重建第五大道及两条侧街的基座、装饰艺术退台和系泊圆塔，顶部使用现行广播天线标高。窗带、入口和观景平台可近看；桅杆至广播天线的过渡标高待核。 [帝国大厦](artifacts/landmarks/empire-state/README.md)
+- 帝国大厦按档案重建第五大道及两条侧街的基座、装饰艺术退台和系泊圆塔，顶部使用现行广播天线标高。窗带、入口和观景平台可近看；桅杆至广播天线的过渡标高待核。 [帝国大厦](artifacts/landmarks/research/empire-state/README.md)
 
-- 圣家堂以 2026-06-10 的外部石构为范围，保留八座钟塔、中央六塔和西圣器室。受难门廊、塔顶四臂十字、后殿与修道廊都有近景机位。中殿山花、窗跨和曲面板接缝仍需测绘。 [圣家堂](artifacts/landmarks/sagrada-familia/README.md)
+- 圣家堂以 2026-06-10 的外部石构为范围，保留八座钟塔、中央六塔和西圣器室。受难门廊、塔顶四臂十字、后殿与修道廊都有近景机位。中殿山花、窗跨和曲面板接缝仍需测绘。 [圣家堂](artifacts/landmarks/research/sagrada-familia/README.md)
 
-- 吴哥窟以 2010 年代至 2024 年可辨认的中心寺院石构为范围，校准三层非同心围廊、Bakan 五塔和两座藏经阁。台地可近看角梯、轴梯、石棂与叠涩拱底，浮雕保留位置和边框。 [吴哥窟](artifacts/landmarks/angkor-wat/README.md)
+- 吴哥窟以 2010 年代至 2024 年可辨认的中心寺院石构为范围，校准三层非同心围廊、Bakan 五塔和两座藏经阁。台地可近看角梯、轴梯、石棂与叠涩拱底，浮雕保留位置和边框。 [吴哥窟](artifacts/landmarks/research/angkor-wat/README.md)
 
-- 吉隆坡双子塔按档案的八角星与弧瓣平面重建，副塔朝公园，双层天桥、四斜撑和球铰分件。不锈钢遮阳、玻璃及花岗岩裙板可近看。逐层收分标高仍有估算。 [吉隆坡双子塔](artifacts/landmarks/petronas-towers/README.md)
+- 吉隆坡双子塔按档案的八角星与弧瓣平面重建，副塔朝公园，双层天桥、四斜撑和球铰分件。不锈钢遮阳、玻璃及花岗岩裙板可近看。逐层收分标高仍有估算。 [吉隆坡双子塔](artifacts/landmarks/research/petronas-towers/README.md)
 
-- 圣巴西尔大教堂按保护平面区分九座原建教堂、两座下堂、双门廊和东南钟楼。四座正向彩绘铜顶采用两向照片核实的纹样。近距可看西阶踏面、廊窗和钟楼透孔，钟楼与北门廊的精确标高仍待立面图。 [圣巴西尔大教堂](artifacts/landmarks/st-basils/README.md)
+- 圣巴西尔大教堂按保护平面区分九座原建教堂、两座下堂、双门廊和东南钟楼。四座正向彩绘铜顶采用两向照片核实的纹样。近距可看西阶踏面、廊窗和钟楼透孔，钟楼与北门廊的精确标高仍待立面图。 [圣巴西尔大教堂](artifacts/landmarks/research/st-basils/README.md)
 
-- 圣索菲亚大教堂按永久外部建模，分出西双前厅、东后殿、四主墩与帆拱。中央鼓座有四十个带深度的拱窗，四塔各有一层阳台。现状铅皮露出放射接缝，修缮罩棚未纳入。 [圣索菲亚大教堂](artifacts/landmarks/hagia-sophia/README.md)
+- 圣索菲亚大教堂按永久外部建模，分出西双前厅、东后殿、四主墩与帆拱。中央鼓座有四十个带深度的拱窗，四塔各有一层阳台。现状铅皮露出放射接缝，修缮罩棚未纳入。 [圣索菲亚大教堂](artifacts/landmarks/research/hagia-sophia/README.md)
 
-- 新天鹅堡采用 1892 年建成范围，按工程图与 130 m 总长校准两段宫楼的夹角、北侧方塔和两重庭院。东门洞与西侧双层券廊可近看拱肩、挑托和进深。未建礼拜堂以铺地轮廓表示。 [新天鹅堡](artifacts/landmarks/neuschwanstein/README.md)
+- 新天鹅堡采用 1892 年建成范围，按工程图与 130 m 总长校准两段宫楼的夹角、北侧方塔和两重庭院。东门洞与西侧双层券廊可近看拱肩、挑托和进深。未建礼拜堂以铺地轮廓表示。 [新天鹅堡](artifacts/landmarks/research/neuschwanstein/README.md)
 
-- 卡兹尼神殿展示岩凿立面及近旁岩肩。六根下柱保留两根独立和四处回接关系。前庭、两段台阶、门槛孔和上层圆亭分件，背面是截出的岩体。 [卡兹尼神殿](artifacts/landmarks/petra-treasury/README.md)
+- 卡兹尼神殿展示岩凿立面及近旁岩肩。六根下柱保留两根独立和四处回接关系。前庭、两段台阶、门槛孔和上层圆亭分件，背面是截出的岩体。 [卡兹尼神殿](artifacts/landmarks/research/petra-treasury/README.md)
 
-- 哈利法塔按 828 m 通高、三类楼层平面与裙房总图重建，26 个退台标高、7 组机电带、幕墙鳍条与塔冠分件，实际退台逐层标高仍有估算。 [哈利法塔](artifacts/landmarks/burj-khalifa/README.md)
+- 哈利法塔按 828 m 通高、三类楼层平面与裙房总图重建，26 个退台标高、7 组机电带、幕墙鳍条与塔冠分件，实际退台逐层标高仍有估算。 [哈利法塔](artifacts/landmarks/research/burj-khalifa/README.md)
 
-- 青瓦台按 1991 年主馆范围重建。中央主厅单独覆盖八作顶，独立四柱门廊退入玻璃门，东西翼脊与主脊正交。两翼高度、北面窗格及彩画细部为估算。 [青瓦台本馆](artifacts/landmarks/cheong-wa-dae/README.md)
+- 青瓦台按 1991 年主馆范围重建。中央主厅单独覆盖八作顶，独立四柱门廊退入玻璃门，东西翼脊与主脊正交。两翼高度、北面窗格及彩画细部为估算。 [青瓦台本馆](artifacts/landmarks/research/cheong-wa-dae/README.md)
 
-- 布达拉宫用共同尺度拼接红山岩台、东西收分墙与红白两宫。南坡实做折返道和德阳厦约 1,500 平方米平台，窗罩、内退窗芯及金顶分件。临崖边线和逐窗逐顶待测。 [布达拉宫](artifacts/landmarks/potala-palace/README.md)
+- 布达拉宫用共同尺度拼接红山岩台、东西收分墙与红白两宫。南坡实做折返道和德阳厦约 1,500 平方米平台，窗罩、内退窗芯及金顶分件。临崖边线和逐窗逐顶待测。 [布达拉宫](artifacts/landmarks/research/potala-palace/README.md)
 
-- 匈牙利国会大厦以统一轴线建立十院、双议会厅和十六面穹顶。板岩屋面、河岸开放券廊、东侧三券入口与双狮分件，运行时继续使用程序化材质。立面逐窗、端部馆体和雕塑仍待档案图版精化。 [匈牙利国会大厦](artifacts/landmarks/hungarian-parliament/README.md)
+- 匈牙利国会大厦以统一轴线建立十院、双议会厅和十六面穹顶。板岩屋面、河岸开放券廊、东侧三券入口与双狮分件，运行时继续使用程序化材质。立面逐窗、端部馆体和雕塑仍待档案图版精化。 [匈牙利国会大厦](artifacts/landmarks/research/hungarian-parliament/README.md)
 
 新增地标的参考资料随建筑介绍提供。比萨斜塔以钟楼单体为范围，伊丽莎白塔以钟楼单体为范围，圣家堂采用 2026 年 6 月的主体状态；吴哥窟展示中心寺院，卡兹尼神殿展示外立面与其崖壁，库库尔坎神庙展示台基、四向阶梯和顶殿。

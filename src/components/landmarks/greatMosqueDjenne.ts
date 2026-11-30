@@ -1,0 +1,318 @@
+import * as THREE from 'three';
+import type { ArchitectureBuilderContext, ArchLayer } from './architectureBuilders';
+import { bar, box, bunch, footprint, frameWithHole, lathe, loftPlans, relief, sphere, stone, variation, type Plan, type Point } from './architecturalGeometry';
+
+const platformY = .30;
+const qibla = 2.27;
+const hallBack = qibla - 2.60;
+const roofY = 1.12;
+const hallHalf = 2.50;
+const courtBack = hallBack - 2.15;
+
+function rect(left: number, bottom: number, right: number, top: number): Plan[] {
+  return [[left, bottom], [right, bottom], [right, top], [left, top]];
+}
+
+function roundedRect(width: number, depth: number, radius: number): Plan[] {
+  const w = width / 2;
+  const d = depth / 2;
+  const corners: Plan[] = [[w - radius, d - radius], [-w + radius, d - radius],
+    [-w + radius, -d + radius], [w - radius, -d + radius]];
+  return corners.flatMap(([x, z], index) => Array.from({length: 5}, (_, vertex): Plan => {
+    const theta = (index + vertex / 4) * Math.PI / 2;
+    return [x + Math.cos(theta) * radius, z + Math.sin(theta) * radius];
+  }));
+}
+
+function body(w: number, d: number, topW: number, topD: number, bottom: number, top: number, x: number, z: number) {
+  const start = roundedRect(w, d, Math.min(.09, w * .24, d * .24));
+  const end = roundedRect(topW, topD, Math.min(.078, topW * .24, topD * .24));
+  return [loftPlans(start, end, bottom, top).translate(x, 0, z),
+    footprint(end, top - .017, .019).translate(x, 0, z)];
+}
+
+function pointedArch(width: number, bottom: number, top: number, rise: number): Plan[] {
+  return [[-width / 2, bottom], [width / 2, bottom],
+    ...Array.from({ length: 17 }, (_, index): Plan => {
+      const fraction = index / 8 - 1;
+      return [-fraction * width / 2, top - rise * (1 - Math.sqrt(1 - Math.abs(fraction)))];
+    })];
+}
+
+function taperedWall(geometry: THREE.BufferGeometry, face: number, yaw: number, x = 0, z = 0) {
+  const positions = geometry.getAttribute('position');
+  for (let i = 0; i < positions.count; i++) {
+    positions.setZ(i, positions.getZ(i) + face - (positions.getY(i) - platformY) * .079);
+  }
+  geometry.computeVertexNormals();
+  return geometry.rotateY(yaw).translate(x, 0, z);
+}
+
+export function buildGreatMosqueDjenne(ctx: ArchitectureBuilderContext) {
+  const adobe = stone(ctx, 0xa97c4e, .95, 0, 'plaster');
+  const roundedAdobe = stone(ctx, 0xb48758, .93, 0, 'plaster');
+  const compactEarth = stone(ctx, 0x927356, .96, 0, 'sandstone');
+  const darkEarth = stone(ctx, 0x765338, .96, 0, 'plaster');
+  const timber = stone(ctx, 0x503722, .86, 0, 'timber');
+  const clay = stone(ctx, 0xa1754d, .87, 0, 'masonry');
+  const eggshell = stone(ctx, 0xe5d8b9, .56, 0, 'plaster');
+  const fabric = stone(ctx, 0x756b52, .97, 0, 'timber');
+  const baseLift: Point = [0, -.24, 0];
+  const wallLift: Point = [0, .23, 0];
+  const hallLift: Point = [-.26, .14, -.20];
+  const roofLift: Point = [0, 1.2, -.24];
+  const towerLift: Point = [0, .49, .50];
+  const add = (id: string, mat: THREE.Material, geos: THREE.BufferGeometry[], layer: ArchLayer, lift: Point,
+    appearance: Parameters<typeof bunch>[5] = 'stone') => {
+    const mesh = bunch(ctx, mat, geos, layer, lift, appearance);
+    if (mesh) mesh.name = 'great-mosque-djenne:' + id;
+  };
+  // 10 m per unit. +Z faces the market and +X points north.
+  const courtYard: Plan[] = [[-3.75, -3.72], [3.25, -3.75], [3.43, -2.38], [3.73, -.38],
+    [3.75, 3.70], [-3.44, 3.75], [-3.52, 1.11]];
+  const upperYard = courtYard.map(([x, z]): Plan => [x * .986, z * .986]);
+  add('c01-banco-platform-and-market-cut', compactEarth, [
+    footprint(courtYard.map(([x, z]): Plan => [x * 1.045, z * 1.045]), 0, .04),
+    loftPlans(courtYard, upperYard, .034, platformY), footprint(upperYard, platformY - .022, .0225),
+  ], 'foundation', baseLift);
+
+  const stairs: THREE.BufferGeometry[] = [];
+  const stairBeads: THREE.BufferGeometry[] = [];
+  for (const [x, z, yaw, width] of [
+    [-.05, 3.70, 0, .46], [-3.47, 1.36, -Math.PI / 2, .57], [3.64, 1.43, Math.PI / 2, .53],
+    [3.47, -.93, Math.PI / 2, .43], [-3.38, -3.70, Math.PI, .32], [-.40, -3.68, Math.PI, .36],
+  ]) {
+    const place = (g: THREE.BufferGeometry) => g.rotateY(yaw).translate(x, 0, z);
+    for (let index = 0; index < 15; index++) {
+      const height = .036 + .264 * (index + 1) / 15;
+      stairs.push(place(box(width, height, .039, 0, height / 2, .454 - index * .031)));
+    }
+    for (const side of [-1, 1]) {
+      stairBeads.push(place(relief([[0, .044], [.49, .044], [.49, .075], [0, .39]], .055)
+        .rotateY(-Math.PI / 2).translate(side * (width / 2 + .021), 0, 0)));
+      stairBeads.push(place(sphere(.075, side * (width / 2 + .024), .324, .034, 12, 8)));
+    }
+  }
+  add('c08-six-stair-runs-treads', roundedAdobe, stairs, 'structure', baseLift);
+  add('c08-stair-cheeks-and-bollards', adobe, stairBeads, 'structure', baseLift);
+
+  const torons: THREE.BufferGeometry[] = [];
+  const pilasters: THREE.BufferGeometry[] = [];
+  const roofSpouts: THREE.BufferGeometry[] = [];
+  const buttress = (x: number, z: number, yaw: number, height: number, width: number, id: number) => {
+    const place = (g: THREE.BufferGeometry) => g.rotateY(yaw).translate(x, 0, z);
+    pilasters.push(...body(width * 1.13, .235, width * .68, .13, platformY, height, 0, .051).map(place));
+    pilasters.push(place(lathe([[width * .39, 0], [width * .38, .038], [width * .26, .10], [width * .12, .163],
+      [.016, .181 + .025 * variation(id)]], 0, height - .012, .048, 12)));
+    for (let row = 0; row < 4; row++) {
+      const y = .69 + row * .107 + .022 * variation(id * 13 + row);
+      if (y > height) continue;
+      const ox = -.022 + .044 * variation(id + row);
+      torons.push(place(bar([ox, y + .004, .083], [ox + .005, y + .012, .196], .018, .022)));
+    }
+  };
+  const vents: THREE.BufferGeometry[] = [];
+  const qiblaWalls: THREE.BufferGeometry[] = [];
+  const nicheReveals: THREE.BufferGeometry[] = [];
+  const bay = 5 / 15;
+  for (let index = 0; index < 15; index++) {
+    const x = (index - 7) * bay;
+    const wall = rect(-bay / 2, platformY, bay / 2, roofY + .083);
+    const vent = rect(-.020, roofY - .017, .020, roofY + .029);
+    if ([3, 7, 11].includes(index)) {
+      const opening = pointedArch(.143, platformY + .014, .655, .103);
+      qiblaWalls.push(taperedWall(frameWithHole(wall, opening, .10).translate(x, 0, -.10), qibla, 0));
+      nicheReveals.push(taperedWall(frameWithHole(rect(-.112, platformY, .112, .70), opening, .12)
+        .translate(x, 0, .002), qibla, 0));
+    } else if (index % 2 === 0) {
+      qiblaWalls.push(taperedWall(frameWithHole(wall, vent, .1).translate(x, 0, -.10), qibla, 0));
+      vents.push(box(.035, .040, .012, x, roofY + .005, qibla - .163));
+    } else {
+      qiblaWalls.push(taperedWall(relief(wall, .1).translate(x, 0, -.10), qibla, 0));
+    }
+  }
+  const eastButtresses = [-2.34, -2.17, -1.99, -1.80, -1.64, -.99, -.80, -.61, -.44,
+    .44, .61, .80, .99, 1.64, 1.80, 1.99, 2.17, 2.34];
+  for (const [index, x] of eastButtresses.entries()) {
+    buttress(x, qibla - .02, 0, roofY + .076 + .018 * variation(index), .135, index);
+  }
+  buttress(-2.495, qibla, -.21, roofY + .19, .201, 18);
+  buttress(2.495, qibla, .21, roofY + .19, .201, 19);
+  add('c03-1m-east-wall-with-vents', adobe, qiblaWalls, 'structure', wallLift);
+  add('c03-set-back-qibla-vent-closures', darkEarth, vents, 'facade', wallLift, 'recess');
+  add('c04-three-interior-mihrab-recesses', roundedAdobe, nicheReveals, 'structure', wallLift);
+
+  const towers: THREE.BufferGeometry[] = [];
+  const crown: THREE.BufferGeometry[] = [];
+  const eggs: THREE.BufferGeometry[] = [];
+  for (const [index, x, height, width] of [[0, -1.31, 1.73, .57], [1, 0, 1.90, .70], [2, 1.31, 1.757, .59]]) {
+    const z = qibla + .025;
+    const shoulder = height - .41;
+    const levels = [platformY, .69, .84, shoulder];
+    const sections = levels.map((y) => {
+      const fraction = (y - platformY) / (shoulder - platformY);
+      const plan = roundedRect(width * (1 - .25 * fraction), .73 - .16 * fraction, .078);
+      return plan.map(([px, pz]): Plan => [x + px, y <= .69 ? Math.max(z + pz, qibla + .11) : z + pz]);
+    });
+    for (let level = 1; level < levels.length; level++) {
+      towers.push(loftPlans(sections[level - 1], sections[level], levels[level - 1], levels[level]));
+    }
+    towers.push(footprint(sections[3], shoulder - .018, .018),
+      ...body(width * .74, .56, width * .60, .39, shoulder - .014, shoulder + .18, x, z - .018));
+    const tip = shoulder + .18;
+    crown.push(lathe([[.102, 0], [.095, .043], [.074, .097], [.053, .154], [.028, .204], [.010, .214]],
+      x, tip - .006, z - .018, 14));
+    eggs.push(sphere(.025, 0, 0, 0, 12, 8).scale(.88, 1.33, .88).translate(x, height - .026, z - .018));
+    for (const edge of [-1, 1]) {
+      const offset = edge * width * .37;
+      towers.push(...body(width * .18, .174, width * .119, .095, platformY, shoulder + .023, x + offset, z + .285));
+      crown.push(lathe([[.044, 0], [.037, .033], [.024, .079], [.006, .109]], x + offset, shoulder,
+        z + .283, 10));
+    }
+    for (let row = 0; row < (index === 1 ? 9 : 8); row++) {
+      const y = .57 + .093 * row;
+      const fraction = (y - platformY) / (shoulder - platformY);
+      const zFace = z + THREE.MathUtils.lerp(.365, .285, fraction);
+      for (let col = 0; col < (row >= 6 ? 3 : 5); col++) {
+        const count = row >= 6 ? 3 : 5;
+        const px = x + (col / (count - 1) - .5) * width * (1 - .27 * fraction) * .81;
+        const projection = .053 + .017 * variation(index * 90 + row * 7 + col);
+        torons.push(bar([px, y - .003, zFace - .028], [px - .008, y + .011, zFace + projection], .023, .019));
+      }
+      if (row > 2) {
+        for (const side of [-1, 1]) {
+          const dx = x + side * width * .5 * (1 - .25 * fraction);
+          torons.push(bar([dx - side * .023, y, z + .11], [dx + side * .060, y + .003, z + .097], .019));
+        }
+      }
+    }
+    for (let row = 0; row < 2; row++) {
+      const y = shoulder + .079 + row * .159;
+      torons.push(bar([x, y, z - .03], [x, y + .01, z + (row ? .13 : .276)], .023));
+    }
+  }
+  add('c04-three-projecting-battered-towers', adobe, towers, 'structure', towerLift);
+  add('c05-earthen-spire-caps', roundedAdobe, crown, 'crown', towerLift);
+  add('c05-three-ostrich-egg-finials', eggshell, eggs, 'crown', towerLift, 'accent');
+
+  const perimeter: THREE.BufferGeometry[] = [];
+  const portals: THREE.BufferGeometry[] = [];
+  const doorLeaves: THREE.BufferGeometry[] = [];
+  for (const side of [-1, 1]) {
+    const yaw = side * Math.PI / 2;
+    const mid = (qibla + courtBack) / 2;
+    const place = (g: THREE.BufferGeometry) => taperedWall(g, hallHalf, yaw, 0, mid);
+    const panelWidth = (qibla - courtBack) / 14;
+    for (let i = 0; i < 14; i++) {
+      const left = (i - 7) * panelWidth;
+      const x = left + panelWidth / 2;
+      const wall = rect(left, platformY, left + panelWidth, roofY + .073);
+      const isGate = side === 1 ? i === 3 || i === 9 : i === 4 || i === 10;
+      const isNorthEntry = side === 1 && i === 3;
+      const isTallWindow = side === -1 && (i === 1 || i === 3 || i === 6 || i === 9);
+      let hole = isTallWindow ? rect(-.025, .58, .025, .725) : rect(-.029, .835, .029, .928);
+      if (isGate) {
+        hole = isNorthEntry ? pointedArch(.218, platformY + .012, .73, .104)
+          : rect(-.080, platformY + .011, .080, .65);
+      }
+      perimeter.push(place(frameWithHole(wall, hole.map(([u, y]) => [x + u, y]), .152).translate(0, 0, -.152)));
+      if (isGate) {
+        const reveal = isNorthEntry ? pointedArch(.261, platformY + .004, .762, .103)
+          : rect(-.101, platformY + .005, .101, .674);
+        portals.push(place(frameWithHole(reveal, hole, .047).translate(x, 0, -.008)));
+        if (side === -1) {
+          doorLeaves.push(place(box(.024, .325, .12, x - .064, .474, -.066)),
+            place(relief([[-.102, .664], [.102, .664], [.065, .728], [-.065, .728]], .027).translate(x, 0, .012)));
+        }
+      } else {
+        portals.push(place(isTallWindow ? box(.055, .151, .012, x, .651, -.146) : box(.061, .092, .012, x, .880, -.146)));
+      }
+    }
+    for (let index = 0; index < 14; index++) {
+      const z = courtBack + index * panelWidth;
+      buttress(side * 2.49, z + .012, yaw, roofY + side * .012, .168, index + 28);
+    }
+  }
+  add('c06-recessed-south-door-leaves-and-screens', timber, doorLeaves, 'facade', wallLift, 'dark');
+  const rearBays = 11;
+  for (let i = 0; i < rearBays; i++) {
+    const dx = 5 / rearBays;
+    const x = (i - 5) * dx;
+    const place = (g: THREE.BufferGeometry) => taperedWall(g.translate(x, 0, -.139), -courtBack, Math.PI);
+    const wall = rect(-dx / 2, platformY, dx / 2, roofY + .046);
+    const cut = i === 4 || i === 6 ? pointedArch(.22, .321, .71, .084) : rect(-.028, .82, .028, .925);
+    perimeter.push(place(frameWithHole(wall, cut, .139)));
+    buttress(-x, courtBack, Math.PI, roofY + .047, .153, i + 62);
+  }
+  add('c07-c12-west-and-side-walls-with-deep-openings', adobe, perimeter, 'structure', wallLift);
+  add('c12-northern-and-side-portals-and-vents', darkEarth, portals, 'facade', wallLift);
+  add('c03-c07-buttresses-and-parapet-tips', roundedAdobe, pilasters, 'facade', wallLift);
+  add('c06-palm-toron-wall-and-tower-batches', timber, torons, 'facade', towerLift, 'dark');
+
+  const pillars: THREE.BufferGeometry[] = [];
+  const arches: THREE.BufferGeometry[] = [];
+  const rafters: THREE.BufferGeometry[] = [];
+  for (let row = 0; row < 9; row++) {
+    const z = hallBack + .14 + row * .285;
+    for (let col = 0; col < 10; col++) {
+      const x = (col - 4.5) * .502;
+      pillars.push(...body(.207, .203, .163, .168, platformY, .92, x, z));
+      rafters.push(bar([x, .993, z - .15], [x, 1.014, z + .15], .044));
+      if (col === 9) continue;
+      const inner = pointedArch(.305, platformY + .016, .879, .153);
+      arches.push(frameWithHole(rect(-.251, platformY, .251, 1.04), inner, .123).translate(x + .251, 0, z - .0615));
+    }
+  }
+  add('c02-ninety-rectangular-interior-piers', adobe, pillars, 'structure', hallLift);
+  add('c02-nine-arcade-walls-with-pointed-openings', roundedAdobe, arches, 'structure', hallLift);
+  add('c02-palm-purlins-below-the-roof', timber, rafters, 'facade', hallLift, 'dark');
+
+  const arcades: THREE.BufferGeometry[] = [];
+  const gallery = (span: number, depth: number, n: number, yaw: number, x: number, z: number) => {
+    const pitch = span / n;
+    for (let index = 0; index < n; index++) {
+      const outer = rect(-pitch * .5, platformY, pitch * .5, roofY);
+      const cut = pointedArch(Math.min(.27, pitch * .76), platformY + .014, .869, .132);
+      arcades.push(frameWithHole(outer, cut, depth).translate((index + .5 - n / 2) * pitch, 0, -depth / 2)
+        .rotateY(yaw).translate(x, 0, z));
+    }
+  };
+  gallery(4.6, .126, 13, 0, 0, courtBack + .38);
+  for (const side of [-1, 1]) gallery(1.84, .124, 6, side * Math.PI / 2, side * 2.09, (courtBack + hallBack) / 2);
+  add('c07-three-courtyard-arcades', adobe, arcades, 'structure', wallLift);
+  add('c07-open-courtyard-and-prayer-hall-floors', fabric, [
+    box(4.62, .016, 1.991, 0, platformY + .005, (hallBack + courtBack) / 2),
+    box(4.87, .017, 2.52, 0, platformY + .008, (hallBack + qibla) / 2),
+  ], 'foundation', baseLift);
+
+  const stairHouses: THREE.BufferGeometry[] = [];
+  for (const [x, z] of [[-2.20, courtBack + .40], [2.19, hallBack + .10]]) {
+    stairHouses.push(...body(.46, .53, .39, .46, platformY, roofY + .19, x, z));
+    stairHouses.push(box(.21, .21, .014, x, roofY + .045, z + .248));
+  }
+  add('c09-two-roof-stair-enclosures', roundedAdobe, stairHouses, 'structure', wallLift);
+
+  const roofDecks: THREE.BufferGeometry[] = [box(4.99, .079, qibla - hallBack, 0, roofY, (qibla + hallBack) / 2),
+    box(4.96, .068, .42, 0, roofY - .012, courtBack + .21)];
+  for (const side of [-1, 1]) roofDecks.push(box(.49, .068, hallBack - courtBack, side * 2.26, roofY - .012, (courtBack + hallBack) / 2));
+  add('c10-flat-earthen-roof-and-side-galleries', adobe, roofDecks, 'crown', roofLift);
+  const pots: THREE.BufferGeometry[] = [];
+  for (let row = 0; row < 8; row++) {
+    for (let col = 0; col < 13; col++) {
+      const x = (col - 6) * .347 + (variation(row * 13 + col) - .5) * .06;
+      const z = hallBack + .17 + row * .311;
+      pots.push(lathe([[.046, 0], [.051, .012], [.039, .034], [.022, .044], [.009, .045]],
+        x, roofY + .039, z, 10));
+    }
+  }
+  for (const side of [-1, 1]) {
+    for (let index = 0; index < 7; index++) {
+      const z = hallBack - .15 - index * .296;
+      const x = 2.35 * side;
+      roofSpouts.push(new THREE.CylinderGeometry(.022, .020, .23, 9, 1, true, 0, Math.PI)
+        .rotateZ(-side * Math.PI / 2).translate(x, roofY - .006, z));
+    }
+  }
+  add('c10-terracotta-vent-caps', clay, pots, 'crown', roofLift);
+  add('c11-open-ceramic-runoff-spouts', clay, roofSpouts, 'crown', roofLift);
+}
