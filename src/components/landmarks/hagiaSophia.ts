@@ -22,19 +22,32 @@ function coveredDome(x: number, z: number, rx: number, rz: number, sill: number,
   const roof = gridSurface(panels * 3, 18, (u, v) => surface(start + sweep * (1 - u), v * Math.PI / 2));
   const seams = Array.from({ length: panels }, (_, i) => gridSurface(2, 16, (u, v) =>
     surface(start + (i + (1 - u) * .10) * sweep / panels, v * Math.PI / 2, .07)));
-  return { roof, seams };
+  // Hagia Sophia's lead shell is divided by forty pronounced radial ribs.
+  // Thin surface seams disappear at architectural viewing distance, so each
+  // division is also built as a shallow raised lead batten.
+  const ribs: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < panels; i++) {
+    const a = start + (.5 + i) * sweep / panels;
+    let previous = surface(a, 0, .105);
+    for (let step = 1; step <= 16; step++) {
+      const current = surface(a, (step / 16) * Math.PI / 2, .105);
+      ribs.push(bar(previous, current, Math.max(.10, (rx + rz) * .0042), .075));
+      previous = current;
+    }
+  }
+  return { roof, seams, ribs };
 }
 
 export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
-  const plaster = stone(ctx, 0xc69980, .87, 0, 'plaster');
-  const brick = stone(ctx, 0x9e5946, .88, 0, 'masonry');
-  const ashlar = stone(ctx, 0xbfb29b, .84, 0, 'sandstone');
-  const pale = stone(ctx, 0xc9b399, .81, 0, 'masonry');
+  const plaster = stone(ctx, 0xbfa18f, .88, 0, 'plaster');
+  const brick = stone(ctx, 0x965341, .90, 0, 'masonry');
+  const ashlar = stone(ctx, 0xb9ad99, .86, 0, 'sandstone');
+  const pale = stone(ctx, 0xc3b19e, .83, 0, 'masonry');
   const bronze = stone(ctx, 0x574737, .63, .43, 'bronze');
   const gold = stone(ctx, 0xbc9c51, .32, .8, 'gildedMetal');
-  const lead = pbrMat(ctx, { color: 0x636a6c, roughness: .65, metalness: .41, surface: 'wroughtIron',
+  const lead = pbrMat(ctx, { color: 0x5d6465, roughness: .78, metalness: .2, surface: 'wroughtIron',
     side: THREE.DoubleSide });
-  const lap = pbrMat(ctx, { color: 0x535e60, roughness: .70, metalness: .36, side: THREE.DoubleSide });
+  const lap = pbrMat(ctx, { color: 0x474f51, roughness: .8, metalness: .18, side: THREE.DoubleSide });
   const vault = pbrMat(ctx, { color: 0xa68966, roughness: .9, metalness: 0, side: THREE.DoubleSide });
   const glass = ctx.registerNightGlow(stone(ctx, 0x4a4b44, .38, .08, 'architecturalGlass'), 0xffcb80, .54, 0);
   const add = (id: string, mat: THREE.Material, pieces: Geometry[], layer: Parameters<typeof bunch>[3],
@@ -185,6 +198,7 @@ export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
   add('c03-drum-recessed-glass', glass, drumGlass, 'facade', [0, 1.12, 0], 'glazing');
   add('c03-main-lead-shell', lead, [mainRoof.roof], 'crown', [0, 1.54, 0], 'dark');
   add('c03-forty-lead-seams', lap, mainRoof.seams, 'crown', [0, 1.54, 0], 'dark');
+  add('c03-forty-lead-ribs', lap, mainRoof.ribs, 'crown', [0, 1.54, 0], 'dark');
   add('c03-interior-dome-shell', vault, [gridSurface(96, 22, (u, v) => {
     const a = TURN * u;
     const h = v * Math.PI / 2;
@@ -216,6 +230,7 @@ export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
     add(id + '-glazing', glass, panes, 'facade', lift, 'glazing');
     add(id + '-lead', lead, [top.roof], 'crown', lift, 'dark');
     add(id + '-seams', lap, top.seams, 'crown', lift, 'dark');
+    add(id + '-ribs', lap, top.ribs, 'crown', lift, 'dark');
   };
   for (const end of [-1, 1]) {
     const east = end > 0;

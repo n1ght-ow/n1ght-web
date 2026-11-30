@@ -1,5 +1,5 @@
 component_id,category,element,location,count,arrangement,joints,dimensions,scale_evidence,evidence_ids,evidence_locator,target_period,count_status,size_status,material_status,notes
-empire-state-c01,foundation,五层街墙基座,5th Ave、W 33rd、W 34th 及西侧街廓,1 座连续基座,占满半个街廓，五层高，向塔身两级内收,与街道红线齐平，向上接 21 层退台；第五大道主入口居中,基底包络未由实测总图确认,NPS/LPC 立面描述,S03;S04,NPS p.4；LPC pp.15–16,1931,已证实,未确认,已证实,底层后市店面改造不应替算 1931 原状
+empire-state-c01,foundation,五层街墙基座,5th Ave、W 33rd、W 34th 及西侧街廓,1 座连续基座,占满半个街廓，五层高，向塔身两级内收,与街道红线齐平，向上接 21 层退台；第五大道主入口居中,东西约 129.2 m × 南北约 57.0 m；五层街墙逐段退进尺寸仍待图,Getty CONA 总尺寸；NPS/LPC 立面描述,S03;S04;S08,CONA full record；NPS p.4；LPC pp.15–16,1931,已证实,已证实,已证实,底层后市店面改造不应替算 1931 原状；总尺寸采用建筑外包络
 empire-state-c02,opening,第五大道主入口,东立面中央,1 组,中央双门+两侧旋转门；上方三层高、三跨宽窗组,巨型石柱框住入口，顶部石鹰与「EMPIRE STATE」铭文,入口总宽、柱距和门高未量测,NPS 建筑描述,S03,NPS p.4,1931,已证实,未确认,已证实,主入口是第五大道东面，不是 33/34 街入口
 empire-state-c03,opening,33/34 街入口,南、北立面,34 街 2 个，33 街 2 个,34 街入口略外凸；33 街入口内凹，侧门与前转门组合,金属雨棚与黑色花岗岩店面带延续到街角,门宽、凹进深度和雨棚挑出未确认,NPS 建筑描述,S03,NPS p.4,1931,已证实,未确认,已证实,后期店面可能更换，需以 1930 年代照片和 LPC 图页区分
 empire-state-c04,structure,退台体量,塔身第 5–86 层,主要 6 个楼层退台,5 层基座顶、21、25、30、72、81、85 层依次收进；86 层开放平台,退台处与电梯分区、楼层面积递减和金属窗带收头相连,各退台平面尺寸未公开；NPS 给出楼层号,国家历史地标提名,S03,NPS p.4；LPC pp.15–16,1931,已证实,未确认,已证实,各退台平面尺寸应由同期分层图校准

@@ -36,10 +36,12 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
   const iron = stone(ctx, 0x262a28, .56, .32, 'wroughtIron');
   const grass = stone(ctx, 0x4d6043, .95, 0, 'plaster');
   const glass = ctx.registerNightGlow(stone(ctx, 0x343c42, .18, .08, 'architecturalGlass'), 0xffd292, .69, .02);
+  const lampGlass = ctx.registerNightGlow(stone(ctx, 0x211f1a, .16, .10, 'architecturalGlass'), 0xffbd72, 1.25, .02);
   const add = (id: string, mat: THREE.Material, geometry: THREE.BufferGeometry[], layer: ArchLayer, lift: Point,
     appearance: Parameters<typeof bunch>[5] = 'stone') => {
     const mesh = bunch(ctx, mat, geometry, layer, lift, appearance);
     if (mesh) mesh.name = 'white-house:' + id;
+    return mesh;
   };
   const baseLift: Point = [0, -.25, 0];
   const wallLift: Point = [0, .3, 0];
@@ -58,6 +60,7 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
   const profiles: THREE.BufferGeometry[] = [];
   const panes: THREE.BufferGeometry[] = [];
   const sash: THREE.BufferGeometry[] = [];
+  const dentils: THREE.BufferGeometry[] = [];
   const stoneBands: THREE.BufferGeometry[] = [];
   const facade = (centers: number[], span: number, yaw: number, normal: number, kind: 'north' | 'south' | 'side') => {
     const place = (geometry: THREE.BufferGeometry) => geometry.translate(0, 0, normal).rotateY(yaw);
@@ -86,13 +89,20 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
         profiles.push(place(box(width + .064, .022, .073, center, bottom - .014, .013)));
         if (level === 1 && !centerDoor) {
           const pediment: Plan[] = [-1, -.75, -.5, -.25, 0, .25, .5, .75, 1].map((t): Plan => [
-            center + t * .139, top + .067 + .063 * (index % 2 ? Math.sqrt(1 - t * t) : 1 - Math.abs(t)),
+            center + t * .139,
+            top + .061 + .044 * (index % 2 ? Math.pow(1 - t * t, .72) : 1 - Math.abs(t)),
           ]);
-          profiles.push(place(relief([[center - .139, top + .052], [center + .139, top + .052], ...[...pediment].reverse()], .030)));
+          profiles.push(place(relief([[center - .139, top + .045], [center + .139, top + .045],
+            ...[...pediment].reverse()], .022)));
           for (let segment = 1; segment < pediment.length; segment++) {
             const [ax, ay] = pediment[segment - 1];
             const [bx, by] = pediment[segment];
-            profiles.push(place(bar([ax, ay, .041], [bx, by, .041], .012, .021)));
+            profiles.push(place(bar([ax, ay, .029], [bx, by, .029], .008, .014)));
+          }
+          for (let block = -4; block <= 4; block++) {
+            const t = block / 4;
+            dentils.push(place(box(.013, .011, .024,
+              center + t * .112, top + .039 - .010 * Math.abs(t), .037)));
           }
         } else if (!arched) {
           profiles.push(place(box(width + .06, .027, .057, center, top + .042, .012)));
@@ -101,9 +111,10 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
           sash.push(place(box(.0065, top - bottom - arched * .55, .014, center + width * fraction,
             (top + bottom - arched * .55) / 2, -.078)));
         }
-        for (let row = 1; row < (level === 0 ? 4 : 7); row++) {
-          const height = top - bottom - arched * .65;
-          sash.push(place(box(width, row === 3 ? .011 : .006, .013, center, bottom + row * height / (level === 0 ? 4 : 7), -.078)));
+        const windowHeight = top - bottom - arched * .65;
+        for (let row = 1; row < 4; row++) {
+          sash.push(place(box(width, row === 2 ? .012 : .0065, .013,
+            center, bottom + row * windowHeight / 4, -.078)));
         }
       }
     }
@@ -119,10 +130,22 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
   for (const direction of [-1, 1]) {
     facade([-1, -.53, 0, .53, 1], halfDepth * 2, direction * Math.PI / 2, halfWidth, 'side');
   }
-  add('c02-c07-residence-openings-and-stone-reveals', limestone, reveals, 'structure', wallLift);
+  const residenceOpenings = add('c02-c07-residence-openings-and-stone-reveals', limestone, reveals,
+    'structure', wallLift);
+  if (residenceOpenings) residenceOpenings.userData.bayCount = bayPositions.length;
   add('c07-window-surrounds-and-pediments', trim, profiles, 'facade', wallLift);
   add('c07-recessed-glazing', glass, panes, 'facade', wallLift, 'glazing');
-  add('c07-sash-muntins', trim, sash, 'facade', wallLift);
+  const sashBatch = add('c07-sash-muntins', trim, sash, 'facade', wallLift);
+  if (sashBatch) {
+    sashBatch.userData.windowLayout = {
+      columns: 3,
+      rows: 4,
+      panesPerWindow: 12,
+      doubleHungMeetingRail: true,
+    };
+  }
+  const dentilBatch = add('c07-window-dentils', trim, dentils, 'facade', wallLift);
+  if (dentilBatch) dentilBatch.userData.dentilCount = dentils.length;
   add('c08-dentils-and-stringcourses', trim, stoneBands, 'facade', wallLift);
 
   const column = (x: number, z: number, bottom: number, top: number, rotation: number) => {
@@ -161,6 +184,17 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
     footprint(sector(1.075), 1.77, .124),
     footprint(sector(1.10), 1.879, .049),
   ];
+  const southDentils: THREE.BufferGeometry[] = [];
+  for (let index = 0; index <= 30; index++) {
+    const angle = (index / 30 - .5) * Math.PI;
+    const [x, z] = southArc(1.091, angle);
+    const tangent = Math.atan2(
+      southArc(1.091, angle + .002)[0] - southArc(1.091, angle - .002)[0],
+      southArc(1.091, angle + .002)[1] - southArc(1.091, angle - .002)[1],
+    );
+    southDentils.push(box(.014, .025, .021, 0, 0, 0)
+      .rotateY(tangent).translate(x, 1.751, z));
+  }
   const southDoors: THREE.BufferGeometry[] = [];
   const southFrames: THREE.BufferGeometry[] = [];
   const arcCount = 7;
@@ -237,6 +271,7 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
     }
   }
   add('c04-south-portico-masonry-and-arches', limestone, southStone, 'structure', southLift);
+  add('c04-south-portico-dentil-course', trim, southDentils, 'facade', southLift);
   add('c04-six-ionic-columns', trim, southColumns, 'structure', southLift);
   add('c05-curved-truman-balcony-and-stair-ironwork', iron, rail, 'facade', southLift, 'dark');
   add('c06-two-south-stair-flights', trim, steps, 'structure', southLift);
@@ -251,6 +286,18 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
     bar([.88, 1.972, northEdge - .014], [0, 2.330, northEdge - .014], .041, .053),
     box(1.74, .032, .075, 0, 1.970, northEdge),
   ];
+  const northDentils: THREE.BufferGeometry[] = [];
+  for (let index = 0; index <= 24; index++) {
+    const x = (index / 24 - .5) * 1.66;
+    northDentils.push(box(.015, .024, .026, x, 1.944, northEdge - .026));
+  }
+  for (const side of [-1, 1]) {
+    for (let index = 1; index <= 10; index++) {
+      const t = index / 11;
+      northDentils.push(box(.014, .022, .025,
+        side * .86 * (1 - t), 1.963 + .352 * t, northEdge - .026).rotateZ(side * .665));
+    }
+  }
   const northColumns: THREE.BufferGeometry[] = [];
   for (const x of [-.755, -.251, .251, .755]) northColumns.push(...column(x, northEdge + .076, terrace, 1.830, Math.PI));
   for (const x of [-.755, .755]) {
@@ -265,8 +312,41 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
     northTrim.push(bar([x, 1.825, -1.62], [x, 1.649, -1.62], .010),
       cylinder(.038, .030, .062, x, 1.592, -1.62, 8));
   }
+  const fanlightRadius = .132;
+  const fanlightY = 1.095;
+  const fanlightZ = -halfDepth - .022;
+  const fanlightGlass: THREE.BufferGeometry[] = [
+    new THREE.CircleGeometry(fanlightRadius, 24, 0, Math.PI)
+      .rotateY(Math.PI).translate(0, fanlightY, fanlightZ),
+  ];
+  northTrim.push(new THREE.TorusGeometry(fanlightRadius + .018, .018, 6, 24, Math.PI)
+    .rotateY(Math.PI).translate(0, fanlightY, fanlightZ - .006));
+  for (const angle of [Math.PI / 6, Math.PI / 3, Math.PI / 2, Math.PI * 2 / 3, Math.PI * 5 / 6]) {
+    northTrim.push(bar([0, fanlightY, fanlightZ - .013],
+      [Math.cos(angle) * fanlightRadius * .96, fanlightY + Math.sin(angle) * fanlightRadius * .96,
+        fanlightZ - .013], .008, .009));
+  }
+  const porticoLamp: THREE.BufferGeometry[] = [];
+  const porticoLampGlass: THREE.BufferGeometry[] = [];
+  const lampZ = (northEdge - halfDepth) / 2;
+  porticoLamp.push(bar([0, 1.885, lampZ], [0, 1.035, lampZ], .010, .010),
+    box(.145, .021, .145, 0, 1.034, lampZ), box(.164, .025, .164, 0, .826, lampZ));
+  for (const [dx, dz] of [[-.061, -.061], [-.061, .061], [.061, -.061], [.061, .061]]) {
+    porticoLamp.push(box(.012, .205, .012, dx, .930, lampZ + dz));
+  }
+  porticoLamp.push(new THREE.ConeGeometry(.105, .085, 4).rotateY(Math.PI / 4).translate(0, 1.035, lampZ));
+  porticoLampGlass.push(box(.112, .178, .112, 0, .930, lampZ));
   add('c03-north-pediment-porte-cochere-and-steps', trim, northTrim, 'structure', northLift);
-  add('c03-north-four-front-and-two-return-columns', trim, northColumns, 'structure', northLift);
+  add('c03-north-portico-dentil-course', trim, northDentils, 'facade', northLift);
+  const northColumnBatch = add('c03-north-four-front-and-two-return-columns', trim, northColumns,
+    'structure', northLift);
+  if (northColumnBatch) {
+    northColumnBatch.userData.frontColumns = 4;
+    northColumnBatch.userData.returnColumns = 2;
+  }
+  add('c03-north-fanlight-glazing', glass, fanlightGlass, 'facade', northLift, 'glazing');
+  add('c03-portico-hanging-lantern-and-chain', iron, porticoLamp, 'facade', northLift, 'dark');
+  add('c03-portico-lantern-glazing', lampGlass, porticoLampGlass, 'facade', northLift, 'glazing');
 
   const balustrade: THREE.BufferGeometry[] = [];
   const baluster = [[.016, 0], [.017, .02], [.011, .049], [.015, .066], [.009, .094], [.014, .135]] satisfies Plan[];
@@ -311,14 +391,56 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
   add('c09-flagpole', iron, [cylinder(.011, .008, .73, 0, 2.256, .1, 12)], 'crown', roofLift, 'dark');
 
   for (const side of [-1, 1]) {
-    const x = side * 3.28;
-    const pieces: THREE.BufferGeometry[] = [box(1.43, .12, .65, x, .135, .22), box(1.43, .49, .15, x, .369, -.06),
-      box(1.46, .086, .65, x, .641, .22)];
+    const x = side * 3.365;
+    const length = 1.65;
+    const depth = .72;
+    const openZ = .51;
+    const roof = add('c10-open-colonnade-' + side + '-roof-floor', limestone, [
+      box(length, .105, depth, x, .138, .20),
+      box(length + .08, .074, depth + .08, x, .675, .20),
+      box(length + .11, .042, .13, x, .712, openZ - .015),
+    ], 'structure', [side * .40, .18, 0]);
+    const columns: THREE.BufferGeometry[] = [];
     for (let index = 0; index < 7; index++) {
-      const cx = x + (index - 3) * .21;
-      pieces.push(cylinder(.031, .024, .401, cx, .199, .465, 20),
-        box(.080, .024, .079, cx, .60, .465), box(.072, .023, .067, cx, .193, .465));
+      const cx = x + (index - 3) * (length - .17) / 6;
+      columns.push(cylinder(.034, .026, .462, cx, .183, openZ, 20),
+        box(.083, .026, .083, cx, .654, openZ), box(.074, .022, .074, cx, .176, openZ));
     }
-    add('c10-colonnade-end-' + side, limestone, pieces, 'structure', [side * .45, .18, 0]);
+    const openColumns = add('c10-open-colonnade-' + side + '-columns', trim, columns,
+      'structure', [side * .40, .18, 0]);
+    if (openColumns) {
+      openColumns.userData.columnCount = 7;
+      openColumns.userData.bayCount = 6;
+      openColumns.userData.axisZ = openZ;
+      openColumns.userData.axisX = x;
+      openColumns.userData.bayPitch = (length - .17) / 6;
+    }
+    if (roof) roof.userData.bayCount = 6;
+
+    const recess: THREE.BufferGeometry[] = [];
+    const recessGlass: THREE.BufferGeometry[] = [];
+    const recessTrim: THREE.BufferGeometry[] = [];
+    for (let index = 0; index < 6; index++) {
+      const cx = x + (index - 2.5) * (length - .17) / 6;
+      const isDoor = index === 2 || index === 3;
+      const bayWidth = (length - .17) / 6 - .038;
+      const sill = isDoor ? .135 : .315;
+      const top = isDoor ? .585 : .575;
+      recess.push(box(bayWidth, top - .125, .095, cx, ((top + .125) / 2), -.055));
+      recessGlass.push(box(bayWidth - .047, top - sill, .018, cx, (top + sill) / 2, -.107));
+      recessTrim.push(box(.023, top - .122, .035, cx - bayWidth / 2 + .011, (top + .122) / 2, -.108),
+        box(.023, top - .122, .035, cx + bayWidth / 2 - .011, (top + .122) / 2, -.108),
+        box(bayWidth, .024, .037, cx, top, -.108));
+      if (!isDoor) recessTrim.push(box(bayWidth, .025, .039, cx, sill, -.108));
+      for (const dx of [-.031, .031]) {
+        recessTrim.push(box(.006, top - sill - .018, .022, cx + dx, (top + sill) / 2, -.118));
+      }
+    }
+    add('c10-open-colonnade-' + side + '-inner-wall-piers', trim, recess, 'structure',
+      [side * .40, .18, 0]);
+    add('c10-open-colonnade-' + side + '-recessed-doors-and-windows', glass, recessGlass,
+      'facade', [side * .40, .18, 0], 'glazing');
+    add('c10-open-colonnade-' + side + '-jambs-and-sills', trim, recessTrim,
+      'facade', [side * .40, .18, 0]);
   }
 }

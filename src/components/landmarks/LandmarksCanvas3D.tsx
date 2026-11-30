@@ -1392,7 +1392,7 @@ export function LandmarksCanvas3D(props: LandmarksCanvas3DProps) {
       {activeLandmark && (
         <div
           aria-label="建筑结构观察点"
-          className="pointer-events-none absolute inset-0 overflow-hidden"
+          className="pointer-events-none absolute inset-0 z-30 overflow-hidden"
         >
           {activeLandmark.hotspots.map((hs, idx) => {
             const isSelected = activeHotspotId === hs.id;

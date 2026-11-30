@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ArchitectureBuilderContext } from './architectureBuilders';
-import { bar, box, bunch, cylinder, footprint, lathe, loftPlans, pbrMat, relief, semicircularArch, shape,
+import { bar, box, bunch, cylinder, footprint, lathe, loftPlans, pbrMat, relief, semicircularArch, shape, sphere,
   stone, type Plan, type Point } from './architecturalGeometry';
 
 const UNIT = 20;
@@ -12,7 +12,7 @@ function frameProfile(width: number, top: number, bottom = 0): Plan[] {
 }
 
 export function buildNeuschwanstein(ctx: ArchitectureBuilderContext) {
-  const dolomite = stone(ctx, 0x797b70, .96, 0, 'sandstone');
+  const dolomite = stone(ctx, 0x66695f, .97, 0, 'sandstone');
   const limestone = stone(ctx, 0xd4cdbd, .83, 0, 'sandstone');
   const trimStone = stone(ctx, 0xeee2cf, .86, 0, 'sandstone');
   const brick = stone(ctx, 0xa75440, .88, 0, 'masonry');
@@ -25,6 +25,7 @@ export function buildNeuschwanstein(ctx: ArchitectureBuilderContext) {
     lift: Point, role: Parameters<typeof bunch>[5] = 'stone') => {
     const mesh = bunch(ctx, material, geometries.map(g => g.scale(1 / UNIT, 1 / UNIT, 1 / UNIT)), layer, lift, role);
     if (mesh) mesh.name = 'neuschwanstein:' + id;
+    return mesh;
   };
 
   // Castle grid follows the gate and courtyard wing. The upper Palas turns
@@ -97,10 +98,18 @@ export function buildNeuschwanstein(ctx: ArchitectureBuilderContext) {
     flashings.push(place(bar([-length / 2 - .48, y + rise + .07, 0], [length / 2 + .48, y + rise + .07, 0], .16)));
   };
 
-  const palas = [{ id: 'throne', x: -53, z: .7, w: 21.4, l: 22.8, yaw: .235, top: 50.1, rise: 12.7,
+  const palas = [{ id: 'throne', x: -53, z: .7, w: 21.4, l: 22.8, yaw: .235, top: 50.1, rise: 18.5,
     lengths: [5, 3, 5, 5, 6], dormers: [4, 3] as [number, number] },
-  { id: 'residence', x: -24.9, z: -1.7, w: 22.6, l: 34.1, yaw: .01, top: 47.9, rise: 12.3,
+  { id: 'residence', x: -24.9, z: -1.7, w: 22.6, l: 34.1, yaw: .01, top: 47.9, rise: 18.0,
     lengths: [5, 6, 7, 6, 7], dormers: [5, 5] as [number, number] }];
+  const palasRoofPlanes: Geometry[] = [];
+  const palasRoofGables: Geometry[] = [];
+  const palasGableGlazing: Geometry[] = [];
+  const palasGableCaps: Geometry[] = [];
+  const palasRidgeCresting: Geometry[] = [];
+  const palasGableFinials: Geometry[] = [];
+  const palasRidgeTurrets: Geometry[] = [];
+  const palasTurretSlates: Geometry[] = [];
   for (const { id, x, z, w, l, yaw, top, rise, lengths, dormers } of palas) {
     const place = transform(x, z, yaw);
     const shell: Geometry[] = [];
@@ -128,8 +137,82 @@ export function buildNeuschwanstein(ctx: ArchitectureBuilderContext) {
     // Keep the wall reveals and a separate set of floor depths in the section.
     for (const floor of [17.5, 23.0, 28.4, 33.8, 39.2, 44.6]) shell.push(place(box(l - 1.4, .34, w - 1.4, 0, floor, 0)));
     add('c02-palas-' + id + '-walls-and-floors', limestone, shell, 'structure', [-.29, .44, 0]);
-    wingRoof(l, w, top, rise, place, dormers);
+    const roofPlanes: Geometry[] = [];
+    wingRoof(l, w, top, rise, place, dormers, roofPlanes);
+    palasRoofPlanes.push(...roofPlanes);
+
+    // The Palas roof is no broad Alpine barn roof: its slate slopes are
+    // extremely steep and are broken by tall wall dormers. Those dormers, not
+    // the window pattern alone, carry the castle's silhouette.
+    for (const side of [-1, 1]) {
+      const zFace = side * w / 2;
+      const gableDepth = 1.80;
+      const outerFace = side * (w / 2 + .90);
+      for (const localX of [-.25 * l, .25 * l]) {
+        const baseY = top + .10;
+        const gableHeight = rise * .57;
+        const gableWidth = 4.25;
+        const aperture = semicircularArch(1.38, 2.10, baseY + .46, 0, 12);
+        const gable = shape([[-gableWidth / 2, baseY], [gableWidth / 2, baseY],
+          [0, baseY + gableHeight]]);
+        gable.holes.push(shape(aperture));
+        const gableStone = new THREE.ExtrudeGeometry(gable, { depth: gableDepth, bevelEnabled: false });
+        gableStone.translate(0, 0, -gableDepth / 2);
+        if (side < 0) gableStone.rotateY(Math.PI);
+        palasRoofGables.push(place(gableStone.translate(localX, 0, zFace)));
+
+        const pane = relief(aperture, .09);
+        if (side < 0) pane.rotateY(Math.PI);
+        palasGableGlazing.push(place(pane.translate(localX, 0, side * (w / 2 + .895))));
+
+        const finialBase = baseY + gableHeight;
+        palasGableFinials.push(place(cylinder(.15, .025, .72, localX, finialBase - .02, outerFace + side * .14, 8)),
+          place(sphere(.09, localX, finialBase + .70, outerFace + side * .14, 8, 6)));
+        const capRise = .34;
+        const capRun = gableWidth / 2 + .24;
+        for (const direction of [-1, 1]) {
+          const cap = bar([localX + direction * capRun, baseY - .06, outerFace + side * .05],
+            [localX, baseY + gableHeight + capRise, outerFace + side * .05], .20, .46);
+          palasGableCaps.push(place(cap));
+        }
+      }
+    }
+
+    const ridgeY = top + rise;
+    const crestCount = Math.max(9, Math.round(l / 2.15));
+    for (let index = 0; index < crestCount; index++) {
+      const crestX = THREE.MathUtils.lerp(-l / 2 + .50, l / 2 - .50, index / (crestCount - 1));
+      palasRidgeCresting.push(
+        place(bar([crestX, ridgeY + .04, 0], [crestX, ridgeY + .48, 0], .052, .048)),
+      );
+      if (index % 3 === 0) {
+        palasRidgeCresting.push(place(sphere(.085, crestX, ridgeY + .53, 0, 8, 6)));
+      }
+    }
+
+    if (id === 'residence') {
+      const turretX = l * .18;
+      const turretBase = ridgeY - 1.05;
+      palasRidgeTurrets.push(
+        place(cylinder(1.27, 1.11, 1.52, turretX, turretBase, 0, 8)),
+        place(cylinder(.93, .78, 1.05, turretX, turretBase + 1.47, 0, 8)),
+        place(box(.16, .50, .16, turretX, turretBase + 2.77, 0)),
+      );
+      palasTurretSlates.push(place(cylinder(.84, .055, 4.58, turretX, turretBase + 2.51, 0, 8)),
+        place(sphere(.10, turretX, turretBase + 7.18, 0, 8, 6)));
+    }
   }
+  const palasRoofs = add('c08-palas-steep-roofs', slate, palasRoofPlanes, 'crown', [0, 1.12, 0], 'dark');
+  if (palasRoofs) {
+    palasRoofs.userData.palasRoofs = palas.map(({ id, w, top, rise, l }) => ({ id, width: w, length: l, eave: top, rise }));
+  }
+  add('c08-palas-roof-wall-dormers', limestone, palasRoofGables, 'crown', [0, 1.12, 0]);
+  add('c08-palas-dormer-glazing', glass, palasGableGlazing, 'crown', [0, 1.12, 0], 'glazing');
+  add('c08-palas-dormer-slate-caps', slate, palasGableCaps, 'crown', [0, 1.12, 0], 'dark');
+  add('c08-palas-ridge-cresting', iron, palasRidgeCresting, 'crown', [0, 1.12, 0], 'dark');
+  add('c08-palas-gable-finials', sheet, palasGableFinials, 'crown', [0, 1.12, 0], 'dark');
+  add('c08-palas-ridge-turret', limestone, palasRidgeTurrets, 'crown', [0, 1.12, 0]);
+  add('c08-palas-ridge-turret-slate-spire', slate, palasTurretSlates, 'crown', [0, 1.12, 0], 'dark');
   add('c02-palas-oblique-junction', limestone, [footprint([[-44.6, -11], [-41.5, -12.9], [-38.6, -12.86],
     [-38.5, 9.43], [-43.5, 11.21]], 12.3, 35.5)], 'structure', [-.29, .44, 0]);
 

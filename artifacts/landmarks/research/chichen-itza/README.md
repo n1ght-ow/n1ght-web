@@ -10,6 +10,8 @@ INAH 修复后、2007–2023 年可辨认的地上主体。地上台基、四向
 
 台基约 55.5 × 50.5 m，约 30 m 通高。九层退台，外部四向各 91 级。区分北阶脚的两个蛇首和顶殿北檐下两根残蛇柱。
 
+2026-12-01 近景复核按 2023 年西南航拍把顶殿平面收至顶台宽度约 0.65–0.75，并为北阶蛇首补出眼窝、牙列、舌石与羽领。该比例是照片拟合，顶殿逐边尺寸仍缺测绘。
+
 ## 优先查看的来源
 
 - **S01** · INAH · 官方图文 · 原页全文。四向 91 级踏步及九层退台 [El Castillo de Chichén Itzá: arquitectura, astronomía y tiempo](https://www.inah.gob.mx/foto-del-dia/el-castillo-de-chichen-itza-arquitectura-astronomia-y-tiempo)

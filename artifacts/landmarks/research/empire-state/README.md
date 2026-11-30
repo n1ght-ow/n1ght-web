@@ -21,7 +21,7 @@
 | 86 层观景台 | 1 处开放外廊 | 第 86 层 | S01、S03 | 已证实 |
 | 飞艇桅杆 | 14 层、约 61 m（200 ft） | 铝、铬镍钢与玻璃 | S03 | 已证实；1953 天线另加约 200 ft |
 | 办公进深 | 约 28 ft / 8.5 m | 核心筒外围办公室 | S03 | 已证实 |
-| 平面总宽/进深 | 未确认 | 街廓半块，无实测图 | S03、S04 | 资料缺口 |
+| 平面总宽/进深 | 129.2 × 57.0 m / 424 × 187 ft | 东西向长、南北向宽；采用建筑主外包络口径 | S08 | 已证实；五层街墙逐段退进仍需图版 |
 
 ## 优先查看的来源
 
@@ -29,6 +29,7 @@
 - **S03** · National Park Service · Asset page；提名文件 PDF 入口待打开 · 原页摘要。1250 ft/102 层、1472 ft 至电视塔；五层基座；21/25/30/72/81/85 层退台；28 ft 办公进深；桅杆 14 层、每角 3 片叠翼；1953 年 200 ft 天线 [Empire State Building, National Register asset 86000024](https://npgallery.nps.gov/AssetDetail/NRIS/86000024)
 - **S04** · New York City Landmarks Preservation Commission · pp. 15–17, 23 · 原页全文。五层基座、南北 6/7/6 跨、东西 9/7/6/5 跨、窗带与退台的逐面描述、地标范围 [Empire State Building, Designation Report LP-2000](https://s-media.nyc.gov/agencies/lpc/lp/2000.pdf)
 - **S05** · Empire State Realty Trust · 86th and 102nd floor · 检索摘要。86 层外廊和 102 层室内观景台仍存在；两处不是同一平面的重复 [Empire State Building Observation Decks](https://www.esbnyc.com/observation-decks)
+- **S08** · Getty Research Institute · CONA subject record · 原页全文。记录建筑东西向 424 ft / 129.2 m、南北向 187 ft / 57.0 m，并同时列出 381 m 屋顶与 443 m 天线口径 [Empire State Building (CONA)](https://www.getty.edu/cona/CONAFullSubject.aspx?subid=700008580)
 
 ## 实景视角
 

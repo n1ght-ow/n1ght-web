@@ -31,11 +31,11 @@ type Batch = THREE.BufferGeometry[];
 type Boundary = (position: number) => [number, number];
 
 export function buildParthenon(ctx: ArchitectureBuilderContext) {
-  const marble = stone(ctx, 0xb09c80, .79, 0, 'masonry');
-  const light = stone(ctx, 0xc5b497, .75, 0, 'masonry');
-  const repairs = stone(ctx, 0xddd1b9, .68, 0, 'masonry');
-  const weathered = stone(ctx, 0x9c896f, .84, 0, 'masonry');
-  const limestone = stone(ctx, 0x93846e, .93, 0, 'masonry');
+  const marble = stone(ctx, 0xb7a58e, .81, 0, 'masonry');
+  const light = stone(ctx, 0xcdbca2, .78, 0, 'masonry');
+  const repairs = stone(ctx, 0xe5dbc8, .71, 0, 'masonry');
+  const weathered = stone(ctx, 0xa38f77, .86, 0, 'masonry');
+  const limestone = stone(ctx, 0x978873, .94, 0, 'masonry');
   const add = (name: string, parts: Batch, tint: THREE.Material,
     layer: 'foundation' | 'structure' | 'facade' | 'crown', lift = 0) => {
     const mesh = bunch(ctx, tint, parts.map((part) => part.scale(SCALE, SCALE, SCALE)), layer, [0, lift, 0]);
@@ -88,11 +88,13 @@ export function buildParthenon(ctx: ArchitectureBuilderContext) {
     const paleDrum: Batch = [];
     const inclination = .065 * fraction;
     const useRadius = (t: number, a: number) => radius * (
-      1 - .213 * t + .037 * Math.sin(Math.PI * t) - .084 * (.5 - .5 * Math.cos(20 * a))
+      1 - .218 * t + .043 * Math.sin(Math.PI * t)
+      - .072 * (.5 - .5 * Math.cos(20 * a))
+      - .005 * Math.max(0, 1 - t / .08) * Math.cos(40 * a)
     );
     for (let i = 0; i < drums; i++) {
       const last = i === drums - 1;
-      const surface = gridSurface(last && fraction < 1 ? 2 : 1, 80, (u, v) => {
+      const surface = gridSurface(last && fraction < 1 ? 2 : 1, 96, (u, v) => {
         const a = -2 * Math.PI * v;
         const rise = (i + u) * pitch;
         const t = (rise / height) * fraction;
@@ -270,11 +272,15 @@ export function buildParthenon(ctx: ArchitectureBuilderContext) {
   ], light, 'crown', .54);
   const eastZ = -HALF_Z - .83;
   add('c08-east-fragmented-tympanum', [
-    relief([[-span, gableY], [-7.5, gableY], [-8.5, gableY + .51], [-10, gableY + .54],
-      [-10.5, rake(-10.5)]], .98).translate(0, 0, eastZ),
-    relief([[7.9, gableY], [span, gableY], [12.7, rake(12.7)], [10.1, gableY + .61],
-      [8.4, gableY + .52]], .98).translate(0, 0, eastZ),
-    bar([-span, gableY, eastZ + .44], [-11.5, rake(-11.5), eastZ + .44], .38, 1.48),
-    bar([span, gableY, eastZ + .44], [11.9, rake(11.9), eastZ + .44], .38, 1.48),
+    relief([[-span, gableY], [-7.38, gableY], [-7.68, gableY + .29],
+      [-10.2, gableY + 1.08], [-10.46, rake(-10.46)], [-span, rake(-span) + .02]], 1.02)
+      .translate(0, 0, eastZ),
+    relief([[7.86, gableY], [span, gableY], [span, rake(span) + .02],
+      [10.72, rake(10.72)], [8.18, gableY + .24]], 1.02).translate(0, 0, eastZ),
+    bar([-span, gableY + .04, eastZ + .51], [-10.35, rake(-10.35), eastZ + .51], .38, 1.48),
+    bar([span, gableY + .04, eastZ + .51], [10.55, rake(10.55), eastZ + .51], .38, 1.48),
+    box(3.22, .10, .72, -6.11, gableY + .12, eastZ + .42),
+    box(3.52, .09, .69, 6.43, gableY + .10, eastZ + .42),
+    box(.62, .12, .73, -.62, gableY + .395, eastZ + .40),
   ], marble, 'crown', .54);
 }

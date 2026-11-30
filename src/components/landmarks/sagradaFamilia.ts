@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { ArchitectureBuilderContext } from './architectureBuilders';
 import {
   bar, box, bunch, cylinder, footprint, frameWithHole, gridSurface, lathe,
-  relief, sphere, stone, type Plan, type Point,
+  loftPlans, relief, sphere, stone, type Plan, type Point,
 } from './architecturalGeometry';
 
 const METRE = 8.2 / 172.5;
@@ -42,6 +42,7 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
     const mesh = bunch(ctx, mat, geos.map((g) => g.scale(METRE, METRE, METRE)), layer,
       new THREE.Vector3(...lift).multiplyScalar(METRE).toArray(), role);
     if (mesh) mesh.name = 'sagrada-familia:' + name;
+    return mesh;
   };
   const bays: Geometry[] = [];
   const pane: Geometry[] = [];
@@ -81,8 +82,124 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
     box(43.5, 29, 68, 0, 15.2, 9.1),
     box(59.8, 38, 21.8, 0, 19.2, 0),
     box(23.8, 21, 56, 0, 39.1, 15.1),
-    box(24.8, 28, 23, 0, 52, 0),
+    // The tower cluster rises from a stepped saddle roof. Keeping a 66 m
+    // rectangular deck here exposed a flat block from above.
+    box(24.8, 22, 23, 0, 49, 0),
   ], 'structure');
+
+  const roofSlopes: Geometry[] = [];
+  const roofRibs: Geometry[] = [];
+  const roofCourses: Geometry[] = [];
+  const roofCrests: Geometry[] = [];
+  const roofFinials: Geometry[] = [];
+  const roofFinialBases: Geometry[] = [];
+
+  // Low aisle roofs climb from the 30 m aisle cornice to the clerestory.
+  // Their pitch, not a flat extrusion cap, defines the stepped silhouette in
+  // the east/southeast photograph.
+  for (const side of [-1, 1]) {
+    const inner = side * 11.85;
+    const outer = side * 21.78;
+    roofSlopes.push(relief([
+      [inner, 49.0], [outer, 30.25], [outer, 29.48], [inner, 48.18],
+    ], 68).translate(0, 0, -24.9));
+    roofCrests.push(box(.15, .13, 68, outer, 30.24, 9.1));
+    for (let z = -24.2; z <= 42.7; z += 1.15) {
+      roofRibs.push(bar([inner, 48.95, z], [outer, 30.30, z], .082, .058));
+    }
+    for (let step = 1; step < 18; step++) {
+      const t = step / 18;
+      roofCourses.push(bar([
+        THREE.MathUtils.lerp(inner, outer, t),
+        THREE.MathUtils.lerp(48.95, 30.30, t),
+        -24.6,
+      ], [
+        THREE.MathUtils.lerp(inner, outer, t),
+        THREE.MathUtils.lerp(48.95, 30.30, t),
+        42.8,
+      ], .048, .035));
+    }
+    for (let z = -21; z <= 41; z += 6.8) {
+      roofFinialBases.push(cylinder(.46, .29, 1.35, outer, 30.25, z, 8));
+      roofFinials.push(sphere(.50, outer, 31.57, z, 8, 6));
+    }
+  }
+
+  // The high nave is a genuinely pitched stone roof with a continuous ridge.
+  const naveEave = 49.6;
+  const naveRidge = 56.25;
+  roofSlopes.push(relief([
+    [-11.92, naveEave], [11.92, naveEave], [0, naveRidge],
+  ], 56).translate(0, 0, -12.9));
+  roofCrests.push(box(1.10, .34, 56, 0, naveRidge + .05, 15.1));
+  for (const side of [-1, 1]) {
+    for (let z = -12.2; z <= 42.5; z += 1.15) {
+      roofRibs.push(bar([side * 11.86, naveEave, z], [0, naveRidge, z], .085, .060));
+    }
+    for (let step = 1; step < 9; step++) {
+      const t = step / 9;
+      roofCourses.push(bar([
+        side * 11.86 * (1 - t),
+        THREE.MathUtils.lerp(naveEave, naveRidge, t),
+        -12.5,
+      ], [
+        side * 11.86 * (1 - t),
+        THREE.MathUtils.lerp(naveEave, naveRidge, t),
+        42.7,
+      ], .052, .038));
+    }
+  }
+  for (let z = -10; z <= 41; z += 7.1) {
+    roofFinialBases.push(cylinder(.72, .46, 2.2, 0, naveRidge + .23, z, 8));
+    roofFinials.push(sphere(.84, 0, naveRidge + 2.55, z, 8, 6));
+  }
+
+  // Both transept arms resolve into a saddle roof. The crossing skirt covers
+  // the former square deck and carries the central tower without a visible gap.
+  for (const side of [-1, 1]) {
+    const profile: Plan[] = [[-10.86, 38.28], [0, 45.12], [10.86, 38.28]];
+    roofSlopes.push(relief(profile, 17.5).rotateY(Math.PI / 2)
+      .translate(side < 0 ? -29.9 : 12.4, 0, 0));
+    for (let x = side < 0 ? -29.2 : 13.1; x <= (side < 0 ? -13.1 : 29.2); x += 1.15) {
+      roofRibs.push(
+        bar([x, 38.34, -10.80], [x, 45.08, 0], .080, .058),
+        bar([x, 45.08, 0], [x, 38.34, 10.80], .080, .058),
+      );
+    }
+    for (const zSign of [-1, 1]) {
+      for (let step = 1; step < 7; step++) {
+        const t = step / 7;
+        const z = zSign * 10.86 * (1 - t);
+        const y = THREE.MathUtils.lerp(38.34, 45.08, t);
+        roofCourses.push(bar([
+          side < 0 ? -29.5 : 12.5, y, z,
+        ], [
+          side < 0 ? -12.5 : 29.5, y, z,
+        ], .050, .036));
+      }
+    }
+  }
+  roofCrests.push(box(59.8, .32, 1.05, 0, 45.16, 0));
+
+  const crossingOuter: Plan[] = [[-12.4, -11.5], [12.4, -11.5], [12.4, 11.5], [-12.4, 11.5]];
+  const crossingInner: Plan[] = [[-6.55, -6.15], [6.55, -6.15], [6.55, 6.15], [-6.55, 6.15]];
+  roofSlopes.push(loftPlans(crossingOuter, crossingInner, 60, 65.5));
+  for (const [x, z] of crossingOuter) {
+    roofCrests.push(bar([x, 60.08, z], [x * .53, 65.46, z * .535], .15, .12));
+    roofFinialBases.push(cylinder(.50, .28, 1.65, x * .96, 60.18, z * .96, 8));
+    roofFinials.push(sphere(.55, x * .96, 62.0, z * .96, 8, 6));
+  }
+  for (let z = -9.8; z <= 9.8; z += 2.45) {
+    for (const side of [-1, 1]) {
+      roofRibs.push(bar([side * 12.3, 60.12, z], [side * 6.5, 65.38, z * .535], .073, .052));
+    }
+  }
+  add('c02-aisle-and-transept-stone-roofs', roof, roofSlopes, 'structure', [0, 8, 0]);
+  add('c02-radial-roof-tile-ribs', roof, roofRibs, 'structure', [0, 8, 0]);
+  add('c02-roof-tile-courses', roof, roofCourses, 'structure', [0, 8, 0]);
+  add('c02-nave-and-transept-ridges', light, roofCrests, 'structure', [0, 9, 0]);
+  add('c02-ridge-finial-bases', wall, roofFinialBases, 'crown', [0, 11, 0]);
+  add('c02-trencadis-ridge-fruit', amber, roofFinials, 'crown', [0, 11, 0], 'accent');
 
   for (const side of [-1, 1]) {
     for (const z of [15, 22.5, 30, 37.5]) {
@@ -153,6 +270,10 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
     const frames: Geometry[] = [];
     const backing: Geometry[] = [];
     const figures: Geometry[] = [];
+    const portalTrim: Geometry[] = [];
+    const portalSculpture: Geometry[] = [];
+    let voussoirCount = 0;
+    let figureCount = 0;
     for (const [localX, span, top] of [[15, 9.8, 28.4], [0, 13.6, 38.5], [-15, 9.2, 26.8]]) {
       const opening = lancet(span * .63, .80, 6.2, top * .38);
       const upper = lancet(span * .47, top * .46, top * .65, top * .81);
@@ -167,6 +288,44 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
       const openingSill = top * .46;
       frames.push(place(box(span * .47, .32, .53, localX, openingSill, 3.25)),
         place(box(.24, top * .25, .51, localX, openingSill + top * .125, 3.06)));
+      const voussoirs = opening.slice(2, -2);
+      for (let i = 0; i < voussoirs.length - 1; i++) {
+        const [ax, ay] = voussoirs[i];
+        const [bx, by] = voussoirs[i + 1];
+        portalTrim.push(place(bar([ax, ay, 3.43], [bx, by, 3.43],
+          .25 + .035 * (i % 2), .49)));
+        voussoirCount++;
+      }
+      const topPoint = opening.reduce((best, point) => point[1] > best[1] ? point : best, opening[0]);
+      portalTrim.push(place(box(.48, .58, .64, topPoint[0], topPoint[1] - .20, 3.48)));
+      for (const side of [-1, 1]) {
+        const sx = localX + side * span * .35;
+        const sy = openingSill + .72;
+        portalTrim.push(place(new THREE.TorusGeometry(.42, .075, 6, 20)
+          .translate(sx, sy, 3.52)));
+        for (let spoke = 0; spoke < 8; spoke++) {
+          const a = spoke * TAU / 8;
+          portalTrim.push(place(bar([sx, sy, 3.47],
+            [sx + Math.cos(a) * .47, sy + Math.sin(a) * .47, 3.47], .055, .10)));
+        }
+      }
+      for (const side of [-1, 1]) {
+        const fx = localX + side * span * .34;
+        const fy = openingSill + 1.15;
+        portalSculpture.push(
+          place(lathe([[.23, 0], [.29, .44], [.27, .94], [.20, 1.32],
+            [.12, 1.61], [.035, 1.77]], fx, fy, 3.57, 10)),
+          place(sphere(.185, fx, fy + 1.94, 3.57, 9, 7)),
+          place(bar([fx - .10, fy + 1.48, 3.57], [fx - .42, fy + 1.10, 3.57], .085, .11)),
+          place(bar([fx + .10, fy + 1.48, 3.57], [fx + .38, fy + 1.28, 3.57], .080, .10)),
+        );
+        figureCount++;
+        for (let grape = 0; grape < 5; grape++) {
+          const gx = fx + (grape - 2) * .19;
+          const gy = fy - .34 + Math.abs(grape - 2) * .11;
+          portalSculpture.push(place(sphere(.12, gx, gy, 3.68, 8, 6)));
+        }
+      }
       for (const s of [-1, 1]) {
         frames.push(place(cylinder(.70, .52, top * .36, localX + s * span * .35, .75, 3.13, 9)));
         for (let n = 0; n < 13; n++) {
@@ -183,6 +342,12 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
       0, 37.5, 3.1, 20));
     add('c03-nativity-portals', aged, [...frames, ...figures], 'facade', [10, 10, 0]);
     add('c03-nativity-recesses', bronze, backing, 'facade', [10, 10, 0], 'recess');
+    const voussoirMesh = add('c03-nativity-archivolts-rosettes-and-keystones', light,
+      portalTrim, 'facade', [10, 10, 0]);
+    if (voussoirMesh) voussoirMesh.userData.voussoirCount = voussoirCount;
+    const sculptureMesh = add('c03-nativity-sculpture-frieze-and-grapes', light,
+      portalSculpture, 'facade', [10, 10, 0]);
+    if (sculptureMesh) sculptureMesh.userData.figureCount = figureCount;
     add('c03-tree-of-life', green, [cypress], 'crown', [11, 13, 0], 'accent');
     const birds: Geometry[] = [];
     for (const [x, y, z] of [[-1.25, 41.5, 4.32], [1.28, 43.1, 4.5], [-.95, 45.2, 4.26], [.7, 47, 4.06], [-.36, 49, 3.8]]) {
@@ -251,6 +416,7 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
   const bellRib = [[], []] as Geometry[][];
   const bellFinial = [[], []] as Geometry[][];
   const bellMosaic = [[], []] as Geometry[][];
+  const bellCrownPinnacles = [[], []] as Geometry[][];
   for (const side of [-1, 1]) {
     const index = side === 1 ? 1 : 0;
     const ribCount = side === 1 ? 12 : 14;
@@ -294,6 +460,12 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
         const a = TAU * k / 8;
         bellMosaic[index].push(sphere(.36, x + 1.10 * Math.cos(a), top - 2.25, z + 1.10 * Math.sin(a), 8, 6));
       }
+      for (const [dx, dz] of [[-3.15, 0], [3.15, 0], [0, -3.15], [0, 3.15]]) {
+        bellCrownPinnacles[index].push(
+          new THREE.ConeGeometry(.34, 4.15, 7).translate(x + dx, top - 3.20, z + dz),
+          cylinder(.08, .26, .44, x + dx, top - 1.08, z + dz, 7),
+        );
+      }
     }
     const name = side === 1 ? 'nativity' : 'passion';
     const lift: Point = [side * 14, 16, 0];
@@ -301,6 +473,9 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
     add('c06-' + name + '-vertical-ribs', side === 1 ? aged : light, bellRib[index], 'structure', lift);
     add('c06-' + name + '-mitres', white, bellFinial[index], 'crown', lift, 'accent');
     add('c06-' + name + '-trencadis', side === 1 ? red : amber, bellMosaic[index], 'crown', lift, 'accent');
+    const pinnacleMesh = add('c06-' + name + '-crown-pinnacles', white,
+      bellCrownPinnacles[index], 'crown', lift, 'accent');
+    if (pinnacleMesh) pinnacleMesh.userData.pinnacleCount = heights.length * 4;
   }
 
   // Each lantern is split into the documented count of intersecting curved surfaces.
@@ -310,6 +485,7 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
     const panels: Geometry[] = [];
     const jambs: Geometry[] = [];
     const infill: Geometry[] = [];
+    const ribs: Geometry[] = [];
     const point = (i: number, u: number, v: number, inset = 0): Point => {
       const angle = -(i + v) * TAU / fields;
       const taper = Math.sqrt(1 - .94 * u * u);
@@ -337,11 +513,25 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
         jambs.push(gridSurface(1, 4, (u, v) => point(i, sill, THREE.MathUtils.lerp(j, 1 - j, v), u * .4)));
         jambs.push(gridSurface(1, 4, (u, v) => point(i, head, THREE.MathUtils.lerp(j, 1 - j, v), (1 - u) * .4)));
       }
+      // Every parabolic field is separated by a continuous projecting stone
+      // rib. These ribs are what make the tower read as a carved mass rather
+      // than a smooth, needle-like cone from the east.
+      let previous = point(i, 0, 0, .16);
+      for (let step = 1; step <= 16; step++) {
+        const current = point(i, step / 16, 0, .16);
+        ribs.push(bar(previous, current, .225, .175));
+        previous = current;
+      }
+      for (const row of [.34, .67]) {
+        ribs.push(bar(point(i, row, 0, .15), point(i, row, 1, .15), .145, .115));
+      }
     }
     const lift: Point = [x * .5, 26, z * .35];
     add(id + '-stone-panels', panelMaterial, panels, 'structure', lift);
     add(id + '-reveals', wall, jambs, 'facade', lift);
     add(id + '-glazing', glass, infill, 'facade', lift, 'glazing');
+    const ribMesh = add(id + '-sculpted-stone-ribs', light, ribs, 'facade', lift);
+    if (ribMesh) ribMesh.userData.towerFields = fields;
   };
 
   const evangelists: { name: string; x: number; z: number; silhouette: number }[] = [
@@ -352,8 +542,8 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
   ];
   const bridges: Geometry[] = [];
   for (const { name, x, z, silhouette } of evangelists) {
-    add('c07-' + name + '-base', light, [cylinder(4.88, 4.52, 29, x, 45, z, 8)], 'structure', [x * .5, 22, z * .35]);
-    lantern('c07-' + name, x, z, 74, 112.5, 4.52, 2.10, 8, 10);
+    add('c07-' + name + '-base', light, [cylinder(5.10, 4.76, 29, x, 45, z, 8)], 'structure', [x * .5, 22, z * .35]);
+    lantern('c07-' + name, x, z, 74, 112.5, 4.76, 2.42, 8, 10);
     const direction = Math.atan2(x, z);
     const place = (g: Geometry) => mount(g, [x, z], direction);
     const crest: Geometry[] = [
@@ -391,7 +581,7 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
   }
   add('c10-four-85m-bridges', light, bridges, 'structure', [0, 18, 0]);
 
-  lantern('c08-mary', 0, -23.5, 68, 108, 7.6, 3.21, 14, 10);
+  lantern('c08-mary', 0, -23.5, 68, 108, 7.82, 3.54, 14, 10);
   add('c08-mary-star-collar', light, [cylinder(3.21, 2.65, 6, 0, 108, -23.5, 14)], 'structure', [0, 26, -8]);
   lantern('c08-mary-mosaic-shaft', 0, -23.5, 114, 132, 2.66, .45, 12, 5, blue);
   {
@@ -414,7 +604,7 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
     add('c08-mary-twelve-point-star', star, arms, 'crown', [0, 26, -8], 'glazing');
   }
 
-  lantern('c09-jesus', 0, 0, 65.5, 143.5, 10.35, 3.2, 12, 17);
+  lantern('c09-jesus', 0, 0, 65.5, 143.5, 10.82, 3.86, 12, 17);
   lantern('c09-jesus-pinnacle-base', 0, 0, 143.5, 155.5, 3.18, 2.22, 12, 3);
   {
     // Seven lifted pieces. Each arm transitions from its octagonal core joint to a square tip.

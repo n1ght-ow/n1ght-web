@@ -326,7 +326,7 @@ export function LandmarksView({ onNavigate }: LandmarksViewProps) {
 
         {/* Active Hotspot Detail Banner (Bottom-Left subtle callout only when a hotspot is actively inspected) */}
         {activeLandmark && activeHotspot && !dockCollapsed && (
-          <div className="pointer-events-auto absolute bottom-52 left-4 right-4 z-20 max-w-sm sm:bottom-28 sm:right-auto rounded-md border border-[#d4a853]/40 bg-[#0e1118]/96 px-4 py-3 sm:left-6">
+          <div className="pointer-events-none absolute bottom-52 left-4 right-4 z-10 max-w-sm sm:bottom-28 sm:right-auto rounded-md border border-[#d4a853]/40 bg-[#0e1118]/96 px-4 py-3 sm:left-6">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="font-mono-tabular text-[11px] text-[#d4a853]">
@@ -343,7 +343,7 @@ export function LandmarksView({ onNavigate }: LandmarksViewProps) {
                   handleCameraPreset('overview');
                 }}
                 aria-label="关闭结构说明"
-                className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded text-[#8f96a3] hover:text-white"
+                className="pointer-events-auto inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded text-[#8f96a3] hover:text-white"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>

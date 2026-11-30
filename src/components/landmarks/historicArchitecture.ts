@@ -422,16 +422,21 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
     }
   }
 
-  // Published descriptions disagree on tilt. A plumb baseline preserves the
-  // documented centers until a four-tower inclination survey is available.
+  // The four minarets share a small outward inclination. Published survey
+  // values still differ, so the model adopts the visually established 1.5°
+  // radial lean and keeps both component angles equal at the corners.
   const minaretHeight = 137 * .3048 * unit;
   const minaretScale = minaretHeight / 3.33;
+  const minaretLean = THREE.MathUtils.degToRad(1.5);
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
       const mx = sx * 44.4 * unit;
       const mz = sz * 44.4 * unit;
       const placeMinaret = (g: THREE.BufferGeometry) =>
-        g.scale(1, minaretScale, 1).translate(mx, baseY, mz);
+        g.scale(1, minaretScale, 1)
+          .rotateZ(-sx * minaretLean * Math.SQRT1_2)
+          .rotateX(sz * minaretLean * Math.SQRT1_2)
+          .translate(mx, baseY, mz);
 
       const segs: THREE.BufferGeometry[] = [
         placeMinaret(cylinder(.196, .218, .124, 0, 0, 0, 8)),
@@ -501,6 +506,7 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
   const desertPlateau = stone(ctx, 0xb09470, 0.95, 0.0, 'sandstone');
   const innerLimestone = stone(ctx, 0xb0987e, 0.90, 0.0, 'masonry');
   const granite = stone(ctx, 0x7e6862, 0.72, 0.0, 'masonry');
+  const erosionShadow = stone(ctx, 0x9f896a, 0.97, 0.0, 'sandstone');
   const chamberGlow = ctx.registerNightGlow(stone(ctx, 0x524035, 0.84, 0.0, 'masonry'), 0xf0ad69, 0.52, 0);
   const unit = 3.89 / 138.5;
   const datum = .075;
@@ -579,6 +585,7 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
   for (let side = 0; side < 4; side++) {
     const angle = (side * Math.PI) / 2;
     const stoneCourses: THREE.BufferGeometry[][] = shells.map(() => []);
+    const courseShadows: THREE.BufferGeometry[] = [];
     for (let row = 0; row < fullCourses; row++) {
       const y = courseTop[row];
       const nextY = courseTop[row + 1];
@@ -588,6 +595,22 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
       const edge = spanAt(y, (side + 1) % 4) - (side % 2 === 0 ? 0 : blockDepth * .85);
       const opening = side === 0 ? recess(row) : undefined;
       const runs = opening ? [[-edge, opening.center - opening.half], [opening.center + opening.half, edge]] : [[-edge, edge]];
+      // The exposed core is coursed, not a smooth plane. Leave narrow,
+      // discontinuous shelves at the top of selected courses so the stepped
+      // masonry remains readable at both aerial and facade distance.
+      if (!opening && row > 2 && row % (row < 48 ? 7 : 4) === (side % 3)) {
+        const divisions = 3 + (row % 2);
+        const lane = 2 * edge / divisions;
+        for (let segment = 0; segment < divisions; segment++) {
+          const seed = row * 271 + side * 977 + segment * 53;
+          const shadeWidth = lane * (.64 + variation(seed) * .18);
+          const shadeX = -edge + (segment + .5) * lane + (variation(seed + 7) - .5) * lane * .13;
+          courseShadows.push(
+            box(shadeWidth, .0012, .008, shadeX, y + h - .0008, span - .003)
+              .rotateY(angle + azimuth),
+          );
+        }
+      }
       for (const [start, end] of runs) {
         let x = start;
         let n = 0;
@@ -597,7 +620,13 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
           const length = Math.min(end - x, step + variation(seed) * .085);
           const joint = Math.min(length * .27, .0021 + variation(seed + 19) * .0015);
           const middle = x + length / 2;
-          const erosion = (variation(seed + 37) - .5) * Math.min(.015, h * .8);
+          // Weathering is coherent across a course: the stepped core should
+          // read as continuous ledges, with only small block-to-block relief.
+          const courseWeathering = row > 118
+            ? (variation(row * 619 + side * 173) - .48) * Math.min(.012, h * .72)
+            : 0;
+          const blockWeathering = (variation(seed + 37) - .5) * Math.min(.002, h * .14);
+          const erosion = blockWeathering + courseWeathering;
           const hollow = .023 * (1 - Math.min(1, Math.abs(middle / edge)));
           const tone = Math.floor(variation(seed + 81) * shells.length);
           const block = box(length - joint, h - .0008, blockDepth, middle, y + h / 2,
@@ -663,6 +692,7 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
     for (const [i, geometries] of stoneCourses.entries()) {
       attach(bunch(ctx, shells[i], geometries, 'facade', move), `c02-face-${side}-stone-${i}`);
     }
+    attach(bunch(ctx, erosionShadow, courseShadows, 'facade', move), `c02-face-${side}-course-shelves`);
   }
   const summit = [box(2 * summitX, .011, 2 * summitZ, 0, summitY - .0055, 0).rotateY(azimuth)];
   const residualY = courseTop[202];
@@ -803,6 +833,7 @@ export function buildColosseum(ctx: ArchitectureBuilderContext) {
     bayPredicate: (i: number) => boolean,
     withAttic: boolean,
     explodeY: number,
+    nameSuffix = '',
   ) => {
     const batches: THREE.BufferGeometry[][] = travertine.map(() => []);
     const masonry: THREE.BufferGeometry[] = [];
@@ -932,30 +963,57 @@ export function buildColosseum(ctx: ArchitectureBuilderContext) {
     }
     const move: Point = [0, explodeY, 0];
     const ring = withAttic ? 'outer' : 'inner';
-    attach(bunch(ctx, travertine[0], masonry, 'structure', move), `c02-${ring}-tier-${tier + 1}`);
-    for (const [k, pieces] of batches.entries()) attach(bunch(ctx, travertine[k], pieces, 'structure', move), `c02-${ring}-order-${tier + 1}-${k}`);
-    attach(bunch(ctx, travertine[1], stonework, 'facade', move), `c04-${ring}-dressed-stone-${tier + 1}`);
-    attach(bunch(ctx, brick, filled, 'structure', move), `c06-stern-infilled-bays-${tier + 1}`);
+    attach(bunch(ctx, travertine[0], masonry, 'structure', move), `c02-${ring}-tier-${tier + 1}${nameSuffix}`);
+    for (const [k, pieces] of batches.entries()) attach(bunch(ctx, travertine[k], pieces, 'structure', move),
+      `c02-${ring}-order-${tier + 1}-${k}${nameSuffix}`);
+    attach(bunch(ctx, travertine[1], stonework, 'facade', move), `c04-${ring}-dressed-stone-${tier + 1}${nameSuffix}`);
+    attach(bunch(ctx, brick, filled, 'structure', move), `c06-stern-infilled-bays-${tier + 1}${nameSuffix}`);
     const sockets = bunch(ctx, masonryShadow, attachmentRecesses, 'facade', move, 'recess');
     if (sockets) {
       sockets.castShadow = false;
-      attach(sockets, `c02-tie-hole-marks-${tier + 1}`);
+      attach(sockets, `c02-tie-hole-marks-${tier + 1}${nameSuffix}`);
     }
   };
 
   // The surviving presentation follows the park's count including the unnumbered portal.
+  const atticSurvivalFactors = [1, .96, .88, .78];
+  const atticBand = (i: number) => {
+    if (i === outerStart || i === outerEnd) return 0;
+    const phase = ((i - outerStart) * 5) % 23;
+    if (phase < 11) return 0;
+    if (phase < 16) return 1;
+    if (phase < 20) return 2;
+    return 3;
+  };
   for (let tier = 0, y = datum; tier < 4; y += levelHeights[tier++]) {
-    addArchedRing(
-      rx,
-      rz,
-      0.19,
-      tier,
-      y,
-      levelHeights[tier],
-      (i) => i >= outerStart && i <= outerEnd,
-      true,
-      0.14 + tier * 0.58,
-    );
+    if (tier === 3) {
+      for (const [band, factor] of atticSurvivalFactors.entries()) {
+        addArchedRing(
+          rx,
+          rz,
+          0.19,
+          tier,
+          y,
+          levelHeights[tier] * factor,
+          (i) => i >= outerStart && i <= outerEnd && atticBand(i) === band,
+          true,
+          0.14 + tier * 0.58,
+          `-broken-${band + 1}`,
+        );
+      }
+    } else {
+      addArchedRing(
+        rx,
+        rz,
+        0.19,
+        tier,
+        y,
+        levelHeights[tier],
+        (i) => i >= outerStart && i <= outerEnd,
+        true,
+        0.14 + tier * 0.58,
+      );
+    }
   }
 
   // Iconic Valadier (West end, bay 40) & Stern (East end, bay 70) massive triangular brick buttresses propping up the cut edges!
@@ -963,6 +1021,33 @@ export function buildColosseum(ctx: ArchitectureBuilderContext) {
   const westRestoration: THREE.BufferGeometry[] = [];
   const blockedArches: THREE.BufferGeometry[] = [];
   const totalWallH = levelHeights.reduce((s, v) => s + v, 0);
+  const atticStone: THREE.BufferGeometry[] = [];
+  const atticBrick: THREE.BufferGeometry[] = [];
+  for (let i = outerStart; i <= outerEnd; i++) {
+    const a = (i + .5) * dTheta;
+    const x = rx * Math.cos(a);
+    const z = rz * Math.sin(a);
+    const tx = -rx * Math.sin(a);
+    const tz = rz * Math.cos(a);
+    const width = Math.hypot(tx, tz) * dTheta * 1.015;
+    const yaw = Math.atan2(-tz, tx);
+    const y = datum + totalWallH
+      - levelHeights[3] * (1 - atticSurvivalFactors[atticBand(i)]);
+    const notch = variation(i * 47 + 11);
+    if (notch < .13) continue;
+    const segments = 2 + (i % 2);
+    for (let segment = 0; segment < segments; segment++) {
+      if (variation(i * 193 + segment * 67) < .12) continue;
+      const local = (segment + .5) / segments - .5;
+      const segmentWidth = width / segments * (.78 + .18 * variation(i * 89 + segment));
+      const height = (.018 + .075 * variation(i * 131 + segment * 29)) * (1 - Math.abs(local) * .35);
+      const geometry = box(segmentWidth, height, .172 + .025 * variation(i * 311 + segment),
+        local * width, y - height / 2 - .001, 0).rotateY(yaw).translate(x, 0, z);
+      (variation(i * 233 + segment * 41) > .68 ? atticBrick : atticStone).push(geometry);
+    }
+  }
+  attach(bunch(ctx, travertine[3], atticStone, 'facade', [0, .72, 0]), 'c12-outer-attic-broken-crown');
+  attach(bunch(ctx, brick, atticBrick, 'facade', [0, .72, 0]), 'c12-outer-attic-exposed-brick-crown');
   for (const [bayEdge, dirSign] of [
     [outerStart, -1],
     [outerEnd + 1, 1],
@@ -1006,6 +1091,9 @@ export function buildColosseum(ctx: ArchitectureBuilderContext) {
   // The exposed ring survives at different heights along the south.
   const innerHeight = (i: number) => {
     if (i >= 42) return 3;
+    // Two low gaps expose the cavea and the surviving recession of the
+    // southern outer wall instead of an unnaturally continuous second tier.
+    if ((i >= 7 && i <= 12) || (i >= 28 && i <= 34)) return 1;
     return 2;
   };
   for (let tier = 0, y = datum; tier < 3; y += levelHeights[tier++]) {

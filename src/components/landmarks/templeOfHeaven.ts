@@ -17,7 +17,7 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
   const brick = stone(ctx, 0x8d8172, .90, 0, 'masonry');
   const red = stone(ctx, 0x8b2f22, .50, 0, 'lacquer');
   const darkWood = stone(ctx, 0x582a20, .68, 0, 'timber');
-  const blue = stone(ctx, 0x102b51, .34, .02, 'glazedCeramic');
+  const blue = stone(ctx, 0x102b51, .46, .02, 'glazedCeramic');
   const green = stone(ctx, 0x246155, .55, 0, 'lacquer');
   const paintedBlue = stone(ctx, 0x22467b, .53, 0, 'lacquer');
   const goldPaint = stone(ctx, 0xc2953d, .5, .28, 'lacquer');
@@ -199,15 +199,24 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
     const topR = i === 2 ? .085 : beamR[i + 1] + .02;
     const crownHeight = roofTops[i] - eave;
     const roofCurve = (t: number) => crownHeight * t ** (i === 2 ? 1.76 : 1.48) + .024 * (1 - t) ** 6;
-    const roofProfile: [number, number][] = [[br, -.11], [r - .022, -.022], [r, 0]];
-    for (let j = 0; j <= 16; j++) {
-      const t = j / 16;
-      roofProfile.push([THREE.MathUtils.lerp(r, topR, t), roofCurve(t)]);
+    // Chinese glazed roofs turn upward at the rim before the concave field
+    // climbs to the crown. A straight cone loses that unmistakable silhouette.
+    const roofProfile: [number, number][] = [
+      [br, -.11], [r - .050, -.050], [r - .015, -.031],
+      [r + .014, -.006], [r + .024, .014], [r + .006, .029],
+    ];
+    for (let j = 0; j <= 24; j++) {
+      const t = j / 24;
+      const rim = j === 0 ? .003 : 0;
+      roofProfile.push([THREE.MathUtils.lerp(r, topR, t) + rim, roofCurve(t) + rim]);
     }
     const shell = add(`c09-roof-shell-${i + 1}`, [lathe(roofProfile, 0, eave, 0, 144)], blue, 'crown', lift);
     if (shell) shell.receiveShadow = false;
     const tiles: Batch = [];
     const ends: Batch = [];
+    const rafters: Batch = [];
+    const radialRidges: Batch = [];
+    const ridgeOrnaments: Batch = [];
     const count = Math.round(r * 75);
     for (let j = 0; j < count; j++) {
       const a = TAU * j / count;
@@ -217,7 +226,7 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
       };
       const samples = Array.from({ length: 13 }, (_, k) => point(k / 12));
       const line = new THREE.CatmullRomCurve3(samples);
-      tiles.push(new THREE.TubeGeometry(line, 12, .006, 4));
+      tiles.push(new THREE.TubeGeometry(line, 12, .0044, 4));
       const tip = a + TAU / count / 2;
       ends.push(cylinder(.0105, .0105, .014, 0, 0, 0, 8).rotateX(Math.PI / 2)
         .translate(0, eave + .012, r).rotateY(a));
@@ -230,6 +239,47 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
       ribs.receiveShadow = false;
     }
     add(`c09-tile-ends-and-drips-${i + 1}`, ends, blue, 'crown', lift);
+    const rafterCount = [96, 72, 60][i];
+    for (let j = 0; j < rafterCount; j++) {
+      const a = (j + .5) * TAU / rafterCount;
+      const inner = br + .028;
+      const outer = r - .042;
+      rafters.push(bar(
+        [inner * Math.sin(a), eave - .141, inner * Math.cos(a)],
+        [outer * Math.sin(a), eave - .074, outer * Math.cos(a)],
+        .0065, .0095,
+      ));
+    }
+    const eaveRafters = add(`c10-painted-soffit-rafters-${i + 1}`, rafters, green, 'facade', lift - .04);
+    if (eaveRafters) eaveRafters.userData.rafterCount = rafterCount;
+    const ridgeCount = 12;
+    for (let j = 0; j < ridgeCount; j++) {
+      const a = j * TAU / ridgeCount;
+      const point = (t: number): [number, number, number] => {
+        const p = THREE.MathUtils.lerp(r, topR, t);
+        return [
+          p * Math.sin(a),
+          eave + roofCurve(t) + .013 * (1 - t * .60),
+          p * Math.cos(a),
+        ];
+      };
+      for (let segment = 0; segment < 12; segment++) {
+        radialRidges.push(bar(point(segment / 12), point((segment + 1) / 12),
+          .0105 - segment * .00025, .013 - segment * .0003));
+      }
+      ridgeOrnaments.push(
+        sphere(.017, (r - .012) * Math.sin(a), eave + .030, (r - .012) * Math.cos(a), 10, 7),
+        bar(
+          [(r - .025) * Math.sin(a), eave + .014, (r - .025) * Math.cos(a)],
+          [(r + .015) * Math.sin(a), eave + .046, (r + .015) * Math.cos(a)],
+          .011, .014,
+        ),
+      );
+    }
+    const ridgeMesh = add(`c09-radial-ridge-beams-${i + 1}`, radialRidges, blue, 'crown', lift);
+    if (ridgeMesh) ridgeMesh.userData.ridgeCount = ridgeCount;
+    const ornamentMesh = add(`c09-gilded-ridge-ends-${i + 1}`, ridgeOrnaments, gilding, 'crown', lift);
+    if (ornamentMesh) ornamentMesh.userData.ridgeCount = ridgeCount;
     add(`c10-eave-red-fascia-${i + 1}`, [lathe([
       [r - .049, -.07], [r - .030, -.061], [r - .028, -.026], [r - .050, -.024],
     ], 0, eave, 0, 144)], red, 'facade', lift);
@@ -263,22 +313,23 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
         border.push(segment(.015, .021, .009, k * w / 8, start + span * .41, .083));
       }
     }
-    const groups = [36, 24, 24][i];
+    const groups = [96, 72, 64][i];
     for (let j = 0; j < groups; j++) {
       const a = (j + .5) * TAU / groups;
-      for (let k = 0; k < 3; k++) {
-        const y = eave - .163 + k * .045;
-        const out = br + .057 + k * .054;
-        brackets.push(relief([[-.031, 0], [.031, 0], [.045, .019], [.045, .031],
-          [-.045, .031], [-.045, .019]], .074).translate(0, y - .040, out - .037).rotateY(a));
-        brackets.push(box(.120 + k * .012, .025, .045, 0, y, out + .018).rotateY(a));
-        painted.push(box(.035, .027, .169 + k * .059, 0, y, out - .020).rotateY(a));
-        painted.push(box(.086, .027, .044, 0, y + .017, out + .041).rotateY(a));
-        border.push(box(.035, .010, .018, 0, y, out + .043).rotateY(a));
+      for (let k = 0; k < 4; k++) {
+        const y = eave - .163 + k * .040;
+        const out = br + .052 + k * .047;
+        brackets.push(relief([[-.022, 0], [.022, 0], [.033, .017], [.033, .028],
+          [-.033, .028], [-.033, .017]], .060).translate(0, y - .038, out - .031).rotateY(a));
+        brackets.push(box(.082 + k * .009, .021, .038, 0, y, out + .015).rotateY(a));
+        painted.push(box(.025, .024, .150 + k * .050, 0, y, out - .017).rotateY(a));
+        painted.push(box(.065, .024, .038, 0, y + .015, out + .035).rotateY(a));
+        border.push(box(.025, .009, .016, 0, y, out + .037).rotateY(a));
       }
     }
     add(`c07-timber-ring-beams-${i + 1}`, beams, red, 'facade', lift - .12);
-    add(`c10-bracket-blocks-and-arms-${i + 1}`, brackets, green, 'facade', lift - .08);
+    const bracketSets = add(`c10-bracket-blocks-and-arms-${i + 1}`, brackets, green, 'facade', lift - .08);
+    if (bracketSets) bracketSets.userData.bracketSets = groups;
     add(`c10-painted-panels-and-brackets-${i + 1}`, painted, paintedBlue, 'facade', lift - .08);
     add(`c10-painted-borders-${i + 1}`, border, goldPaint, 'facade', lift - .08);
   }
@@ -295,6 +346,21 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
     box(.261, .032, .041, 0, plaqueY + .148, plaqueZ + .003),
     box(.246, .025, .041, 0, plaqueY - .153, plaqueZ + .003),
   ], gilding, 'facade', 1.48);
+  const plaqueCarving: Batch = [];
+  for (const side of [-1, 1]) {
+    for (const [x, y, scale] of [
+      [side * .111, plaqueY + .116, 1], [side * .111, plaqueY - .118, .82],
+    ] as const) {
+      plaqueCarving.push(
+        sphere(.020 * scale, x, y, plaqueZ + .024, 9, 6).scale(1.25, .72, .58),
+        bar([x - side * .014, y, plaqueZ + .018], [x - side * .044, y + .019, plaqueZ + .018],
+          .007 * scale, .009 * scale),
+        bar([x - side * .043, y + .018, plaqueZ + .018], [x - side * .053, y - .002, plaqueZ + .018],
+          .006 * scale, .008 * scale),
+      );
+    }
+  }
+  add('c11-gilded-cloud-and-dragon-frame', plaqueCarving, gilding, 'facade', 1.48);
   add('c11-blue-plaque', [box(.177, .254, .026, 0, plaqueY, plaqueZ + .02)], paintedBlue, 'facade', 1.48);
   if (typeof document !== 'undefined') {
     const canvas = document.createElement('canvas');

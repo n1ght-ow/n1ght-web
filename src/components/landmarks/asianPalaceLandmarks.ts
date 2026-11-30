@@ -12,6 +12,7 @@ import {
   pbrMat,
   relief,
   stone,
+  variation,
   type Plan,
   type Point,
 } from './architecturalGeometry';
@@ -93,7 +94,7 @@ function buildKoreanPaljakRoof(
 
   for (const side of [-1, 1]) {
     // Main Front/Back slopes
-    const mainSlope = gridSurface(24, 14, (u, v) => {
+    const mainSlope = gridSurface(36, 20, (u, v) => {
       const s = u * 2 - 1; // -1..+1 along X
       const absU = Math.abs(s);
       const x = s * halfXAtV(v);
@@ -130,7 +131,7 @@ function buildKoreanPaljakRoof(
 
     // Left (-X) & Right (+X) hip skirts stitched exactly to mainSlope's outer hip edge!
     const gableX = side * absGableX;
-    const hipSlope = gridSurface(14, 10, (u, v) => {
+    const hipSlope = gridSurface(22, 14, (u, v) => {
       const s = u * 2 - 1; // -1..+1 along Z
       const vEff = v * hipTopV;
       const x = side * halfXAtV(vEff);
@@ -259,8 +260,9 @@ export function buildPotalaPalace(ctx: ArchitectureBuilderContext) {
   // 28 m per unit, model datum at the foot of Marpo Ri, +Z faces south.
   const white = stone(ctx, 0xdfd7b9, .93, 0, 'plaster');
   const red = stone(ctx, 0x7d342c, .92, 0, 'plaster');
-  const earth = stone(ctx, 0x817565, .96, 0, 'sandstone');
-  const bedrock = stone(ctx, 0x6d6254, .94, 0, 'masonry');
+  const earth = stone(ctx, 0x6f6751, .96, 0, 'sandstone');
+  const bedrock = stone(ctx, 0x61574b, .95, 0, 'masonry');
+  const vegetation = stone(ctx, 0x4f5d3d, .97, 0, 'plaster');
   const paving = stone(ctx, 0xb0a28a, .93, .0, 'sandstone');
   const dark = stone(ctx, 0x2f2520, .84, 0, 'timber');
   const fabric = stone(ctx, 0x422c24, .93, .0, 'timber');
@@ -277,6 +279,7 @@ export function buildPotalaPalace(ctx: ArchitectureBuilderContext) {
     role: Parameters<typeof bunch>[5] = 'stone') => {
     const mesh = bunch(ctx, mat, geos, layer, lift, role);
     if (mesh) mesh.name = 'potala-palace:' + id;
+    return mesh;
   };
 
   const contour = (cx: number, cz: number, w: number, d: number, roughness: number): Plan[] =>
@@ -314,18 +317,54 @@ export function buildPotalaPalace(ctx: ArchitectureBuilderContext) {
     }
   }
   add('c01-exposed-ledge-faces', bedrock, ledges, 'foundation', foundation);
+  const slopeVegetation: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 104; i++) {
+    const band = 2 + (i % 4);
+    const ring = slope[band];
+    const at = ring.outline[(i * 11 + band * 7) % ring.outline.length];
+    const size = .058 + .052 * variation(i * 53 + band);
+    slopeVegetation.push(new THREE.IcosahedronGeometry(size, 0)
+      .scale(1.35 + variation(i * 19) * .55, .62, 1 + variation(i * 29) * .55)
+      .translate(at[0] * 1.006, ring.y + .028, at[1] * 1.006));
+  }
+  add('c01-north-slope-scrub', vegetation, slopeVegetation, 'foundation', foundation);
+  const slopeTerraceWalls: THREE.BufferGeometry[] = [];
+  const slopeTerraceCaps: THREE.BufferGeometry[] = [];
+  const slopeRockOutcrops: THREE.BufferGeometry[] = [];
+  for (const band of [2, 3, 4]) {
+    const ring = slope[band];
+    for (let point = 0; point < ring.outline.length; point++) {
+      const a = ring.outline[point];
+      const b = ring.outline[(point + 1) % ring.outline.length];
+      if ((a[1] + b[1]) * .5 < .35) continue;
+      slopeTerraceWalls.push(bar([a[0] * 1.006, ring.y + .032, a[1] * 1.006],
+        [b[0] * 1.006, ring.y + .032, b[1] * 1.006], .064, .075));
+      slopeTerraceCaps.push(bar([a[0] * 1.004, ring.y + .070, a[1] * 1.004],
+        [b[0] * 1.004, ring.y + .070, b[1] * 1.004], .030, .036));
+    }
+    for (let n = 0; n < 5; n++) {
+      const point = Math.floor(variation(band * 41 + n * 17) * ring.outline.length);
+      const [x, z] = ring.outline[point];
+      if (z < .8) continue;
+      slopeRockOutcrops.push(new THREE.DodecahedronGeometry(.095 + .045 * variation(n * 29 + band))
+        .scale(1.55, .66, .9).translate(x * 1.002, ring.y + .036, z * 1.002));
+    }
+  }
+  add('c01-stone-terraces-and-retaining-walls', white, slopeTerraceWalls, 'foundation', foundation);
+  add('c01-terrace-pema-cap-lines', pema, slopeTerraceCaps, 'foundation', foundation);
+  add('c01-broken-rock-outcrops', bedrock, slopeRockOutcrops, 'foundation', foundation);
   add('c01-cut-display-base', paving, [box(11.48, .05, 7.10, -.27, .025, -.28)], 'foundation', foundation);
 
   const blocks: PotalaBlock[] = [
-    {name: 'c04-west-flank', x: -2.86, z: -.68, w: 2.67, d: 3.13, base: 1.69, top: 2.83, rows: [10, 9, 8]},
-    {name: 'c04-west-upper', x: -3.06, z: -.82, w: 1.52, d: 1.86, base: 2.65, top: 3.34, rows: [5, 4]},
-    {name: 'c04-central-retaining', x: -.13, z: -.23, w: 3.84, d: 3.06, base: 1.62, top: 2.69, rows: [18, 15]},
-    {name: 'c04-westerly-wing', x: -1.94, z: -.12, w: 1.36, d: 2.16, base: 2.43, top: 3.05, rows: [5, 5, 4]},
-    {name: 'c04-east-palace', x: 1.98, z: -.56, w: 2.42, d: 2.91, base: 1.70, top: 3.12, rows: [10, 9, 11, 9]},
-    {name: 'c04-east-residential-wing', x: 3.09, z: -.75, w: 1.50, d: 2.28, base: 1.46, top: 2.82, rows: [6, 7, 6]},
-    {name: 'c04-north-return', x: .47, z: -1.87, w: 2.59, d: 1.37, base: 1.64, top: 3.31, rows: [8, 9, 8, 7]},
-    {name: 'c04-northeast-return', x: 2.39, z: -1.63, w: 1.66, d: 1.56, base: 1.48, top: 3.28, rows: [6, 6, 6]},
-    {name: 'c04-northwest-return', x: -1.66, z: -1.83, w: 1.81, d: 1.44, base: 1.73, top: 3.26, rows: [6, 6, 6]},
+    {name: 'c04-west-flank', x: -2.86, z: -.68, w: 2.67, d: 3.13, base: 1.69, top: 2.78, rows: [10, 9, 8]},
+    {name: 'c04-west-upper', x: -3.06, z: -.82, w: 1.52, d: 1.86, base: 2.65, top: 3.18, rows: [5, 4]},
+    {name: 'c04-central-retaining', x: -.13, z: -.23, w: 3.84, d: 3.06, base: 1.62, top: 2.62, rows: [18, 15]},
+    {name: 'c04-westerly-wing', x: -1.94, z: -.12, w: 1.36, d: 2.16, base: 2.43, top: 2.99, rows: [5, 5, 4]},
+    {name: 'c04-east-palace', x: 1.98, z: -.56, w: 2.42, d: 2.91, base: 1.70, top: 3.02, rows: [10, 9, 11, 9]},
+    {name: 'c04-east-residential-wing', x: 3.09, z: -.75, w: 1.50, d: 2.28, base: 1.46, top: 2.77, rows: [6, 7, 6]},
+    {name: 'c04-north-return', x: .47, z: -1.87, w: 2.59, d: 1.37, base: 1.64, top: 3.16, rows: [8, 9, 8, 7]},
+    {name: 'c04-northeast-return', x: 2.39, z: -1.63, w: 1.66, d: 1.56, base: 1.48, top: 3.12, rows: [6, 6, 6]},
+    {name: 'c04-northwest-return', x: -1.66, z: -1.83, w: 1.81, d: 1.44, base: 1.73, top: 3.10, rows: [6, 6, 6]},
     {name: 'c05-red-hall', x: -.37, z: -.61, w: 2.83, d: 2.47, base: 2.60, top: 3.61, rows: [12, 11, 10, 11], red: true},
     {name: 'c05-red-west-chapels', x: -1.89, z: -.87, w: 1.35, d: 1.85, base: 2.77, top: 3.47, rows: [5, 5, 6], red: true},
     {name: 'c05-red-east-chapels', x: 1.15, z: -.76, w: 1.35, d: 1.76, base: 2.68, top: 3.45, rows: [5, 6, 5], red: true},
@@ -336,6 +375,7 @@ export function buildPotalaPalace(ctx: ArchitectureBuilderContext) {
   const windowWood = {white: [] as THREE.BufferGeometry[], red: [] as THREE.BufferGeometry[]};
   const windowScreens = {white: [] as THREE.BufferGeometry[], red: [] as THREE.BufferGeometry[]};
   const lintels = {white: [] as THREE.BufferGeometry[], red: [] as THREE.BufferGeometry[]};
+  const parapets = {white: [] as THREE.BufferGeometry[], red: [] as THREE.BufferGeometry[]};
   const drips: THREE.BufferGeometry[] = [];
   for (const block of blocks) {
     const {x, z, w, d, base, top, rows} = block;
@@ -358,25 +398,32 @@ export function buildPotalaPalace(ctx: ArchitectureBuilderContext) {
         geometry.computeVertexNormals();
         return geometry.rotateY(face * Math.PI / 2).translate(x, 0, z);
       };
-      const bottomOfWindows = height * (block.name === 'c04-central-retaining' ? .65 : .23);
+      const bottomOfWindows = height * (
+        block.name === 'c04-central-retaining' ? .72 : block.red ? .23 : .69
+      );
       const rowHeight = (height - bottomOfWindows - .083) / rows.length;
+      const salt = [...block.name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
       const rectangle = (left: number, bottom: number, right: number, high: number): Plan[] =>
         [[left, bottom], [right, bottom], [right, high], [left, high]];
       shells.push(pose(relief(rectangle(-span / 2, 0, span / 2, bottomOfWindows), skin)));
       for (const [row, count] of rows.entries()) {
-        const columns = face === 0 ? count : Math.max(3, Math.round(count * span / w * (face === 2 ? .81 : .69)));
+        const columnScale = block.red ? 1.55 : 1.85;
+        const columns = face === 0
+          ? Math.max(3, Math.round(count * columnScale))
+          : Math.max(4, Math.round(count * span / w * (face === 2 ? .81 : .69) * columnScale));
         const pitch = span / columns;
         const y = bottomOfWindows + row * rowHeight;
         for (let col = 0; col < columns; col++) {
           const left = -span / 2 + pitch * col;
           const center = left + pitch / 2;
           const outside = rectangle(left, y, left + pitch, y + rowHeight);
-          const hasWindow = col > 0 && col < columns - 1 && (col + row * 3 + face) % 13 !== 0;
+          const hasWindow = col > 0 && col < columns - 1
+            && (col * 5 + row * 7 + face * 3 + salt) % 17 !== 0;
           if (!hasWindow) {
             shells.push(pose(relief(outside, skin)));
             continue;
           }
-          const width = Math.min(pitch * .58, .108);
+          const width = Math.min(pitch * .36, .062);
           const sill = y + rowHeight * .20;
           const head = y + rowHeight * .84;
           const opening: Plan[] = [[center - width / 2, sill], [center + width / 2, sill],
@@ -403,11 +450,24 @@ export function buildPotalaPalace(ctx: ArchitectureBuilderContext) {
         }
       }
     }
+    const topWidth = w - height * .219;
+    const topDepth = d - height * .219;
+    parapets[color].push(
+      box(topWidth, .040, .048, x, top + .026, z - topDepth / 2),
+      box(topWidth, .040, .048, x, top + .026, z + topDepth / 2),
+      box(.048, .040, topDepth, x - topWidth / 2, top + .026, z),
+      box(.048, .040, topDepth, x + topWidth / 2, top + .026, z),
+    );
     add(block.name, block.red ? red : white, shells, 'structure', lift);
   }
+  add('c06-white-roof-parapets', pema, parapets.white, 'facade', whiteLift);
+  add('c06-red-roof-parapets', pema, parapets.red, 'facade', redLift);
   add('c06-white-pema-friezes', pema, friezes.white, 'facade', whiteLift);
   add('c06-red-pema-friezes', pema, friezes.red, 'facade', redLift);
-  add('c07-white-timber-casings', dark, windowWood.white, 'facade', whiteLift, 'dark');
+  const whiteWindowMesh = add('c07-white-timber-casings', dark, windowWood.white, 'facade', whiteLift, 'dark');
+  if (whiteWindowMesh) {
+    whiteWindowMesh.userData.whiteWindowBand = { startFraction: .69, endFraction: 1 };
+  }
   add('c07-red-timber-casings', dark, windowWood.red, 'facade', redLift, 'dark');
   add('c07-white-recessed-shutters', fabric, windowScreens.white, 'facade', whiteLift, 'recess');
   add('c07-red-recessed-shutters', fabric, windowScreens.red, 'facade', redLift, 'recess');
@@ -508,18 +568,23 @@ export function buildPotalaPalace(ctx: ArchitectureBuilderContext) {
   // Low gilded roofs correspond to five documented copper-clad palace buildings.
   const roofSupports: THREE.BufferGeometry[] = [];
   const roofFinials: THREE.BufferGeometry[] = [];
+  const pavilionBodies: THREE.BufferGeometry[] = [];
+  const pavilionBands: THREE.BufferGeometry[] = [];
+  const pavilionWindows: THREE.BufferGeometry[] = [];
+  const eaveRails: THREE.BufferGeometry[] = [];
   for (const [index, roof] of [
-    [-.46, -.84, 3.80, .89, .69, .233],
-    [-1.81, -.99, 3.474, .58, .44, .169],
-    [.58, -.93, 3.614, .53, .44, .173],
-    [-.98, -.02, 3.61, .58, .45, .154],
-    [.41, .064, 3.61, .50, .40, .149],
+    [-.46, -.84, 3.80, .89, .69, .18, .08],
+    [-1.81, -.99, 3.474, .58, .44, .14, .10],
+    [.58, -.93, 3.614, .53, .44, .145, .10],
+    [-.98, -.02, 3.61, .58, .45, .13, .10],
+    [.41, .064, 3.61, .50, .40, .128, .10],
   ].entries()) {
-    const [x, z, y, width, depth, rise] = roof;
+    const [x, z, deckY, width, depth, rise, pavilionH] = roof;
+    const roofBase = deckY + pavilionH;
     const ridge = width * .29;
     const shape = (x0: number, z0: number, x1: number, z1: number, t: number): Point => [
       x + THREE.MathUtils.lerp(x0, x1, t),
-      y + rise * t ** 1.7 + .026 * (1 - t) * (Math.abs(x0) / (width / 2)) ** 2.8,
+      roofBase + rise * t ** 1.7 + .026 * (1 - t) * (Math.abs(x0) / (width / 2)) ** 2.8,
       z + THREE.MathUtils.lerp(z0, z1, t),
     ];
     const shell: THREE.BufferGeometry[] = [];
@@ -534,15 +599,45 @@ export function buildPotalaPalace(ctx: ArchitectureBuilderContext) {
         for (let j = 0; j < 4; j++) {
           const p = shape(u * width / 2, s * depth / 2, u * ridge, 0, j / 4);
           const q = shape(u * width / 2, s * depth / 2, u * ridge, 0, (j + 1) / 4);
-          shell.push(bar([p[0], p[1] + .005, p[2]], [q[0], q[1] + .005, q[2]], .005, .007));
+          shell.push(bar([p[0], p[1] + .005, p[2]], [q[0], q[1] + .005, q[2]], .008, .011));
         }
       }
-      roofFinials.push(cylinder(.014, .008, .047, x + s * ridge, y + rise, z, 12));
+      eaveRails.push(
+        box(width * 1.06, .020, .035, x, roofBase - .012, z + s * depth * .515),
+        box(.035, .020, depth * 1.06, x + s * width * .515, roofBase - .012, z),
+      );
+      for (const sx of [-1, 1]) {
+        const tipX = x + sx * width * .53;
+        const tipZ = z + s * depth * .535;
+        eaveRails.push(bar([tipX, roofBase - .008, tipZ],
+          [tipX + sx * .035, roofBase + .028, tipZ + s * .03], .020, .018));
+      }
+      roofFinials.push(cylinder(.014, .008, .047, x + s * ridge, roofBase + rise, z, 12));
     }
-    roofSupports.push(box(width * .83, .035, depth * .79, x, y - .012, z),
-      box(width * .67, .036, depth * .66, x, y - .04, z));
-    roofFinials.push(box(2 * ridge + .023, .020, .026, x, y + rise + .006, z),
-      cylinder(.020, .011, index === 0 ? 115.703 / 28 - y - rise : .078, x, y + rise, z, 14));
+    roofSupports.push(box(width * .87, .032, depth * .74, x, roofBase - .016, z));
+    const bodyWidth = width * .78;
+    const bodyDepth = depth * .64;
+    pavilionBodies.push(
+      box(bodyWidth, pavilionH, bodyDepth, x, deckY + pavilionH / 2, z),
+    );
+    pavilionBands.push(
+      box(bodyWidth * 1.04, .014, bodyDepth * 1.04, x, deckY + pavilionH - .018, z),
+      box(bodyWidth * 1.07, .012, bodyDepth * 1.07, x, deckY + pavilionH * .72, z),
+    );
+    const winY = deckY + pavilionH * .50;
+    for (const side of [-1, 1]) {
+      for (const at of [-.27, 0, .27]) {
+        pavilionWindows.push(
+          box(bodyWidth * .105, pavilionH * .34, .016,
+            x + at * bodyWidth, winY, z + side * (bodyDepth / 2 + .010)),
+          box(.016, pavilionH * .34, bodyDepth * .14,
+            x + side * (bodyWidth / 2 + .010), winY, z + at * bodyDepth),
+        );
+      }
+    }
+    roofFinials.push(box(2 * ridge + .023, .020, .026, x, roofBase + rise + .006, z),
+      cylinder(.020, .011, index === 0 ? Math.max(.028, 115.703 / 28 - roofBase - rise) : .078,
+        x, roofBase + rise, z, 14));
     add('c08-gilded-canopy-' + (index + 1), gilt, shell, 'crown', roofLift, 'accent');
   }
   const roundels: THREE.BufferGeometry[] = [];
@@ -551,17 +646,22 @@ export function buildPotalaPalace(ctx: ArchitectureBuilderContext) {
       .translate(-1.53 + i * .204, 3.571, .561));
   }
   add('c06-red-frieze-gilt-roundels', gilt, roundels, 'facade', redLift, 'accent');
+  const pavilionMesh = add('c08-gold-roof-pavilion-bodies', red, pavilionBodies, 'crown', roofLift);
+  if (pavilionMesh) pavilionMesh.userData.pavilionCount = 5;
+  add('c08-gold-roof-pavilion-windows', dark, pavilionWindows, 'facade', roofLift, 'dark');
+  add('c08-gold-roof-pavilion-ochre-bands', ochre, pavilionBands, 'crown', roofLift);
   add('c08-ochre-support-bands', ochre, roofSupports, 'crown', roofLift);
+  add('c08-upturned-gold-eave-rails', gilt, eaveRails, 'crown', roofLift, 'accent');
   add('c08-ridge-caps-and-victory-finials', gilt, roofFinials, 'crown', roofLift, 'accent');
 }
 
 export function buildCheongWaDae(ctx: ArchitectureBuilderContext) {
   const glazed = (color: number) => pbrMat(ctx, {
-    color, roughness: .28, metalness: .01, surface: 'glazedCeramic', clearcoat: .66, clearcoatRoughness: .23,
+    color, roughness: .42, metalness: .01, surface: 'glazedCeramic', clearcoat: .35, clearcoatRoughness: .38,
   });
-  const blue = glazed(0x204e62);
-  const blueRidge = glazed(0x286779);
-  const porchTile = glazed(0x2d605b);
+  const blue = glazed(0x214d5b);
+  const blueRidge = glazed(0x2b6572);
+  const porchTile = glazed(0x245850);
   const granite = stone(ctx, 0xc9c8be, .83, 0, 'sandstone');
   const pale = stone(ctx, 0xe3ded0, .85, 0, 'sandstone');
   const darkGranite = stone(ctx, 0x9b9b91, .92, 0, 'masonry');
@@ -614,7 +714,11 @@ export function buildCheongWaDae(ctx: ArchitectureBuilderContext) {
   const mainPiers: THREE.BufferGeometry[] = [];
   const glassPanes: THREE.BufferGeometry[] = [];
   const metalFrames: THREE.BufferGeometry[] = [];
-  const hall = { w: 4.32, d: 3.18, z: -.18, eave: 1.262 };
+  // The photo elevation gives the roof a dominant share of the two-storey
+  // facade. Keep the 10-bay wall grid, but put the eave lower and let the
+  // 八作 roof carry the silhouette instead of a deep parapet band.
+  const hall = { w: 4.32, d: 3.18, z: -.18, eave: 1.17 };
+  const paintedBands: THREE.BufferGeometry[] = [];
   for (const sign of [-1, 1]) {
     const wallZ = hall.d / 2;
     const place = (g: THREE.BufferGeometry) => g.rotateY(sign < 0 ? Math.PI : 0).translate(0, 0, hall.z);
@@ -633,6 +737,8 @@ export function buildCheongWaDae(ctx: ArchitectureBuilderContext) {
         .translate(x, 0, wallZ - .142)));
       frame(panes, mullions, x, .237, .531, .294, wallZ - .13, 3);
       frame(panes, mullions, x, .668, 1.004, .31, wallZ - .13, 4);
+      paintedBands.push(place(box(pitch * .88, .034, .018, x, .645, wallZ - .087)),
+        place(box(pitch * .88, .026, .018, x, 1.020, wallZ - .087)));
     }
     for (let i = 0; i <= bays; i++) {
       const x = (i / bays - .5) * hall.w;
@@ -647,15 +753,16 @@ export function buildCheongWaDae(ctx: ArchitectureBuilderContext) {
     main.push(box(.13, .938, hall.d - .055, sign * (hall.w / 2 - .036), .618, hall.z));
   }
   main.push(box(hall.w, .042, hall.d, 0, .596, hall.z), box(hall.w, .047, hall.d, 0, .171, hall.z),
-    box(hall.w, .162, hall.d, 0, 1.155, hall.z));
+    box(hall.w, .112, hall.d, 0, 1.060, hall.z));
   add('c02-two-storey-hall-and-wall-reveals', granite, main, 'structure', h);
   add('c05-granite-piers-and-flat-string-course', pale, mainPiers, 'structure', h);
   add('c09-hall-recessed-panes', glass, glassPanes, 'facade', h, 'glazing');
   add('c09-hall-bronze-mullions', bronze, metalFrames, 'facade', h);
+  add('c09-blue-lacquer-window-bands', indigo, paintedBands, 'facade', h, 'accent');
 
   buildKoreanPaljakRoof(ctx, blue, blueRidge, timber, pale, green, {
-    id: 'c03-main-roof', cx: 0, cz: hall.z, yBase: hall.eave, w: 5.04, d: 3.61, ridgeW: 3.14, rise: .442,
-    cornerLift: .119, ridgeCurve: .038, layer: 'crown', explode: [0, 1.12, 0],
+    id: 'c03-main-roof', cx: 0, cz: hall.z, yBase: hall.eave, w: 5.18, d: 3.72, ridgeW: 3.14, rise: .53,
+    cornerLift: .150, ridgeCurve: .050, layer: 'crown', explode: [0, 1.12, 0],
   });
 
   const porchLift: Point = [0, .43, .43];
@@ -701,7 +808,7 @@ export function buildCheongWaDae(ctx: ArchitectureBuilderContext) {
     add(prefix + '-layered-brackets-and-rafter-heads', green, heads, 'facade', lift);
     add(prefix + '-pigment-bands', indigo, detail, 'facade', lift);
   };
-  ornaments('c08-main-eave', 4.37, 1.276, 1.57, 37, [0, 1.12, 0]);
+  ornaments('c08-main-eave', 4.37, 1.184, 1.57, 37, [0, 1.12, 0]);
   ornaments('c08-porch-eave', 2.16, .693, 2.24, 16, porchLift);
   add('c08-entry-painted-beam', red, [box(1.85, .026, .051, 0, .637, 2.159),
     box(1.68, .018, .049, 0, .662, 2.178)], 'facade', porchLift);
@@ -734,8 +841,8 @@ export function buildCheongWaDae(ctx: ArchitectureBuilderContext) {
     add('c06-'+id+'-wing-recessed-doors', glass, panes, 'facade', wingLift, 'glazing');
     add('c06-'+id+'-wing-window-frames', bronze, frames, 'facade', wingLift);
     buildKoreanPaljakRoof(ctx, blue, blueRidge, timber, pale, green, {
-      id: 'c06-' + id + '-wing-roof', cx: x, cz: z, yBase: .722, w: 2.86, d: 2.09, ridgeW: 1.79,
-      rise: .468, cornerLift: .091, ridgeCurve: .033, yaw: Math.PI / 2, layer: 'crown', explode: wingLift,
+      id: 'c06-' + id + '-wing-roof', cx: x, cz: z, yBase: .722, w: 2.92, d: 2.16, ridgeW: 1.79,
+      rise: .280, cornerLift: .060, ridgeCurve: .025, yaw: Math.PI / 2, layer: 'crown', explode: wingLift,
     });
     const linkX = side * 2.50;
     add('c07-'+id+'-lower-connector', granite, [

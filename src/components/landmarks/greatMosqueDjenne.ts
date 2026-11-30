@@ -53,7 +53,7 @@ export function buildGreatMosqueDjenne(ctx: ArchitectureBuilderContext) {
   const roundedAdobe = stone(ctx, 0xb48758, .93, 0, 'plaster');
   const compactEarth = stone(ctx, 0x927356, .96, 0, 'sandstone');
   const darkEarth = stone(ctx, 0x765338, .96, 0, 'plaster');
-  const timber = stone(ctx, 0x503722, .86, 0, 'timber');
+  const timber = stone(ctx, 0x7d674f, .92, 0, 'timber');
   const clay = stone(ctx, 0xa1754d, .87, 0, 'masonry');
   const eggshell = stone(ctx, 0xe5d8b9, .56, 0, 'plaster');
   const fabric = stone(ctx, 0x756b52, .97, 0, 'timber');
@@ -97,18 +97,39 @@ export function buildGreatMosqueDjenne(ctx: ArchitectureBuilderContext) {
   add('c08-stair-cheeks-and-bollards', adobe, stairBeads, 'structure', baseLift);
 
   const torons: THREE.BufferGeometry[] = [];
+  const parapetCaps: THREE.BufferGeometry[] = [];
   const pilasters: THREE.BufferGeometry[] = [];
   const roofSpouts: THREE.BufferGeometry[] = [];
   const buttress = (x: number, z: number, yaw: number, height: number, width: number, id: number) => {
     const place = (g: THREE.BufferGeometry) => g.rotateY(yaw).translate(x, 0, z);
-    pilasters.push(...body(width * 1.13, .235, width * .68, .13, platformY, height, 0, .051).map(place));
-    pilasters.push(place(lathe([[width * .39, 0], [width * .38, .038], [width * .26, .10], [width * .12, .163],
-      [.016, .181 + .025 * variation(id)]], 0, height - .012, .048, 12)));
+    pilasters.push(...body(width * 1.22, .244, width * .84, .151, platformY, height, 0, .051).map(place));
+    // The mud parapet pinnacles are blunt, rounded cones. A needle-shaped
+    // cap reads as Gothic rather than Sudano-Sahelian at close range.
+    const capBase = width * .49;
+    const capRise = .128 + .018 * variation(id);
+    parapetCaps.push(place(lathe([
+      [capBase, 0], [capBase * .985, .012], [capBase * .90, .036],
+      [capBase * .69, .071], [capBase * .39, .101], [capBase * .10, capRise],
+    ], 0, height - .006, .049, 16)));
     for (let row = 0; row < 4; row++) {
       const y = .69 + row * .107 + .022 * variation(id * 13 + row);
       if (y > height) continue;
       const ox = -.022 + .044 * variation(id + row);
       torons.push(place(bar([ox, y + .004, .083], [ox + .005, y + .012, .196], .018, .022)));
+    }
+  };
+  const sidePilaster = (x: number, z: number, yaw: number, width: number, id: number) => {
+    const place = (g: THREE.BufferGeometry) => g.rotateY(yaw).translate(x, 0, z);
+    const top = roofY - .065;
+    pilasters.push(...body(width * 1.18, .18, width * .83, .126, platformY, top, 0, .065).map(place));
+    parapetCaps.push(place(lathe([
+      [width * .55, 0], [width * .54, .012], [width * .47, .032],
+      [width * .30, .048], [width * .11, .058],
+    ], 0, top - .006, .046, 14)));
+    for (const row of [0, 1, 2]) {
+      const y = roofY - .06 - row * .125;
+      const ox = -.012 + .024 * variation(id * 5 + row);
+      torons.push(place(bar([ox, y, .072], [ox + .004, y + .006, .173], .018, .021)));
     }
   };
   const vents: THREE.BufferGeometry[] = [];
@@ -138,6 +159,16 @@ export function buildGreatMosqueDjenne(ctx: ArchitectureBuilderContext) {
   }
   buttress(-2.495, qibla, -.21, roofY + .19, .201, 18);
   buttress(2.495, qibla, .21, roofY + .19, .201, 19);
+  for (let row = 0; row < 6; row++) {
+    const y = .58 + row * .092;
+    if (y > roofY - .03) continue;
+    const face = qibla - (y - platformY) * .079;
+    for (let index = 0; index < 25; index++) {
+      const x = -2.39 + index * (4.78 / 24);
+      const reach = .056 + .013 * variation(row * 43 + index);
+      torons.push(bar([x, y, face], [x - .004, y + .002, face + reach], .021, .019));
+    }
+  }
   add('c03-1m-east-wall-with-vents', adobe, qiblaWalls, 'structure', wallLift);
   add('c03-set-back-qibla-vent-closures', darkEarth, vents, 'facade', wallLift, 'recess');
   add('c04-three-interior-mihrab-recesses', roundedAdobe, nicheReveals, 'structure', wallLift);
@@ -145,7 +176,7 @@ export function buildGreatMosqueDjenne(ctx: ArchitectureBuilderContext) {
   const towers: THREE.BufferGeometry[] = [];
   const crown: THREE.BufferGeometry[] = [];
   const eggs: THREE.BufferGeometry[] = [];
-  for (const [index, x, height, width] of [[0, -1.31, 1.73, .57], [1, 0, 1.90, .70], [2, 1.31, 1.757, .59]]) {
+  for (const [index, x, height, width] of [[0, -1.31, 1.73, .79], [1, 0, 1.90, .94], [2, 1.31, 1.757, .81]]) {
     const z = qibla + .025;
     const shoulder = height - .41;
     const levels = [platformY, .69, .84, shoulder];
@@ -228,9 +259,22 @@ export function buildGreatMosqueDjenne(ctx: ArchitectureBuilderContext) {
         portals.push(place(isTallWindow ? box(.055, .151, .012, x, .651, -.146) : box(.061, .092, .012, x, .880, -.146)));
       }
     }
-    for (let index = 0; index < 14; index++) {
+    for (let index = 1; index < 13; index += 2) {
       const z = courtBack + index * panelWidth;
-      buttress(side * 2.49, z + .012, yaw, roofY + side * .012, .168, index + 28);
+      sidePilaster(side * 2.49, z + .012, yaw, .185, index + 28);
+    }
+    // The long side walls carry aligned rows of projecting palm beams. Their
+    // square ends create the dense horizontal texture visible in the
+    // southeast reference; modelling them only on the buttresses is wrong.
+    for (let row = 0; row < 4; row++) {
+      const y = .57 + row * .142;
+      if (y > roofY - .035) continue;
+      const face = side * (2.49 - (y - platformY) * .079);
+      for (let index = 0; index < 10; index++) {
+        const z = courtBack + .18 + index * ((qibla - courtBack - .36) / 9);
+        const reach = .054 + .014 * variation(side * 1000 + row * 37 + index);
+        torons.push(bar([face, y, z], [face + side * reach, y + .002, z + .004], .022, .019));
+      }
     }
   }
   add('c06-recessed-south-door-leaves-and-screens', timber, doorLeaves, 'facade', wallLift, 'dark');
@@ -247,6 +291,7 @@ export function buildGreatMosqueDjenne(ctx: ArchitectureBuilderContext) {
   add('c07-c12-west-and-side-walls-with-deep-openings', adobe, perimeter, 'structure', wallLift);
   add('c12-northern-and-side-portals-and-vents', darkEarth, portals, 'facade', wallLift);
   add('c03-c07-buttresses-and-parapet-tips', roundedAdobe, pilasters, 'facade', wallLift);
+  add('c03-rounded-mud-buttress-caps', adobe, parapetCaps, 'facade', wallLift);
   add('c06-palm-toron-wall-and-tower-batches', timber, torons, 'facade', towerLift, 'dark');
 
   const pillars: THREE.BufferGeometry[] = [];

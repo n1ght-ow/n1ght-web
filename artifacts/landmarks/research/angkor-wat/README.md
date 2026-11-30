@@ -28,6 +28,8 @@
 | 第四围廊与外墙 | 1000 × 815 m，墙高 >4 m | 外围墙/第四围廊，仅作背景 | S03 | 已证实；不纳入模型 |
 | 护城河 | 宽 190–200 m | 外缘总范围约 1500 × 1300 m | S03、S04 | 已证实；不纳入模型 |
 
+模型将 Bakan 五塔拆为 14 层退台节奏：每层保留十字折角塔身、三重外挑檐、四向壁龛与角部饰塔，顶部再以多道石环收束为莲花苞。中央塔 65 m、四角塔 51 m 的高度关系由几何测试锁定。逐层风化残损、单体雕像和逐块浮雕仍按照片轮廓近似。
+
 ## 优先查看的来源
 
 - **S02** · Michael Falser / ICOMOS · printed pp.15–16（PDF pp.31–32） · 原页全文。三层台地/围廊、215m 外面/200×180 内院口径、3/6/11m 台地增量、第三围廊 3/5 道梯、Bakan 60×60m 和 8 道陡梯、65m 中央塔、千佛廊被毁 [Angkor Wat: Temple of the Cosmos – Introduction / Chapter 2](https://publ.icomos.org/publicomos/jlbSai?base=technica&file=1886.pdf&html=Bur&path=Falser_2020_AngkorWat_ToCs+Introduction.pdf)

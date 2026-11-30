@@ -21,6 +21,8 @@
 | 白色饰面占比 | 65–70% | 外墙面面积比例，不含屋顶与窗 | S06 | 已证实 |
 | 红色饰面占比 | 20–25% | 主要为红宫及边玛檐带 | S06 | 已证实 |
 
+模型按北面/背面照片把白宫黑板窗收进墙身上段约 31% 的高度，保留大面积收分白墙；红宫五座金顶落在独立抬高的红色小殿体量上，不再直接贴在平屋面上。南坡用三道长挡土墙、碎石露头和灌木组表现登宫殿道，红宫顶线比白宫檐口高出约 17 m。山体等高线和每座金顶的逐点位置仍为照片估算。
+
 ## 优先查看的来源
 
 - **S01** · UNESCO World Heritage Centre · Description / Outstanding Universal Value · 原页全文。红山海拔 3700 m；白宫/红宫及附属建筑；世界遗产范围；管理要求 [Historic Ensemble of the Potala Palace, Lhasa](https://whc.unesco.org/en/list/707/)

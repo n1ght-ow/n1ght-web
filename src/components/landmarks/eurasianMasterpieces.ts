@@ -6,6 +6,7 @@ import {
 } from './architecturalGeometry';
 
 const scale = 26;
+const TAU = Math.PI * 2;
 const width = 268 / scale;
 const depth = 123 / scale;
 const eastPortal = 1.47 - depth;
@@ -28,14 +29,14 @@ function lancet(center: number, bottom: number, width: number, height: number, r
 
 export function buildHungarianParliament(ctx: ArchitectureBuilderContext) {
   // The long axis is X. The river is +Z, the square and the public entrance are -Z.
-  const wall = stone(ctx, 0xd7caba, .83, 0, 'sandstone');
-  const frame = stone(ctx, 0xe4d9c3, .79, 0, 'sandstone');
-  const base = stone(ctx, 0xa99b84, .93, 0, 'masonry');
-  const brick = stone(ctx, 0xc4a788, .91, 0, 'masonry');
-  const roof = stone(ctx, 0x713d38, .76, .04, 'masonry');
-  const dome = stone(ctx, 0x653c36, .65, .19, 'masonry');
+  const wall = stone(ctx, 0xada08f, .89, 0, 'sandstone');
+  const frame = stone(ctx, 0xc2b5a2, .86, 0, 'sandstone');
+  const base = stone(ctx, 0x948775, .94, 0, 'masonry');
+  const brick = stone(ctx, 0xb6987b, .92, 0, 'masonry');
+  const roof = stone(ctx, 0x653533, .80, .04, 'masonry');
+  const dome = stone(ctx, 0x5a3432, .72, .12, 'masonry');
   const crest = stone(ctx, 0x363732, .54, .43, 'wroughtIron');
-  const bronze = stone(ctx, 0x413b31, .60, .54, 'bronze');
+  const bronze = stone(ctx, 0x776b58, .56, .48, 'bronze');
   const glass = ctx.registerNightGlow(stone(ctx, 0x40474a, .25, .10, 'architecturalGlass'), 0xffcd89, .85, .02);
   const water = stone(ctx, 0x334851, .25, .10, 'water');
   const baseLift: Point = [0, -.25, .05];
@@ -68,6 +69,8 @@ export function buildHungarianParliament(ctx: ArchitectureBuilderContext) {
   const roofSeams: THREE.BufferGeometry[] = [];
   const towers: THREE.BufferGeometry[] = [];
   const spires: THREE.BufferGeometry[] = [];
+  const gablets: THREE.BufferGeometry[] = [];
+  const statues: THREE.BufferGeometry[] = [];
   const niches: THREE.BufferGeometry[] = [];
   const sill = .09;
   const galleryRibs: THREE.BufferGeometry[] = [];
@@ -240,9 +243,33 @@ export function buildHungarianParliament(ctx: ArchitectureBuilderContext) {
   }
   hip(0, -2.24, 1.26, 1.28, 1.58, .435, 1.08, Math.PI / 2);
   hip(0, 1.181, 1.415, 1.68, .439, .22, 1.34);
+
+  const roofGable = (x: number, z: number, baseY: number, span: number, rise: number, yaw: number) => {
+    const triangle: Plan[] = [[-span / 2, baseY], [span / 2, baseY], [0, baseY + rise]];
+    const rose: Plan[] = Array.from({ length: 18 }, (_, index): Plan => [
+      Math.cos(index * TAU / 18) * span * .105,
+      baseY + rise * .36 + Math.sin(index * TAU / 18) * span * .105,
+    ]);
+    const face = frameWithHole(triangle, rose, .075).rotateY(yaw).translate(x, 0, z);
+    gablets.push(face,
+      relief(triangle, .035).rotateY(yaw).translate(x, 0, z - Math.cos(yaw) * .041),
+      bar([x - span * .51, baseY, z], [x, baseY + rise + .052, z], .025, .042),
+      bar([x, baseY + rise + .052, z], [x + span * .51, baseY, z], .025, .042));
+    for (const side of [-1, 1]) {
+      statues.push(cylinder(span * .021, span * .035, .112, x + side * span * .34, baseY + .032, z, 7),
+        sphere(span * .027, x + side * span * .34, baseY + .116, z, 8, 6));
+    }
+  };
+  for (const yaw of [0, Math.PI]) {
+    const z = yaw === 0 ? 1.102 : -.812;
+    for (const x of [-4.28, -3.25, -1.72, 1.72, 3.25, 4.28]) {
+      roofGable(x, z, yaw === 0 ? 1.13 : 1.11, .48, .31, yaw);
+    }
+  }
   add('c05-c08-assemblies-and-hipped-roof-sections', roof, [...roofs, ...spires], 'crown', roofLift);
   add('c03-c08-piers-turrets-and-roof-eaves', frame, towers, 'facade', bodyLift);
   add('c08-ridge-flashing-and-finials', crest, roofSeams, 'crown', roofLift, 'dark');
+  add('c08-roof-gablets-rosettes-and-parapet-statues', frame, [...gablets, ...statues], 'crown', roofLift);
 
   const stair: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 8; i++) {
@@ -258,6 +285,19 @@ export function buildHungarianParliament(ctx: ArchitectureBuilderContext) {
     const outline = lancet(x, land, w, h, .26 * h);
     portals.push(frameWithHole(rectangle(x - .184, land - .004, x + .184, 1.022), outline, .191).translate(0, 0, eastPortal + .023),
       frameWithHole(lancet(x, land - .012, w + .048, h + .039, h * .28), outline, .030).translate(0, 0, eastPortal - .002));
+    eastTrim.push(
+      relief([[x - .198, 1.387], [x + .198, 1.387], [x, 1.585]], .112).translate(0, 0, eastPortal - .072),
+      bar([x - .198, 1.387, eastPortal - .079], [x, 1.585, eastPortal - .079], .018, .028),
+      bar([x, 1.585, eastPortal - .079], [x + .198, 1.387, eastPortal - .079], .018, .028),
+      sphere(.033, x, 1.596, eastPortal - .101, 8, 6),
+    );
+    for (const side of [-1, 1]) {
+      for (let leaf = 0; leaf < 3; leaf++) {
+        const t = (leaf + 1) / 4;
+        eastTrim.push(sphere(.012, x + side * .198 * (1 - t), 1.387 + .198 * t,
+          eastPortal - .079, 7, 5));
+      }
+    }
     ironwork.push(relief(outline, .021).translate(0, 0, eastPortal + .188));
     for (let i = -3; i <= 3; i++) {
       ironwork.push(box(.008, .78 * h, .017, x + i * w / 8, land + .39 * h, eastPortal + .165));
@@ -293,11 +333,28 @@ export function buildHungarianParliament(ctx: ArchitectureBuilderContext) {
     const x = s * .69;
     const z = eastPortal - .275;
     stair.push(box(.196, .120, .276, x, .145, z), box(.213, .024, .285, x, .207, z));
-    lions.push(sphere(1, 0, 0, 0, 13, 10).scale(.060, .106, .081).translate(x, .291, z + .01),
-    sphere(1, 0, 0, 0, 12, 9).scale(.052, .060, .050).translate(x, .376, z - .028),
-    sphere(1, 0, 0, 0, 10, 7).scale(.031, .023, .043).translate(x, .371, z - .073),
-    bar([x + .034, .316, z - .046], [x + .038, .219, z - .069], .027, .035),
-    bar([x - .034, .316, z - .046], [x - .038, .219, z - .069], .027, .035));
+    lions.push(
+      sphere(1, 0, 0, 0, 14, 10).scale(.108, .062, .139).translate(x, .297, z + .012),
+      sphere(1, 0, 0, 0, 12, 9).scale(.071, .070, .073).translate(x, .300, z + .085),
+      sphere(1, 0, 0, 0, 12, 9).scale(.061, .087, .071).translate(x, .319, z - .072),
+      sphere(1, 0, 0, 0, 14, 10).scale(.072, .078, .074).translate(x, .360, z - .108),
+      sphere(1, 0, 0, 0, 10, 7).scale(.043, .036, .056).translate(x, .351, z - .166),
+      box(.030, .044, .061, x - .044, .241, z - .112),
+      box(.030, .044, .061, x + .044, .241, z - .112),
+      box(.043, .026, .082, x - .047, .219, z - .121),
+      box(.043, .026, .082, x + .047, .219, z - .121),
+      box(.037, .044, .055, x - .047, .241, z + .082),
+      box(.037, .044, .055, x + .047, .241, z + .082),
+      bar([x + .051, .292, z + .070], [x + .088, .258, z + .025], .025, .030),
+      bar([x + .088, .258, z + .025], [x + .082, .238, z - .036], .021, .026),
+      sphere(.019, x - .038, .395, z - .103, 8, 6),
+      sphere(.019, x + .038, .395, z - .103, 8, 6),
+      ...Array.from({ length: 10 }, (_, tuft) => {
+        const a = tuft * Math.PI * 2 / 10;
+        return sphere(.017, x + Math.cos(a) * .064, .365 + Math.sin(a) * .058,
+          z - .095, 7, 5);
+      }),
+    );
   }
   const shield: Plan[] = [[-.067, 1.533], [.067, 1.533], [.063, 1.459], [0, 1.430], [-.063, 1.459]];
   niches.push(relief(shield, .027).translate(0, 0, eastPortal - .001));
@@ -317,6 +374,7 @@ export function buildHungarianParliament(ctx: ArchitectureBuilderContext) {
     cylinder(.63, .63, .065, 0, drumTop - .028, 0, 16)];
   const oculi: THREE.BufferGeometry[] = [];
   const smallSpurs: THREE.BufferGeometry[] = [];
+  const domeButtresses: THREE.BufferGeometry[] = [];
   const halfFace = drumR * Math.sin(Math.PI / 16);
   const drumApothem = drumR * Math.cos(Math.PI / 16);
   for (let i = 0; i < 16; i++) {
@@ -331,11 +389,19 @@ export function buildHungarianParliament(ctx: ArchitectureBuilderContext) {
     const angle = i * Math.PI / 8;
     const radial = (r: number, y: number): Point => [Math.sin(angle) * r, y, Math.cos(angle) * r];
     const [x, , z] = radial(.804, 0);
-    smallSpurs.push(cylinder(.051, .040, .464, x, 1.537, z, 8),
-      cylinder(.059, .002, .241, x, 1.991, z, 8),
-      bar(radial(.808, 1.976), radial(.725, 2.021), .043, .048),
-      bar(radial(.725, 2.021), radial(.670, 2.154), .039, .047),
-      bar(radial(.670, 2.154), radial(.614, 2.244), .037, .042));
+    const [buttressX, buttressY, buttressZ] = radial(.936, 1.178);
+    smallSpurs.push(cylinder(.059, .044, .483, x, 1.537, z, 8),
+      cylinder(.070, .002, .263, x, 2.000, z, 8),
+      bar(radial(.810, 1.976), radial(.725, 2.021), .048, .053),
+      bar(radial(.725, 2.021), radial(.670, 2.154), .044, .052),
+      bar(radial(.670, 2.154), radial(.614, 2.244), .041, .047));
+    domeButtresses.push(
+      bar(radial(.935, 1.306), radial(.842, 1.738), .036, .050),
+      bar(radial(.842, 1.738), radial(.724, 2.028), .034, .045),
+      bar(radial(.724, 2.028), radial(.646, 2.198), .030, .039),
+      bar(radial(.901, 1.335), radial(.865, 1.659), .025, .034),
+      cylinder(.035, .026, .226, buttressX, buttressY, buttressZ, 8),
+    );
   }
   const profile: Plan[] = [[.627, 0], [.621, .111], [.591, .255], [.529, .389], [.435, .512],
     [.311, .608], [.208, .678], [.122, .721]];
@@ -346,16 +412,17 @@ export function buildHungarianParliament(ctx: ArchitectureBuilderContext) {
       const [r0, y0] = profile[j - 1];
       const [r1, y1] = profile[j];
       ribbing.push(bar([Math.sin(a) * (r0 + .010), drumTop + y0, Math.cos(a) * (r0 + .010)],
-        [Math.sin(a) * (r1 + .010), drumTop + y1, Math.cos(a) * (r1 + .010)], .023, .022));
+        [Math.sin(a) * (r1 + .010), drumTop + y1, Math.cos(a) * (r1 + .010)], .010, .009));
     }
   }
-  const finial = 96 / scale + sill;
+  const finial = 96 / scale;
   add('c06-sixteen-sided-open-drum', frame, pDrum, 'crown', domeLift);
   add('c06-drum-recessed-lancet-glass', glass, oculi, 'crown', domeLift, 'glazing');
   add('c07-detached-pinnacles-and-flying-links', frame, smallSpurs, 'crown', domeLift);
+  add('c07-dome-flying-buttress-ring', frame, domeButtresses, 'crown', domeLift);
   add('c06-russet-ribbed-cupola', dome, [lathe(profile, 0, drumTop, 0, 16)], 'crown', domeLift);
+  add('c06-cupola-copper-ribs', roof, ribbing, 'crown', domeLift, 'dark');
   add('c06-copper-ribs-lantern-and-spire', crest, [
-    ...ribbing,
     cylinder(.124, .095, .156, 0, 3.091, 0, 12), cylinder(.098, .036, .198, 0, 3.245, 0, 12),
     cylinder(.020, .014, .056, 0, 3.437, 0, 10), sphere(.028, 0, 3.498, 0, 12, 9),
     cylinder(.015, .003, finial - 3.502, 0, 3.502, 0, 9),

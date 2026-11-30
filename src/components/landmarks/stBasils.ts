@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { ArchitectureBuilderContext } from './architectureBuilders';
 import { bar, box, bunch, cylinder, footprint, frameWithHole, gridSurface, pbrMat, relief,
-  semicircularArch, stone, type Plan, type Point } from './architecturalGeometry';
+  semicircularArch, sphere, stone, type Plan, type Point } from './architecturalGeometry';
 
 const TAU = 2 * Math.PI;
 type Geometry = THREE.BufferGeometry;
@@ -29,7 +29,7 @@ function onion(radius: number, height: number, x: number, y: number, z: number, 
         const h = bandHeight + (pattern === 'bands' ? .018 * Math.cos(v * TAU) * Math.sin(bandHeight * Math.PI) : 0);
         const localAngle = (column + v + (pattern === 'lozenge' ? .45 * Math.sin(Math.PI * h * rows) : 0)) * TAU / count;
         const a = -localAngle + h * twist;
-        const rib = Math.sin(Math.PI * v) ** 2 * (.105 + (rows > 1 ? .061 : 0)) * Math.sin(Math.PI * h);
+        const rib = Math.sin(Math.PI * v) ** 2 * (.072 + (rows > 1 ? .035 : 0)) * Math.sin(Math.PI * h);
         const tile = pattern === 'lozenge' ? 1 + Math.sin(Math.PI * u) * rib : 1 + rib;
         const r = Math.max(.004, radius * rAt(h) * tile);
         return [x + Math.cos(a) * r, y + height * h, z + Math.sin(a) * r];
@@ -49,8 +49,8 @@ function crosses(x: number, y: number, z: number, h: number) {
 }
 
 export function buildStBasils(ctx: ArchitectureBuilderContext) {
-  const brick = stone(ctx, 0xaa4432, .86, 0, 'masonry');
-  const panel = stone(ctx, 0xc56c58, .82, 0, 'masonry');
+  const brick = stone(ctx, 0xb44731, .86, 0, 'masonry');
+  const panel = stone(ctx, 0xd1715a, .82, 0, 'masonry');
   const lime = stone(ctx, 0xe5d7bd, .84, 0, 'masonry');
   const rock = stone(ctx, 0xa79984, .94, 0, 'masonry');
   const bronze = stone(ctx, 0x795a39, .53, .53, 'bronze');
@@ -70,6 +70,7 @@ export function buildStBasils(ctx: ArchitectureBuilderContext) {
     lift: Point = [0, .52, 0], role: Parameters<typeof bunch>[5] = 'stone') => {
     const mesh = bunch(ctx, mat, parts, layer, lift, role);
     if (mesh) mesh.name = 'st-basils:' + id;
+    return mesh;
   };
 
   // Roof-level outline read from the protection drawing, local X east and Z south.
@@ -125,19 +126,55 @@ export function buildStBasils(ctx: ArchitectureBuilderContext) {
   add('c08-green-gallery-roof', green, [footprint(offset(1.035), 1.325, .055),
     footprint(offset(.993), 1.38, .06)], 'crown', [0, .76, 0]);
 
+  // The central tent is a steep, narrow octagonal spire. The previous broad
+  // cone read as a pyramid and hid the layered kokoshnik shoulders visible in
+  // the Red Square elevation.
   const mountain: Geometry[] = [
-    box(1.25, 1.55, 1.36, 0, 1.51, .01), footprint(loop(.78, 8, Math.PI / 8), 2.257, 1.12),
-    cylinder(.704, .193, 1.91, 0, 3.345, 0, 8).rotateY(Math.PI / 8),
-    cylinder(.219, .174, .303, 0, 5.255, 0, 10),
+    box(1.25, 1.55, 1.36, 0, 1.51, .01), footprint(loop(.68, 8, Math.PI / 8), 2.257, 1.02),
+    cylinder(.66, .170, 2.16, 0, 3.270, 0, 8).rotateY(Math.PI / 8),
+    cylinder(.190, .150, .140, 0, 5.430, 0, 10),
   ];
   const centreTrim: Geometry[] = [];
   const centreColor: Geometry[] = [];
-  for (const [i, y] of [2.28, 2.58, 2.91, 3.23].entries()) {
-    const r = .76 - .026 * i;
+  const tentTiers: Geometry[] = [];
+  const tentKokoshniki: Geometry[] = [];
+  const tentTiles: Geometry[] = [];
+  const tentTierYs = [3.43, 3.78, 4.13, 4.48, 4.83, 5.17];
+  const tentRadius = (y: number) => .662 + (.194 - .662) * (y - 3.29) / (5.45 - 3.29);
+  for (const [level, y] of tentTierYs.entries()) {
+    const r = tentRadius(y);
+    const corners = 8;
+    tentTiers.push(
+      cylinder(r * 1.085, r * 1.025, .025, 0, y - .012, 0, corners).rotateY(Math.PI / 8),
+      cylinder(r * 1.045, r * 1.008, .016, 0, y + .013, 0, corners).rotateY(Math.PI / 8),
+    );
+    tentTiles.push(cylinder(r * 1.102, r * 1.065, .014, 0, y - .031, 0, corners)
+      .rotateY(Math.PI / 8));
+    for (let k = 0; k < corners; k++) {
+      const a = (k + .5) * TAU / corners;
+      const width = r * (.38 - level * .026);
+      const form = semicircularArch(width, .022, y + .020, 0, 8);
+      const inset = semicircularArch(width * .77, .014, y + .027, 0, 8);
+      tentKokoshniki.push(
+        relief(form, .034).translate(0, 0, r * 1.045).rotateY(a),
+        relief(inset, .012).translate(0, 0, r * 1.075).rotateY(a),
+      );
+      if (level < 5 && (k + level) % 2 === 0) {
+        const px = Math.sin(a) * r * .96;
+        const pz = Math.cos(a) * r * .96;
+        tentTiers.push(
+          cylinder(.012, .026, .022, px, y + .028, pz, 6),
+          cylinder(.002, .018, (5.2 - y) * .16, px, y + .050, pz, 6),
+        );
+      }
+    }
+  }
+  for (const [i, y] of [2.28, 2.57, 2.87, 3.17].entries()) {
+    const r = .664 - .024 * i;
     for (let k = 0; k < 8; k++) {
       const a = k * TAU / 8;
-      const form = semicircularArch(.35 - i * .026, .035, y, 0, 10);
-      const inset = semicircularArch(.284 - i * .025, .022, y + .009, 0, 10);
+      const form = semicircularArch(.322 - i * .022, .032, y, 0, 10);
+      const inset = semicircularArch(.258 - i * .020, .020, y + .009, 0, 10);
       centreTrim.push(relief(form, .037).translate(0, 0, r).rotateY(a));
       centreColor.push(relief(inset, .013).translate(0, 0, r + .037).rotateY(a));
     }
@@ -145,20 +182,26 @@ export function buildStBasils(ctx: ArchitectureBuilderContext) {
   for (let i = 0; i < 8; i++) {
     const a = i * TAU / 8 + Math.PI / 8;
     const at = (r: number, y: number): Point => [r * Math.sin(a), y, r * Math.cos(a)];
-    centreTrim.push(bar(at(.706, 3.36), at(.196, 5.25), .025));
+    centreTrim.push(bar(at(.662, 3.28), at(.194, 5.45), .025));
     for (let step = 0; step < 11; step++) {
       const t = (step + 1) / 12;
-      const r = .712 - .519 * t;
+      const r = .662 - .468 * t;
       centreColor.push(box(.075 * (1 - t * .63), .078, .03, 0, 0, r).rotateZ(Math.PI / 4)
-        .translate(0, 3.35 + t * 1.91, 0).rotateY(a));
+        .translate(0, 3.30 + t * 2.15, 0).rotateY(a));
     }
   }
-  centreTrim.push(footprint(loop(.758, 8, Math.PI / 8), 3.33, .07), cylinder(.219, .216, .034, 0, 5.24, 0, 10));
+  centreTrim.push(footprint(loop(.698, 8, Math.PI / 8), 3.29, .07), cylinder(.194, .191, .034, 0, 5.44, 0, 10));
   add('c02-central-octagon-and-tent', brick, mountain, 'structure', [0, .92, 0]);
   add('c02-kokoshniks-and-ribs', lime, centreTrim, 'facade', [0, .92, 0]);
   add('c02-green-tile-insets', green, centreColor, 'facade', [0, .92, 0]);
-  add('c02-gilded-main-crown', gold, [...onion(.203, .26, 0, 5.55, 0, 'fluted', 20).flat(),
-    ...crosses(0, 5.81, 0, .19)], 'crown', [0, 1.62, 0], 'accent');
+  const tentTierMesh = add('c02-tiered-tent-cornices-and-pinnacles', lime, tentTiers, 'facade', [0, .92, 0]);
+  if (tentTierMesh) tentTierMesh.userData.tierCount = tentTierYs.length;
+  const tentKokoshnikMesh = add('c02-tiered-tent-kokoshnik-rows', lime, tentKokoshniki,
+    'facade', [0, .92, 0]);
+  if (tentKokoshnikMesh) tentKokoshnikMesh.userData.rowCount = tentTierYs.length;
+  add('c02-tiered-tent-green-tile-belts', green, tentTiles, 'facade', [0, .92, 0]);
+  add('c02-gilded-main-crown', gold, [...onion(.192, .27, 0, 5.565, 0, 'fluted', 20).flat(),
+    ...crosses(0, 5.82, 0, .18)], 'crown', [0, 1.62, 0], 'accent');
 
   const chapels: [string, number, number, number, number, number, THREE.Material, THREE.Material, Pattern][] = [
     ['c03-entry-jerusalem', -1.54, -.01, .652, 3.06, .93, green, claret, 'lozenge'],
@@ -181,6 +224,7 @@ export function buildStBasils(ctx: ArchitectureBuilderContext) {
       cylinder(drumR * .88, drumR * .85, domeY - bodyEnd, x, bodyEnd, z, 12),
     ];
     const bands: Geometry[] = [];
+    const drumRibs: Geometry[] = [];
     const trim: Geometry[] = [];
     const recesses: Geometry[] = [];
     for (const y of [1.40, bodyEnd - .265, bodyEnd - .064, domeY - .044]) {
@@ -191,6 +235,10 @@ export function buildStBasils(ctx: ArchitectureBuilderContext) {
       const angle = k * TAU / (octagonal ? 8 : 4);
       const dist = radius * Math.cos(Math.PI / (octagonal ? 8 : 4));
       const place = (g: Geometry) => g.rotateY(angle).translate(x, 0, z);
+      const ribAngle = angle + Math.PI / (octagonal ? 8 : 4);
+      const ribX = x + Math.sin(ribAngle) * drumR * .91;
+      const ribZ = z + Math.cos(ribAngle) * drumR * .91;
+      drumRibs.push(bar([ribX, bodyEnd + .015, ribZ], [ribX, domeY + .004, ribZ], .029, .046));
       const signWidth = radius * .46;
       for (const bottom of [1.43, bodyEnd - .36]) {
         const h = bottom < 1.5 ? Math.min(.55, bodyEnd - 1.55) : .212;
@@ -212,6 +260,8 @@ export function buildStBasils(ctx: ArchitectureBuilderContext) {
     const [first, second] = onion(radius * .91, rise, x, domeY, z, pattern, octagonal ? 16 : 14);
     add(id + '-masonry', brick, bodies, 'structure', lift);
     add(id + '-cornices-and-arches', panel, bands, 'facade', lift);
+    const drumRibMesh = add(id + '-drum-ribs', panel, drumRibs, 'facade', lift);
+    if (drumRibMesh) drumRibMesh.userData.ribCount = octagonal ? 8 : 4;
     add(id + '-window-reveals', lime, trim, 'facade', lift);
     add(id + '-recessed-window-glass', glass, recesses, 'facade', lift, 'glazing');
     add(id + '-dome-body', color, first, 'crown', lift, 'accent');
@@ -283,10 +333,41 @@ export function buildStBasils(ctx: ArchitectureBuilderContext) {
   const turn = (g: Geometry) => g.rotateY(-.23).translate(bx, 0, bz);
   const lower = [turn(box(1.05, .71, 1.03, 0, .40, 0)), turn(box(.85, .67, .89, 0, 1.11, 0)),
     turn(footprint(loop(.53, 8, Math.PI / 8), 1.43, .16))];
+  const belfryTrim: Geometry[] = [];
+  const belfryRecesses: Geometry[] = [];
+  for (let face = 0; face < 4; face++) {
+    const angle = face * Math.PI / 2;
+    const ground = semicircularArch(.23, .30, .19, 0, 10);
+    const groundSurround = semicircularArch(.30, .33, .15, 0, 10);
+    const upper = semicircularArch(.15, .17, .94, 0, 9);
+    const upperSurround = semicircularArch(.205, .20, .91, 0, 9);
+    belfryTrim.push(turn(frameWithHole(groundSurround, ground, .035)
+      .rotateY(angle).translate(0, 0, .516)),
+    turn(frameWithHole(upperSurround, upper, .028)
+      .rotateY(angle).translate(0, 0, .446)));
+    belfryRecesses.push(turn(relief(ground, .018).rotateY(angle).translate(0, 0, .506)),
+      turn(relief(upper, .016).rotateY(angle).translate(0, 0, .436)));
+  }
+  const belfryPiers: Geometry[] = [];
+  for (const x of [-.485, .485]) {
+    for (const z of [-.475, .475]) {
+      belfryPiers.push(turn(box(.070, .64, .072, x, .42, z)));
+    }
+  }
+  belfryPiers.push(turn(box(1.08, .040, .075, 0, .765, -.49)),
+    turn(box(1.08, .040, .075, 0, .765, .49)),
+    turn(box(.075, .040, 1.06, -.51, .765, 0)),
+    turn(box(.075, .040, 1.06, .51, .765, 0)),
+    turn(box(.88, .036, .065, 0, 1.455, -.415)),
+    turn(box(.88, .036, .065, 0, 1.455, .415)),
+    turn(box(.065, .036, .90, -.435, 1.455, 0)),
+    turn(box(.065, .036, .90, .435, 1.455, 0)));
   const open: Geometry[] = [];
   const coloured: Geometry[] = [];
   const tent: Geometry[] = [];
   const casing: Geometry[] = [];
+  const belfryPinnacles: Geometry[] = [];
+  const belfryPinnacleTips: Geometry[] = [];
   const lowerR = .50;
   const upperR = .092;
   const lean = Math.atan2((lowerR - upperR) * Math.cos(Math.PI / 8), 1.17);
@@ -315,8 +396,19 @@ export function buildStBasils(ctx: ArchitectureBuilderContext) {
     tent.push(face(new THREE.ExtrudeGeometry(skin, { depth: .017, bevelEnabled: false })));
     coloured.push(face(bar([-lower, 0, .018], [-upper, slant, .018], .015)));
   }
+  for (const x of [-.45, .45]) {
+    for (const z of [-.45, .45]) {
+      belfryPinnacles.push(turn(cylinder(.022, .066, .155, x, 2.123, z, 6)),
+        turn(cylinder(.006, .026, .075, x, 2.278, z, 6)));
+      belfryPinnacleTips.push(turn(sphere(.032, x, 2.37, z, 8, 6)));
+    }
+  }
   add('c10-southeast-belfry-base', brick, lower, 'structure', [.59, .62, .42]);
+  add('c10-belfry-white-stone-frames', lime, [...belfryTrim, ...belfryPiers], 'facade', [.59, .62, .42]);
+  add('c10-belfry-recessed-lower-arches', glass, belfryRecesses, 'facade', [.59, .62, .42], 'recess');
   add('c10-open-bell-arches', panel, open, 'facade', [.59, .62, .42]);
+  add('c10-belfry-corner-pinnacles', lime, belfryPinnacles, 'crown', [.59, .62, .42]);
+  add('c10-belfry-pinnacle-tips', gold, belfryPinnacleTips, 'crown', [.59, .62, .42], 'accent');
   add('c10-bells', bronze, [turn(cylinder(.144, .069, .237, 0, 1.65, 0, 14)),
     turn(bar([0, 1.88, 0], [0, 2.15, 0], .037))], 'facade', [.59, .62, .42]);
   add('c10-belfry-tent-and-flashings', green, [

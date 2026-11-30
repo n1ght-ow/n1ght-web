@@ -35,3 +35,36 @@ test('Hagia Sophia has forty open masonry drum apertures and four single-balcony
     model.dispose();
   }
 });
+
+test('Hagia Sophia lead dome is divided by a full ring of raised ribs and ribbed half-domes', () => {
+  const model = buildArchitectureModel('hagia-sophia');
+  try {
+    model.root.updateMatrixWorld(true);
+    const shell = model.root.getObjectByName('hagia-sophia:c03-main-lead-shell');
+    const ribs = model.root.getObjectByName('hagia-sophia:c03-forty-lead-ribs');
+    assert.ok(shell && ribs);
+    assert.ok(ribs instanceof THREE.Mesh);
+    assert.ok(ribs.geometry.getAttribute('position').count > 12000,
+      'the forty dome ribs should survive as one detailed batched mesh');
+    const shellBounds = new THREE.Box3().setFromObject(shell);
+    const ribBounds = new THREE.Box3().setFromObject(ribs);
+    assert.ok(ribBounds.min.y >= shellBounds.min.y - .001);
+    assert.ok(ribBounds.max.y > shellBounds.max.y);
+    assert.ok(ribBounds.max.x - ribBounds.min.x > shellBounds.max.x - shellBounds.min.x);
+    assert.ok(ribBounds.max.z - ribBounds.min.z > shellBounds.max.z - shellBounds.min.z);
+
+    for (const id of [
+      'c04-west-ribs', 'c04-east-ribs',
+      'c05-west--1-ribs', 'c05-west-1-ribs',
+      'c05-east--1-ribs', 'c05-east-1-ribs',
+      'c08-eastern-apse-ribs',
+    ]) {
+      const halfDome = model.root.getObjectByName(`hagia-sophia:${id}`);
+      assert.ok(halfDome instanceof THREE.Mesh, `${id} should be rendered`);
+      assert.ok(halfDome.geometry.getAttribute('position').count > 1000,
+        `${id} should contain a continuous set of ribs`);
+    }
+  } finally {
+    model.dispose();
+  }
+});

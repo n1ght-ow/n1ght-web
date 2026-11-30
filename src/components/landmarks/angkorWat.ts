@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import type { ArchitectureBuilderContext } from './architectureBuilders';
-import { bar, box, bunch, footprint, lathe, relief, stone, type Plan, type Point } from './architecturalGeometry';
+import {
+  bar, box, bunch, cylinder, footprint, lathe, relief, stone, variation,
+  type Plan, type Point,
+} from './architecturalGeometry';
 
 const METRE = 7.24 / 215;
 const SIDES = [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
@@ -35,6 +38,7 @@ export function buildAngkorWat(ctx: ArchitectureBuilderContext) {
     const mesh = bunch(ctx, mat, parts.map((part) => part.scale(METRE, METRE, METRE)), layer,
       new THREE.Vector3(...lift).multiplyScalar(METRE).toArray());
     if (mesh) mesh.name = 'angkor-wat:' + id;
+    return mesh;
   };
 
   // EFEO and INDELEC plans put Bakan east of the third-enclosure centre.
@@ -288,8 +292,8 @@ export function buildAngkorWat(ctx: ArchitectureBuilderContext) {
   add('c11-crossing-cloister', worn, cloister, 'structure', [0, 5, 4]);
   add('c11-crossing-vaults', cap, cloisterRoof, 'crown', [0, 5, 4]);
 
-  // Bakan temple towers use cruciform tiers and the documented hierarchy of tops.
   const c = BAKAN_CORNER;
+  const crownLevels = [0, .10, .19, .28, .37, .46, .54, .62, .69, .75, .81, .86, .91, .95, 1];
   for (const [index, [x, z, peak, width]] of [[0, 0, 65, 15.5],
     [-c, -c, 51, 10.8], [c, -c, 51, 10.8], [-c, c, 51, 10.8], [c, c, 51, 10.8]].entries()) {
     const stem = bakan.floor + (index === 0 ? 1.8 : 1.0);
@@ -297,30 +301,77 @@ export function buildAngkorWat(ctx: ArchitectureBuilderContext) {
     const plinth = box(width * 1.065, stem - bakan.floor, width * 1.065, x, (stem + bakan.floor) / 2, z);
     const upper: Geometry[] = [];
     const joints: Geometry[] = [];
+    const cornerSpires: Geometry[] = [];
     const y0 = stem + (index === 0 ? 10.5 : 7.8);
-    const levels = [0, .25, .44, .60, .73, .84, .93, 1];
-    for (let k = 0; k < levels.length - 1; k++) {
-      const t = levels[k];
-      const w = width * (.82 * Math.pow(1 - t, .70) + .045);
-      const insetW = w * .69;
-      const y = y0 + (peak - .56 - y0) * t;
-      const h = (levels[k + 1] - t) * (peak - .56 - y0);
-      const o = w / 2;
-      const j = insetW / 2;
-      const outline: Plan[] = [[-o, -j], [-j, -j], [-j, -o], [j, -o], [j, -j], [o, -j],
+    const budHeight = index === 0 ? 5.2 : 3.8;
+    const crownTop = peak - budHeight;
+    const profile = (t: number) => width * (.82 * Math.pow(1 - t, .79) + .045);
+    const planAt = (size: number, inset: number): Plan[] => {
+      const o = size / 2;
+      const j = inset / 2;
+      return [[-o, -j], [-j, -j], [-j, -o], [j, -o], [j, -j], [o, -j],
         [o, j], [j, j], [j, o], [-j, o], [-j, j], [-o, j]];
-      const course = (scale: number, y: number, h: number) =>
-        footprint(outline.map(([px, pz]) => [x + scale * px, z + scale * pz]), y, h);
-      upper.push(course(.915, y, h * .88), course(.82, y + h * .86, h * .15));
-      joints.push(course(1.035, y + h * .16, h * .12), course(1, y + h * .68, h * .075));
+    };
+    for (let k = 0; k < crownLevels.length - 1; k++) {
+      const t0 = crownLevels[k];
+      const t1 = crownLevels[k + 1];
+      const y = y0 + (crownTop - y0) * t0;
+      const h = (crownTop - y0) * (t1 - t0);
+      const w = Math.max(.82, profile((t0 + t1) * .5));
+      const insetW = w * .66;
+      const outline = planAt(w, insetW);
+      const course = (scale: number, cy: number, ch: number) =>
+        footprint(outline.map(([px, pz]): Plan => [x + scale * px, z + scale * pz]), cy, ch);
+      upper.push(course(.92, y + h * .08, h * .72),
+        course(1.055, y + h * .78, h * .105),
+        course(.84, y + h * .875, h * .125));
+      joints.push(course(1.10, y + h * .08, h * .055),
+        course(1.025, y + h * .63, h * .075),
+        course(.80, y + h * .94, h * .045));
+      const o = w / 2;
       for (const a of SIDES) {
         const face = (g: Geometry) => g.rotateY(a).translate(x, 0, z);
-        const arch = outerRoof(w * .48, y + h * .24, h * .43);
-        joints.push(face(relief(arch, .24).translate(0, 0, o + .16)),
-          face(box(w * .31, h * .43, .35, 0, y + h * .28, o + .10)));
+        if (k < 9) {
+          const nicheW = Math.min(w * .27, 3.6);
+          const archY = y + h * .16;
+          const architect = outerRoof(nicheW * 2.1, archY, h * .50);
+          joints.push(face(relief(architect, .26).translate(0, 0, o + .14)),
+            face(box(nicheW, h * .35, .34, 0, y + h * .34, o + .10)));
+          if (k < 6) {
+            const figureX = nicheW * .24;
+            joints.push(face(box(figureX, h * .23, .38, 0, y + h * .25, o + .19)));
+          }
+        }
+        if ((k + index) % 3 === 0) {
+          joints.push(face(box(Math.max(.34, w * .08), h * .22, .20, w * .29, y + h * .74, o + .08)));
+        }
+      }
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          const px = x + sx * o * .91;
+          const pz = z + sz * (insetW / 2) * .91;
+          const spireH = h * (.50 + .10 * variation(index * 103 + k * 17 + sx * 3 + sz));
+          upper.push(cylinder(Math.max(.12, w * .012), Math.max(.09, w * .021), spireH,
+            px, y + h * .44, pz, 6));
+          cornerSpires.push(cylinder(Math.max(.06, w * .006), Math.max(.03, w * .010), h * .28,
+            px, y + h * .76, pz, 6));
+        }
       }
     }
-    upper.push(lathe([[width * .118, 0], [width * .094, .17], [width * .032, .52], [.26, .56]], x, peak - .56, z, 12));
+
+    const budY = crownTop;
+    const collar = width * .112;
+    const budProfile: Plan[] = [[collar, 0], [collar * 1.12, .42], [collar * .98, 1.00],
+      [collar * .82, 1.73], [collar * .64, 2.45], [collar * .46, 3.10],
+      [collar * .30, 3.65], [collar * .18, 4.10], [collar * .08, 4.52],
+      [.011, 4.85], [.001, budHeight]];
+    upper.push(lathe(budProfile, x, budY, z, 14));
+    for (const [fraction, scale] of [[.12, 1.05], [.28, .88], [.44, .72], [.59, .54], [.73, .36], [.85, .19]]) {
+      const radius = collar * scale;
+      upper.push(cylinder(radius, radius, Math.max(.035, budHeight * .012),
+        x, budY + budHeight * fraction, z, 14));
+    }
+
     if (index === 0) {
       for (const side of [0, 1, 2, 3]) {
         const a = SIDES[side];
@@ -334,8 +385,14 @@ export function buildAngkorWat(ctx: ArchitectureBuilderContext) {
     const lift: Point = [x * .13, 10, z * .13];
     const name = index ? 'c09-corner-' + index : 'c08-central';
     add(name + '-sanctuary-and-doorways', sand, [plinth, ...porch], 'structure', lift);
-    add(name + '-stepped-tower', cap, upper, 'crown', lift);
+    const tower = add(name + '-stepped-tower', cap, upper, 'crown', lift);
+    if (tower) {
+      tower.userData.peakMeters = peak;
+      tower.userData.tiers = crownLevels.length - 1;
+      tower.userData.baseWidthMeters = width;
+    }
     add(name + '-pediments-and-joints', dark, joints, 'facade', lift);
+    add(name + '-corner-acroteria', cap, cornerSpires, 'crown', lift);
   }
 
   const links: Geometry[] = [];

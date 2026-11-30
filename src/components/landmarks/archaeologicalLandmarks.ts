@@ -33,6 +33,9 @@ const STAIR_START = 3.43;
 const STAIR_END = 1.114;
 const TOP_TERRACE_RADIUS = 1.115;
 const ARCHIVE_PANEL_COUNTS = [4, 4, 4, 3, 3, 3, 2, 2, 1];
+// The east-west temple front measures about 0.65 of the top terrace in the
+// restored aerial reference, while the old model roof occupied 0.80.
+const TEMPLE_PLAN_SCALE = .9;
 
 function stairZ(heightFraction: number) {
   return THREE.MathUtils.lerp(STAIR_START, STAIR_END, heightFraction);
@@ -117,16 +120,19 @@ function serpentCheek(x: number, sign: number, z: number) {
 
 export function buildChichenItza(ctx: ArchitectureBuilderContext) {
   ctx.root.scale.z = CASTILLO_DEPTH_RATIO;
-  const limestone = stone(ctx, 0xa89e8a, .87, 0, 'masonry');
-  const paleStone = stone(ctx, 0xc2b8a2, .87, 0, 'masonry');
-  const weathered = stone(ctx, 0x928571, .94, 0, 'masonry');
-  const plaza = stone(ctx, 0x77775c, .95, 0, 'sandstone');
-  const interior = stone(ctx, 0x8c7e67, .94, 0, 'masonry');
+  const limestone = stone(ctx, 0x87867b, .92, 0, 'masonry');
+  const paleStone = stone(ctx, 0xa3a194, .91, 0, 'masonry');
+  const weathered = stone(ctx, 0x727166, .97, 0, 'masonry');
+  const plaza = stone(ctx, 0x8d8264, .96, 0, 'sandstone');
+  const interior = stone(ctx, 0x615e55, .97, 0, 'masonry');
+  const serpentShadow = stone(ctx, 0x403d36, .96, 0, 'masonry');
 
   function mount(name: string, material: THREE.Material, pieces: THREE.BufferGeometry[],
-    layer: 'foundation' | 'structure' | 'facade' | 'crown', move?: Point) {
-    const mesh = bunch(ctx, material, pieces, layer, move);
+    layer: 'foundation' | 'structure' | 'facade' | 'crown', move?: Point,
+    appearance: Parameters<typeof bunch>[5] = 'stone') {
+    const mesh = bunch(ctx, material, pieces, layer, move, appearance);
     if (mesh) mesh.name = name;
+    return mesh;
   }
 
   mount('Plaza / exhibit ground', plaza, [
@@ -238,6 +244,8 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
 
   const headStone: THREE.BufferGeometry[] = [];
   const carving: THREE.BufferGeometry[] = [];
+  const serpentInlay: THREE.BufferGeometry[] = [];
+  const serpentCrest: THREE.BufferGeometry[] = [];
   for (const x of [-RAIL_CENTRE, RAIL_CENTRE]) {
     const z = 3.477 + (x > 0 ? .016 : 0);
     const scale = x > 0 ? 1 : .91;
@@ -250,6 +258,32 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
     for (const sign of [-1,1]) {
       carving.push(...serpentCheek(x, sign, z));
       carving.push(sphere(.045, 0, 0, 0, 14, 9).scale(.58,.45,1.31).translate(x + sign * .082, CASTILLO_DATUM + scale * .243, z - .020));
+      serpentInlay.push(
+        sphere(.014, 0, 0, 0, 10, 7).scale(.72, .46, 1.16)
+          .translate(x + sign * .100, CASTILLO_DATUM + scale * .247, z - .013),
+        sphere(.008, 0, 0, 0, 8, 6).scale(1.25, .72, .75)
+          .translate(x + sign * .041, CASTILLO_DATUM + scale * .174, z + .157),
+        box(.030, .010, .074, x + sign * .046, CASTILLO_DATUM + scale * .100, z + .187),
+      );
+      for (const tooth of [-1, 0, 1]) {
+        carving.push(bar(
+          [x + sign * (.030 + tooth * .020), CASTILLO_DATUM + scale * .090, z + .185],
+          [x + sign * (.034 + tooth * .022), CASTILLO_DATUM + scale * .146, z + .174],
+          .0048, .0060,
+        ));
+      }
+      for (let feather = 0; feather < 3; feather++) {
+        const fx = x + sign * (.035 + feather * .043);
+        serpentCrest.push(
+          sphere(.050, 0, 0, 0, 10, 7).scale(1.20, .30, .52)
+            .translate(fx, CASTILLO_DATUM + scale * (.174 + feather * .030), z - .168),
+          bar(
+            [fx - .035, CASTILLO_DATUM + scale * .152, z - .158],
+            [fx + .033, CASTILLO_DATUM + scale * (.196 + feather * .026), z - .170],
+            .0065, .010,
+          ),
+        );
+      }
       for (const [i, end] of [[0,.152],[1,.177],[2,.199]]) {
         const line = CASTILLO_DATUM + end;
         carving.push(bar([x + sign * .092,line,z-.110], [x + sign * .116,line-.031+i*.01,z-.037],.010,.014));
@@ -258,10 +292,14 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
   }
   mount('North / two feathered serpent heads and open jaws', paleStone, headStone, 'facade', [0,.26,1.02]);
   mount('North / serpent cheeks, eyes and feather relief', limestone, carving, 'facade', [0,.26,1.02]);
+  mount('North / serpent eye sockets, nostrils and tongues', serpentShadow, serpentInlay, 'facade', [0,.26,1.02], 'recess');
+  mount('North / serpent feather collars and incised ribs', paleStone, serpentCrest, 'facade', [0,.26,1.02]);
 
   const ty = CASTILLO_TEMPLE;
   const top = CASTILLO_TOP;
   const templeLift: Point = [0, 2.38, 0];
+  const scaleTemplePlan = (pieces: THREE.BufferGeometry[]) =>
+    pieces.map((geometry) => geometry.scale(TEMPLE_PLAN_SCALE, 1, TEMPLE_PLAN_SCALE));
   const templeBody: THREE.BufferGeometry[] = [];
   const doorwayLedges: THREE.BufferGeometry[] = [];
   // Four outer accesses. The north portico is wider and opens toward a recessed
@@ -282,19 +320,35 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
     templeBody.push(box(.46, .313, .121, side * .34, ty + .1565, .182));
   }
   templeBody.push(box(.24, .061, .121, 0, ty + .284, .182));
-  mount('Temple / four passages, lintels and interior partition', limestone, templeBody, 'crown', templeLift);
-  mount('Temple / thresholds', paleStone, doorwayLedges, 'crown', templeLift);
-  mount('Temple / interior floor', interior, [box(1.46, .026, 1.46, 0, ty + .013, 0)], 'crown', templeLift);
+  const templeMesh = mount('Temple / four passages, lintels and interior partition', limestone,
+    scaleTemplePlan(templeBody), 'crown', templeLift);
+  if (templeMesh) {
+    templeMesh.userData.planScale = TEMPLE_PLAN_SCALE;
+    templeMesh.userData.topTerraceWidth = TOP_TERRACE_RADIUS * 2;
+  }
+  mount('Temple / thresholds', paleStone, scaleTemplePlan(doorwayLedges), 'crown', templeLift);
+  mount('Temple / interior floor', interior,
+    scaleTemplePlan([box(1.46, .026, 1.46, 0, ty + .013, 0)]), 'crown', templeLift);
 
-  mount('Temple / continuous flat roof and double cornice', paleStone, [
+  const templeRoof = mount('Temple / continuous flat roof and double cornice', paleStone, [
     box(1.72, .038, 1.72, 0, ty + .366, 0),
     box(1.66, .047, 1.66, 0, ty + .411, 0),
     box(1.79, .038, 1.79, 0, top - .107, 0),
     box(1.72, .087, 1.72, 0, top - .0435, 0),
-  ], 'crown', templeLift);
+  ].map((geometry) => geometry.scale(TEMPLE_PLAN_SCALE, 1, TEMPLE_PLAN_SCALE)), 'crown', templeLift);
+  if (templeRoof) {
+    templeRoof.userData.topTerraceWidth = TOP_TERRACE_RADIUS * 2;
+    templeRoof.userData.planScale = TEMPLE_PLAN_SCALE;
+  }
   mount('Temple / upper stone frieze', limestone, [
     box(1.62, .150, 1.62, 0, ty + .501, 0),
-  ], 'crown', templeLift);
+  ].map((geometry) => geometry.scale(TEMPLE_PLAN_SCALE, 1, TEMPLE_PLAN_SCALE)), 'crown', templeLift);
+  mount('Temple / low roof parapet', paleStone, [
+    box(1.64, .030, .052, 0, top + .024, .835),
+    box(1.64, .030, .052, 0, top + .024, -.835),
+    box(.052, .030, 1.64, .835, top + .024, 0),
+    box(.052, .030, 1.64, -.835, top + .024, 0),
+  ].map((geometry) => geometry.scale(TEMPLE_PLAN_SCALE, 1, TEMPLE_PLAN_SCALE)), 'crown', templeLift);
 
   // 0.70 m shaft diameter, about 2.50 m of surviving column. The missing
   // heads are omitted from the portico; they are distinct from the stair sculptures.
@@ -317,7 +371,8 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
     serpentStone([[-.044,.030,.001,.071],[-.008,.036,.001,.086],[.025,.027,.001,.063],
       [.050,.009,.003,.033]], -.254, .762, .82).translate(0,ty-CASTILLO_DATUM+.018,0),
   );
-  mount('Temple / two surviving serpent column shafts', paleStone, pairedPosts, 'crown', templeLift);
+  mount('Temple / two surviving serpent column shafts', paleStone,
+    scaleTemplePlan(pairedPosts), 'crown', templeLift);
 
   const trim: THREE.BufferGeometry[] = [];
   const lintels: THREE.BufferGeometry[] = [];
@@ -332,5 +387,6 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
     const opening = side === 0 ? 1.17 : .225;
     lintels.push(box(opening, .031, .035, 0, ty + (side === 0 ? .315 : .251), .794).rotateY(a));
   }
-  mount('Temple / worn frieze courses and lintel edges', weathered, [...trim,...lintels], 'crown', templeLift);
+  mount('Temple / worn frieze courses and lintel edges', weathered,
+    scaleTemplePlan([...trim,...lintels]), 'crown', templeLift);
 }

@@ -20,6 +20,8 @@
 | 竞技场主轴线 | 约 86 m | 86 m | 只确认主轴；短轴与面积另有多读数 | S05 | 已证实 |
 | 看台等级 | 5 区 | 区 | podium、primum、secundum imum/summum、summum in ligneis | S04 | 已证实 |
 
+模型把北侧第四层残存高度分成四档，并在南侧内环留出两段只余一层的缺口，使顶层轮廓不再是一条连续平线。分级依据帕拉蒂尼侧照片中的轮廓变化，不是逐跨测绘结果；48.5 m 仍只由最高残存段达到。
+
 ## 优先查看的来源
 
 - **S02** · Parco archeologico del Colosseo · 南侧环廊页 · 链接失效。南侧外环缺失、放射墙和看台暴露的官方说明入口 [Southern ambulatories](https://colosseo.it/en/southern-ambulatories/)
