@@ -92,12 +92,12 @@ engine:
 - 祈谷坛三层台面按直径 90.3、79.3、68.2 米及总高 5.2 米取比例。钟楼的钟面中心按离地约 55 米定位，上方留出独立钟室。[北京市公园管理中心](https://gygl.beijing.gov.cn/mlgy/mlgy_gyjg01/201912/t20191211_1048233.html) · [英国议会钟塔资料](https://www.parliament.uk/globalassets/documents/commons-information-office/big-ben.pdf)
 - 八座更新建筑参考 [埃菲尔铁塔官方数据](https://www.toureiffel.paris/en/the-monument/key-figures)、[泰姬陵资料](https://whc.unesco.org/en/list/252)、[悉尼歌剧院球面壳体](https://www.sydneyoperahouse.com/our-story/the-spherical-solution)、[胡夫金字塔资料](https://egymonuments.gov.eg/monuments/the-great-pyramid/)、[斗兽场南侧遗址资料](https://colosseo.it/en/southern-ambulatories/)、[帕特农神庙保护委员会档案](https://www.ysma.gr/en/monuments/parthenon/)、[SOM 哈利法塔项目资料](https://www.som.com/projects/burj-khalifa/)和[帝国大厦官方建筑资料](https://www.esbnyc.com/about/architecture-design)。古迹按今日可辨认的外形重建，金字塔内部按剖面示意。
 - 天坛祈年殿和金阁寺参照[联合国教科文组织的祈年殿照片](https://whc.unesco.org/en/documents/209077)和[金阁寺各层的建筑资料](https://kinkakuji.org/en/golden-pavilion/)。
-- 悉尼歌剧院取 1973 年竣工外观，按保护管理计划图 1.2、1.7、1.8 校准两厅收拢轴线、Bennelong、台基和南阶。两厅各四个主壳轮廓，餐厅两个。侧壳、百叶、玻璃、托肘和放射肋独立表达。主壳以约 75 m 球面拟合，程序化 UV 表现 120 mm 瓷砖和近似砖盖拼接。主体轮廓依据施工与实景资料，逐壳坐标、幕墙分格和踏步级数仍有估算。悉尼单独启用近距避让与平移，六个导览点可直接观察关键细部。建筑史料见研究索引，前后对照保存在本地。
+- 悉尼歌剧院取 1973 年竣工外观，按保护管理计划图 1.2、1.7、1.8 校准两厅收拢轴线、Bennelong、台基和南阶。两厅各四个主壳轮廓，餐厅两个。侧壳、百叶、玻璃、托肘和放射肋独立表达。主壳以约 75 m 球面拟合，程序化 UV 表现 120 mm 瓷砖和近似砖盖拼接。主体轮廓依据施工与实景资料，逐壳坐标、幕墙分格和踏步级数仍有估算。悉尼单独启用近距避让与平移，六个导览点可直接观察关键细部。前后对照保存在本地。 [悉尼歌剧院史料](artifacts/landmarks/research/sydney-opera/README.md)
 
 - 比萨斜塔以加固后的钟楼为范围。按激光剖面校准逐层倾角，重建带进深的六层外廊、开敞钟室和首层入口。库库尔坎神庙按修复后地上遗址建模，四向踏步通向现存平顶神殿，北端保留阶脚蛇首和上部残柱。两栋共用现有材质与拆解，近景相机按各自外形限制穿模。构件证据、待核部位与浏览器复拍记录见 [世界建筑资料与复验](artifacts/landmarks/README.md)。
 - 白宫、巴西利亚大教堂和杰内大清真寺分别按官邸南北门廊、16 根混凝土柱与内外玻璃、三塔东墙和西内院分件。三栋的近景取景点对准窗洞、下沉暗廊和外伸棕榈木，不同年代的照片使用范围见 [世界建筑资料与复验](artifacts/landmarks/README.md)。
 
-- 金门大桥采用 1937 年悬吊主体及现行 International Orange 屏幕近似，三轴统一为每单位 200 米。端部区分压缆塔柱与真正的南北锚碇，南塔墩座外有独立椭圆防撞圈。相机可平移、从桥下仰视，六个导览点覆盖塔门、索夹、桁架、鞍座、防撞墩与入锚。 [构件核对及照片对照](artifacts/landmarks/research/golden-gate-bridge/README.md)
+- 金门大桥采用 1937 年悬吊主体及现行 International Orange 屏幕近似，三轴统一为每单位 200 米。端部区分压缆塔柱与真正的南北锚碇，南塔墩座外有独立椭圆防撞圈。相机可平移、从桥下仰视，六个导览点覆盖塔门、索夹、桁架、鞍座、防撞墩与入锚。 [金门大桥史料](artifacts/landmarks/research/golden-gate-bridge/README.md)
 
 - 埃菲尔铁塔按档案图版校准四脚、装饰拱、平台标高和二层合拢的方箱，展出含 2022 年天线的现状。伊丽莎白塔按 2022 年修缮后的钟楼外观建模，四面各 324 块乳白玻璃，灯笼和铸铁屋面独立分件。 [埃菲尔铁塔](artifacts/landmarks/research/eiffel/README.md) · [伊丽莎白塔](artifacts/landmarks/research/elizabeth-tower/README.md)
 

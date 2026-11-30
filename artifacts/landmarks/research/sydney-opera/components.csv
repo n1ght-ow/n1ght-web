@@ -1,0 +1,6 @@
+component_id,category,element,location,count,arrangement,joints,dimensions,scale_evidence,evidence_ids,evidence_locator,target_period,count_status,size_status,material_status,notes
+sydney-opera-c01,roof,两厅和餐厅主壳,两厅上方及西南餐厅,4＋4＋2 主壳轮廓,西音乐厅、东剧院，两厅错轴，餐厅独立,镜像半壳接共同脊线，落于混凝土座,球半径 75 m；最高起拱高差 54.6 m；长肋弧 64 m,CMP 1.2、1.7–1.8；Lewis 图 1–4,S01;S02;S03,CMP 1.2、1.7–1.8；Lewis 图 1–4,1973 年竣工的两厅、Bennelong 餐厅及台基,已证实,已证实,已证实,
+sydney-opera-c02,structure,预制混凝土肋,主壳内侧,逐壳不同,支座向球心扇展,实心 T 向开口 Y 变化,标准肋中心线间隔约 3.65°,图 1–3,S02,图 1–3,1973 年竣工的两厅、Bennelong 餐厅及台基,未确认,已证实,已证实,
+sydney-opera-c03,roof,屋面砖与盖板,壳体外侧,"1,056,006 片砖（业主口径）",人字纹，釉面亮白与低光泽边带交替,瓷砖组装于预制屋面盖板,"120 mm 方砖；4,228 组人字纹；工程资料约 4,253 盖板另计",Lewis 图 3；业主工程说明,S02;S04,Lewis 图 3；业主工程说明,1973 年竣工的两厅、Bennelong 餐厅及台基,已证实,已证实,已证实,
+sydney-opera-c04,opening,幕墙与百叶,两厅南北壳口,6 主幕墙开口、4 过渡百叶位置,A4 北前厅由一段柱面和两段锥面组合,夹层玻璃、青铜压条、钢竖梃和混凝土托肘,A4 玻璃 18.8 或 20.8 mm,第 30–34 页，图 3–10,S03,第 30–34 页，图 3–10,1973 年竣工的两厅、Bennelong 餐厅及台基,已证实,已证实,已证实,
+sydney-opera-c05,stair,台基与南阶,南前庭与临水台基,1 处大阶,自南向北上升，下方有凹口,坡台、花岗岩立面、下部门厅折板分开,大阶约 100 m 宽，整体高差约 8 m,CMP 1.2、1.7–1.8；Arup 折板门厅,S01;S03,CMP 1.2、1.7–1.8；Arup 折板门厅,1973 年竣工的两厅、Bennelong 餐厅及台基,已证实,估算,已证实,

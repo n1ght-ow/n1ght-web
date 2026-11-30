@@ -26,7 +26,6 @@ archive/books-refresh/books-preview.html
 /artifacts/landmarks/*/**
 !/artifacts/landmarks/research/**
 /artifacts/landmarks/research/*/references/*
-!/artifacts/landmarks/research/*/references/metadata.json
 !/artifacts/landmarks/*/*.py
 !/artifacts/landmarks/sydney-opera/qa/
 !/artifacts/landmarks/sydney-opera/qa/*.mjs

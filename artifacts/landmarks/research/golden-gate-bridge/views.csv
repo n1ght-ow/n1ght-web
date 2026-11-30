@@ -1,9 +1,3 @@
-view_id,role,direction,date_or_period,viewpoint_height,occlusion,url,author,license,checks,limits,is_holdout,local_file
-"V01","现有证据","正面/东侧高位斜视","2017-06-24","Battery East 高处","雾、树、前景地形","https://commons.wikimedia.org/wiki/File:Golden_Gate_Bridge_as_seen_from_Battery_East.jpg","Frank Schulenburg","CC BY-SA 4.0","主跨、两塔高度、主缆曲线、桥面与两侧锚碇的整体关系","高位透视不能直接量桥面宽度；雾可能吞掉远端塔顶","否",""
-"V02","独立验收","背面/南塔下缘与 Fort Point 转角","2009-10-10","Fort Point 岸线低处","夜景、长曝、前景岩石与围栏","https://commons.wikimedia.org/wiki/File:Fort_Point_National_Historic_Site_and_Golden_Gate_Bridge.jpg","Brocken Inaglory","CC BY-SA 3.0","南塔塔腿、下部横向门架、桥面桁架、Fort Point 拱和南岸锚碇关系；与 Battery East 高位斜视独立","长曝和灯光掩盖构件边界；不能数吊索或铆钉","是","references/holdout-fort-point-underbridge-2009.jpg"
-"V03","建议复拍","左侧/西侧北望","现状，待复拍","Marin Headlands 高处","雾、海风、前景山坡","","","","主跨侧向轮廓、主缆抛物线、塔高与桥面净高比例","高机位会缩短桥面视觉长度；需与总长交叉","否",""
-"V04","建议复拍","右侧/北塔正面","现状，待复拍","Fort Baker 地面，低视角","树、游艇、雾","","","","北塔塔腿、门式横梁、鞍座与北岸锚碇","低角透视强；不能从单塔推全桥跨度","否",""
-"V05","建议复拍","俯视/主跨与两塔","现状，待复拍","无人机，高于塔顶","雾、船只、航拍高度限制","","","","两塔四腿、主缆平面、吊索阵列与桥面总宽","不能用来量塔高；只核对平面数量","否",""
-"V06","建议复拍","节点/塔门户与桥面俯仰","现状，待复拍","桥面人行道或塔下平台","栏杆、防自杀网、行人","","","","塔腿间距、四道门梁、桥面与塔身接合、下部交叉撑","近景透视强；只做局部构造核对","否",""
-"V07","建议复拍","节点/主缆索夹与吊索","现状，待复拍","桥面人行道，长焦向上","索夹、灯杆、桥面构件","","","","主缆直径、索夹间距、吊索垂直度和数量节奏","长焦压缩可造成间距误差；不能一次数全","否",""
-"V08","建议复拍","节点/锚碇与主缆入锚","现状，待复拍","岸边地面或无人机低空","树、围栏、安保边界","","","","主缆进入锚碇的角度、锚碇体量、索股收束和人行桥面接缝","只能支持定性/相对位置；不进入受限区域","否",""
+view_id,role,direction,date_or_period,viewpoint_height,occlusion,url,author,license,license_url,checks,limits
+V01,实景参考,正面/东侧高位斜视,2017-06-24,Battery East 高处,雾、树、前景地形,https://commons.wikimedia.org/wiki/File:Golden_Gate_Bridge_as_seen_from_Battery_East.jpg,Frank Schulenburg,CC BY-SA 4.0,https://creativecommons.org/licenses/by-sa/4.0/,主跨、两塔高度、主缆曲线、桥面与两侧锚碇的整体关系,高位透视不能直接量桥面宽度；雾可能吞掉远端塔顶
+V02,独立实景,背面/南塔下缘与 Fort Point 转角,2009-10-10,Fort Point 岸线低处,夜景、长曝、前景岩石与围栏,https://commons.wikimedia.org/wiki/File:Fort_Point_National_Historic_Site_and_Golden_Gate_Bridge.jpg,Brocken Inaglory,CC BY-SA 3.0,https://creativecommons.org/licenses/by-sa/3.0/,南塔塔腿、下部横向门架、桥面桁架、Fort Point 拱和南岸锚碇关系；与 Battery East 高位斜视独立,长曝和灯光掩盖构件边界；不能数吊索或铆钉

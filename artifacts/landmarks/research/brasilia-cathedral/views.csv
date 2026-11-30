@@ -1,10 +1,3 @@
-view_id,role,direction,date_or_period,viewpoint_height,occlusion,url,author,license,checks,limits,is_holdout,local_file
-"V01","现有证据","正面/入口轴线正立面","2020-02-22","广场地面，低视角","入口桥、行人、广场设施","https://commons.wikimedia.org/wiki/File:Catedral_Metropolitana_de_Brasilia.jpg","Tissiana de A. de Souza","CC BY-SA 4.0","16 柱等距、中央十字、入口桥、玻璃曲面和整体高度","地面透视压扁顶部；不能据此量 30 m 或 23 m 环","否",""
-"V02","独立验收","高处斜视/顶冠、钟楼与洗礼堂","2023-01-06","高处俯视，约多层楼高度","周围建筑、树、广场设施","https://commons.wikimedia.org/wiki/File:Bras%C3%ADlia_-_Catedral_metropolitana_(38).jpg","Sintegrity","CC BY-SA 4.0","16 根柱的冠圈、屋顶曲率、钟楼/洗礼堂位置、水环总平面关系","高处透视缩短柱高；不能精确量玻璃分格","是","references/holdout-high-oblique-2023.jpg"
-"V03","建议复拍","右侧/东侧低角","现状，待复拍","入口广场地面，低视角","行人、水池、钟楼","","","","柱脚环、水面、柱身变截面和入口隧道","低角对柱高估计偏差大；不能独立量总高","否",""
-"V04","建议复拍","背面/西侧斜视","现状，待复拍","广场外围地面，略高","树、道路、附属建筑","","","","16 柱整体、玻璃帆与冠圈的对称关系","背面光线下玻璃发暗；只核轮廓","否",""
-"V05","建议复拍","俯视/16 柱与三环","现状，待复拍","无人机，正上方","钟楼、入口桥、树影","","","","基础环 60 m、柱尖 23 m、钟楼/洗礼堂平面位置","正上方看不到柱高；只核平面与冠圈","否",""
-"V06","建议复拍","低角/入口与四福音像","现状，待复拍","桥面人眼高度","行人、水池反光、栏杆","","","","入口桥宽度、四像位置、桥下水环和黑暗门洞","近景透视强；不能据此量桥长","否",""
-"V07","建议复拍","节点/柱脚与水面","现状，待复拍","水池边缘，贴地","人群、水面反光、植被","","","","柱脚截面、锚入环梁、水面深度和广场高差","只看单根柱；不能推整体弧度","否",""
-"V08","建议复拍","节点/20 m 收束与玻璃帆","现状，待复拍","内部或外部高处","玻璃反光、脚手架","","","","13 m 压缩环、柱截面最大处、玻璃支撑和分格","必须避免只从室内或只从外部单侧判读","否",""
-"V09","建议复拍","远景/城市轴线","现状，待复拍","Esplanada 远处，人眼高度","树、车辆、城市设施","","","","教堂总高与钟楼/洗礼堂的相对尺度","长焦压缩前后景；只作整体尺度参考","否",""
+view_id,role,direction,date_or_period,viewpoint_height,occlusion,url,author,license,license_url,checks,limits
+V01,实景参考,正面/入口轴线正立面,2020-02-22,广场地面，低视角,入口桥、行人、广场设施,https://commons.wikimedia.org/wiki/File:Catedral_Metropolitana_de_Brasilia.jpg,Tissiana de A. de Souza,CC BY-SA 4.0,https://creativecommons.org/licenses/by-sa/4.0/,16 柱等距、中央十字、入口桥、玻璃曲面和整体高度,地面透视压扁顶部；不能据此量 30 m 或 23 m 环
+V02,独立实景,高处斜视/顶冠、钟楼与洗礼堂,2023-01-06,高处俯视，约多层楼高度,周围建筑、树、广场设施,https://commons.wikimedia.org/wiki/File:Bras%C3%ADlia_-_Catedral_metropolitana_(38).jpg,Sintegrity,CC BY-SA 4.0,https://creativecommons.org/licenses/by-sa/4.0/,16 根柱的冠圈、屋顶曲率、钟楼/洗礼堂位置、水环总平面关系,高处透视缩短柱高；不能精确量玻璃分格

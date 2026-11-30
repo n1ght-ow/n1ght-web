@@ -1,11 +1,2 @@
-"view_id","role","direction","date_or_period","viewpoint_height","occlusion","url","author","license","checks","limits","is_holdout","local_file"
-"V01","建议复拍","正面/北面","建议清晨、无沙尘","地面 1.6 m，北入口轴线略偏东","避开游客护栏与脚手架","","","","北面坡线、原入口/盗洞位置、底层外包石残带和截顶轮廓","北面高差大，地面正拍会压缩顶部","否",""
-"V02","建议复拍","东面","建议与 V01 同日","地面 1.6 m，东侧平台","避开祭庙残基遮挡","","","","东面阶梯层、坡角、底部基岩和缺角","东面局部坍塌/修补会改变石缝","否",""
-"V03","建议复拍","背面/南面","建议上午侧光","地面 1.7 m，南侧沙地","避开游客与骆驼","","","","南面阶梯带、顶端缺失形状、四角偏转","沙丘高度随季节变化，地坪线不稳定","否",""
-"V04","建议复拍","西面","建议与 V02 同日","地面 1.7 m，西侧高地","避开西侧墓群","","","","西面坡线、缺损轮廓和近底层石块","西侧高低差会改变透视","否",""
-"V05","建议复拍","俯视/四向","建议无人机或高点，遵守许可","高于截顶 50–100 m","避开其他金字塔和城市背景","","","","四边方向、截顶面、四面剥蚀带和相邻塔的相对位置","高空视角不能作为内部剖面依据","否",""
-"V06","建议复拍","低角/东北角","建议地面 1.2 m，靠近东北角","地面低角","避开围栏和旅游步道","","","","底边角点、基岩/平台、外包石层厚和坡面","低角夸大底部，不能量取顶宽","否",""
-"V07","建议复拍","入口与卸荷三角","建议长焦，站北面平台","入口上方略低","避开入口队列和遮阳棚","","","","原入口、双坡石楣、Al-Ma'mun 盗洞及相对轴线","游客/照明设备会遮挡下部","否",""
-"V08","建议复拍","截顶近景","建议长焦或无人机","与截顶近似等高","避开沙尘","","","","现存顶面形状、顶部阶梯、缺顶石范围","缺少顶石原始轮廓，只能定性","否",""
-"V09","建议复拍","内部剖面/展开","建议按 Giza 3D/公开剖面拍摄或制作，不公开进入","地下至国王墓室","以剖切表达，不代表洞内真实净空","","","","下行/上行、大走廊、两主室、五层卸荷室和孔道关系","非实景，不能作为外观照片；不能用于尺寸验收","否",""
-"V10","独立验收","东北高空/全景","2016-05-18","美国国务院专机高空","多层大气霾、三塔同框、胡夫塔在左","https://commons.wikimedia.org/wiki/File:The_Great_Pyramid_of_Giza_as_Seen_From_Secretary_Kerry%27s_Plane_as_He_Travels_From_Vienna_to_Cairo_(26824771360).jpg","U.S. Department of State","Public Domain (U.S. Government Work)","核对四面残留阶梯带、截顶轮廓、北侧缺口和高原相对体量","高空远景；不能验收石块、入口细部与内部结构","是","references/holdout-aerial-northeast.jpg"
+view_id,role,direction,date_or_period,viewpoint_height,occlusion,url,author,license,license_url,checks,limits
+V10,独立实景,东北高空/全景,2016-05-18,美国国务院专机高空,多层大气霾、三塔同框、胡夫塔在左,https://commons.wikimedia.org/wiki/File:The_Great_Pyramid_of_Giza_as_Seen_From_Secretary_Kerry%27s_Plane_as_He_Travels_From_Vienna_to_Cairo_(26824771360).jpg,U.S. Department of State,Public Domain (U.S. Government Work),https://creativecommons.org/publicdomain/mark/1.0/,核对四面残留阶梯带、截顶轮廓、北侧缺口和高原相对体量,高空远景；不能验收石块、入口细部与内部结构

@@ -1,0 +1,3 @@
+view_id,role,direction,date_or_period,viewpoint_height,occlusion,url,author,license,license_url,checks,limits
+V01,实景参考,西南向高斜角,2023,见原图,,https://commons.wikimedia.org/wiki/File:Kukulc%C3%A1n_pyramid.jpg,Kos Nina,CC0,https://creativecommons.org/publicdomain/zero/1.0/,顶殿平顶与两面台基,高机位压缩竖向比例
+V02,独立实景,侧立面,2013,见原图,,"https://commons.wikimedia.org/wiki/File:Chichen_Itz%C3%A1,_Templo_de_Kukulk%C3%A1n,_Fachada_lateral_(sin_restaurar).JPG",Aare1311,CC BY-SA 3.0,https://creativecommons.org/licenses/by-sa/3.0/,部分修复覆盖和台缘磨蚀,不能推出其他各面的修补边界

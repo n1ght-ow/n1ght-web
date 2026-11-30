@@ -1,12 +1,3 @@
-"view_id","role","direction","date_or_period","viewpoint_height","occlusion","url","author","license","checks","limits","is_holdout","local_file"
-"petronas-front","建议复拍","正面/双塔全景","现值，拍摄日期待定","地面或 KLCC 广场","前景树冠、喷泉、游客","","","","两塔同高、八角星立面、桥体水平位置","广角会拉长塔身，不能直接量塔间距","否",""
-"petronas-low","现有证据","低角/双塔内侧","2014-04-22","地面，入口雨棚下","两侧裙房和喷泉","https://commons.wikimedia.org/wiki/File:Petronas_Towers_(18793138848).jpg","Jorge Láscar","CC BY 2.0","双塔底层轮廓、天桥和倒 V 斜撑、裙房尺度","仰视畸变强；看不到塔冠全貌","否",""
-"petronas-side","建议复拍","单塔侧面","现值","街道/对岸高层","相邻楼遮挡下部","","","","八角星弧瓣、竖向饰带、收分轮廓、副塔贴附","不能同时校两塔中心距","否",""
-"petronas-base","建议复拍","塔基/入口","现值","地面","雨棚、车流、游客","","","","圆形大厅、塔脚与裙房接合、挡土墙顶面","基础深度不可见，只能定性","否",""
-"petronas-holdout","独立验收","俯视/上方斜视","2014-04-22","高层俯看","城市楼群遮挡另一塔","https://commons.wikimedia.org/wiki/File:Petronas_Towers_(18788992518).jpg","Jorge Láscar","CC BY 2.0","单塔六个主要收分、塔冠、环球、针尖、星形幕墙带","不是主要正面拟合参考；单塔视角不能量双塔中心距或天桥跨度","是","references/holdout-petronas-crown.jpg"
-"petronas-skybridge","建议复拍","节点/天桥","现值","桥面或塔内观景层","玻璃反光、游客","","","","41–42 层双层桥、桥端支座、桥下倒 V 腿和 29 层锚固","室内拍摄无法量桥外轮廓","否",""
-"petronas-detail","建议复拍","幕墙节点","现值","相邻高层或无人机，需许可","玻璃反光","","","","不锈钢遮阳带、玻璃竖框、石材裙板渐变为玻璃","不能据此确认结构环梁截面","否",""
-"petronas-top","建议复拍","塔冠/屋顶","现值","高层正对塔冠","视角差会造成两塔高低错觉","","","","锥形冠、环球、尖顶比例和两塔同高","照片不能量 73.5 m 绝对长","否",""
-"petronas-podium","建议复拍","俯视/裙房","现值","KLCC 高层或无人机","树冠和商场屋顶","","","","裙房轮廓、两塔落在裙房上的相对位置、入口水池","商场内部与地下层不在范围","否",""
-"petronas-plan","建议复拍","平面/俯视","现值","图纸或高空垂直俯拍","裙房屋面与天桥遮挡底层","","","","八角星平面、两塔中心距、16 根柱与核心的相对位置","照片俯视有畸变；正式量测需施工平面","否",""
-"petronas-cutaway","建议复拍","剖面","现值","结构图纸","非实景","","","","核心筒、环梁、收分处斜柱、天桥支座和副塔连接","公开照片不能证明内部结构，需结构图或点云","否",""
+view_id,role,direction,date_or_period,viewpoint_height,occlusion,url,author,license,license_url,checks,limits
+petronas-low,实景参考,低角/双塔内侧,2014-04-22,地面，入口雨棚下,两侧裙房和喷泉,https://commons.wikimedia.org/wiki/File:Petronas_Towers_(18793138848).jpg,Jorge Láscar,CC BY 2.0,,双塔底层轮廓、天桥和倒 V 斜撑、裙房尺度,仰视畸变强；看不到塔冠全貌
+petronas-holdout,独立实景,俯视/上方斜视,2014-04-22,高层俯看,城市楼群遮挡另一塔,https://commons.wikimedia.org/wiki/File:Petronas_Towers_(18788992518).jpg,Jorge Láscar,CC BY 2.0,https://creativecommons.org/licenses/by/2.0/,单塔六个主要收分、塔冠、环球、针尖、星形幕墙带,不是主要正面拟合参考；单塔视角不能量双塔中心距或天桥跨度

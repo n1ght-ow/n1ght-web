@@ -1,15 +1,14 @@
-# 新天鹅堡 · Neuschwanstein
+# 新天鹅堡 · Neuschwanstein Castle
 
-网页编号 21。目标为 1869–1892 年建成、今天可见的城堡主体，包含东侧门楼、上下庭院、骑士屋、妇女居所（Bower）、45 m 方塔、五层 Palas、临崖双拱廊、北侧 65 m 圆柱塔、南楼梯塔与成组尖屋面和角楼。90 m 高、计划中的主堡/礼拜堂从未建成，不纳入模型；室内只保留从外部可见的拱廊/窗洞关系。资料截点 2026-11-30，当前 North Tower 有局部修缮脚手架的照片只用于体量。
+地标 ID `neuschwanstein`。资料截点 2026-11-30。
 
-## 范围与坐标
+## 年代与范围
 
-- 包含：Pöllat 岩脊上的城堡建筑群、东侧门楼与入口路、PALAS 五层主体、两座并行陡坡屋面、北圆柱塔、南楼梯塔、方塔、骑士屋、Bower、连接建筑和上下庭院。
-- 排除：未建的 90 m 主塔/礼拜堂、室内房间与家具、周围阿尔卑斯山与玛丽恩桥，以及施工脚手架、吊车。
-- 建议局部轴：东侧入口为 `+X`，PALAS 在西端 `−X`；北为 `−Z`，南为 `+Z`。当前 builder 正采用这一布局，可保留。
-- 时代口径：网页 `year: 1886` 是路德维希二世去世年；实际 Palas 内外装修到 1884 年主体完成，Bower 与方塔到 1892 年才以简化形式完成。模型应取 **1892 年建成状态**，不把未完成的原设计当成现存建筑。
+1892 年已建成的城堡及入口庭院。包括东门楼、上下庭院、骑士屋和 Bower。未建礼拜堂仅可标规划位置。
 
-## 尺度锚点
+## 关键尺度与构造
+
+西端 Palace 主体 5 层，屋面两段相接，方塔约 45 m。北圆塔约 65 m 为二手估值。原计划 90 m 主塔及礼拜堂未建。
 
 | 指标 | 原值 | 口径 | 证据 | 状态 |
 | --- | ---: | --- | --- | --- |
@@ -20,33 +19,21 @@
 | 场地开挖 | 最深约 8 m | 施工前移除岩层，为基座腾出空间 | S01 | 已证实 |
 | 建造期 | 1869–1892 | 基础 1869；Palas 1880 封顶；Bower/方塔 1892 完成 | S01 | 已证实 |
 
-## 构件判读
+## 优先查看的来源
 
-- Palas 不是一座对称的中央宫殿，而是两座平行的五层长体在狭长山脊上错接；两片陡坡板岩屋面沿 X 向铺开，西端临崖面有双层罗曼式拱廊。
-- 北圆柱塔是整组剪影的最高点，南楼梯塔与多个转角挑楼形成次高节奏；方塔独立位于上庭院一侧，45 m 的实高比 65 m 北塔更容易被照片透视混淆。
-- 东侧门楼先于 Palas 建成，是红砖/彩色砖与浅石线脚混合的入口建筑；它和 Bower/骑士屋围出上下庭院，并非外部独立城堡。
-- 墙面不是纯白石砌筑。官方施工史明确：墙为砖砌，浅色石灰岩只是外皮；王座厅另用包钢/钢构解决大跨。现有白色外观是石灰岩包面和修缮后的视觉结果。
-- Bower 与方塔在 1886 年后按简化方案完成，不能按更繁复的原设计图补建。90 m 主堡/礼拜堂只有地面轮廓，历史上从未升起，不能进入任何“现状”模型。
+- **S01** · Bavarian Palace Administration · Building history 与 Plan of the castle complex · 原页全文。1868 开挖、1869 奠基、门楼 1872、Palas 1872–1880、1884 内装、Bower/方塔 1892 简化完成；砖墙+石灰岩包面；王座厅钢构 [Neuschwanstein / Building history](https://www.neuschwanstein.de/englisch/palace/history.htm)
+- **S02** · Bavarian Palace Administration · Neuschwanstein today · 原页全文。1886 年后开放、现状游客与持续岩基/石灰岩立面维护 [Neuschwanstein today](https://www.neuschwanstein.de/englisch/palace/index.htm)
+- **S03** · Bavarian Palace Administration · Palas 3rd/4th floor · 原页全文。Palas 国王居所在三、四层，二层未完成；王座厅跨层 [Tour of the castle](https://www.neuschwanstein.de/englisch/palace/tour.htm)
+- **S08** · Brutebuster / Wikimedia Commons · 文件页 · 原页图版。南侧/玛丽恩桥方向的 Palas、北塔、方塔、庭院和岩脊关系 [Neuschwanstein Castle Rear View](https://commons.wikimedia.org/wiki/File:Neuschwanstein_Castle_Rear_View.jpg)
 
-## 与当前 builder
+## 实景视角
 
-源文件：`src/components/landmarks/eurasianMasterpieces.ts` 的 `buildNeuschwanstein`。
+- **正面/西北** · 2024-02-03 · 实景参考。Palas 双体量、北塔、西侧拱廊、双坡屋面和岩脊轮廓。广角/近景透视，不能量 65 m 或窗数 [作品或图件页](https://commons.wikimedia.org/wiki/File:Exterior_of_Neuschwanstein_Castle.jpg)
+- **背面/南侧** · 2012-09-21 · 独立实景。Palas 双坡屋面、北塔、方塔、Bower、上庭院、南侧岩脊。17 年前状态且有脚手架；不是主要西北正面参考；不能核对现状石面 [作品或图件页](https://commons.wikimedia.org/wiki/File:Neuschwanstein_Castle_Rear_View.jpg)
+- **平面示意** · 1869–1892 计划/建成 · 档案图件。上下庭院、门楼、PALAS、骑士屋、Bower、方塔的相对位置。为官网平面示意，尺寸需比例尺；未建的 90 m 主塔不能按现状建模 [作品或图件页](https://www.neuschwanstein.de/englisch/palace/history.htm)
 
-- 已建立：东侧红砖阶梯山墙门楼、上下庭院、骑士屋/Bower、45 m 方塔、五层 Palas、双坡板岩屋面、西侧双层拱廊、北 65 m 塔、南楼梯塔和多座角楼。
-- 可确认差异：builder 把墙体整体当作浅色石材，未显示“砖芯 + 石灰岩包面”的构造；西侧双拱廊用窗格/浅洞简化，缺真实开敞廊的进深；窗洞、老虎窗和角楼数量按构图生成，未逐面核对；屋面山墙/脊饰为近似。
-- 待比对：Palas 两平行体的错接角度、南楼梯塔与西侧角楼的真实轴位、门楼桥/坡道、Bower 的简化后屋面和方塔 45 m 的起算基准。
+## 待核实
 
-## 资料缺口
+南侧 Bower 檐部、北塔分段标高及修缮窗洞资料。
 
-- 官方页提供施工顺序、方塔 45 m 与全套平面示意，但未公开可直接量取的 Palas 总宽/总长、各塔直径和每面窗数。
-- 北塔 65 m 主要见二手资料；官方没有在同一页面给出数值。建前需用 45 m 方塔作相对高度校准，不能只凭一张照片估。
-- 室内未完成部分、Bower/方塔 1892 简化前后的设计差异、屋面老虎窗和角楼数量需建筑档案逐项核对。
-- 2024–2026 年北塔有脚手架和岩壁加固，立面照片的近景表面不宜直接用于石材纹理；需标记修缮范围。
-
-## 独立验收照
-
-`views.csv` 的 `neuschwanstein-holdout`，本地文件 `references/holdout-neuschwanstein-south.jpg`：Brutebuster 2012-09-21 从玛丽恩桥方向拍南侧，能核对 Palas 双坡屋面、北塔、方塔、Bower、上庭院和岩脊的叠次关系。它不是主要拟合的西北正面照片，右侧拍到 North Tower 的脚手架；只用于验收屋顶、背面和转角轮廓，不用于石材/窗格细节。
-
-## 就绪度
-
-**A · 白模校准（总体轮廓）。** 五层 Palas、双坡屋面、45 m 方塔、65 m 北塔和上下庭院足以建立正确剪影；窗格/拱廊/屋顶细节为 B/C。近景节点可支持门楼与西侧拱廊的定性核对，不能据当前照片恢复未建主塔。
+[构件和置信状态](components.csv) · [完整来源和许可](sources.csv) · [实景视角与作者](views.csv)

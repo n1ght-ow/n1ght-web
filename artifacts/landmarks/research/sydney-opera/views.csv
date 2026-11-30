@@ -1,0 +1,3 @@
+view_id,role,direction,date_or_period,viewpoint_height,occlusion,url,author,license,license_url,checks,limits
+V01,实景参考,鸟瞰,未标,见原图,,https://commons.wikimedia.org/wiki/File:Aerial_view_of_the_Sydney_Opera_House.jpg,James Cridland,CC BY 2.0,https://creativecommons.org/licenses/by/2.0/,两厅与西南小壳的排序以及台基范围,近年代照片只用于可确认未改动的构造
+V02,独立实景,室内壳下仰视,未标,见原图,,https://commons.wikimedia.org/wiki/File:Precast_concrete_panels_and_concrete_ribs_that_hold_the_roof_-_Sydney_Opera_House_%2816634592961%29.jpg,Jorge Láscar,CC BY 2.0,https://creativecommons.org/licenses/by/2.0/,预制肋与混凝土面板接合,一处壳下视角，不能外推各壳的环肋数量

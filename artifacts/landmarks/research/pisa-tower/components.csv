@@ -1,0 +1,5 @@
+component_id,category,element,location,count,arrangement,joints,dimensions,scale_evidence,evidence_ids,evidence_locator,target_period,count_status,size_status,material_status,notes
+pisa-tower-c01,structure,首层与基础,Catino 内,1 层,15 根贴壁柱环绕首层,首层墙体连续支承外廊,地上首层约 15.3 m；地下底盘 19.6 m,图 6、图 2,S01;S02,图 6、图 2,2001 年完成结构加固后的钟楼,已证实,估算,已证实,
+pisa-tower-c02,facade,六层外廊,首层与钟室之间,6 层，各 30 柱,各层环形，垂直偏移以激光剖面为准,外柱、拱券、步道和内筒有独立进深,步道净宽约 1.85–2.03 m,图 3、5–7,S01,图 3、5–7,2001 年完成结构加固后的钟楼,已证实,估算,已证实,
+pisa-tower-c03,opening,入口及盲拱,首层入口侧,1 入口,中央门退进，左右盲拱以石线分隔,石框、门楣、月牙龛、门槛与木门分层,逐门翼未知,建筑条目,S03,建筑条目,2001 年完成结构加固后的钟楼,已证实,未确认,已证实,
+pisa-tower-c04,crown,露天钟室,塔顶,12 柱、7 钟,大小拱口错列、中央露天,钟轭接两端支承，外侧石栏连续,钟室上沿约 56 m,激光图 3；市方钟塔条目,S01;S04,激光图 3；市方钟塔条目,2001 年完成结构加固后的钟楼,已证实,估算,已证实,

@@ -1,15 +1,14 @@
-# 佩特拉卡兹尼神殿 · Al-Khazneh
+# 佩特拉卡兹尼神殿 · Al-Khazneh · The Treasury
 
-网页编号 15，目标状态为约公元 1 世纪初开凿、今天在 Petra 原址可见的岩凿外立面及紧邻崖壁，资料截点 2026-11-30。外立面与岩体同源，不能把立面当成可平移的独立石构；内部墓室、地下 2003 年发现的墓葬和 Petra 城区均在模型范围之外。
+地标 ID `petra-treasury`。资料截点 2026-11-30。
 
-## 范围与坐标
+## 年代与范围
 
-- 包含：下沉前庭、外立面两层、中央门廊、下层六柱、上层断山花、圆亭、石瓮、立面两侧切槽和直接包住立面的砂岩崖壁。
-- 排除：内部墓室与侧室、地下墓、Siq 全段和 Petra 其他立面。
-- 建议局部轴：剖面正对门洞为 `+Z`，地平为 `y=0`。当前数据与 builder 采用这一正立面轴；真实地理方位需从总平面另定。
-- 资料基准：PDTRA 官方给立面高度 **39.5 m**；Archnet/MIT 给外立面 **24.90 m 宽、顶部石瓮处 38.77 m 高，另有两侧各 4.70 m 切槽**。这两个高度差 0.73 m，暂以 39.5 m 为总立面展示高度、以 38.77 m 作“石瓮顶”图面口径，不在同一尺寸链中混用。
+卡兹尼神殿现存崖面外立面。包含崖壁截面、两层岩凿外立面、前庭与门槛孔，石室与墓葬不作复原。
 
-## 尺度锚点
+## 关键尺度与构造
+
+PDTRA 高度约 39.5 m，Archnet 图件至石瓮顶约 38.77 m，主立面宽约 24.90 m，另有两侧切槽。下层六柱，其中有独立柱与回接柱，前庭门廊约 14 × 6 m。
 
 | 指标 | 原值 | 口径 | 证据 | 状态 |
 | --- | ---: | --- | --- | --- |
@@ -22,31 +21,21 @@
 | 主墓室 | 12 × 12.5 × 12.9 m | 宽 × 深 × 高，近方形 | S04 | 已证实 |
 | 石瓮 | 约 3.5 m | 瓮高，不含基座 | S05 | 已证实 |
 
-## 构件判读
+## 优先查看的来源
 
-- 下层的六个纳巴泰化科林斯柱不是同样自由独立：中间两柱独立，外侧四柱分别以三-quarter 柱或窄竖带连回岩体。左起第三柱在 1961/62 年用原柱头与部分原柱身重新竖立，现代表面修补不能当作原岩柱。
-- 下层中央门洞退入约 6 m 深前庭，门槛处有直径 33 cm 圆形孔槽，液体经小孔流入前庭右侧小池。上层圆亭由断开的山花托出，前缘六根 three-quarter 柱，两侧龛另有 quarter columns；其数量和排列比“十个等距圆亭柱”更复杂。
-- 立面直接雕在具水平层理的砂岩中，天然风化、古代图像破坏与 1961/62 年、近代清理修补叠加。细部颜色和表面缺损不能由单张顺光照片还原。
+- **S01** · Petra Development & Tourism Regional Authority · Location 正文 · 原页全文。立面总高 39.5 m；六根科林斯柱；Isis 与 Amazon 浮雕；墓葬解释；2003 年地下三座纳巴泰墓 [Al Khazna (The Treasury)](https://www.visitpetra.jo/en/Location/2)
+- **S03** · Archnet / Aga Khan Documentation Center · 正文与 Dimensions 段 · 原页全文。立面 24.90 m 宽、另加 4.70 m 侧切；至瓮顶 38.77 m；六柱；主墓室与两侧室 [Khaznat al-Fir‛awn](https://www.archnet.org/sites/10364)
+- **S04** · Universes in Universe / Haupt & Binder · Lower level 页及简化平面 · 原页全文。柱径 1.45 m；中间两柱独立；左起第三柱 1961/62 重立；前庭、门槛孔、主室和侧室尺寸 [Lower level of Al-Khazneh](https://universes.art/en/art-destinations/jordan/petra/al-khazneh/lower-level)
+- **S06** · MIT DOME / Aga Khan Visual Archive · 条目 Dimensions 与描述 · 原页图版。24.90 m 宽、4.70 m 侧切、38.77 m 至瓮顶；Alexandria 线性透视解释 [Khaznat al-Fir'awn at Petra](https://dome.mit.edu/entities/picture/5d591ef8-8517-4714-8f6a-ba04d280e774)
 
-## 与当前 builder
+## 实景视角
 
-源文件：`src/components/landmarks/archaeologicalLandmarks.ts` 的 `buildPetraTreasury`。
+- **正面** · 2009-04-07 · 实景参考。正立面两层轮廓、六柱、断山花和门洞。透视强，不能直接量宽度或柱高 [作品或图件页](https://commons.wikimedia.org/wiki/File:The_Treasury,_Petra.jpg)
+- **俯视/正面上方** · 2013-06-10 · 独立实景。立面嵌入崖壁的宽度、左右侧槽、石瓮顶、崖肩转角。俯视压缩柱高；非摄影测量；不是主要拟合参考 [作品或图件页](https://commons.wikimedia.org/wiki/File:Petra_Al_Khazneh_from_Jabal_al-Khubtha_2264.jpg)
+- **内部平面** · 约公元 1 世纪初；现值 · 实景参考。主室、后室、侧室和窄道的相对关系。简化平面，不是精测图；当前外观模型不采用 [作品或图件页](https://universes.art/en/art-destinations/jordan/petra/al-khazneh/lower-level)
 
-- 已建立：六根下层柱、中央门洞、下层山花、断山花、上层圆亭、石瓮和包裹式崖壁。
-- 可确认差异：一层柱列六根都在同一前平面表达，未明确外侧四柱的回接；上层是“四个翼柱 + 六个圆亭柱”共十根，资料只明确圆亭前缘六根 three-quarter 柱和两龛 quarter columns，轴位需重做；前庭台阶被简化为五道横条，未体现四级至前庭、七级至门和门槛孔槽；内部定义为范围外，保留为有据可查的剖面资料而非当前外观缺件。
-- 待比对：崖壁侧槽 4.70 m、立面到石瓮顶 1 m 级轮廓、圆亭柱径与檐部投影。
+## 待核实
 
-## 资料缺口
+崖面损残边界、石瓮雕饰和正射扫描的可用授权。
 
-- 未取得 McKenzie《Petra》Plate 81 的实测平面原图，仅有简化平面转述；立面准确的横向轴线、柱高、檐口出挑和侧槽剖面仍需档案扫描。
-- 上层两龛 quarter columns 的柱径、柱高、断山花收头，以及石瓮基座断面未找到可直接量取的测绘图。
-- 1961/62 年修复前的柱段分布、现代砂浆/石材替换边界和石面加固范围缺逐项修缮档案。
-- 主立面以外的顶部岩台、左右崖肩与后方岩体只有照片，不能支持精确背面或屋顶建模。
-
-## 独立验收照
-
-`views.csv` 的 `petra-holdout`，本地文件 `references/holdout-petra-from-above.jpg`：Dosseman 2013-06-10 从 Jabal al-Khubtha 上方拍摄，能看到立面嵌入崖壁的真实宽度、两侧切槽、石瓮和崖顶关系。它不是主要拟合用的 Siq 正面近照，不能用于正面柱距或门洞净宽的透视测量；用于验收立面与山崖不能脱开、顶部轮廓和侧向遮挡。
-
-## 就绪度
-
-**B · 主体与关键立面。** 外立面白模、下层柱列、门廊和上层圆亭足以校准；下层柱/山花/门洞可支持节点近景。侧槽、断山花细部、石瓮断面和崖肩缺测绘，背面与屋顶只能定性。
+[构件和置信状态](components.csv) · [完整来源和许可](sources.csv) · [实景视角与作者](views.csv)

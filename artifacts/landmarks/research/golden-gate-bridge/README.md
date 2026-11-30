@@ -1,17 +1,14 @@
 # 金门大桥 · Golden Gate Bridge
 
-## 定位
+地标 ID `golden-gate-bridge`。资料截点 2026-11-30。
 
-- 网页编号：24。
-- 目标年代/状态：结构尺寸取 1937 年竣工状态；涂装取现行 International Orange 维护色，资料截点 2026-11-30。模型不把 2020 年代的防自杀网、临时灯饰和施工围挡编入主体。
-- 模型范围：两座主塔、主缆与吊索、主跨和两侧悬吊边跨、加劲桁架桥面、两座锚碇、塔基/防撞墩、桥面六车道与两条人行道。排除南北引桥、Fort Point 拱、收费广场和城市道路。
-- 1937 年后可确认的结构变化：1953–1954 年增加下弦横向支撑；1972–1976 年更换吊索；1986 年改为正交异性钢桥面。白模若表现“1937 原始结构”，应隐藏后期下弦横向支撑；若表现“现行结构”，应保留它们。
+## 年代与范围
 
-## 坐标与范围
+1937 年悬吊主体与现行 International Orange 维护色。双塔、加劲桁架、缆索、锚碇及与塔基相关的现行防撞构造。引桥和 2020 年代防护网在范围之外。
 
-现有 builder 以 `X` 为桥轴、`Y` 为竖向、`Z` 为横向。应保留这个逻辑，但当前模型把横向宽度、塔高和主跨压缩成同一数量级，导致真实的高跨比被严重改变。建议重建时以 1 个模型单位 = 50 m 或 100 m 的单一比例尺统一三轴，而不是逐段独立缩放。
+## 关键尺度与构造
 
-## 尺度锚点
+主跨 1,280 m，单侧边跨约 343 m，桥宽约 27 m。塔顶高出水面约 227 m、高出桥面约 152 m，净空约 67 m。250 对为全桥吊索统计口径。
 
 | 指标 | 原值 | 换算 | 证据 | 状态 |
 | --- | ---: | ---: | --- | --- |
@@ -32,42 +29,20 @@
 | 吊索 | 250 对 | 间距 50 ft / 15.24 m | S01 | 已证实 |
 | 吊索直径 | 2 11/16 in | 68.3 mm | S01 | 已证实 |
 
-关键比例核对：真实 `主塔高/主跨 = 227/1280 = 0.177`，当前 builder 为 `3.68/4.76 = 0.773`。这不是小误差，而是竖向比例约放大 4.4 倍；白模必须先修正这一点，再谈桥塔细部。
+## 优先查看的来源
 
-## 构件判读
+- **S01** · Golden Gate Bridge, Highway and Transportation District · 各统计表 · 原页全文。桥长、主跨、边跨、宽度、净高、塔高、塔腿基底、锚碇重量、主缆、吊索和结构重量 [Bridge Design and Construction Statistics](https://www.goldengate.org/bridge/history-research/statistics-data/design-construction-stats/)
+- **S02** · Golden Gate Bridge, Highway and Transportation District · 塔体说明 · 原页全文。两座塔、蜂窝钢腿、超过百万铆钉、Art Deco 塔门和构造原理 [Bridge Towers](https://www.goldengate.org/exhibits/bridge-towers/)
+- **S05** · Historic American Engineering Record / Library of Congress · 41 张照片、6 张彩色片、4 张测绘图 · 检索摘要。施工期照片、塔与桥面图版、Fort Point 拱和下部横向支撑 [Golden Gate Bridge, HAER CA-31](https://www.loc.gov/pictures/item/ca1355/)
+- **S08** · Brocken Inaglory / Wikimedia Commons · 单幅 · 原页图版。南塔、桥面下缘、下部门架、Fort Point 拱与锚碇关系；本地 holdout [Fort Point National Historic Site and Golden Gate Bridge](https://commons.wikimedia.org/wiki/File:Fort_Point_National_Historic_Site_and_Golden_Gate_Bridge.jpg)
 
-- **两座塔与四条腿。** 每座塔由两条竖向蜂窝钢腿和之间多层水平门式横梁组成，全桥共 4 条塔腿。塔腿基底每条约 10 × 16 m。塔顶有主缆鞍座和航空障碍灯。
-- **塔门式横梁。** 桥面以上为简洁的水平 Art Deco 门式横梁，没有斜向 X 撑；桥面以下可见下部交叉支撑。横梁具体层数与断面需 HAER/原厂图复核，现有四道门梁可作起点，但应标为估算。
-- **主缆。** 两条主缆各由 61 股、27,572 根镀锌钢丝组成；从塔顶鞍座以抛物线下降到跨中，再进入两岸混凝土锚碇。主缆是桥梁剪影的主轮廓，不能只用几段直线折线代替。
-- **吊索。** 全桥 250 对竖向吊索，主缆索夹每 50 ft 一道。每根吊索从索夹垂直落到加劲桁架上弦，数量远多于现有模型的 46 根/侧。跨中靠近塔的位置要避让塔身。
-- **桥面与加劲桁架。** 桥面总宽 27 m，车行道 19 m，两侧人行道各 3 m；下方是连续钢加劲桁架。现有模型只表现了一层薄桥板和栏杆，需要增加华伦式腹杆、上下弦、横梁和适当的下部横向支撑。
-- **塔基与锚碇。** 南塔位于水中，由巨大混凝土防撞墩/沉箱围绕；北塔位于岸边。两岸锚碇体量很大，是主缆受力终点；模型不应只截断主缆。
-- **颜色与灯。** 现行涂装为 International Orange；塔顶为红色航空灯，桥面有连续路灯。夜间照片的橙色泛光来自照明，不等于材料自发光。
+## 实景视角
 
-## 当前 builder 差异
+- **正面/东侧高位斜视** · 2017-06-24 · 实景参考。主跨、两塔高度、主缆曲线、桥面与两侧锚碇的整体关系。高位透视不能直接量桥面宽度；雾可能吞掉远端塔顶 [作品或图件页](https://commons.wikimedia.org/wiki/File:Golden_Gate_Bridge_as_seen_from_Battery_East.jpg)
+- **背面/南塔下缘与 Fort Point 转角** · 2009-10-10 · 独立实景。南塔塔腿、下部横向门架、桥面桁架、Fort Point 拱和南岸锚碇关系；与 Battery East 高位斜视独立。长曝和灯光掩盖构件边界；不能数吊索或铆钉 [作品或图件页](https://commons.wikimedia.org/wiki/File:Fort_Point_National_Historic_Site_and_Golden_Gate_Bridge.jpg)
 
-可直接从 `src/components/landmarks/globalIconsLandmarks.ts` 与网页确认：
+## 待核实
 
-- 塔高与主跨被压成同量级，整体轮廓过矮、跨度过短，是当前最大误差。
-- 每侧主缆只有 46 根吊索，共约 92 根，真实为 250 对、共 500 根。
-- 加劲桁架被简化成几条弦杆和薄桥板，没有真实的三维塔架、横梁与节点反复节奏。
-- 主塔轮廓、四道门梁和塔顶鞍座的比例为视觉近似；Art Deco 凹槽和铆钉未表达。
-- 当前 model 包含桥塔下部交叉支撑，但没有区分 1937 原状与 1953–1954 年新增下弦横向支撑。
-- 锚碇和南塔防撞墩仅有块体示意，不能用于近景。
-- 没有 Fort Point 拱、引桥和两岸地形；这些应继续保持范围外，而不是补成错误方块。
+分跨实际终止节间、鞍座、索夹及防撞构造后期图。
 
-## 资料缺口
-
-- 未取得主塔各层门梁的准确标高、断面与铆接节点；HAER 图版需在可访问环境逐张核对。
-- 加劲桁架的桁高、节间数、杆件断面和 1953–1954 年横向支撑的确认图尚未取得。
-- 主缆跨中垂度、鞍座坐标、索夹编号与吊索逐根间距仍缺施工图。
-- 两岸锚碇立面、南塔防撞墩外形和桥面横坡只有照片级资料。
-- 现行灯杆、防自杀网和 2020 年代西侧栏杆不属于 1937 结构，照片中必须主动排除。
-
-## 独立验收照
-
-本地文件：[`references/holdout-fort-point-underbridge-2009.jpg`](references/holdout-fort-point-underbridge-2009.jpg)。作者 Brocken Inaglory，拍摄于 2009-10-10，CC BY-SA 3.0。照片从 Fort Point 一侧低处看南塔和桥面下缘，同时给出塔腿、下部门架、桥面桁架和岸上锚碇/拱的独立关系；与主要拟合的 Battery East 高位斜视不同。该照片为夜景长曝，不能用于颜色、行人尺度或桥面细节计数。
-
-## 建模就绪度
-
-**A · 白模校准。** 总体尺度、两塔四腿、主缆、250 对吊索、桥面宽度和塔高都有官方数字支撑，足以纠正当前最严重的比例误差。桥塔门梁、桁架杆件、鞍座与锚碇近景仍属 **B/待补施工图**。
+[构件和置信状态](components.csv) · [完整来源和许可](sources.csv) · [实景视角与作者](views.csv)

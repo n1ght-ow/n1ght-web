@@ -1,10 +1,3 @@
-"view_id","role","direction","date_or_period","viewpoint_height","occlusion","url","author","license","checks","limits","is_holdout","local_file"
-"potala-front","现有证据","正面/西南斜视","2006-05-23","地面","前景树木与城市建筑","https://commons.wikimedia.org/wiki/File:Potala.jpg","Ondřej Žváček","CC BY 2.5","白/红宫相对位置、总高、南坡登殿路和金顶天际线","仰视透视，不能用于窗列计数或平台标高","否",""
-"potala-stairs","建议复拍","正面/南坡","现值，拍摄日期待定","地面至半山","游客、树冠和阴影","","","","南坡折返路径、休息平台、德阳厦入口转折","台阶级数和栏杆被阴影遮挡，只可定性","否",""
-"potala-entry","建议复拍","德阳厦/入口","现值","庭院地面","门廊、游客和临时设施","","","","德阳厦平台 1500 m² 尺度、入口门洞、白宫前墙","庭院照片不能同时看到屋面","否",""
-"potala-left","建议复拍","左侧/西面","现值","西侧高位或对岸","山体与树冠遮挡下部","","","","红宫西侧、Namgyel Dratshang 边界、白宫与红宫进深","西侧道路高差大，方位需 GPS/地图交叉","否",""
-"potala-holdout","独立验收","背面/北面","2005-07","Ching Drol Chi Ling 方向地面","前景花木，北侧建筑局部遮挡","https://commons.wikimedia.org/wiki/File:Potala-from-behind_07-2005.jpg","Thomas Kraus","Public domain (PD-self)","背面连续体量、红山岩台、白/红宫相对高低","17 年前状态；不能核对现行白浆、金顶和修缮","是","references/holdout-potala-rear.jpg"
-"potala-top","建议复拍","俯视","现值","无人机或山后高点，需许可","边玛檐带遮挡屋面细节","","","","金顶数量/排列、平屋面、红宫与白宫进深","航拍受许可与禁飞限制；不能作为公开图源","否",""
-"potala-low","建议复拍","低角/山脚","现值","山脚地面","宫墙、树冠和道路","","","","宫堡外墙、角楼、门洞和收分坡度","低角看不到德阳厦，总高比例失真","否",""
-"potala-detail","建议复拍","节点","现值","人眼高度，长焦","游客和栏杆","","","","黑框梯形窗、边玛檐带、白浆滴挂、金顶宝幢","近景不能代表上半部墙体整体","否",""
-"potala-gate","建议复拍","东/南/西宫门","现值","地面","车辆与安检设施","","","","三门位置、门洞深度、宫墙与角楼接合","门内附属建筑排除，不据此延伸模型","否",""
+view_id,role,direction,date_or_period,viewpoint_height,occlusion,url,author,license,license_url,checks,limits
+potala-front,实景参考,正面/西南斜视,2006-05-23,地面,前景树木与城市建筑,https://commons.wikimedia.org/wiki/File:Potala.jpg,Ondřej Žváček,CC BY 2.5,https://creativecommons.org/licenses/by/2.5/,白/红宫相对位置、总高、南坡登殿路和金顶天际线,仰视透视，不能用于窗列计数或平台标高
+potala-holdout,独立实景,背面/北面,2005-07,Ching Drol Chi Ling 方向地面,前景花木，北侧建筑局部遮挡,https://commons.wikimedia.org/wiki/File:Potala-from-behind_07-2005.jpg,Thomas Kraus,Public domain (PD-self),https://commons.wikimedia.org/wiki/Commons:Copyright_tags#Public_domain,背面连续体量、红山岩台、白/红宫相对高低,17 年前状态；不能核对现行白浆、金顶和修缮

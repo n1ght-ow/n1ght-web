@@ -1,0 +1,3 @@
+view_id,role,direction,date_or_period,viewpoint_height,occlusion,url,author,license,license_url,checks,limits
+V01,实景参考,外部斜视,2024-04,见原图,,https://commons.wikimedia.org/wiki/File:Exterior_of_the_Leaning_Tower_(Pisa)_in_April_2024.jpg,PaestumPaestum,CC BY 4.0,https://creativecommons.org/licenses/by/4.0/,外廊和整体倾斜轮廓,单张透视不能确定各层绝对偏移
+V02,独立实景,钟室内,2026-04,见原图,,"https://commons.wikimedia.org/wiki/File:Bell_in_the_belfry_of_the_Leaning_Tower_of_Pisa,_Italy,_April_2026.jpg",Mathieu Chollet,CC BY-SA 4.0,https://creativecommons.org/licenses/by-sa/4.0/,钟、木轭、石带与拱口,只覆盖一组钟和相邻开口
