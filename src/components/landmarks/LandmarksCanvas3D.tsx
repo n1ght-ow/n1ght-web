@@ -177,6 +177,86 @@ const closeInspection: Partial<Record<LandmarkId, CloseInspection>> = {
     obstacles: /^parthenon:c(01-crepidoma|02-.*shaft|03-.*porch|05-.*wall|06-.*architrave|08-.*tympanum)/,
     near: .012, minDistance: .14, maxPolar: .76, clearance: .026, minHeight: .035, radiusSquared: 68,
   },
+  'hall-of-supreme-harmony': {
+    obstacles: /^hall-of-supreme-harmony:c(01-|02-|03-|05-|08-|09-)/,
+    near: .009, minDistance: .13, maxPolar: .77, clearance: .022, minHeight: .032, radiusSquared: 96,
+  },
+  'badaling-great-wall': {
+    obstacles: /^badaling-great-wall:c(01-|02-|04-|05-)/,
+    near: .010, minDistance: .14, maxPolar: .78, clearance: .024, minHeight: .035, radiusSquared: 108,
+  },
+  'tower-of-buddhist-incense': {
+    obstacles: /^tower-of-buddhist-incense:c(01-|03-|04-|05-|09-)/,
+    near: .009, minDistance: .13, maxPolar: .77, clearance: .022, minHeight: .032, radiusSquared: 94,
+  },
+  'yingxian-wooden-pagoda': {
+    obstacles: /^yingxian-wooden-pagoda:c(01-|03-|04-|07-)/,
+    near: .009, minDistance: .12, maxPolar: .76, clearance: .022, minHeight: .032, radiusSquared: 94,
+  },
+  'yellow-crane-tower': {
+    obstacles: /^yellow-crane-tower:c(01-|02-|03-|06-)/,
+    near: .009, minDistance: .12, maxPolar: .77, clearance: .022, minHeight: .032, radiusSquared: 90,
+  },
+  'chengqi-tulou': {
+    obstacles: /^chengqi-tulou:c(01-|02-|05-|06-|07-|08-)/,
+    near: .009, minDistance: .13, maxPolar: .78, clearance: .022, minHeight: .032, radiusSquared: 96,
+  },
+  'shanghai-tower': {
+    obstacles: /^shanghai-tower:c(01-|02-|03-|05-)/,
+    near: .008, minDistance: .11, maxPolar: .76, clearance: .020, minHeight: .028, radiusSquared: 112,
+  },
+  'cctv-headquarters': {
+    obstacles: /^cctv-headquarters:c(01-|02-|03-|04-|05-)/,
+    near: .009, minDistance: .13, maxPolar: .77, clearance: .022, minHeight: .032, radiusSquared: 98,
+  },
+  'beijing-national-stadium': {
+    obstacles: /^beijing-national-stadium:c(01-|03-|04-|05-)/,
+    near: .009, minDistance: .14, maxPolar: .78, clearance: .024, minHeight: .034, radiusSquared: 104,
+  },
+  'canton-tower': {
+    obstacles: /^canton-tower:c(01-|02-|03-|05-|07-)/,
+    near: .008, minDistance: .11, maxPolar: .76, clearance: .020, minHeight: .028, radiusSquared: 114,
+  },
+  'us-capitol': {
+    obstacles: /^us-capitol:c(01-|02-|03-|05-|07-)/,
+    near: .009, minDistance: .13, maxPolar: .77, clearance: .022, minHeight: .032, radiusSquared: 108,
+  },
+  'chrysler-building': {
+    obstacles: /^chrysler-building:c(01-|02-|03-|05-|07-)/,
+    near: .008, minDistance: .11, maxPolar: .76, clearance: .020, minHeight: .028, radiusSquared: 108,
+  },
+  'space-needle': {
+    obstacles: /^space-needle:c(01-|02-|03-|05-)/,
+    near: .008, minDistance: .11, maxPolar: .76, clearance: .020, minHeight: .028, radiusSquared: 98,
+  },
+  'gateway-arch': {
+    obstacles: /^gateway-arch:c(01-|02-|03-|04-)/,
+    near: .010, minDistance: .14, maxPolar: .78, clearance: .024, minHeight: .034, radiusSquared: 112,
+  },
+  'lincoln-memorial': {
+    obstacles: /^lincoln-memorial:c(01-|02-|03-|04-|06-|07-)/,
+    near: .009, minDistance: .13, maxPolar: .77, clearance: .022, minHeight: .032, radiusSquared: 94,
+  },
+  fallingwater: {
+    obstacles: /^fallingwater:c(01-|03-|04-)/,
+    near: .009, minDistance: .12, maxPolar: .78, clearance: .022, minHeight: .032, radiusSquared: 88,
+  },
+  'guggenheim-museum': {
+    obstacles: /^guggenheim-museum:c(01-|02-|03-|05-|06-|07-)/,
+    near: .009, minDistance: .12, maxPolar: .77, clearance: .022, minHeight: .032, radiusSquared: 90,
+  },
+  'walt-disney-concert-hall': {
+    obstacles: /^walt-disney-concert-hall:c(01-|02-|03-|05-|06-|07-)/,
+    near: .009, minDistance: .13, maxPolar: .77, clearance: .022, minHeight: .032, radiusSquared: 98,
+  },
+  'independence-hall': {
+    obstacles: /^independence-hall:c(01-|02-|04-|05-|06-|08-)/,
+    near: .009, minDistance: .13, maxPolar: .77, clearance: .022, minHeight: .032, radiusSquared: 98,
+  },
+  'one-world-trade-center': {
+    obstacles: /^one-world-trade-center:c(01-|02-|03-|06-)/,
+    near: .008, minDistance: .11, maxPolar: .76, clearance: .020, minHeight: .028, radiusSquared: 116,
+  },
 };
 
 function globeDistance(aspect: number) {

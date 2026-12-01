@@ -1,8 +1,8 @@
 # 世界建筑 · 现实资料索引
 
-按网页地标 ID 查找 26 栋建筑。资料截点为 2026-11-30。各卡片先给目标年代与范围、关键尺寸和常见口径冲突，再列优先来源、可用视角及具体缺口。
+按网页地标 ID 查找 46 栋建筑。资料截点为 2026-11-30。各卡片先给目标年代与范围、关键尺寸和常见口径冲突，再列优先来源、可用视角及具体缺口。
 
-目录包含 283 组构件、207 条来源和 45 条有出处的实景或图件视角。统一字段和证据等级见 [字段规范](SCHEMA.md)。
+目录包含 366 组构件、267 条来源和 85 条有出处的实景或图件视角。统一字段和证据等级见 [字段规范](SCHEMA.md)。
 
 ## 查阅顺序
 
@@ -38,3 +38,24 @@
 - [金门大桥](golden-gate-bridge/README.md) · `golden-gate-bridge` · 1937 年悬吊主体与现行 International Orange 维护色。
 - [巴西利亚大教堂](brasilia-cathedral/README.md) · `brasilia-cathedral` · 1970 年主体与 1990 年彩绘玻璃完成后的状态。
 - [杰内大清真寺](great-mosque-djenne/README.md) · `great-mosque-djenne` · 1907 年主体、2009 年灾损后修复和 2021 年涂泥外观。
+- [故宫太和殿](hall-of-supreme-harmony/README.md) · `hall-of-supreme-harmony` · 1695 年重建及现状修缮后的主殿、三层汉白玉台基与南向登殿台阶。
+- [八达岭长城北七楼至北八楼](badaling-great-wall/README.md) · `badaling-great-wall` · 现存修缮后的北七楼、连续攀升城墙、北八楼及承托山脊。
+- [颐和园佛香阁](tower-of-buddhist-incense/README.md) · `tower-of-buddhist-incense` · 光绪重建及近年修缮后的八面三层四重檐阁体、高石台与南向阶梯挡墙。
+- [应县木塔](yingxian-wooden-pagoda/README.md) · `yingxian-wooden-pagoda` · 1056 年辽代释迦塔现存八角五明四暗木构、台基与带倾斜变形的实测状态。
+- [黄鹤楼主楼](yellow-crane-tower/README.md) · `yellow-crane-tower` · 1985 年蛇山重建后的主楼、高台基、五层飞檐、外廊与铜宝顶。
+- [福建土楼承启楼](chengqi-tulou/README.md) · `chengqi-tulou` · 1709 年建成的四环同心圆土楼单体、夯土外墙、内环廊与中心祖堂。
+- [上海中心大厦](shanghai-tower/README.md) · `shanghai-tower` · 2015 年竣工的 632 m 螺旋收分双层幕墙塔身、塔冠与相接裙房。
+- [中央电视台总部大楼](cctv-headquarters/README.md) · `cctv-headquarters` · 2012 年竣工的双向倾斜双塔、底部裙座、75 m 顶部悬挑与不均匀斜交钢网。
+- [国家体育场「鸟巢」](beijing-national-stadium/README.md) · `beijing-national-stadium` · 2008 年竣工的马鞍形编织钢桁架罩棚、内碗看台、开口屋顶与台基。
+- [广州塔](canton-tower/README.md) · `canton-tower` · 2010 年竣工的 600 m 椭圆旋转收腰钢网格塔体、24 根斜柱、观景平台与发射天线。
+- [美国国会大厦](us-capitol/README.md) · `us-capitol` · 现存 229 m 南北两翼、铸铁穹顶、36 柱周廊、自由女神像及东西双立面。
+- [克莱斯勒大厦](chrysler-building/README.md) · `chrysler-building` · 1930 年竣工的 318.9 m 装饰艺术退台塔楼、七层放射拱不锈钢塔冠与尖顶。
+- [太空针塔](space-needle/README.md) · `space-needle` · 1962 年建成并经 2018 年全玻璃翻新后的 184 m 三组双腿收腰塔与飞碟顶舱。
+- [圣路易斯大拱门](gateway-arch/README.md) · `gateway-arch` · 1965 年竣工的 192 m × 192 m 加权悬链线等边三角形截面不锈钢拱门与下沉广场。
+- [林肯纪念堂](lincoln-memorial/README.md) · `lincoln-memorial` · 1922 年竣工的多立克 36 柱神庙、三层台基、东向大台阶、阿提卡墙与内殿坐像。
+- [流水别墅](fallingwater/README.md) · `fallingwater` · 1939 年竣工的悬挑钢筋混凝土阳台、本地砂岩体块、角窗钢框与熊溪瀑布岩床。
+- [古根海姆博物馆](guggenheim-museum/README.md) · `guggenheim-museum` · 1959 年倒锥形螺旋展馆、小圆形监控楼与 1992 年十层石灰岩方楼扩建。
+- [华特迪士尼音乐厅](walt-disney-concert-hall/README.md) · `walt-disney-concert-hall` · 2003 年竣工的不锈钢风帆曲面体量、立面缝隙采光与底层公共阶梯基座。
+- [独立厅](independence-hall/README.md) · `independence-hall` · 现存乔治式红砖主楼、帕拉第奥南窗、木构八角钟楼、东西连廊与双翼建筑。
+- [世界贸易中心一号楼](one-world-trade-center/README.md) · `one-world-trade-center` · 2014 年竣工的 541.3 m 立方基座、八个等腰三角形削角玻璃面、通信环与桅杆。
+

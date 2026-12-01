@@ -32,6 +32,26 @@ const ASPECT_GUARDRAILS: Record<LandmarkId, { minH: number; maxH: number; minAsp
   'golden-gate-bridge': { minH: 1.12, maxH: 1.17, minAspect: 0.095, maxAspect: 0.11 },
   'brasilia-cathedral': { minH: 3.1, maxH: 4.1, minAspect: 0.34, maxAspect: 0.54 },
   'great-mosque-djenne': { minH: 1.86, maxH: 1.95, minAspect: 0.21, maxAspect: 0.25 },
+  'hall-of-supreme-harmony': { minH: 3.35, maxH: 3.70, minAspect: 0.34, maxAspect: 0.48 },
+  'badaling-great-wall': { minH: 3.20, maxH: 4.10, minAspect: 0.30, maxAspect: 0.46 },
+  'tower-of-buddhist-incense': { minH: 5.55, maxH: 5.95, minAspect: 0.85, maxAspect: 1.25 },
+  'yingxian-wooden-pagoda': { minH: 6.55, maxH: 6.95, minAspect: 1.25, maxAspect: 1.80 },
+  'yellow-crane-tower': { minH: 4.95, maxH: 5.35, minAspect: 1.00, maxAspect: 1.35 },
+  'chengqi-tulou': { minH: 1.85, maxH: 2.25, minAspect: 0.20, maxAspect: 0.30 },
+  'shanghai-tower': { minH: 9.20, maxH: 9.75, minAspect: 3.00, maxAspect: 3.95 },
+  'cctv-headquarters': { minH: 5.60, maxH: 6.10, minAspect: 1.05, maxAspect: 1.45 },
+  'beijing-national-stadium': { minH: 1.65, maxH: 2.05, minAspect: 0.16, maxAspect: 0.26 },
+  'canton-tower': { minH: 9.35, maxH: 9.85, minAspect: 3.50, maxAspect: 4.80 },
+  'us-capitol': { minH: 3.80, maxH: 4.30, minAspect: 0.34, maxAspect: 0.46 },
+  'chrysler-building': { minH: 8.15, maxH: 8.65, minAspect: 3.20, maxAspect: 5.50 },
+  'space-needle': { minH: 7.15, maxH: 7.60, minAspect: 2.75, maxAspect: 3.65 },
+  'gateway-arch': { minH: 7.40, maxH: 7.95, minAspect: 0.72, maxAspect: 0.92 },
+  'lincoln-memorial': { minH: 2.85, maxH: 3.20, minAspect: 0.34, maxAspect: 0.46 },
+  fallingwater: { minH: 3.40, maxH: 3.95, minAspect: 0.50, maxAspect: 0.72 },
+  'guggenheim-museum': { minH: 4.05, maxH: 4.45, minAspect: 0.65, maxAspect: 0.88 },
+  'walt-disney-concert-hall': { minH: 3.95, maxH: 4.65, minAspect: 0.48, maxAspect: 0.68 },
+  'independence-hall': { minH: 4.95, maxH: 5.35, minAspect: 0.50, maxAspect: 0.68 },
+  'one-world-trade-center': { minH: 9.50, maxH: 10.00, minAspect: 3.20, maxAspect: 4.40 },
 };
 
 test('Brasília bell hoods and interior surfaces stay above their supporting blade', () => {
@@ -67,8 +87,8 @@ test('Djenné north portal stays clear of the side buttresses', () => {
   }
 });
 
-test('all 26 architectural models build cleanly with finite geometry, grounded bases, and authentic proportions', () => {
-  assert.equal(LANDMARKS.length, 26);
+test('all 46 architectural models build cleanly with finite geometry, grounded bases, and authentic proportions', () => {
+  assert.equal(LANDMARKS.length, 46);
 
   for (const landmark of LANDMARKS) {
     const model = buildArchitectureModel(landmark.id);

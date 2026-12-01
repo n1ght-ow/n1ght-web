@@ -87,7 +87,7 @@ engine:
 ## 07 · 世界建筑素材
 
 - 地球日面来自 NASA Earth Observatory 的 [Blue Marble: Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-map/) 2004 年 8 月全球影像。云层使用 NASA Visible Earth 的 [Blue Marble: Clouds](https://visibleearth.nasa.gov/images/57747/blue-marble-clouds) 拼图，夜间亮度使用 NASA Earth Observatory 的 [Black Marble 2016](https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144897/BlackMarble_2016_01deg_gray.jpg)。本地 WebP 经缩放与压缩，日照方向用于观察构图。
-- 二十六座建筑均为手工三维重建。实体材质、白模与线框共用几何，拆解按楼层、结构或构件组分离。
+- 四十六座建筑均为手工三维重建（含原有 26 座全球地标，以及新增 10 座中国建筑与 10 座美国建筑）。实体材质、白模与线框共用几何，拆解按楼层、结构或构件组分离。
 - 实体材质使用天空与地面的环境反射。侧光投影表现檐下、柱廊和拱廊的纵深，环绕观察同一座静止建筑时复用阴影贴图。
 - 祈谷坛三层台面按直径 90.3、79.3、68.2 米及总高 5.2 米取比例。钟楼的钟面中心按离地约 55 米定位，上方留出独立钟室。[北京市公园管理中心](https://gygl.beijing.gov.cn/mlgy/mlgy_gyjg01/201912/t20191211_1048233.html) · [英国议会钟塔资料](https://www.parliament.uk/globalassets/documents/commons-information-office/big-ben.pdf)
 - 八座更新建筑参考 [埃菲尔铁塔官方数据](https://www.toureiffel.paris/en/the-monument/key-figures)、[泰姬陵资料](https://whc.unesco.org/en/list/252)、[悉尼歌剧院球面壳体](https://www.sydneyoperahouse.com/our-story/the-spherical-solution)、[胡夫金字塔资料](https://egymonuments.gov.eg/monuments/the-great-pyramid/)、[斗兽场南侧遗址资料](https://colosseo.it/en/southern-ambulatories/)、[帕特农神庙保护委员会档案](https://www.ysma.gr/en/monuments/parthenon/)、[SOM 哈利法塔项目资料](https://www.som.com/projects/burj-khalifa/)和[帝国大厦官方建筑资料](https://www.esbnyc.com/about/architecture-design)。古迹按今日可辨认的外形重建，金字塔内部按剖面示意。
@@ -135,4 +135,5 @@ engine:
 
 - 匈牙利国会大厦以统一轴线建立十院、双议会厅和十六面穹顶。板岩屋面、河岸开放券廊、东侧三券入口与双狮分件，运行时继续使用程序化材质。立面逐窗、端部馆体和雕塑仍待档案图版精化。 [匈牙利国会大厦](artifacts/landmarks/research/hungarian-parliament/README.md)
 
-新增地标的参考资料随建筑介绍提供。比萨斜塔以钟楼单体为范围，伊丽莎白塔以钟楼单体为范围，圣家堂采用 2026 年 6 月的主体状态；吴哥窟展示中心寺院，卡兹尼神殿展示外立面与其崖壁，库库尔坎神庙展示台基、四向阶梯和顶殿。
+- 新增中美 20 座地标（中国 10 座：故宫太和殿、八达岭长城北七楼至北八楼、颐和园佛香阁、应县木塔、黄鹤楼主楼、福建土楼承启楼、上海中心大厦、中央电视台总部大楼、国家体育场「鸟巢」、广州塔；美国 10 座：美国国会大厦、克莱斯勒大厦、太空针塔、圣路易斯大拱门、林肯纪念堂、流水别墅、古根海姆博物馆、华特迪士尼音乐厅、独立厅、世界贸易中心一号楼）均按官方尺寸与独立实景分件建模，保留四层拆解、三种显示模式、夜景发光及四个校准观察点，资料档案位于 [建筑现实资料](artifacts/landmarks/research/README.md)。
+

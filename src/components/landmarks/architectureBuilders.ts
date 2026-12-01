@@ -23,6 +23,26 @@ import { buildEmpireState } from './empireState';
 import { buildPisaTower } from './pisaTower';
 import { buildSydneyOperaHouse } from './sydneyOperaHouse';
 import { buildTempleOfHeaven } from './templeOfHeaven';
+import { buildHallOfSupremeHarmony } from './hallOfSupremeHarmony';
+import { buildBadalingGreatWall } from './badalingGreatWall';
+import { buildTowerOfBuddhistIncense } from './towerOfBuddhistIncense';
+import { buildYingxianWoodenPagoda } from './yingxianWoodenPagoda';
+import { buildYellowCraneTower } from './yellowCraneTower';
+import { buildChengqiTulou } from './chengqiTulou';
+import { buildShanghaiTower } from './shanghaiTower';
+import { buildCctvHeadquarters } from './cctvHeadquarters';
+import { buildBeijingNationalStadium } from './beijingNationalStadium';
+import { buildCantonTower } from './cantonTower';
+import { buildUsCapitol } from './usCapitol';
+import { buildChryslerBuilding } from './chryslerBuilding';
+import { buildSpaceNeedle } from './spaceNeedle';
+import { buildGatewayArch } from './gatewayArch';
+import { buildLincolnMemorial } from './lincolnMemorial';
+import { buildFallingwater } from './fallingwater';
+import { buildGuggenheimMuseum } from './guggenheimMuseum';
+import { buildWaltDisneyConcertHall } from './waltDisneyConcertHall';
+import { buildIndependenceHall } from './independenceHall';
+import { buildOneWorldTradeCenter } from './oneWorldTradeCenter';
 import {
   applyArchitecturalPbrShader,
   createArchitecturalPbrMaterial,
@@ -278,7 +298,16 @@ export function buildArchitectureModel(id: LandmarkId): BuiltArchitecture {
     id === 'temple-of-heaven' ||
       id === 'cheong-wa-dae' ||
       id === 'potala-palace' ||
-      id === 'great-mosque-djenne',
+      id === 'great-mosque-djenne' ||
+      id === 'hall-of-supreme-harmony' ||
+      id === 'badaling-great-wall' ||
+      id === 'tower-of-buddhist-incense' ||
+      id === 'yingxian-wooden-pagoda' ||
+      id === 'yellow-crane-tower' ||
+      id === 'chengqi-tulou' ||
+      id === 'us-capitol' ||
+      id === 'lincoln-memorial' ||
+      id === 'independence-hall',
   );
   switch (id) {
     case 'temple-of-heaven':
@@ -358,6 +387,66 @@ export function buildArchitectureModel(id: LandmarkId): BuiltArchitecture {
       break;
     case 'great-mosque-djenne':
       buildGreatMosqueDjenne(ctx);
+      break;
+    case 'hall-of-supreme-harmony':
+      buildHallOfSupremeHarmony(ctx);
+      break;
+    case 'badaling-great-wall':
+      buildBadalingGreatWall(ctx);
+      break;
+    case 'tower-of-buddhist-incense':
+      buildTowerOfBuddhistIncense(ctx);
+      break;
+    case 'yingxian-wooden-pagoda':
+      buildYingxianWoodenPagoda(ctx);
+      break;
+    case 'yellow-crane-tower':
+      buildYellowCraneTower(ctx);
+      break;
+    case 'chengqi-tulou':
+      buildChengqiTulou(ctx);
+      break;
+    case 'shanghai-tower':
+      buildShanghaiTower(ctx);
+      break;
+    case 'cctv-headquarters':
+      buildCctvHeadquarters(ctx);
+      break;
+    case 'beijing-national-stadium':
+      buildBeijingNationalStadium(ctx);
+      break;
+    case 'canton-tower':
+      buildCantonTower(ctx);
+      break;
+    case 'us-capitol':
+      buildUsCapitol(ctx);
+      break;
+    case 'chrysler-building':
+      buildChryslerBuilding(ctx);
+      break;
+    case 'space-needle':
+      buildSpaceNeedle(ctx);
+      break;
+    case 'gateway-arch':
+      buildGatewayArch(ctx);
+      break;
+    case 'lincoln-memorial':
+      buildLincolnMemorial(ctx);
+      break;
+    case 'fallingwater':
+      buildFallingwater(ctx);
+      break;
+    case 'guggenheim-museum':
+      buildGuggenheimMuseum(ctx);
+      break;
+    case 'walt-disney-concert-hall':
+      buildWaltDisneyConcertHall(ctx);
+      break;
+    case 'independence-hall':
+      buildIndependenceHall(ctx);
+      break;
+    case 'one-world-trade-center':
+      buildOneWorldTradeCenter(ctx);
       break;
   }
   return ctx.finalize();
