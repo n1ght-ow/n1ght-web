@@ -66,18 +66,20 @@ function octagonalRoofSurface(
   y1: number,
   sag: number,
   cornerLift: number,
+  start = 0,
+  end = 1,
 ): THREE.BufferGeometry {
   const positions: number[] = [];
   const indices: number[] = [];
-  const uSteps = 8;
-  const vSteps = 8;
+  const uSteps = 14;
+  const vSteps = 16;
 
   for (let side = 0; side < 8; side++) {
     const baseVertex = positions.length / 3;
     for (let iu = 0; iu <= uSteps; iu++) {
       const u = iu / uSteps;
       for (let iv = 0; iv <= vSteps; iv++) {
-        const v = iv / vSteps;
+        const v = THREE.MathUtils.lerp(start, end, iv / vSteps);
         positions.push(...evalOctRoofPt(bottomR, topR, y0, y1, sag, cornerLift, side, u, v));
       }
     }
@@ -107,7 +109,7 @@ export function buildTowerOfBuddhistIncense(ctx: ArchitectureBuilderContext) {
   const marbleTrim = stone(ctx, 0xe7dfd0, 0.56, 0.03, 'marble');
   const vermilion = stone(ctx, 0x9b2722, 0.54, 0.04, 'lacquer');
   const dougongTeal = stone(ctx, 0x225651, 0.62, 0.06, 'lacquer');
-  const goldTile = stone(ctx, 0xd8a02e, 0.28, 0.20, 'glazedCeramic');
+  const goldTile = stone(ctx, 0xc78e21, 0.39, 0.04, 'glazedCeramic');
   goldTile.side = THREE.DoubleSide;
   const greenTile = stone(ctx, 0x266c4b, 0.30, 0.16, 'glazedCeramic');
   greenTile.side = THREE.DoubleSide;
@@ -349,21 +351,20 @@ export function buildTowerOfBuddhistIncense(ctx: ArchitectureBuilderContext) {
     lift: number,
     rafterRIn: number,
     rafterY: number,
-    addBeasts: boolean,
   ) => {
     for (let side = 0; side < 8; side++) {
+      const roofPoint = (u: number, v: number) => {
+        const [x, y, z] = evalOctRoofPt(botR, topR, y0, y1, sag, lift, side, u, v);
+        return new THREE.Vector3(x, y + 0.008, z);
+      };
       // Tile ribs + emerald Wadang eave ends + projecting under-eave rafters on each of the 8 facets
-      const ribCount = 6;
+      const ribCount = 14;
       for (let k = 1; k < ribCount; k++) {
         const u = k / ribCount;
         const p0 = evalOctRoofPt(botR, topR, y0, y1, sag, lift, side, u, 0.0);
-        const pm = evalOctRoofPt(botR, topR, y0, y1, sag, lift, side, u, 0.5);
-        const p1 = evalOctRoofPt(botR, topR, y0, y1, sag, lift, side, u, 0.96);
-        tileRibGeos.push(
-          bar([p0[0], p0[1] + 0.012, p0[2]], [pm[0], pm[1] + 0.012, pm[2]], 0.014, 0.014),
-          bar([pm[0], pm[1] + 0.012, pm[2]], [p1[0], p1[1] + 0.012, p1[2]], 0.014, 0.014),
-        );
-        greenTrimGeos.push(box(0.026, 0.026, 0.026, p0[0], p0[1] + 0.008, p0[2]));
+        const course = Array.from({ length: 9 }, (_, i) => roofPoint(u, i * 0.12));
+        tileRibGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(course), 16, 0.008, 5));
+        greenTrimGeos.push(box(0.018, 0.016, 0.018, p0[0], p0[1] + 0.008, p0[2]));
 
         // Radial projecting timber rafter tucked cleanly below eave slope
         const a0 = rot + (side / 8) * Math.PI * 2;
@@ -375,14 +376,11 @@ export function buildTowerOfBuddhistIncense(ctx: ArchitectureBuilderContext) {
         );
       }
 
-      if (addBeasts) {
-        const a = rot + (side / 8) * Math.PI * 2;
-        for (let b = 0; b < 5; b++) {
-          const f = 0.08 + b * 0.075;
-          const r = THREE.MathUtils.lerp(botR * 1.03, topR, f);
-          const by = THREE.MathUtils.lerp(y0 + lift + 0.02, y1 + 0.02, f) + 0.025;
-          ridgeGeos.push(box(0.022, 0.036, 0.022, Math.cos(a) * r, by + 0.018, Math.sin(a) * r));
-        }
+      const hip = Array.from({ length: 13 }, (_, i) => roofPoint(0, i / 12).add(new THREE.Vector3(0, 0.006, 0)));
+      ridgeGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hip), 24, 0.019, 7));
+      for (let b = 0; b < 5; b++) {
+        const p = roofPoint(0, 0.04 + b * 0.058);
+        ridgeGeos.push(box(0.022, 0.031, 0.022, p.x, p.y + 0.024, p.z));
       }
     }
   };
@@ -390,8 +388,6 @@ export function buildTowerOfBuddhistIncense(ctx: ArchitectureBuilderContext) {
   for (let ti = 0; ti < tiers.length; ti++) {
     const t = tiers[ti];
     const yTop = t.y0 + t.h;
-
-    wallGeos.push(footprint(octPlan(t.wallR), t.y0, t.h));
 
     // Open carved timber Pingzuo balcony balustrade (望柱 + vertical pickets + top/bottom rails) on upper stories
     if (t.hasBalcony) {
@@ -431,13 +427,28 @@ export function buildTowerOfBuddhistIncense(ctx: ArchitectureBuilderContext) {
       const mx = (cx + nx) * 0.5;
       const mz = (cz + nz) * 0.5;
       const facetAng = Math.atan2(nz - cz, nx - cx);
-      const winR = t.wallR * 0.945;
+      const winR = t.wallR - 0.023;
       const len = Math.hypot(nx - cx, nz - cz);
-      const winW = len * 0.52;
+      const faceW = len * t.wallR / t.colR;
+      const winW = faceW * 0.77;
       const winH = t.h * 0.64;
       const wx = (mx / t.colR) * winR;
       const wz = (mz / t.colR) * winR;
       const wy = t.y0 + t.h * 0.38;
+      const wallX = mx * t.wallR / t.colR;
+      const wallZ = mz * t.wallR / t.colR;
+      const sillH = (t.h * 0.38) - winH / 2;
+      const lintelH = t.h - sillH - winH;
+      const pierW = (faceW - winW) / 2;
+      const placeWall = (w: number, h: number, x: number, y: number) =>
+        new THREE.BoxGeometry(w, h, 0.082).translate(x, y, 0)
+          .rotateY(-facetAng).translate(wallX, t.y0, wallZ);
+      wallGeos.push(
+        placeWall(faceW + 0.019, sillH, 0, sillH / 2),
+        placeWall(faceW + 0.019, lintelH, 0, t.h - lintelH / 2),
+        placeWall(pierW + 0.01, winH, -(winW + pierW) / 2, wy - t.y0),
+        placeWall(pierW + 0.01, winH, (winW + pierW) / 2, wy - t.y0),
+      );
 
       windowGeos.push(
         new THREE.BoxGeometry(winW, winH, 0.035)
@@ -485,25 +496,9 @@ export function buildTowerOfBuddhistIncense(ctx: ArchitectureBuilderContext) {
 
     const eaveY0 = yTop + 0.03;
     const eaveY1 = eaveY0 + t.roofH;
-    goldRoofGeos.push(octagonalRoofSurface(t.eaveR, t.roofTopR, eaveY0, eaveY1, 0.045, 0.085));
-    greenTrimGeos.push(
-      octagonalRoofSurface(
-        t.eaveR + 0.015,
-        THREE.MathUtils.lerp(t.eaveR, t.roofTopR, 0.22),
-        eaveY0 - 0.008,
-        THREE.MathUtils.lerp(eaveY0, eaveY1, 0.22),
-        0.012,
-        0.085,
-      ),
-    );
-    addOctRaftersAndTiles(t.eaveR, t.roofTopR, eaveY0, eaveY1, 0.045, 0.085, t.colR, yTop, true);
-
-    for (let i = 0; i < 8; i++) {
-      const a = rot + (i / 8) * Math.PI * 2;
-      const pBot: Point = [Math.cos(a) * t.eaveR * 1.045, eaveY0 + 0.095, Math.sin(a) * t.eaveR * 1.045];
-      const pTop: Point = [Math.cos(a) * t.roofTopR, eaveY1 + 0.02, Math.sin(a) * t.roofTopR];
-      ridgeGeos.push(bar(pBot, pTop, 0.036, 0.044));
-    }
+    goldRoofGeos.push(octagonalRoofSurface(t.eaveR, t.roofTopR, eaveY0, eaveY1, 0.045, 0.085, 0.19));
+    greenTrimGeos.push(octagonalRoofSurface(t.eaveR, t.roofTopR, eaveY0, eaveY1, 0.045, 0.085, 0, 0.19));
+    addOctRaftersAndTiles(t.eaveR, t.roofTopR, eaveY0, eaveY1, 0.045, 0.085, t.colR, yTop);
   }
 
   // ── 4. Fourth Crowning Octagonal Spire Roof (四重檐攒尖顶) & Lotus-Collared Gilded Finial ──
@@ -527,26 +522,9 @@ export function buildTowerOfBuddhistIncense(ctx: ArchitectureBuilderContext) {
   const crownEaveY = crownWallY + crownWallH;
   const crownPeakY = TOTAL_H - 0.44;
   const crownEaveR = 1.08;
-  goldRoofGeos.push(octagonalRoofSurface(crownEaveR, 0.06, crownEaveY, crownPeakY, 0.075, 0.105));
-  greenTrimGeos.push(
-    octagonalRoofSurface(
-      crownEaveR + 0.015,
-      THREE.MathUtils.lerp(crownEaveR, 0.06, 0.16),
-      crownEaveY - 0.008,
-      THREE.MathUtils.lerp(crownEaveY, crownPeakY, 0.16),
-      0.015,
-      0.105,
-    ),
-  );
-  addOctRaftersAndTiles(crownEaveR, 0.06, crownEaveY, crownPeakY, 0.075, 0.105, 0.72, crownWallY + crownWallH - 0.01, true);
-
-  for (let i = 0; i < 8; i++) {
-    const a = rot + (i / 8) * Math.PI * 2;
-    const pBot: Point = [Math.cos(a) * crownEaveR * 1.045, crownEaveY + 0.115, Math.sin(a) * crownEaveR * 1.045];
-    const pMid: Point = [Math.cos(a) * crownEaveR * 0.48, THREE.MathUtils.lerp(crownEaveY, crownPeakY, 0.46) - 0.04, Math.sin(a) * crownEaveR * 0.48];
-    const pTop: Point = [Math.cos(a) * 0.06, crownPeakY + 0.02, Math.sin(a) * 0.06];
-    ridgeGeos.push(bar(pBot, pMid, 0.036, 0.044), bar(pMid, pTop, 0.032, 0.04));
-  }
+  goldRoofGeos.push(octagonalRoofSurface(crownEaveR, 0.06, crownEaveY, crownPeakY, 0.075, 0.105, 0.19));
+  greenTrimGeos.push(octagonalRoofSurface(crownEaveR, 0.06, crownEaveY, crownPeakY, 0.075, 0.105, 0, 0.19));
+  addOctRaftersAndTiles(crownEaveR, 0.06, crownEaveY, crownPeakY, 0.075, 0.105, 0.72, crownWallY + crownWallH - 0.01);
 
   // Sculpted lotus-collar gilded bronze spire finial (鎏金铜宝顶) reaching TOTAL_H = 5.75
   const finialGeos: Batch = [];

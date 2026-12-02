@@ -37,6 +37,7 @@ function buildHelicalParapetBand(
   wallThick: number,
   cx: number,
   cz: number,
+  flare = 0.068,
 ): THREE.BufferGeometry {
   const totalSteps = Math.round(turns * stepsPerTurn);
   const positions: number[] = [];
@@ -48,7 +49,7 @@ function buildHelicalParapetBand(
     const angle = t * turns * Math.PI * 2 + 0.45;
     const y0 = THREE.MathUtils.lerp(yStart, yEnd, t);
     const rBot = THREE.MathUtils.lerp(rStart, rEnd, t);
-    const rTop = rBot + 0.068;
+    const rTop = rBot + flare;
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
 
@@ -170,22 +171,22 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
   );
   // Crisp helical top drip-lip trim running smoothly along the entire 5.2-turn spiral crest!
   spiralSeamGeos.push(
-    buildHelicalParapetBand(5.2, 54, 0.775, 2.635, 1.292, 1.652, 0.022, 0.032, rotX, rotZ),
+    buildHelicalParapetBand(5.2, 54, 0.781, 2.641, 1.291, 1.651, 0.012, 0.024, rotX, rotZ, 0.002),
   );
   // Subtle concrete expansion-joint vertical score lines spaced around the spiraling outer parapet skin
   const scoreSteps = 48;
   for (let i = 0; i < scoreSteps; i++) {
     const t = (i + 0.5) / scoreSteps;
     const angle = t * 5.2 * Math.PI * 2 + 0.45;
-    const y0 = THREE.MathUtils.lerp(0.49, 2.35, t);
-    const rBot = THREE.MathUtils.lerp(1.225, 1.585, t);
+    const y0 = THREE.MathUtils.lerp(0.48, 2.34, t);
+    const rBot = THREE.MathUtils.lerp(1.22, 1.58, t) + 0.0015;
     const rTop = rBot + 0.068;
     spiralSeamGeos.push(
       bar(
         [rotX + Math.cos(angle) * rBot, y0, rotZ + Math.sin(angle) * rBot],
         [rotX + Math.cos(angle) * rTop, y0 + 0.295, rotZ + Math.sin(angle) * rTop],
-        0.010,
-        0.014,
+        0.003,
+        0.004,
       ),
     );
   }
@@ -208,11 +209,11 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
   for (let i = 0; i < 36; i++) {
     const a = (i / 36) * Math.PI * 2;
     const isMajorWeb = i % 3 === 0;
-    const rB = isMajorWeb ? 1.09 : 1.075;
-    const rT = isMajorWeb ? 1.43 : 1.415;
+    const rB = 1.064;
+    const rT = 1.404;
     const pBot: Point = [rotX + Math.cos(a) * rB, 0.54, rotZ + Math.sin(a) * rB];
     const pTop: Point = [rotX + Math.cos(a) * rT, 2.52, rotZ + Math.sin(a) * rT];
-    structuralWebs.push(bar(pBot, pTop, isMajorWeb ? 0.036 : 0.012, isMajorWeb ? 0.080 : 0.022));
+    structuralWebs.push(bar(pBot, pTop, isMajorWeb ? 0.021 : 0.008, isMajorWeb ? 0.018 : 0.011));
   }
 
   // Sculpted cylindrical stairwell/elevator core drum tucked behind the main spiral with horizontal reveal bands
@@ -240,25 +241,24 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
     [0.65, 0.23],
     [0.04, domePeakY - domeBaseY],
   ];
-  oculusGlassGeos.push(lathe(domeProfile, rotX, domeBaseY, rotZ, 36));
+  oculusGlassGeos.push(lathe(domeProfile, rotX, domeBaseY, rotZ, 72));
+  oculusFrameGeos.push(lathe([[1.33, 0.012], [1.44, 0.08], [1.46, 0.08]], rotX, domeBaseY, rotZ, 72));
 
   // 12 primary radial arched concrete ribs + 24 intermediate outer radial glass glazing muntins
   for (let i = 0; i < 24; i++) {
     const a = (i / 24) * Math.PI * 2;
-    const pEdge: Point = [rotX + Math.cos(a) * 1.38, domeBaseY + 0.02, rotZ + Math.sin(a) * 1.38];
-    const pMid: Point = [rotX + Math.cos(a) * 0.72, domeBaseY + 0.22, rotZ + Math.sin(a) * 0.72];
-    const pApex: Point = [rotX, domePeakY + 0.01, rotZ];
-    if (i % 2 === 0) {
-      oculusFrameGeos.push(bar(pEdge, pMid, 0.046, 0.056), bar(pMid, pApex, 0.040, 0.050));
-    } else {
-      oculusMullionGeos.push(bar(pEdge, pMid, 0.016, 0.020));
+    const major = i % 2 === 0;
+    const onDome = ([r, y]: Plan): Point => [rotX + Math.cos(a) * r, domeBaseY + y + 0.005, rotZ + Math.sin(a) * r];
+    for (let j = 0; j < (major ? 3 : 2); j++) {
+      const member = bar(onDome(domeProfile[j]), onDome(domeProfile[j + 1]), major ? 0.020 : 0.008, major ? 0.020 : 0.008);
+      (major ? oculusFrameGeos : oculusMullionGeos).push(member);
     }
   }
   // 3 concentric structural tension rings (outer ring, mid-span web ring, inner lantern ring)
   for (const [ringR, ringY, w] of [
-    [1.10, domeBaseY + 0.145, 0.026],
-    [0.72, domeBaseY + 0.225, 0.036],
-    [0.24, domePeakY - 0.025, 0.042],
+    [1.10, domeBaseY + 0.145, 0.018],
+    [0.65, domeBaseY + 0.235, 0.017],
+    [0.24, domePeakY - 0.008, 0.016],
   ] as const) {
     for (let s = 0; s < 24; s++) {
       const a0 = (s / 24) * Math.PI * 2;

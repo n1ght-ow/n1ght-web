@@ -108,8 +108,8 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
   const crimson = stone(ctx, 0x8e261c, 0.44, 0.0, 'lacquer');
   const darkWood = stone(ctx, 0x4b2217, 0.64, 0.0, 'timber');
   const interiorDark = stone(ctx, 0x241712, 0.90, 0.0, 'timber');
-  const goldTile = stone(ctx, 0xd99b26, 0.24, 0.08, 'glazedCeramic');
-  const goldRidge = stone(ctx, 0xe6ae34, 0.22, 0.14, 'glazedCeramic');
+  const goldTile = stone(ctx, 0xc0831e, 0.39, 0.04, 'glazedCeramic');
+  const goldRidge = stone(ctx, 0xdb9c24, 0.36, 0.05, 'glazedCeramic');
   const paintedBlue = stone(ctx, 0x1d4b7a, 0.50, 0.0, 'lacquer');
   const paintedGreen = stone(ctx, 0x1f6250, 0.52, 0.0, 'lacquer');
   const bronze = stone(ctx, 0x5c4f3a, 0.34, 0.78, 'bronze');
@@ -579,22 +579,18 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     // Dense projecting round eave rafters (檐椽) & square flying rafters (飞椽) beneath eave overhang
     const overhangZ = roofD / 2 - hd;
     const overhangX = roofW / 2 - hw;
-    const rafterXCount = Math.round(setsX * 1.45);
-    for (let i = 0; i < rafterXCount; i++) {
-      const x = THREE.MathUtils.lerp(-roofW / 2 + 0.16, roofW / 2 - 0.16, i / (rafterXCount - 1));
-      for (const sz of [-1, 1]) {
-        eaveRafters.push(
-          box(0.016 * scale, 0.018 * scale, overhangZ + 0.04, x, yTop - 0.020 * scale, sz * (hd + overhangZ * 0.46)),
-        );
-      }
-    }
-    const rafterZCount = Math.round(setsZ * 1.45);
-    for (let i = 0; i < rafterZCount; i++) {
-      const z = THREE.MathUtils.lerp(-roofD / 2 + 0.16, roofD / 2 - 0.16, i / (rafterZCount - 1));
-      for (const sx of [-1, 1]) {
-        eaveRafters.push(
-          box(overhangX + 0.04, 0.018 * scale, 0.016 * scale, sx * (hw + overhangX * 0.46), yTop - 0.020 * scale, z),
-        );
+    const cornerLift = scale === 1 ? 0.095 : 0.135;
+    for (let side = 0; side < 4; side++) {
+      const count = Math.round((side < 2 ? setsX : setsZ) * 1.45);
+      const eaveY = yTop - 0.01;
+      for (let i = 0; i < count; i++) {
+        const u = THREE.MathUtils.lerp(-0.96, 0.96, i / (count - 1));
+        const [x, y, z] = evalHipRoofPoint(roofW, roofD, 0, eaveY, eaveY, 0, cornerLift, side, u, 0);
+        const tip: Point = [x * 0.996, y - 0.031, z * 0.996];
+        const root: Point = side < 2
+          ? [THREE.MathUtils.clamp(x, -hw, hw), eaveY - 0.065, z - Math.sign(z) * overhangZ]
+          : [x - Math.sign(x) * overhangX, eaveY - 0.065, THREE.MathUtils.clamp(z, -hd, hd)];
+        eaveRafters.push(bar(root, tip, 0.016 * scale, 0.018 * scale));
       }
     }
   };
@@ -648,11 +644,13 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
 
   // 4. DOUBLE-EAVE HIP ROOF (重檐庑殿顶)
   const lowerRoofTopY = upperWallY0 + 0.14;
-  const lowerRoof = hipRoofSurface(lowerRoofW, lowerRoofD, upperWallW * 0.78, lowerEaveY, lowerRoofTopY, 0.06, 0.095);
+  const lowerProfile: Parameters<typeof hipRoofSurface> = [lowerRoofW, lowerRoofD, upperWallW * 0.78, lowerEaveY, lowerRoofTopY, 0.06, 0.095];
+  const lowerRoof = hipRoofSurface(...lowerProfile);
 
   const mainRidgeL = upperRoofW - upperRoofD + 0.42;
   const mainRidgeY = TOTAL_H - 0.16;
-  const upperRoof = hipRoofSurface(upperRoofW, upperRoofD, mainRidgeL, upperEaveY, mainRidgeY, 0.11, 0.135);
+  const upperProfile: Parameters<typeof hipRoofSurface> = [upperRoofW, upperRoofD, mainRidgeL, upperEaveY, mainRidgeY, 0.11, 0.135];
+  const upperRoof = hipRoofSurface(...upperProfile);
 
   goldTile.side = THREE.DoubleSide;
 
@@ -684,18 +682,10 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
 
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      const topPt: Point = [sx * (mainRidgeL / 2), mainRidgeY + 0.04, 0];
-      const eavePt: Point = [sx * (upperRoofW / 2) * 1.028, upperEaveY + 0.135, sz * (upperRoofD / 2) * 1.028];
       const segs = 10;
       const pAt = (t: number): Point => {
-        const v = 1 - t;
-        const yC = upperEaveY + (mainRidgeY - upperEaveY) * Math.pow(v, 1.38) - 0.11 * Math.sin(v * Math.PI) * (1 - 0.25 * v);
-        const lift = 0.135 * Math.pow(1 - v, 2.4);
-        return [
-          THREE.MathUtils.lerp(topPt[0], eavePt[0], t),
-          yC + lift + 0.038,
-          THREE.MathUtils.lerp(topPt[2], eavePt[2], t),
-        ];
+        const [x, y, z] = evalHipRoofPoint(...upperProfile, sz > 0 ? 0 : 1, sx, 1 - t);
+        return [x, y + 0.024, z];
       };
       for (let s = 0; s < segs; s++) {
         ridges.push(bar(pAt(s / segs), pAt((s + 1) / segs), 0.062, 0.068));
@@ -704,7 +694,7 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
       for (let b = 0; b < 11; b++) {
         const t = 0.68 + (b / 10) * 0.30;
         const pt = pAt(t);
-        const by = pt[1] + 0.042;
+        const by = pt[1] + 0.029;
         const isImmortal = b === 10;
         const isDragon = b === 0;
         const h = isImmortal ? 0.072 : isDragon ? 0.060 : 0.046;
@@ -717,14 +707,16 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
       }
 
       // Lower roof corner hip ridges + 7 sculpted beasts
-      const lowTop: Point = [sx * (upperWallW / 2), lowerRoofTopY + 0.03, sz * (upperWallD / 2)];
-      const lowEave: Point = [sx * (lowerRoofW / 2) * 1.028, lowerEaveY + 0.095, sz * (lowerRoofD / 2) * 1.028];
-      ridges.push(bar(lowTop, lowEave, 0.056, 0.062));
+      const lowerHip = (v: number): Point => {
+        const [x, y, z] = evalHipRoofPoint(...lowerProfile, sz > 0 ? 0 : 1, sx, v);
+        return [x, y + 0.019, z];
+      };
+      for (let s = 0; s < segs; s++) {
+        ridges.push(bar(lowerHip(s / segs), lowerHip((s + 1) / segs), 0.056, 0.053));
+      }
       for (let b = 0; b < 7; b++) {
-        const t = 0.38 + (b / 6) * 0.58;
-        const bx = THREE.MathUtils.lerp(lowTop[0], lowEave[0], t);
-        const bz = THREE.MathUtils.lerp(lowTop[2], lowEave[2], t);
-        const by = THREE.MathUtils.lerp(lowTop[1], lowEave[1], t) + 0.042;
+        const [bx, y, bz] = lowerHip(0.30 - b * 0.045);
+        const by = y + 0.028;
         beasts.push(
           box(0.026, 0.032, 0.026, bx, by + 0.016, bz),
           sphere(0.012, bx + sx * 0.005, by + 0.038, bz + sz * 0.005, 6, 5),
@@ -741,13 +733,7 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
   const tileRibs: Batch = [];
   const eaveEnds: Batch = [];
   const addSlopeRibsAndEnds = (
-    w: number,
-    d: number,
-    rL: number,
-    y0: number,
-    y1: number,
-    sag: number,
-    lift: number,
+    profile: Parameters<typeof hipRoofSurface>,
     countNS: number,
     countEW: number,
   ) => {
@@ -755,23 +741,24 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
       const count = side < 2 ? countNS : countEW;
       for (let i = 1; i < count - 1; i++) {
         const u = (i / (count - 1)) * 2 - 1;
-        const p0 = evalHipRoofPoint(w, d, rL, y0, y1, sag, lift, side, u, 0.0);
-        const pm = evalHipRoofPoint(w, d, rL, y0, y1, sag, lift, side, u, 0.5);
-        const p1 = evalHipRoofPoint(w, d, rL, y0, y1, sag, lift, side, u, 0.98);
-        tileRibs.push(
-          bar([p0[0], p0[1] + 0.012, p0[2]], [pm[0], pm[1] + 0.012, pm[2]], 0.015, 0.015),
-          bar([pm[0], pm[1] + 0.012, pm[2]], [p1[0], p1[1] + 0.012, p1[2]], 0.015, 0.015),
-        );
+        const pts = Array.from({ length: 11 }, (_, step) => {
+          const [x, y, z] = evalHipRoofPoint(...profile, side, u, step * 0.098);
+          return new THREE.Vector3(x, y + 0.006, z);
+        });
+        tileRibs.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.013, 6));
+        const p0 = pts[0];
+        const tangent = pts[1].clone().sub(p0).normalize();
+        const axis = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), tangent);
         // Circular Wadang eave tile end (瓦当) + triangular Dishui drip tile lip (滴水)
         eaveEnds.push(
-          box(0.026, 0.026, 0.026, p0[0], p0[1] + 0.014, p0[2]),
-          box(0.018, 0.022, 0.018, p0[0], p0[1] - 0.010, p0[2]),
+          new THREE.CylinderGeometry(0.017, 0.017, 0.012, 10).applyQuaternion(axis).translate(...p0.toArray()),
+          new THREE.ConeGeometry(0.011, 0.020, 4).rotateZ(Math.PI).translate(p0.x, p0.y - 0.018, p0.z),
         );
       }
     }
   };
-  addSlopeRibsAndEnds(upperRoofW, upperRoofD, mainRidgeL, upperEaveY, mainRidgeY, 0.11, 0.135, 42, 24);
-  addSlopeRibsAndEnds(lowerRoofW, lowerRoofD, upperWallW * 0.78, lowerEaveY, lowerRoofTopY, 0.06, 0.095, 50, 30);
+  addSlopeRibsAndEnds(upperProfile, 42, 24);
+  addSlopeRibsAndEnds(lowerProfile, 50, 30);
   add('c09-glazed-tile-ribs', tileRibs, goldTile, 'crown', [0, 1.50, 0]);
   add('c09-eave-tile-ends-wadang', eaveEnds, goldRidge, 'crown', [0, 1.52, 0]);
 }

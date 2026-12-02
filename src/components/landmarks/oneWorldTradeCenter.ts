@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ArchitectureBuilderContext, ArchLayer } from './architectureBuilders';
-import { bar, box, bunch, cylinder, lathe, sphere, stone, type Plan, type Point } from './architecturalGeometry';
+import { bar, box, bunch, cylinder, gridSurface, lathe, sphere, stone, type Plan, type Point } from './architecturalGeometry';
 
 /**
  * 46. ONE WORLD TRADE CENTER · NEW YORK (世界贸易中心一号楼 / 自由塔)
@@ -80,7 +80,8 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
   const podiumFinGlass = stone(ctx, 0x9cb8cc, 0.16, 0.50, 'architecturalGlass');
   const stainlessFlute = stone(ctx, 0xdce4ec, 0.22, 0.86, 'brushedMetal');
   const darkMechanical = stone(ctx, 0x38414b, 0.42, 0.58, 'brushedMetal');
-  const spireSteel = stone(ctx, 0xe6ecf2, 0.20, 0.88, 'brushedMetal');
+  const facadeLouver = stone(ctx, 0x4b657a, 0.38, 0.35, 'brushedMetal');
+  const spireSteel = stone(ctx, 0x7f8992, 0.34, 0.76, 'brushedMetal');
   const plazaGranite = stone(ctx, 0xa8a59e, 0.82, 0.04, 'masonry');
   const portalDark = stone(ctx, 0x222a33, 0.34, 0.52, 'wroughtIron');
   const beaconLight = stone(ctx, 0xf2f6ff, 0.18, 0.15, 'architecturalGlass');
@@ -120,7 +121,7 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
   podiumCoreGeos.push(box(BASE_W, PODIUM_H - 0.08, BASE_W, 0, 0.08 + (PODIUM_H - 0.08) / 2, 0));
 
   // 24 dense vertical laminated prismatic glass fins per side (96 fins total) wrapping the 57 m podium cube!
-  const finsPerSide = 24;
+  const finsPerSide = 42;
   const hb = BASE_W / 2;
   for (let i = 0; i < finsPerSide; i++) {
     const u = ((i + 0.5) / finsPerSide) * 2 - 1;
@@ -129,13 +130,16 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
     const finH = isPortal ? PODIUM_H - 0.44 : PODIUM_H - 0.11;
     const finY = isPortal ? 0.42 + finH / 2 : 0.09 + finH / 2;
     for (const s of [-1, 1]) {
-      podiumFinGeos.push(box(0.016, finH, 0.034, pos, finY, s * (hb + 0.014)));
-      podiumFinGeos.push(box(0.034, finH, 0.016, s * (hb + 0.014), finY, pos));
+      const bevel = (i % 2 === 0 ? 1 : -1) * 0.16;
+      podiumFinGeos.push(new THREE.BoxGeometry(0.010, finH, 0.026).rotateY(bevel)
+        .translate(pos, finY, s * (hb + 0.008)));
+      podiumFinGeos.push(new THREE.BoxGeometry(0.026, finH, 0.010).rotateY(bevel)
+        .translate(s * (hb + 0.008), finY, pos));
     }
   }
   // 4 horizontal brushed stainless-steel structural podium belt bands + triple-height cantilevered entry canopies!
   for (const by of [0.41, 0.62, 0.83, PODIUM_H]) {
-    podiumTrimGeos.push(box(BASE_W + 0.055, by === PODIUM_H ? 0.044 : 0.018, BASE_W + 0.055, 0, by, 0));
+    podiumTrimGeos.push(box(BASE_W + 0.034, by === PODIUM_H ? 0.030 : 0.008, BASE_W + 0.034, 0, by, 0));
   }
   for (const s of [-1, 1]) {
     // Deep recessed triple-height glazed entrance portals + vertical steel door mullions + cantilevered steel canopies
@@ -175,10 +179,9 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
     const t0 = topCorners[i];
     const t1 = topCorners[next];
 
-    // Triple-channel brushed stainless chamfer corner flutes outlining all 8 isosceles triangles!
+    // The shallow junction profile follows the edges of the eight glazed triangles.
     const pushChamferFlute = (pA: THREE.Vector3, pB: THREE.Vector3) => {
-      fluteGeos.push(bar([pA.x, pA.y, pA.z], [pB.x, pB.y, pB.z], 0.032, 0.032));
-      fluteGeos.push(bar([pA.x * 1.012, pA.y, pA.z * 1.012], [pB.x * 1.012, pB.y, pB.z * 1.012], 0.014, 0.014));
+      fluteGeos.push(bar([pA.x * 1.003, pA.y, pA.z * 1.003], [pB.x * 1.003, pB.y, pB.z * 1.003], 0.010, 0.010));
     };
     pushChamferFlute(b0, t0);
     pushChamferFlute(b1, t0);
@@ -187,20 +190,20 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
     fluteGeos.push(bar([t0.x, t0.y, t0.z], [t1.x, t1.y, t1.z], 0.038, 0.046));
     parapetGlassGeos.push(bar([t0.x * 0.985, t0.y + 0.048, t0.z * 0.985], [t1.x * 0.985, t1.y + 0.048, t1.z * 0.985], 0.014, 0.082));
 
-    // Dense 24-tier horizontal curtain-wall floor spandrel bands across both upright & inverted triangles
-    const bands = 24;
+    // Fine horizontal floor joints across both upright and inverted triangles.
+    const bands = 84;
     for (let r = 1; r < bands; r++) {
       const f = r / bands;
       const uL = b0.clone().lerp(t0, f);
       const uR = b1.clone().lerp(t0, f);
-      spandrelGeos.push(bar([uL.x * 1.004, uL.y, uL.z * 1.004], [uR.x * 1.004, uR.y, uR.z * 1.004], 0.008, 0.008));
+      spandrelGeos.push(bar([uL.x * 1.003, uL.y, uL.z * 1.003], [uR.x * 1.003, uR.y, uR.z * 1.003], 0.003, 0.003));
       const dL = b1.clone().lerp(t0, f);
       const dR = b1.clone().lerp(t1, f);
-      spandrelGeos.push(bar([dL.x * 1.004, dL.y, dL.z * 1.004], [dR.x * 1.004, dR.y, dR.z * 1.004], 0.008, 0.008));
+      spandrelGeos.push(bar([dL.x * 1.003, dL.y, dL.z * 1.003], [dR.x * 1.003, dR.y, dR.z * 1.003], 0.003, 0.003));
     }
 
     // Crisp vertical glass curtain-wall mullions inside every upright & inverted isosceles triangle!
-    const vCols = 5;
+    const vCols = 12;
     for (let c = 1; c < vCols; c++) {
       const uFrac = c / vCols; // 0.2 .. 0.8 along base
       // Upright triangle: vertical line rises from base edge b0->b1 up to slanted chamfer edge
@@ -218,23 +221,28 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
       );
     }
 
-    // Dual SOM recessed dark louvered sky-mechanical bands: Floors 91–93 (ROOF_H - 0.62) & Floors 103–104 (ROOF_H - 0.14)
+    // Curtain-wall infill with a louvered sheen in the upper mechanical zones.
     for (const [mY, mThick] of [
-      [ROOF_H - 0.62, 0.068],
-      [ROOF_H - 0.14, 0.056],
+      [ROOF_H - 0.82, 0.34],
+      [ROOF_H - 0.10, 0.076],
     ] as const) {
-      const mFrac = (mY - PODIUM_H) / (ROOF_H - PODIUM_H);
-      const pA = b0.clone().lerp(t0, mFrac);
-      const pB = b1.clone().lerp(t0, mFrac);
-      const pC = b1.clone().lerp(t1, mFrac);
-      mechGeos.push(bar([pA.x * 1.008, pA.y, pA.z * 1.008], [pB.x * 1.008, pB.y, pB.z * 1.008], mThick, 0.026));
-      mechGeos.push(bar([pB.x * 1.008, pB.y, pB.z * 1.008], [pC.x * 1.008, pC.y, pC.z * 1.008], mThick, 0.026));
+      for (const [leftBottom, leftTop, rightBottom, rightTop] of [
+        [b0, t0, b1, t0],
+        [b1, t0, b1, t1],
+      ]) {
+        mechGeos.push(gridSurface(1, 1, (u, v) => {
+          const y = mY + (v - 0.5) * mThick;
+          const f = (y - PODIUM_H) / (ROOF_H - PODIUM_H);
+          const p = rightBottom.clone().lerp(rightTop, f).lerp(leftBottom.clone().lerp(leftTop, f), u);
+          return [p.x * 1.006, p.y, p.z * 1.006];
+        }));
+      }
     }
   }
 
   add('c04-stainless-steel-corner-flutes', fluteGeos, stainlessFlute, 'facade', [0, 0.45, 0], 'accent');
   add('c04-curtain-wall-spandrel-grid', spandrelGeos, stainlessFlute, 'facade', [0, 0.40, 0]);
-  add('c05-upper-mechanical-louver-band', mechGeos, darkMechanical, 'facade', [0, 0.52, 0], 'dark');
+  add('c05-upper-mechanical-louver-band', mechGeos, facadeLouver, 'facade', [0, 0.52, 0], 'dark');
   add('c05-rooftop-glass-parapet', parapetGlassGeos, podiumFinGlass, 'crown', [0, 0.85, 0], 'glazing');
 
   // ── 4. Multi-Deck Trussed Communications Ring & 124.3 m Broadcast Spire (417 m -> 541.3 m / 9.7434 u) ──

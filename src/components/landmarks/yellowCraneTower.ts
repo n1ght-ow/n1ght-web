@@ -12,7 +12,7 @@ import { bar, box, bunch, cylinder, lathe, sphere, stone, type Plan, type Point 
  *   openwork vermilion gallery balconies, marble column bases, multi-muntin lattice windows,
  *   "黄鹤楼" golden vertical plaque, multi-tier blue-green DouGong + projecting eave rafters,
  *   16 projecting axial gable wings (抱厦) with carved bargeboards/pendants (悬鱼),
- *   radial yellow glazed tile ribs, Wadang eave trim & 72 upturned flying eaves.
+ *   radial yellow glazed tile ribs, Wadang eave trim and upturned eaves.
  * Scale: 10 m = 1.0 world unit (UNIT = 0.1). Total height = 5.14 world units.
  */
 const UNIT = 0.1;
@@ -167,9 +167,9 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
   const creamWall = stone(ctx, 0xe6dac5, 0.78, 0.02, 'plaster');
   const darkWood = stone(ctx, 0x452218, 0.68, 0.03, 'timber');
   const dougongBlue = stone(ctx, 0x225654, 0.60, 0.06, 'lacquer');
-  const yellowTile = stone(ctx, 0xe0a629, 0.26, 0.22, 'glazedCeramic');
+  const yellowTile = stone(ctx, 0xcd921d, 0.39, 0.04, 'glazedCeramic');
   yellowTile.side = THREE.DoubleSide;
-  const ridgeGold = stone(ctx, 0xd89b24, 0.28, 0.30, 'gildedMetal');
+  const ridgeGold = stone(ctx, 0xd89b24, 0.36, 0.06, 'glazedCeramic');
   const gourdGold = stone(ctx, 0xf0c954, 0.20, 0.82, 'gildedMetal');
   const bronze = stone(ctx, 0x5c4f3b, 0.34, 0.78, 'bronze');
   const darkWindow = stone(ctx, 0x3b2f24, 0.26, 0.14, 'architecturalGlass');
@@ -378,17 +378,8 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
       for (let b = 0; b < dgCount; b++) {
         const off = THREE.MathUtils.lerp(-halfCol + 0.08, halfCol - 0.08, b / (dgCount - 1));
         dougongGeos.push(
-          box(0.048, 0.044, 0.115, off, yTop + 0.005, s * (dgR + 0.04)),
-          box(0.115, 0.044, 0.048, s * (dgR + 0.04), yTop + 0.005, off),
-        );
-      }
-      const rafCount = dgCount + 4;
-      const eaveOver = (st.eaveW - st.colW) * 0.46;
-      for (let r = 0; r < rafCount; r++) {
-        const off = THREE.MathUtils.lerp(-st.eaveW * 0.44, st.eaveW * 0.44, r / (rafCount - 1));
-        rafterGeos.push(
-          box(0.016, 0.018, eaveOver, off, yTop + 0.012, s * (halfCol + eaveOver * 0.45)),
-          box(eaveOver, 0.018, 0.016, s * (halfCol + eaveOver * 0.45), yTop + 0.012, off),
+          box(0.048, 0.044, 0.115, off, yTop - 0.025, s * (dgR + 0.04)),
+          box(0.115, 0.044, 0.048, s * (dgR + 0.04), yTop - 0.025, off),
         );
       }
     }
@@ -412,32 +403,27 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
     // Radial golden roof tile ribs (筒瓦) & Wadang eave tile ends
     const ribN = Math.max(8, 16 - si * 2);
     for (let side = 0; side < 4; side++) {
+      const roofPoint = (u: number, v: number, offset: number) => {
+        const [x, y, z] = evalSquareRoofPt(st.eaveW, nextCoreW, eaveY0, eaveY1, sag, lift, side, u, v);
+        return new THREE.Vector3(x, y + offset, z);
+      };
       for (let r = 1; r < ribN; r++) {
         const u = (r / ribN) * 2 - 1;
-        const p0 = evalSquareRoofPt(st.eaveW, nextCoreW, eaveY0, eaveY1, sag, lift, side, u, 0.0);
-        const pm = evalSquareRoofPt(st.eaveW, nextCoreW, eaveY0, eaveY1, sag, lift, side, u, 0.5);
-        const p1 = evalSquareRoofPt(st.eaveW, nextCoreW, eaveY0, eaveY1, sag, lift, side, u, 0.96);
-        tileRibGeos.push(
-          bar([p0[0], p0[1] + 0.012, p0[2]], [pm[0], pm[1] + 0.012, pm[2]], 0.014, 0.014),
-          bar([pm[0], pm[1] + 0.012, pm[2]], [p1[0], p1[1] + 0.012, p1[2]], 0.014, 0.014),
-        );
-        ridgeGeos.push(box(0.024, 0.024, 0.024, p0[0], p0[1] + 0.008, p0[2]));
+        const course = Array.from({ length: 9 }, (_, i) => roofPoint(u, i * 0.12, 0.005));
+        tileRibGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(course), 18, 0.009, 5));
+        const eave = course[0];
+        ridgeGeos.push(box(0.018, 0.018, 0.018, eave.x, eave.y, eave.z));
+        const underEave = roofPoint(u, 0.008, -0.028);
+        const underRoof = roofPoint(u, 0.26, -0.048);
+        rafterGeos.push(bar(underEave.toArray(), underRoof.toArray(), 0.015, 0.019));
       }
-    }
 
-    // Corner hip ridges + sculpted ridge beasts (脊兽)
-    for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) {
-        const pBot: Point = [sx * (st.eaveW / 2) * 1.055, eaveY0 + lift + 0.006, sz * (st.eaveW / 2) * 1.055];
-        const pTop: Point = [sx * (nextCoreW / 2), eaveY1 + 0.02, sz * (nextCoreW / 2)];
-        ridgeGeos.push(bar(pBot, pTop, 0.038, 0.046));
-        for (let b = 0; b < 4; b++) {
-          const f = 0.08 + b * 0.08;
-          const bx = THREE.MathUtils.lerp(pBot[0], pTop[0], f);
-          const by = THREE.MathUtils.lerp(pBot[1], pTop[1], f) + 0.025;
-          const bz = THREE.MathUtils.lerp(pBot[2], pTop[2], f);
-          ridgeGeos.push(box(0.022, 0.036, 0.022, bx, by + 0.018, bz));
-        }
+      // Each facet owns its first corner, keeping the ridge on the curved hip.
+      const hip = Array.from({ length: 13 }, (_, i) => roofPoint(-1, i / 12, 0.014));
+      ridgeGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hip), 24, 0.022, 7));
+      for (let b = 0; b < 4; b++) {
+        const p = roofPoint(-1, 0.05 + b * 0.064, 0.035);
+        ridgeGeos.push(box(0.021, 0.030, 0.021, p.x, p.y, p.z));
       }
     }
 
@@ -453,26 +439,26 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
         const gTopY = eaveY0 + st.roofH * 0.78;
         roofGeos.push(projectingGableRoof(gableW, gableD, eaveY0 - 0.04, gTopY, gx, gz, ang));
 
-        const rIn: Point = [Math.sin(ang) * (st.coreW / 2), gTopY, Math.cos(ang) * (st.coreW / 2)];
-        const rOut: Point = [Math.sin(ang) * (dist + gableD * 0.52), gTopY + 0.02, Math.cos(ang) * (dist + gableD * 0.52)];
+        const rIn: Point = [Math.sin(ang) * (dist - gableD * 0.5), gTopY, Math.cos(ang) * (dist - gableD * 0.5)];
+        const rOut: Point = [Math.sin(ang) * (dist + gableD * 0.5), gTopY + 0.014, Math.cos(ang) * (dist + gableD * 0.5)];
         ridgeGeos.push(bar(rIn, rOut, 0.036, 0.042));
 
         const frontTipX = Math.sin(ang) * (dist + gableD * 0.44);
         const frontTipZ = Math.cos(ang) * (dist + gableD * 0.44);
         plaqueGeos.push(box(0.032, 0.095, 0.032, frontTipX, gTopY - 0.055, frontTipZ));
 
-        const gScreenX = Math.sin(ang) * (dist + gableD * 0.28);
-        const gScreenZ = Math.cos(ang) * (dist + gableD * 0.28);
+        const gScreenX = Math.sin(ang) * (dist + gableD * 0.48);
+        const gScreenZ = Math.cos(ang) * (dist + gableD * 0.48);
         dougongGeos.push(
-          new THREE.BoxGeometry(gableW * 0.68, st.roofH * 0.42, 0.03)
+          new THREE.BoxGeometry(gableW * 0.23, st.roofH * 0.14, 0.018)
             .rotateY(ang)
-            .translate(gScreenX, eaveY0 + st.roofH * 0.26, gScreenZ),
+            .translate(gScreenX, eaveY0 + st.roofH * 0.34, gScreenZ),
         );
       }
 
       if (si <= 1) {
-        const subY0 = st.y0 + st.h * 0.58;
-        roofGeos.push(squareConcaveRoof(st.eaveW * 0.92, st.coreW + 0.08, subY0, subY0 + 0.16, 0.024, 0.075));
+        const subY0 = st.y0 + st.h * 0.64;
+        roofGeos.push(squareConcaveRoof(st.colW * 0.92, st.coreW - 0.015, subY0, subY0 + 0.13, 0.024, 0.058));
       }
     }
   }
@@ -509,7 +495,7 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
   ctx.registerNightGlow(darkWindow, 0xffd28a, 1.05, 0.06);
   add('c05-lattice-gallery-windows', windowGeos, darkWindow, 'facade', [0, 0.28, 0], 'glazing');
 
-  add('c06-seventy-two-flying-yellow-roofs', roofGeos, yellowTile, 'crown', [0, 1.05, 0]);
+  add('c06-flying-yellow-roofs', roofGeos, yellowTile, 'crown', [0, 1.05, 0]);
   add('c06-glazed-tile-ribs', tileRibGeos, yellowTile, 'crown', [0, 1.07, 0]);
   add('c07-upturned-hip-and-gable-ridges', ridgeGeos, ridgeGold, 'crown', [0, 1.15, 0]);
   add('c08-gilded-copper-gourd-finial', finialGeos, gourdGold, 'crown', [0, 1.65, 0], 'accent');

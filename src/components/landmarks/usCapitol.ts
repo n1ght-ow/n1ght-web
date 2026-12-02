@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ArchitectureBuilderContext, ArchLayer } from './architectureBuilders';
-import { bar, box, bunch, cylinder, lathe, relief, sphere, stone, type Plan, type Point } from './architecturalGeometry';
+import { bar, box, bunch, cylinder, lathe, relief, shape, sphere, stone, type Plan, type Point } from './architecturalGeometry';
 
 /**
  * 37. UNITED STATES CAPITOL (美国国会大厦)
@@ -85,7 +85,7 @@ function addPedimentPortico(
     [0, pedimentRise],
   ];
   const zExtrudeStart = dirZ === 1 ? zBack : zFront;
-  marbleOut.push(relief(pedShape, depth + 0.05).translate(cx, entablatureY + 0.01, zExtrudeStart));
+  marbleOut.push(relief(pedShape, depth).translate(cx, entablatureY + 0.01, zExtrudeStart));
 
   const faceZ = zFront + dirZ * 0.04;
   trimOut.push(
@@ -99,9 +99,17 @@ function addPedimentPortico(
     const u = (f / (figCount - 1)) * 2 - 1; // -1..1
     const fx = cx + u * (width * 0.34);
     const maxH = (1 - Math.abs(u) * 0.78) * (pedimentRise * 0.70);
+    const ry = entablatureY + 0.027;
+    const rz = zFront + dirZ * 0.010;
+    const lean = u * 0.037;
+    const drape: Plan[] = [
+      [-0.045, 0], [0.04, 0], [0.019 + lean, maxH * 0.39], [0.028 + lean, maxH * 0.68],
+      [lean, maxH * 0.77], [-0.024 + lean, maxH * 0.64], [-0.016 + lean, maxH * 0.36],
+    ];
     trimOut.push(
-      box(0.038, maxH * 0.65, 0.028, fx, entablatureY + 0.03 + maxH * 0.32, faceZ - dirZ * 0.012),
-      sphere(0.018, fx, entablatureY + 0.03 + maxH * 0.74, faceZ - dirZ * 0.012, 6, 5),
+      relief(drape, 0.022).translate(fx, ry, rz - 0.011),
+      sphere(0.018, fx + lean, ry + maxH * 0.80, rz, 8, 6),
+      bar([fx - 0.034, ry + maxH * 0.30, rz], [fx + lean, ry + maxH * 0.64, rz + dirZ * 0.012], 0.013),
     );
   }
 
@@ -149,7 +157,6 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
   const terraceBase: Batch = [
     box(TOTAL_LEN + 0.7, PLAZA_Y, 2.35, 0, PLAZA_Y / 2, 1.05),
     box(TOTAL_LEN + 0.5, PLAZA_Y, 2.55, 0, PLAZA_Y / 2, -1.18),
-    box(4.8, PLAZA_Y * 0.96, 0.65, 0, PLAZA_Y * 0.48, -2.55),
   ];
   const westStairs: Batch = [];
   const westArches: Batch = [];
@@ -168,10 +175,21 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
     );
   }
   westStairs.push(box(4.7, 0.075, 0.045, 0, PLAZA_Y + 0.038, -2.84));
-  // Recessed basement grotto arches along the central West Terrace retaining wall
+  // Recessed basement grotto arches along the central West Terrace retaining wall.
+  const wall = shape([[-2.40, 0], [2.40, 0], [2.40, PLAZA_Y], [-2.40, PLAZA_Y]]);
   for (let a = -4; a <= 4; a++) {
-    westArches.push(box(0.18, 0.13, 0.05, a * 0.34, PLAZA_Y * 0.44, -2.86));
+    const x = a * 0.34;
+    const hole = new THREE.Path();
+    hole.moveTo(x - 0.091, 0.026);
+    hole.lineTo(x - 0.091, 0.085);
+    hole.absarc(x, 0.085, 0.091, Math.PI, 0, true);
+    hole.lineTo(x + 0.091, 0.026);
+    hole.closePath();
+    wall.holes.push(hole);
+    westArches.push(box(0.20, 0.175, 0.03, x, 0.10, -2.75));
   }
+  terraceBase.push(new THREE.ExtrudeGeometry(wall, { depth: 0.11, bevelEnabled: false }).translate(0, 0, -2.89));
+  terraceBase.push(box(4.8, 0.042, 0.63, 0, PLAZA_Y - 0.021, -2.56));
   add('c01-terrace-and-plaza', terraceBase, graniteBase, 'foundation', [0, -0.35, 0]);
   add('c01-west-terrace-stairs', westStairs, marble, 'foundation', [0, -0.25, 0]);
   add('c01-west-terrace-arches', westArches, recessDark, 'foundation', [0, -0.25, 0], 'dark');

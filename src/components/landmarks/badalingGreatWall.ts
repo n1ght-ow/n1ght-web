@@ -214,7 +214,7 @@ function watchtowerMeshParts(
 
 export function buildBadalingGreatWall(ctx: ArchitectureBuilderContext) {
   const mountain = stone(ctx, 0x5c5b52, 0.94, 0.0, 'sandstone');
-  const mountainRock = stone(ctx, 0x6f6c61, 0.90, 0.0, 'masonry');
+  const mountainRock = stone(ctx, 0x615f52, 0.92, 0.0, 'sandstone');
   const granite = stone(ctx, 0xbdb7ab, 0.82, 0.0, 'masonry');
   const greyBrick = stone(ctx, 0x8a8986, 0.86, 0.0, 'masonry');
   const paving = stone(ctx, 0x9b978e, 0.88, 0.0, 'masonry');
@@ -289,10 +289,10 @@ export function buildBadalingGreatWall(ctx: ArchitectureBuilderContext) {
     const ty = evalTerrainY(u, s, sy);
     const h = 0.18 + (i % 3) * 0.06;
     outcrops.push(
-      new THREE.BoxGeometry(0.28 + (i % 3) * 0.10, h, 0.24)
+      new THREE.DodecahedronGeometry(1, 0).scale(0.14 + (i % 3) * 0.045, h * 0.54, 0.13)
         .rotateY(i * 0.7)
         .translate(sx, ty + h * 0.10, sz + s * ridgeHalfW),
-      new THREE.BoxGeometry(0.18, h * 0.65, 0.16)
+      new THREE.IcosahedronGeometry(1, 0).scale(0.12, h * 0.38, 0.09)
         .rotateY(i * 1.1)
         .translate(sx + 0.10 * side, ty + h * 0.14, sz + s * ridgeHalfW + 0.08 * side),
     );

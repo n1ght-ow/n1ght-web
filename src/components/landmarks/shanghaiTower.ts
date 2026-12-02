@@ -48,6 +48,10 @@ function outerSkinPoint(theta: number, t: number, scaleOffset = 1.0): Point {
   return [Math.cos(worldTheta) * r, y, Math.sin(worldTheta) * r];
 }
 
+function skinAtElevation(theta: number, y: number, scaleOffset = 1.0): Point {
+  return outerSkinPoint(theta, y / outerSkinPoint(theta, 1)[1], scaleOffset);
+}
+
 function buildTwistedCurtainWall(uSegs: number, vSegs: number, scaleOffset = 1.0): THREE.BufferGeometry {
   const positions: number[] = [];
   const indices: number[] = [];
@@ -84,7 +88,7 @@ export function buildShanghaiTower(ctx: ArchitectureBuilderContext) {
   outerGlass.opacity = 0.74;
   outerGlass.side = THREE.DoubleSide;
   const innerGlass = stone(ctx, 0x354d63, 0.20, 0.28, 'architecturalGlass');
-  const aluMullion = stone(ctx, 0xd8e0e6, 0.26, 0.78, 'brushedMetal');
+  const aluMullion = stone(ctx, 0xa1afb9, 0.33, 0.64, 'brushedMetal');
   const beltTruss = stone(ctx, 0x4f5a66, 0.38, 0.68, 'brushedMetal');
   const podiumStone = stone(ctx, 0xc9c6be, 0.76, 0.04, 'masonry');
   const coreConcrete = stone(ctx, 0x8a9198, 0.72, 0.08, 'masonry');
@@ -161,7 +165,11 @@ export function buildShanghaiTower(ctx: ArchitectureBuilderContext) {
     const y0 = 0.08 + z * zoneH;
     const yTop = y0 + zoneH;
     const tMid = (z + 0.5) / numZones;
-    const rCyl = 0.50 * (1 - 0.50 * Math.pow(tMid, 0.92));
+    let rCyl = 0.50 * (1 - 0.50 * Math.pow(tMid, 0.92));
+    for (let i = 0; i < 48; i++) {
+      const [x, , z] = skinAtElevation(i * Math.PI / 24, yTop);
+      rCyl = Math.min(rCyl, (Math.hypot(x, z) - 0.016) / 1.065);
+    }
 
     // Inner glazed office drum + subtle internal floor-slab rings visible through double skin
     innerZoneGeos.push(cylinder(rCyl, rCyl * 0.985, zoneH - 0.10, 0, y0, 0, 28));
@@ -178,11 +186,10 @@ export function buildShanghaiTower(ctx: ArchitectureBuilderContext) {
     );
 
     // 12 radial steel horizontal outrigger strut arms suspending the outer curtain wall from each sky-garden ring!
-    const tStrut = (yTop - 0.05) / (TOTAL_H - 0.36);
-    if (tStrut < 0.95) {
+    if (yTop < 8.6) {
       for (let s = 0; s < 12; s++) {
         const ang = (s / 12) * Math.PI * 2;
-        const pOuter = outerSkinPoint(ang, tStrut, 0.99);
+        const pOuter = skinAtElevation(ang, yTop - 0.05, 0.986);
         const worldAng = Math.atan2(pOuter[2], pOuter[0]);
         const pInner: Point = [Math.cos(worldAng) * rCyl, pOuter[1], Math.sin(worldAng) * rCyl];
         outriggerStruts.push(bar(pInner, pOuter, 0.016, 0.018));
@@ -192,14 +199,14 @@ export function buildShanghaiTower(ctx: ArchitectureBuilderContext) {
 
   // Recessed central core shaft + rooftop wind-turbine bays & circular crown mechanical ring
   crownCoreGeos.push(
-    cylinder(0.24, 0.19, 8.76, 0, 0.08, 0, 18),
-    cylinder(0.26, 0.24, 0.14, 0, 8.64, 0, 24),
+    cylinder(0.24, 0.15, 8.76, 0, 0.08, 0, 18),
+    cylinder(0.18, 0.17, 0.14, 0, 8.64, 0, 24),
   );
   // 8 vertical-axis wind turbine bays arrayed inside the open scooped crown well (real Shanghai Tower feature)
   for (let w = 0; w < 8; w++) {
     const wa = (w / 8) * Math.PI * 2;
-    const wx = Math.cos(wa) * 0.18;
-    const wz = Math.sin(wa) * 0.18;
+    const wx = Math.cos(wa) * 0.12;
+    const wz = Math.sin(wa) * 0.12;
     outriggerStruts.push(
       cylinder(0.014, 0.014, 0.34, wx, 8.76, wz, 6),
       cylinder(0.036, 0.036, 0.018, wx, 8.86, wz, 8),
@@ -213,7 +220,7 @@ export function buildShanghaiTower(ctx: ArchitectureBuilderContext) {
   add('c04-central-core-and-crown-deck', crownCoreGeos, coreConcrete, 'structure', [0, 0.35, 0]);
 
   // ── 3. Outer Double-Skin Twisting Glass Curtain Wall (120° Rotation + Helical V-Notch) ──
-  const skinGeo = buildTwistedCurtainWall(64, 52, 1.0);
+  const skinGeo = buildTwistedCurtainWall(144, 96, 1.0);
   ctx.registerNightGlow(outerGlass, 0xffd28a, 0.72, 0.04);
   add('c05-outer-twisting-curtain-wall', [skinGeo], outerGlass, 'facade', [0, 0.45, 0], 'glazing');
 
@@ -226,11 +233,11 @@ export function buildShanghaiTower(ctx: ArchitectureBuilderContext) {
   for (let i = 0; i < 36; i++) ribAngles.push((i / 36) * Math.PI * 2);
   ribAngles.push(Math.PI / 3 - 0.18, Math.PI / 3, Math.PI / 3 + 0.18);
 
-  const vSteps = 36;
+  const vSteps = 96;
   for (const ang of ribAngles) {
     const isNotchEdge = Math.abs(ang - (Math.PI / 3 - 0.18)) < 0.02 || Math.abs(ang - (Math.PI / 3 + 0.18)) < 0.02;
     const isPrimary = Math.abs((ang / (Math.PI * 2)) * 18 - Math.round((ang / (Math.PI * 2)) * 18)) < 0.03;
-    const thick = isNotchEdge ? 0.024 : isPrimary ? 0.013 : 0.008;
+    const thick = isNotchEdge ? 0.010 : isPrimary ? 0.006 : 0.004;
     for (let iv = 0; iv < vSteps; iv++) {
       const p0 = outerSkinPoint(ang, iv / vSteps, 1.008);
       const p1 = outerSkinPoint(ang, (iv + 1) / vSteps, 1.008);
@@ -239,18 +246,18 @@ export function buildShanghaiTower(ctx: ArchitectureBuilderContext) {
   }
 
   // 27 horizontal exterior spandrel rings (9 primary sky-garden bands + 18 intermediate floor-grid rings!)
-  const ringSegs = 48;
+  const ringSegs = 72;
   const totalRings = 27;
   for (let r = 1; r <= totalRings; r++) {
-    const tRing = (r / (totalRings + 1)) * 0.97;
+    const yRing = THREE.MathUtils.lerp(PODIUM_H, 8.73, r / (totalRings + 1));
     const isMajorZone = r % 3 === 0;
-    const rw = isMajorZone ? 0.020 : 0.010;
-    const rh = isMajorZone ? 0.026 : 0.011;
+    const rw = isMajorZone ? 0.009 : 0.006;
+    const rh = isMajorZone ? 0.011 : 0.006;
     for (let iu = 0; iu < ringSegs; iu++) {
       const a0 = (iu / ringSegs) * Math.PI * 2;
       const a1 = ((iu + 1) / ringSegs) * Math.PI * 2;
-      const p0 = outerSkinPoint(a0, tRing, 1.012);
-      const p1 = outerSkinPoint(a1, tRing, 1.012);
+      const p0 = skinAtElevation(a0, yRing, 1.008);
+      const p1 = skinAtElevation(a1, yRing, 1.008);
       ribGeos.push(bar(p0, p1, rw, rh));
     }
   }

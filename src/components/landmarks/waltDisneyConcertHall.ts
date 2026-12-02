@@ -50,7 +50,7 @@ function evalSailPoint(spec: SailSpec, u: number, v: number, zOff: number): Poin
   ];
 }
 
-function buildBillowingSail(spec: SailSpec, uSegs = 16, vSegs = 14): THREE.BufferGeometry {
+function buildBillowingSail(spec: SailSpec, uSegs = 32, vSegs = 28): THREE.BufferGeometry {
   const thick = spec.thickness ?? 0.12;
   const positions: number[] = [];
   const indices: number[] = [];
@@ -112,15 +112,15 @@ function buildBillowingSail(spec: SailSpec, uSegs = 16, vSegs = 14): THREE.Buffe
  * Traces modular horizontal & vertical brushed stainless-steel panel seam ribs across a curved sail face.
  */
 function pushSailPanelSeams(target: Batch, spec: SailSpec, hBands = 4, vBands = 4) {
-  const zOut = (spec.thickness ?? 0.12) / 2 + 0.008;
-  const steps = 8;
+  const zOut = (spec.thickness ?? 0.12) / 2 + 0.0015;
+  const steps = 32;
   // Horizontal sheet-panel joint lines
   for (let hb = 1; hb <= hBands; hb++) {
     const v = hb / (hBands + 1);
     for (let s = 0; s < steps; s++) {
       const u0 = s / steps - 0.5;
       const u1 = (s + 1) / steps - 0.5;
-      target.push(bar(evalSailPoint(spec, u0, v, zOut), evalSailPoint(spec, u1, v, zOut), 0.011, 0.012));
+      target.push(bar(evalSailPoint(spec, u0, v, zOut), evalSailPoint(spec, u1, v, zOut), 0.003, 0.004));
     }
   }
   // Vertical standing-seam joint lines
@@ -129,15 +129,16 @@ function pushSailPanelSeams(target: Batch, spec: SailSpec, hBands = 4, vBands = 
     for (let s = 0; s < steps; s++) {
       const v0 = s / steps;
       const v1 = (s + 1) / steps;
-      target.push(bar(evalSailPoint(spec, u, v0, zOut), evalSailPoint(spec, u, v1, zOut), 0.010, 0.012));
+      target.push(bar(evalSailPoint(spec, u, v0, zOut), evalSailPoint(spec, u, v1, zOut), 0.003, 0.004));
     }
   }
 }
 
 export function buildWaltDisneyConcertHall(ctx: ArchitectureBuilderContext) {
-  const matteSteel = stone(ctx, 0xd4dae0, 0.26, 0.84, 'brushedMetal');
+  const matteSteel = stone(ctx, 0xd4dae0, 0.38, 0.78, 'brushedMetal');
   const brightSteel = stone(ctx, 0xe8eef4, 0.14, 0.92, 'brushedMetal');
   const shadowSteel = stone(ctx, 0x949ea8, 0.36, 0.72, 'brushedMetal');
+  const panelSeam = stone(ctx, 0xa8b0b8, 0.44, 0.68, 'brushedMetal');
   const spanishLimestone = stone(ctx, 0xd9cbb7, 0.76, 0.03, 'sandstone');
   const limestoneTrim = stone(ctx, 0xc9b9a3, 0.80, 0.03, 'sandstone');
   const plazaGranite = stone(ctx, 0xa8a39b, 0.84, 0.03, 'masonry');
@@ -258,34 +259,28 @@ export function buildWaltDisneyConcertHall(ctx: ArchitectureBuilderContext) {
   }
 
   // Grand Avenue (+Z), 1st Street (+X) & BP Hall (-X) recessed canted glass walls
-  lobbyGlassGeos.push(new THREE.BoxGeometry(2.55, 1.85, 0.08).rotateX(-0.14).translate(0.75, 1.48, 2.02));
-  lobbyGlassGeos.push(new THREE.BoxGeometry(0.08, 1.75, 1.95).rotateZ(0.12).translate(2.24, 1.44, 0.86));
+  lobbyGlassGeos.push(new THREE.BoxGeometry(1.38, 0.68, 0.045).rotateX(-0.075).translate(0.82, 0.875, 2.31));
+  lobbyGlassGeos.push(new THREE.BoxGeometry(0.043, 1.32, 1.16).rotateZ(0.09).translate(2.14, 1.22, 0.60));
   lobbyGlassGeos.push(box(1.85, 1.25, 0.08, -1.75, 1.24, 1.88));
 
-  // Dense vertical mullions, horizontal transoms & exposed diagonal steel space-frame trusses on Grand Ave & 1st St!
+  // Steel-framed doors and transoms stay below the marquee and align to the glazing.
   for (let i = -4; i <= 4; i++) {
-    const mx = 0.75 + i * 0.30;
-    mullionGeos.push(bar([mx, 0.52, 2.15], [mx, 2.38, 1.88], 0.026, 0.044));
-    if (i < 4) {
-      const mxNext = 0.75 + (i + 1) * 0.30;
-      // Diagonal structural truss brace visible behind upper lobby glass
-      mullionGeos.push(bar([mx, 1.45, 2.01], [mxNext, 2.12, 1.91], 0.014, 0.016));
-    }
+    const mx = 0.82 + i * 0.17;
+    mullionGeos.push(bar([mx, 0.535, 2.355], [mx, 1.215, 2.306], 0.013, 0.016));
   }
-  for (let j = 0; j < 5; j++) {
-    const hy = 0.76 + j * 0.38;
-    const hz = 2.12 - j * 0.052;
-    mullionGeos.push(bar([-0.50, hy, hz], [2.00, hy, hz], 0.022, 0.038));
+  for (const y of [0.54, 0.99, 1.213]) {
+    const z = 2.355 - 0.075 * (y - 0.535);
+    mullionGeos.push(bar([0.13, y, z], [1.51, y, z], 0.015, 0.017));
   }
-  // 1st Street (+X) slanted glass atrium mullions & transoms
+  // First Street side glazing and its attached frame.
   for (let k = -3; k <= 3; k++) {
-    const mz = 0.86 + k * 0.28;
-    mullionGeos.push(bar([2.34, 0.56, mz], [2.14, 2.30, mz], 0.024, 0.038));
+    const mz = 0.60 + k * 0.19;
+    mullionGeos.push(bar([2.22, 0.563, mz], [2.102, 1.877, mz], 0.014, 0.018));
   }
   for (let j = 0; j < 4; j++) {
-    const hy = 0.84 + j * 0.42;
-    const hx = 2.31 - j * 0.05;
-    mullionGeos.push(bar([hx, hy, -0.08], [hx, hy, 1.80], 0.020, 0.034));
+    const hy = 0.567 + j * 0.435;
+    const hx = 2.22 - (hy - 0.563) * 0.09;
+    mullionGeos.push(bar([hx, hy, 0.02], [hx, hy, 1.18], 0.014, 0.017));
   }
   // BP Hall West window mullions
   for (let i = -3; i <= 3; i++) {
@@ -435,22 +430,19 @@ export function buildWaltDisneyConcertHall(ctx: ArchitectureBuilderContext) {
     [0.04, 1.34],
   ];
   foundersDome.push(lathe(foundersProfile, 1.56, 2.86, -0.82, 24));
-  // 8 sculpted curved lotus petal ribs & vertical glass slits wrapping the Founders Room dome
+  // Recessed-looking standing joints follow the stainless shell between profile breakpoints.
   for (let p = 0; p < 8; p++) {
     const a = (p / 8) * Math.PI * 2;
-    const fx0 = 1.56 + Math.cos(a) * 0.72;
-    const fz0 = -0.82 + Math.sin(a) * 0.72;
-    const fx1 = 1.56 + Math.cos(a) * 0.46;
-    const fz1 = -0.82 + Math.sin(a) * 0.46;
-    const fx2 = 1.56 + Math.cos(a) * 0.14;
-    const fz2 = -0.82 + Math.sin(a) * 0.14;
-    foundersDome.push(bar([fx0, 3.10, fz0], [fx1, 3.82, fz1], 0.052, 0.052));
-    foundersDome.push(bar([fx1, 3.82, fz1], [fx2, 4.16, fz2], 0.036, 0.036));
+    const shellPoint = ([radius, y]: Plan): Point =>
+      [1.56 + Math.cos(a) * (radius + 0.002), 2.86 + y, -0.82 + Math.sin(a) * (radius + 0.002)];
+    for (let i = 0; i < foundersProfile.length - 1; i++) {
+      foundersDome.push(bar(shellPoint(foundersProfile[i]), shellPoint(foundersProfile[i + 1]), 0.006, 0.006));
+    }
   }
 
   add('c05-grand-ave-billowing-sails', frontSails, matteSteel, 'facade', [0.15, 0.45, 0.65]);
   add('c06-perimeter-flank-and-rear-sails', sideRearSails, matteSteel, 'facade', [-0.25, 0.40, -0.45]);
-  add('c06-sail-standing-seam-ribs', sailSeamGeos, shadowSteel, 'facade', [0, 0.48, 0.15], 'accent');
+  add('c06-sail-standing-seam-ribs', sailSeamGeos, panelSeam, 'facade', [0, 0.48, 0.15], 'accent');
   add('c07-upper-acoustic-crown-sails', crownSails, brightSteel, 'crown', [0, 1.15, 0], 'accent');
   add('c08-founders-room-polished-crown', foundersDome, brightSteel, 'crown', [0.45, 1.25, -0.35], 'accent');
 }

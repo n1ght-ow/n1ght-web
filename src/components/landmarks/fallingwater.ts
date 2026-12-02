@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ArchitectureBuilderContext, ArchLayer } from './architectureBuilders';
-import { bar, box, bunch, cylinder, gridSurface, stone, type Point } from './architecturalGeometry';
+import { bar, box, bunch, cylinder, gridSurface, shape, stone, type Point } from './architecturalGeometry';
 
 /**
  * 42. FALLINGWATER · KAUFMANN RESIDENCE (流水别墅 · 宾夕法尼亚米尔伦)
@@ -21,14 +21,19 @@ import { bar, box, bunch, cylinder, gridSurface, stone, type Point } from './arc
 type Batch = THREE.BufferGeometry[];
 
 export function buildFallingwater(ctx: ArchitectureBuilderContext) {
-  const ochreConcrete = stone(ctx, 0xe8d5b2, 0.58, 0.02, 'masonry');
+  const ochreConcrete = stone(ctx, 0xe5c99d, 0.65, 0.0, 'plaster');
   const ochreTrim = stone(ctx, 0xf0e1c4, 0.52, 0.02, 'plaster');
   const flagstoneDeck = stone(ctx, 0x9b8c78, 0.84, 0.02, 'sandstone');
   const pottsvilleStone = stone(ctx, 0x8f7d67, 0.90, 0.02, 'sandstone');
-  const cliffRock = stone(ctx, 0x6b6257, 0.92, 0.02, 'masonry');
+  const cliffRock = stone(ctx, 0x6b6257, 0.92, 0.0, 'sandstone');
   const cherokeeRed = stone(ctx, 0x992b24, 0.42, 0.28, 'wroughtIron');
   const streamWater = stone(ctx, 0x386978, 0.12, 0.24, 'water');
-  const cascadeFoam = stone(ctx, 0xd4e7ec, 0.24, 0.10, 'water');
+  const cascadeWater = stone(ctx, 0x9cbbc0, 0.30, 0.02, 'water');
+  cascadeWater.vertexColors = true;
+  const cascadeFoam = stone(ctx, 0xc3d9d9, 0.49, 0.0, 'water');
+  cascadeFoam.transparent = true;
+  cascadeFoam.opacity = 0.68;
+  cascadeFoam.depthWrite = false;
   const interiorGlass = stone(ctx, 0x455860, 0.14, 0.28, 'architecturalGlass');
   const forestMoss = stone(ctx, 0x4d6044, 0.92, 0.0, 'plaster');
 
@@ -50,6 +55,20 @@ export function buildFallingwater(ctx: ArchitectureBuilderContext) {
   const mossGeos: Batch = [];
   const waterGeos: Batch = [];
   const foamGeos: Batch = [];
+  const fallGeos: Batch = [];
+
+  const ledge = (w: number, h: number, d: number, x: number, y: number, z: number) => {
+    const phase = x * 5 + z * 7;
+    const plan = shape(Array.from({ length: 12 }, (_, i) => {
+      const angle = i * Math.PI / 6;
+      const radius = 0.87 + 0.10 * Math.sin(i * 2.2 + phase) + 0.07 * Math.cos(i * 3.5 - phase);
+      return [w * 0.5 * Math.cos(angle) * radius, d * 0.5 * Math.sin(angle) * radius];
+    }));
+    const bevel = Math.min(0.055, h * 0.22);
+    return new THREE.ExtrudeGeometry(plan, {
+      depth: h - 2 * bevel, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1,
+    }).rotateX(-Math.PI / 2).translate(x, y - h / 2 + bevel, z);
+  };
 
   rockGeos.push(box(6.2, 0.18, 5.8, 0, 0.09, 0.2));
 
@@ -97,49 +116,77 @@ export function buildFallingwater(ctx: ArchitectureBuilderContext) {
   makeCliffSkirt(false, 1);
 
   // Horizontal stratified sandstone rock ledges forming the waterfall lip & plunge-pool boulders
-  rockGeos.push(box(2.8, 0.84, 1.45, -1.55, 0.60, 0.22));
-  rockGeos.push(box(2.3, 0.92, 1.35, 1.75, 0.64, 0.10));
-  rockGeos.push(box(2.2, 0.72, 1.10, 0.05, 0.54, 0.35));
+  rockGeos.push(
+    ledge(3.0, 0.79, 1.49, -1.48, 0.60, 0.25),
+    ledge(2.4, 0.85, 1.48, 1.58, 0.62, 0.21),
+    ledge(2.35, 0.72, 1.35, 0.05, 0.55, 0.28),
+  );
   // Layered overhanging sandstone strata slabs protruding at the waterfall cliff edge
-  rockGeos.push(box(1.95, 0.14, 0.76, -1.78, 0.94, 0.66));
-  rockGeos.push(box(1.65, 0.12, 0.68, -1.62, 0.72, 0.80));
-  rockGeos.push(box(1.70, 0.14, 0.72, 1.62, 0.98, 0.54));
-  rockGeos.push(box(1.45, 0.12, 0.62, 1.54, 0.70, 0.72));
+  for (const side of [-1, 1]) {
+    for (let stratum = 0; stratum < 5; stratum++) {
+      rockGeos.push(ledge(
+        1.72 + 0.31 * Math.sin(stratum * 1.7 + side), 0.109 + (stratum % 2) * 0.032,
+        0.72 + stratum * 0.025, side * (1.53 + 0.08 * Math.cos(stratum * 2.1)),
+        0.37 + stratum * 0.142, 0.64 + 0.09 * Math.sin(stratum * 2.8),
+      ));
+    }
+  }
   // Natural scattered sandstone boulders in Bear Run plunge pool (+Z)
-  rockGeos.push(box(0.75, 0.28, 0.56, -1.65, 0.32, 1.55));
-  rockGeos.push(box(0.42, 0.18, 0.36, -1.18, 0.28, 1.92));
-  rockGeos.push(box(0.68, 0.24, 0.52, 1.48, 0.28, 1.82));
-  rockGeos.push(box(0.46, 0.16, 0.40, 1.05, 0.26, 2.28));
-  rockGeos.push(box(0.95, 0.34, 0.64, -2.15, 0.42, 0.95));
+  rockGeos.push(
+    ledge(0.86, 0.28, 0.61, -1.61, 0.28, 1.51),
+    ledge(0.47, 0.16, 0.39, -1.15, 0.27, 1.92),
+    ledge(0.71, 0.21, 0.58, 1.48, 0.27, 1.78),
+    ledge(0.47, 0.13, 0.40, 1.05, 0.26, 2.24),
+    ledge(0.95, 0.34, 0.67, -2.15, 0.36, 0.96),
+  );
 
   // Mossy woodland shoulders & sculpted hillside foliage banks on upper north/east slope
-  mossGeos.push(box(2.15, 0.12, 1.65, -1.85, 1.68, -1.55));
-  mossGeos.push(box(2.25, 0.14, 1.75, 1.75, 1.88, -1.45));
-  mossGeos.push(box(1.50, 0.10, 0.85, -1.72, 1.04, 0.62));
-  mossGeos.push(box(1.35, 0.10, 0.72, 1.66, 1.08, 0.48));
+  mossGeos.push(ledge(1.66, 0.10, 0.72, -1.65, 0.98, 0.60));
+  mossGeos.push(ledge(1.40, 0.08, 0.65, 1.59, 0.99, 0.51));
 
-  // Upper Bear Run stream surface flowing beneath the bridge & living room toward the waterfall lip
-  waterGeos.push(box(2.28, 0.08, 2.65, 0.10, 0.96, -0.42));
   // Lower Bear Run plunge pool (+Z, y = 0.22)
   waterGeos.push(box(5.65, 0.09, 2.48, 0, 0.22, 1.78));
-  // Multi-layered falling vertical waterfall curtain + curved spill lip + stepped secondary cascades
-  for (let i = 0; i < 9; i++) {
-    const wx = -0.62 + i * 0.16;
-    const hDrop = 0.76;
-    const zWave = 0.90 + (i % 3) * 0.032;
-    foamGeos.push(box(0.14, hDrop, 0.065, wx, 0.24 + hDrop / 2, zWave));
-    // Curved crest lip spilling horizontally over the sandstone ledge
-    foamGeos.push(box(0.15, 0.06, 0.18, wx, 0.965, zWave - 0.07));
+  // The stream rolls over a broken ledge and fans out toward the plunge pool.
+  const fallPoint = (u: number, v: number): Point => {
+    const x = (u - 0.5) * (1.29 + 0.30 * v * v) + 0.09 + 0.022 * Math.sin(v * 9 + u * 18);
+    const y = 1.002 - 0.74 * Math.pow(v, 1.48) + 0.019 * Math.sin(u * 17) * (1 - v);
+    const z = 0.91 + 0.18 * Math.sin(v * Math.PI / 2) + 0.09 * v ** 5
+      + (0.035 * Math.cos(u * 23 + v * 1.8) + 0.017 * Math.sin(u * 54)) * Math.sin(v * Math.PI * 0.82);
+    return [x, y, z];
+  };
+  cascadeWater.side = THREE.DoubleSide;
+  cascadeFoam.side = THREE.DoubleSide;
+  // Join the upper channel directly to the irregular crest without an exposed slab edge.
+  waterGeos.push(gridSurface(42, 14, (u, v) => {
+    const [x, y, z] = fallPoint(u, 0);
+    return [x + (u - 0.5) * 0.25 * (1 - v), y + 0.015 * (1 - v), THREE.MathUtils.lerp(-1.48, z, v)];
+  }));
+  const across = 64;
+  const down = 36;
+  const waterfall = gridSurface(across, down, fallPoint);
+  const waterTint: number[] = [];
+  for (let i = 0; i <= across; i++) {
+    const u = i / across;
+    for (let j = 0; j <= down; j++) {
+      const v = j / down;
+      const streak = 0.5 + 0.5 * Math.cos(u * 106 + 2.7 * Math.sin(u * 15 + v * 5));
+      const foam = Math.pow(streak, 2.6) * (0.30 + 0.39 * Math.sin(v * Math.PI * 0.78));
+      waterTint.push(0.70 + foam * 0.43, 0.80 + foam * 0.27, 0.87 + foam * 0.17);
+    }
   }
-  // White foaming splash plume & concentric plunge pool ripple bars
-  foamGeos.push(box(1.62, 0.10, 0.46, 0.02, 0.27, 1.10));
-  foamGeos.push(box(1.88, 0.035, 0.14, 0.04, 0.268, 1.44));
-  foamGeos.push(box(1.36, 0.025, 0.10, 0.08, 0.265, 1.76));
+  waterfall.setAttribute('color', new THREE.Float32BufferAttribute(waterTint, 3));
+  fallGeos.push(waterfall);
+  for (let i = 0; i < 21; i++) {
+    const x = 0.09 + 0.74 * Math.sin(i * 2.4);
+    const z = 1.14 + 0.37 * ((i * 8) % 21) / 21 + 0.18 * (i / 21);
+    foamGeos.push(ledge(0.14 + 0.08 * (i % 3), 0.004, 0.048, x, 0.266, z));
+  }
 
   add('c01-pottsville-bedrock-cliff', rockGeos, cliffRock, 'foundation', [0, -0.55, 0]);
   add('c01-woodland-slope-moss', mossGeos, forestMoss, 'foundation', [0, -0.48, -0.22]);
   add('c02-bear-run-stream-and-pool', waterGeos, streamWater, 'foundation', [0, -0.35, 0.25], 'glazing');
-  add('c02-bear-run-waterfall-cascade', foamGeos, cascadeFoam, 'foundation', [0, -0.25, 0.42], 'glazing');
+  add('c02-bear-run-waterfall-cascade', fallGeos, cascadeWater, 'foundation', [0, -0.25, 0.42], 'glazing');
+  add('c02-bear-run-aerated-water', foamGeos, cascadeFoam, 'foundation', [0, -0.25, 0.42], 'glazing');
 
   // ── 2. Vertical Rough-Laid Ashlar Pottsville Sandstone Core, Chimney Tower & Entrance Bridge ──
   const masonryGeos: Batch = [];
@@ -255,7 +302,9 @@ export function buildFallingwater(ctx: ArchitectureBuilderContext) {
     const sy = 2.52 + s * 0.18;
     const sz = -1.42 - s * 0.22;
     slabGeos.push(box(0.56, 0.065, 0.28, -0.78, sy, sz));
-    masonryGeos.push(box(0.09, 0.48, 0.24, -1.04, sy - 0.24, sz));
+    const rockY = evalCliffY((-1.04 + 2.95) / 5.9, (sz + 2.45) / 3.15).y;
+    masonryGeos.push(box(0.09, sy - rockY, 0.24, -1.04, (sy + rockY) / 2, sz));
+    if (s > 0) slabGeos.push(box(0.56, 0.18, 0.045, -0.78, sy - 0.09, sz + 0.11));
   }
 
   add('c04-ochre-cantilevered-concrete-terraces', slabGeos, ochreConcrete, 'structure', [0, 0.45, 0.38]);

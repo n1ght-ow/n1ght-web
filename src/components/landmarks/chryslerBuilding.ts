@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ArchitectureBuilderContext, ArchLayer } from './architectureBuilders';
-import { bar, box, bunch, cylinder, relief, stone, type Plan, type Point } from './architecturalGeometry';
+import { bar, box, bunch, cylinder, relief, shape, stone, type Plan, type Point } from './architecturalGeometry';
 
 /**
  * 38. CHRYSLER BUILDING (克莱斯勒大厦)
@@ -86,7 +86,9 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
   const baseW = 61.0 * UNIT;
   const baseD = 61.0 * UNIT;
   const h4 = 17.0 * UNIT;
-  const baseStone: Batch = [box(baseW, h4, baseD, 0, h4 / 2, 0)];
+  const graniteH = h4 * 0.31;
+  const baseStone: Batch = [box(baseW, graniteH, baseD, 0, graniteH / 2, 0)];
+  const baseMarble: Batch = [box(baseW, h4 - graniteH, baseD, 0, (graniteH + h4) / 2, 0)];
   const baseMetal: Batch = [
     box(baseW + 0.036, 0.026, baseD + 0.036, 0, h4, 0),
     box(baseW + 0.022, 0.018, baseD + 0.022, 0, h4 * 0.36, 0), // Mezzanine storefront fascia band
@@ -101,7 +103,7 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
       for (let step = 0; step < 3; step++) {
         const sc = 1.0 - step * 0.14;
         const zOff = baseD / 2 - 0.015 + step * 0.016;
-        baseMetal.push(
+        (step === 0 ? baseStone : baseMetal).push(
           relief(
             [[-0.28 * sc, 0], [0.28 * sc, 0], [0.28 * sc, 0.25 * sc], [0, 0.40 * sc], [-0.28 * sc, 0.25 * sc]],
             0.024,
@@ -130,6 +132,7 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
     }
   }
   add('c01-granite-street-base', baseStone, darkGranite, 'foundation', [0, -0.22, 0], 'dark');
+  add('c01-georgian-marble-upper-base', baseMarble, creamBrick, 'foundation', [0, -0.22, 0]);
   add('c01-base-deco-portals', baseMetal, stainlessTrim, 'facade', [0, -0.10, 0], 'accent');
   add('c01-base-glazing', baseGlass, glass, 'facade', [0, -0.10, 0], 'glazing');
 
@@ -234,21 +237,22 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
   // 8 Sculpted 61st-Floor Art Deco Stainless Steel Eagles (cantilevered hood, brow crest, swept cheek wings, hooked beak)
   const eagles: Batch = [];
   for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-    const isCorner = i % 2 === 0;
-    const r0 = isCorner ? (wShaft / 2) * 1.32 : wShaft / 2;
+    const a = Math.PI / 4 + Math.floor(i / 2) * Math.PI / 2 + (i % 2 ? 1 : -1) * 0.15;
     const dx = Math.cos(a);
     const dz = Math.sin(a);
+    const r0 = (wShaft / 2) / Math.max(Math.abs(dx), Math.abs(dz));
     const px = -dz; // perpendicular right vector for sculpted cheek feathers
     const pz = dx;
     const pBase: Point = [dx * (r0 - 0.02), h61 + 0.02, dz * (r0 - 0.02)];
     const pNeck: Point = [dx * (r0 + 0.11), h61 + 0.068, dz * (r0 + 0.11)];
-    const pTip: Point = [dx * (r0 + 0.185), h61 + 0.078, dz * (r0 + 0.185)];
-    const pBeak: Point = [dx * (r0 + 0.215), h61 + 0.036, dz * (r0 + 0.215)];
+    const eagleProfile = shape([
+      [-0.028, 0.012], [0.079, 0.029], [0.129, 0.018], [0.175, 0.029], [0.208, 0.027],
+      [0.218, 0.047], [0.190, 0.079], [0.158, 0.097], [0.108, 0.101], [-0.020, 0.057],
+    ]);
     eagles.push(
-      bar(pBase, pNeck, 0.048, 0.046),
-      bar(pNeck, pTip, 0.040, 0.038),
-      bar(pTip, pBeak, 0.026, 0.024),
+      new THREE.ExtrudeGeometry(eagleProfile, {
+        depth: 0.044, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 1,
+      }).translate(0, 0, -0.022).rotateY(-a).translate(dx * r0, h61, dz * r0),
       // Swept Art Deco streamlined cheek wing fins flanking each eagle head
       bar([pBase[0] + px * 0.026, h61 + 0.045, pBase[2] + pz * 0.026], [pNeck[0] + px * 0.034, h61 + 0.088, pNeck[2] + pz * 0.034], 0.016, 0.018),
       bar([pBase[0] - px * 0.026, h61 + 0.045, pBase[2] - pz * 0.026], [pNeck[0] - px * 0.034, h61 + 0.088, pNeck[2] - pz * 0.034], 0.016, 0.018),
@@ -287,8 +291,8 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
     archPts.push([halfSpan, 0]);
 
     crownSteel.push(
-      relief(archPts, archDepth).translate(0, y0, -archDepth / 2),
-      relief(archPts, archDepth).translate(0, y0, -archDepth / 2).rotateY(Math.PI / 2),
+      relief(archPts, archDepth - 0.006).translate(0, y0, -archDepth / 2 + 0.003),
+      relief(archPts, archDepth - 0.012).translate(0, y0, -archDepth / 2 + 0.006).rotateY(Math.PI / 2),
     );
 
     const winCount = Math.max(3, 7 - Math.floor(t / 2));
@@ -300,7 +304,7 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
         const a1 = ((s + 1) / 12) * Math.PI;
         const q0: Point = [Math.cos(a0) * (halfSpan + 0.008), y0 + Math.sin(a0) * (tierH + 0.006), halfSpan + 0.010];
         const q1: Point = [Math.cos(a1) * (halfSpan + 0.008), y0 + Math.sin(a1) * (tierH + 0.006), halfSpan + 0.010];
-        crownRibs.push(bar(q0, q1, 0.014, 0.014).rotateY(rotY));
+        crownRibs.push(bar(q0, q1, 0.009, 0.011).rotateY(rotY));
       }
 
       for (let w = 0; w < winCount; w++) {
@@ -318,17 +322,17 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
           [pTip[0], pTip[1] - y0],
         ];
         crownWindows.push(
-          relief(triPts, 0.018).translate(0, y0, halfSpan + 0.002).rotateY(rotY),
+          relief(triPts, 0.006).translate(0, y0, halfSpan + 0.003).rotateY(rotY),
         );
         // Crisp Art Deco triangular stainless frame + central radiating sunburst rib!
         crownRibs.push(
-          bar(pL, pTip, 0.011, 0.012).rotateY(rotY),
-          bar(pR, pTip, 0.011, 0.012).rotateY(rotY),
-          bar(pL, pR, 0.011, 0.012).rotateY(rotY),
+          bar(pL, pTip, 0.006, 0.008).rotateY(rotY),
+          bar(pR, pTip, 0.006, 0.008).rotateY(rotY),
+          bar(pL, pR, 0.006, 0.008).rotateY(rotY),
         );
         const r0: Point = [Math.cos(theta - dTheta * 1.2) * halfSpan * 0.42, y0 + Math.sin(theta - dTheta * 1.2) * tierH * 0.42, halfSpan + 0.012];
         const r1: Point = [Math.cos(theta - dTheta * 1.2) * halfSpan * 0.98, y0 + Math.sin(theta - dTheta * 1.2) * tierH * 0.98, halfSpan + 0.012];
-        crownRibs.push(bar(r0, r1, 0.012, 0.014).rotateY(rotY));
+        crownRibs.push(bar(r0, r1, 0.007, 0.009).rotateY(rotY));
       }
     }
   }

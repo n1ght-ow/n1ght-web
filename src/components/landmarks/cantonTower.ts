@@ -154,44 +154,36 @@ export function buildCantonTower(ctx: ArchitectureBuilderContext) {
   add('c03-pod-curtain-mullions', podMullionGeos, outerSteel, 'facade', [0, 0.24, 0]);
   add('c04-spider-walk-helical-staircase', stairGeos, deckRim, 'facade', [0, 0.30, 0], 'accent');
 
-  // ── 3. 24 Straight Inclined Outer CFST Columns, 30 Tilted Ring Beams, Node Collars & Diagonal Lattice ──
+  // ── 3. 24 Straight Inclined Outer CFST Columns, 46 Tilted Ring Beams & Diagonal Lattice ──
   const colsGeos: Batch = [];
   const ringsGeos: Batch = [];
   const diagGeos: Batch = [];
 
-  const colSegs = 6;
+  const roundMember = (a: Point, b: Point, radius0: number, radius1 = radius0) => {
+    const start = new THREE.Vector3(...a);
+    const axis = new THREE.Vector3(...b).sub(start);
+    const length = axis.length();
+    const rotation = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.clone().normalize());
+    return new THREE.CylinderGeometry(radius1, radius0, length, 8)
+      .applyQuaternion(rotation).translate(...start.addScaledVector(axis, 0.5).toArray());
+  };
   for (let i = 0; i < NUM_COLS; i++) {
-    for (let k = 0; k < colSegs; k++) {
-      const t0 = k / colSegs;
-      const t1 = (k + 1) / colSegs;
-      const p0 = columnPoint(i, t0);
-      const p1 = columnPoint(i, t1);
-      const dia = THREE.MathUtils.lerp(0.036, 0.022, t0);
-      colsGeos.push(bar(p0, p1, dia, dia));
-    }
+    colsGeos.push(roundMember(columnPoint(i, 0), columnPoint(i, 1), 0.017, 0.010));
   }
 
-  const numRings = 30;
-  for (let r = 0; r <= numRings; r++) {
+  const numRings = 46;
+  for (let r = 1; r <= numRings; r++) {
     const t = r / numRings;
     const isTop = r === numRings;
-    const thick = isTop ? 0.044 : 0.020;
+    const thick = isTop ? 0.021 : 0.008;
 
     for (let i = 0; i < NUM_COLS; i++) {
       const p0 = columnPoint(i, t);
       const p1 = columnPoint((i + 1) % NUM_COLS, t);
-      ringsGeos.push(bar(p0, p1, thick, thick));
+      ringsGeos.push(roundMember(p0, p1, thick));
 
-      // Welded steel structural node collar at every 3rd ring intersection
-      if (r > 0 && r < numRings && r % 3 === 0) {
-        ringsGeos.push(sphere(0.024, p0[0], p0[1], p0[2], 6, 5));
-      }
-
-      if (r < numRings) {
-        const tNext = (r + 1) / numRings;
-        const pDiag = columnPoint((i - 1 + NUM_COLS) % NUM_COLS, tNext);
-        diagGeos.push(bar(p0, pDiag, 0.015, 0.015));
-      }
+      const pDiag = columnPoint((i + 1) % NUM_COLS, (r - 1) / numRings);
+      diagGeos.push(roundMember(pDiag, p0, 0.006));
     }
   }
 

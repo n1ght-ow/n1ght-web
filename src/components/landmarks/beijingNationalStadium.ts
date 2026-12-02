@@ -58,7 +58,8 @@ export function buildBeijingNationalStadium(ctx: ArchitectureBuilderContext) {
   const vomitoryDark = stone(ctx, 0x241d1c, 0.90, 0.0, 'masonry');
   const etfeMembrane = stone(ctx, 0xdce4ea, 0.24, 0.12, 'architecturalGlass');
   etfeMembrane.transparent = true;
-  etfeMembrane.opacity = 0.46;
+  etfeMembrane.opacity = 0.32;
+  etfeMembrane.depthWrite = false;
   etfeMembrane.side = THREE.DoubleSide;
 
   const add = (
@@ -167,7 +168,7 @@ export function buildBeijingNationalStadium(ctx: ArchitectureBuilderContext) {
   const vomitoryGeos: Batch = [];
 
   const bowlSegs = 56;
-  const tiers = 6;
+  const tiers = 36;
   for (let tier = 0; tier < tiers; tier++) {
     const f0 = tier / tiers;
     const f1 = (tier + 1) / tiers;
@@ -175,7 +176,7 @@ export function buildBeijingNationalStadium(ctx: ArchitectureBuilderContext) {
     const rz0 = THREE.MathUtils.lerp(RZ_OCULUS * 0.92, RZ_OUT * 0.84, f0);
     const rx1 = THREE.MathUtils.lerp(RX_OCULUS * 0.92, RX_OUT * 0.84, f1);
     const rz1 = THREE.MathUtils.lerp(RZ_OCULUS * 0.92, RZ_OUT * 0.84, f1);
-    const isConcourse = tier === 2 || tier === 4;
+    const isConcourse = tier === 11 || tier === 24;
 
     const pos: number[] = [];
     const idx: number[] = [];
@@ -185,16 +186,19 @@ export function buildBeijingNationalStadium(ctx: ArchitectureBuilderContext) {
       const sin = Math.sin(a);
       const saddle = LOW_H + (PEAK_H - LOW_H) * (sin * sin);
       const y0 = PLINTH_H + 0.06 + f0 * saddle * 0.64;
-      const y1 = PLINTH_H + 0.06 + f1 * saddle * 0.64 + (isConcourse ? 0.025 : 0);
+      const y1 = PLINTH_H + 0.06 + f1 * saddle * 0.64;
       pos.push(cos * rx0, y0, sin * rz0);
+      pos.push(cos * rx1, y0, sin * rz1);
       pos.push(cos * rx1, y1, sin * rz1);
     }
     for (let i = 0; i < bowlSegs; i++) {
-      const i0 = i * 2;
+      const i0 = i * 3;
       const i1 = i0 + 1;
       const i2 = i0 + 2;
-      const i3 = i2 + 1;
-      idx.push(i0, i1, i2, i1, i3, i2);
+      const j0 = i0 + 3;
+      const j1 = j0 + 1;
+      const j2 = j0 + 2;
+      idx.push(i0, j0, i1, i1, j0, j1, i1, j1, i2, i2, j1, j2);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -374,12 +378,13 @@ export function buildBeijingNationalStadium(ctx: ArchitectureBuilderContext) {
     }
   }
 
-  for (let i = 0; i < 48; i++) {
-    const a0 = (i / 48) * Math.PI * 2;
-    const a1 = ((i + 2.3) / 48) * Math.PI * 2;
-    const sLow = 0.08 + (i % 3) * 0.11;
-    const sHigh = Math.min(0.55, sLow + 0.24);
-    secondaryLattice.push(bar(nestPoint(a0, sLow, 1.004), nestPoint(a1, sHigh, 1.004), 0.024, 0.026));
+  for (let i = 0; i < numSecondary; i++) {
+    const next = (i + 1) % numSecondary;
+    const sLow = 0.1 + (i % 3) * 0.1;
+    const sHigh = sLow + 0.2;
+    const a0 = ((i + 0.37) / numSecondary) * Math.PI * 2 + (i % 3 === 0 ? 0.92 : -0.84) * sLow;
+    const a1 = ((next + 0.37) / numSecondary) * Math.PI * 2 + (next % 3 === 0 ? 0.92 : -0.84) * sHigh;
+    secondaryLattice.push(bar(nestPoint(a0, sLow, 1.006), nestPoint(a1, sHigh, 1.006), 0.024, 0.026));
   }
 
   add('c05-primary-portal-truss-arches', primaryTrusses, steelPrimary, 'structure', [0, 0.55, 0]);

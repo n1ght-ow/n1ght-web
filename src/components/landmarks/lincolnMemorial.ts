@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ArchitectureBuilderContext, ArchLayer } from './architectureBuilders';
-import { bar, box, bunch, cylinder, lathe, sphere, stone, type Plan, type Point } from './architecturalGeometry';
+import { bar, box, bunch, cylinder, gridSurface, lathe, pbrMat, relief, shape, stone, type Plan, type Point } from './architecturalGeometry';
 
 /**
  * 41. LINCOLN MEMORIAL · WASHINGTON, D.C. (林肯纪念堂)
@@ -28,11 +28,12 @@ type Batch = THREE.BufferGeometry[];
 export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
   const yuleMarble = stone(ctx, 0xf0ebe2, 0.42, 0.02, 'marble');
   const warmMarble = stone(ctx, 0xe2dbd0, 0.48, 0.02, 'marble');
-  const reliefMarble = stone(ctx, 0xd8d0c2, 0.56, 0.02, 'marble');
+  const reliefMarble = stone(ctx, 0xe1dbcf, 0.60, 0.0, 'marble');
   const graniteTerrace = stone(ctx, 0xb8b2a8, 0.78, 0.03, 'masonry');
   const darkRecess = stone(ctx, 0x3b3835, 0.82, 0.04, 'sandstone');
   const bronzeAccent = stone(ctx, 0x52493b, 0.40, 0.62, 'bronze');
   const chamberGlow = stone(ctx, 0xd8c9a8, 0.30, 0.08, 'architecturalGlass');
+  const sculptureMarble = pbrMat(ctx, { color: 0xe9e4d7, roughness: 0.61, surface: 'marble', scale: 2.4, bumpStrength: 0.011 });
 
   const add = (
     name: string,
@@ -262,6 +263,7 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
   // Daniel Chester French's monumental seated Abraham Lincoln statue (19 ft tall + 10 ft pedestal = ~0.92 u)
   const pedY = styloTopY;
   // Multi-tiered Georgia marble pedestal with plinth, recessed dado & cornice cap
+  statueGeos.push(box(1.04, 0.020, 0.85, 0, pedY + 0.010, -0.34));
   statueGeos.push(box(0.68, 0.06, 0.62, 0, pedY + 0.03, -0.34));
   statueGeos.push(box(0.58, 0.21, 0.52, 0, pedY + 0.165, -0.34));
   statueGeos.push(box(0.64, 0.045, 0.58, 0, pedY + 0.292, -0.34));
@@ -277,33 +279,90 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
     // Vertical carved Roman fasces bundle column on the front corner of each armrest
     statueGeos.push(cylinder(0.032, 0.032, 0.28, sx * 0.20, seatBaseY, -0.18, 10));
     statueGeos.push(cylinder(0.038, 0.038, 0.022, sx * 0.20, seatBaseY + 0.25, -0.18, 10));
+    for (let rod = 0; rod < 9; rod++) {
+      const a = rod * Math.PI * 2 / 9;
+      statueGeos.push(cylinder(0.006, 0.006, 0.232,
+        sx * 0.20 + 0.030 * Math.cos(a), seatBaseY + 0.018, -0.18 + 0.030 * Math.sin(a), 6));
+    }
   }
-  // Seated Abraham Lincoln figure: draped legs, boots, coat torso, outstretched arms on armrests, sculpted head
-  // Left & right legs + knees + lower shins + boots
-  statueGeos.push(box(0.11, 0.10, 0.22, -0.075, seatBaseY + 0.21, -0.25)); // Left thigh
-  statueGeos.push(box(0.11, 0.10, 0.22, 0.075, seatBaseY + 0.21, -0.24));  // Right thigh (slightly forward)
-  statueGeos.push(box(0.09, 0.20, 0.10, -0.078, seatBaseY + 0.10, -0.18)); // Left shin
-  statueGeos.push(box(0.09, 0.20, 0.10, 0.082, seatBaseY + 0.10, -0.15));  // Right shin stepped forward
-  statueGeos.push(box(0.095, 0.045, 0.12, -0.078, seatBaseY + 0.022, -0.14)); // Left boot
-  statueGeos.push(box(0.095, 0.045, 0.12, 0.082, seatBaseY + 0.022, -0.11));  // Right boot
-  // Coat torso, chest lapels & broad shoulders
-  statueGeos.push(box(0.24, 0.24, 0.17, 0, seatBaseY + 0.33, -0.38));
-  statueGeos.push(box(0.28, 0.09, 0.15, 0, seatBaseY + 0.42, -0.38));
-  // Left & right arms angling down onto the armrests with resting hands
+  const carve = (radii: Point, origin: Point, pitch = 0, yaw = 0) =>
+    new THREE.SphereGeometry(1, 18, 12).scale(...radii).rotateX(pitch).rotateY(yaw)
+      .translate(origin[0], seatBaseY + origin[1], origin[2]);
+  const drape = (centres: Point[], sections: Plan[]) => {
+    const contour = new THREE.CatmullRomCurve3(centres.map(p => new THREE.Vector3(...p)));
+    return gridSurface(28, 36, (u, v) => {
+      const centre = contour.getPoint(v);
+      const tangent = contour.getTangent(v);
+      const rotation = new THREE.Vector3().crossVectors(new THREE.Vector3(1, 0, 0), tangent).normalize();
+      const side = new THREE.Vector3().crossVectors(tangent, rotation);
+      const level = v * (sections.length - 1);
+      const previous = Math.min(sections.length - 2, Math.floor(level));
+      const [w0, d0] = sections[previous];
+      const [w1, d1] = sections[previous + 1];
+      const a = u * Math.PI * 2;
+      const fold = 1 + 0.095 * Math.sin(a * 4 + v * 8) + 0.055 * Math.cos(a * 7 - v * 12);
+      centre.addScaledVector(side, Math.cos(a) * fold * THREE.MathUtils.lerp(w0, w1, level - previous));
+      centre.addScaledVector(rotation, Math.sin(a) * fold * THREE.MathUtils.lerp(d0, d1, level - previous));
+      return [centre.x, seatBaseY + centre.y, centre.z];
+    });
+  };
+  statueGeos.push(
+    gridSurface(18, 8, (u, v) => [
+      (u - 0.5) * 0.44,
+      seatBaseY + 0.41 - 0.21 * v - 0.020 * Math.sin(u * Math.PI),
+      -0.487 + 0.015 * Math.cos(u * Math.PI * 11) * v,
+    ]),
+    carve([0.119, 0.123, 0.076], [0, 0.338, -0.377], -0.12),
+    carve([0.132, 0.056, 0.067], [0, 0.419, -0.373], -0.10),
+  );
   for (const sx of [-1, 1]) {
-    statueGeos.push(bar([sx * 0.13, seatBaseY + 0.41, -0.37], [sx * 0.18, seatBaseY + 0.30, -0.32], 0.058, 0.058));
-    statueGeos.push(bar([sx * 0.18, seatBaseY + 0.305, -0.32], [sx * 0.195, seatBaseY + 0.305, -0.19], 0.052, 0.052));
-    statueGeos.push(sphere(0.028, sx * 0.195, seatBaseY + 0.312, -0.17, 8, 8)); // Resting hand
+    const forward = sx > 0 ? 0.021 : 0;
+    const lapel: Plan[] = [[0.025, 0.455], [0.077, 0.426], [0.049, 0.394], [0.071, 0.386], [0.012, 0.318]];
+    const shoe = shape([[-0.057, 0.005], [0.061, 0.005], [0.071, 0.020],
+      [0.044, 0.033], [0.003, 0.050], [-0.046, 0.041]]);
+    statueGeos.push(
+      drape(
+        [[sx * 0.082, 0.039, -0.171 + forward], [sx * 0.080, 0.127, -0.172 + forward],
+          [sx * 0.081, 0.213, -0.181 + forward], [sx * 0.075, 0.231, -0.241],
+          [sx * 0.061, 0.232, -0.337]],
+        [[0.033, 0.029], [0.040, 0.041], [0.050, 0.044], [0.056, 0.048], [0.043, 0.036]],
+      ),
+      new THREE.ExtrudeGeometry(shoe, { depth: 0.069, bevelThickness: 0.005, bevelSize: 0.006, bevelSegments: 2 })
+        .translate(0, 0, -0.0345).rotateY(-Math.PI / 2 + sx * 0.14)
+        .translate(sx * 0.081, seatBaseY, -0.144 + forward),
+      drape(
+        [[sx * 0.197, 0.317, -0.191], [sx * 0.174, 0.312, -0.264],
+          [sx * 0.164, 0.324, -0.335], [sx * 0.126, 0.419, -0.365]],
+        [[0.022, 0.026], [0.028, 0.031], [0.036, 0.038], [0.040, 0.045]],
+      ),
+      relief(lapel.map(([x, y]): Plan => [sx * x, y]), 0.010).translate(0, seatBaseY, -0.304),
+      carve([0.023, sx > 0 ? 0.019 : 0.025, 0.023], [sx * 0.196, 0.319, -0.176]),
+    );
+    if (sx < 0) {
+      for (let finger = 0; finger < 4; finger++) {
+        statueGeos.push(carve([0.0045, 0.007, 0.016], [sx * 0.196 + (finger - 1.5) * 0.009, 0.310, -0.151], -0.18));
+      }
+    }
   }
-  // Neck, sculpted bearded head & hair crown
-  statueGeos.push(cylinder(0.038, 0.036, 0.06, 0, seatBaseY + 0.45, -0.36, 10));
-  statueGeos.push(sphere(0.068, 0, seatBaseY + 0.535, -0.35, 14, 12));
-  statueGeos.push(box(0.072, 0.065, 0.065, 0, seatBaseY + 0.505, -0.33)); // Beard & jaw silhouette
-  statueGeos.push(sphere(0.066, 0, seatBaseY + 0.558, -0.365, 12, 10));  // Hair crown
+  // Bowed, bearded head with a defined brow, nose and swept hairline.
+  statueGeos.push(
+    carve([0.031, 0.037, 0.027], [0, 0.465, -0.353]),
+    carve([0.046, 0.056, 0.041], [0, 0.535, -0.350], 0.15),
+    carve([0.034, 0.028, 0.028], [0, 0.501, -0.331], 0.29),
+    carve([0.044, 0.023, 0.038], [-0.005, 0.567, -0.360], 0.12, 0.15),
+    carve([0.010, 0.018, 0.012], [0, 0.524, -0.307], -0.28),
+    carve([0.022, 0.006, 0.008], [0, 0.511, -0.306]),
+  );
+  for (const sx of [-1, 1]) {
+    statueGeos.push(
+      carve([0.020, 0.006, 0.007], [sx * 0.022, 0.539, -0.314], 0, sx * 0.11),
+      carve([0.009, 0.018, 0.012], [sx * 0.043, 0.525, -0.35], -0.12),
+    );
+  }
 
   add('c04-inner-sanctuary-cella', cellaGeos, warmMarble, 'facade', [0, 0.15, -0.25]);
   add('c04-peristyle-coffered-ceiling', cofferGeos, reliefMarble, 'facade', [0, 0.55, 0]);
-  add('c05-seated-lincoln-monument', statueGeos, yuleMarble, 'facade', [0, 0.30, 0.15]);
+  add('c05-seated-lincoln-monument', statueGeos, sculptureMarble, 'facade', [0, 0.30, 0.15]);
   ctx.registerNightGlow(chamberGlow, 0xffd28a, 1.05, 0.06);
   add('c04-chamber-warm-backdrop', chamberLightGeos, chamberGlow, 'facade', [0, 0.18, -0.28], 'glazing');
 
@@ -329,26 +388,41 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
 
   const friezeMidY = entabY0 + architraveH + friezeH * 0.50;
   const corniceBossY = entabTop - 0.026;
+  const placeRelief = (geometry: THREE.BufferGeometry, x: number, y: number, z: number, rotY: number) =>
+    ornamentGeos.push(geometry.rotateY(rotY).translate(x, y, z));
   const pushWreath = (cx: number, cy: number, cz: number, rotY: number) => {
-    // 8-segment sculpted circular laurel wreath festoon + lower ribbon tie
-    const r = 0.044;
-    for (let s = 0; s < 8; s++) {
-      const a0 = (s / 8) * Math.PI * 2;
-      const a1 = ((s + 1) / 8) * Math.PI * 2;
-      const p0: Point = [Math.cos(a0) * r, Math.sin(a0) * r, 0];
-      const p1: Point = [Math.cos(a1) * r, Math.sin(a1) * r, 0];
-      ornamentGeos.push(bar(p0, p1, 0.016, 0.018).rotateY(rotY).translate(cx, cy, cz));
+    placeRelief(new THREE.TorusGeometry(0.041, 0.006, 6, 28).scale(0.90, 1, 0.72), cx, cy, cz, rotY);
+    for (let s = 0; s < 16; s++) {
+      const angle = s * Math.PI / 8;
+      const x = Math.cos(angle) * 0.038;
+      const y = Math.sin(angle) * 0.042;
+      placeRelief(
+        new THREE.SphereGeometry(1, 6, 4).scale(0.0055, 0.010, 0.004)
+          .rotateZ(angle + (s % 2 ? 0.56 : -0.56)).translate(x, y, 0.003),
+        cx, cy, cz, rotY,
+      );
     }
-    ornamentGeos.push(
-      new THREE.BoxGeometry(0.046, 0.014, 0.022).rotateY(rotY).translate(cx, cy - r - 0.008, cz),
-    );
+    for (const sign of [-1, 1]) {
+      placeRelief(bar([0, -0.039, 0], [sign * 0.019, -0.059, 0], 0.007, 0.006), cx, cy, cz, rotY);
+    }
+  };
+  const pushSwag = (x: number, y: number, z: number, rotY: number) => {
+    const points = Array.from({ length: 9 }, (_, index) => {
+      const u = index / 4 - 1;
+      return new THREE.Vector3(u * 0.057, 0.012 - 0.027 * (1 - u * u), 0);
+    });
+    const curve = new THREE.CatmullRomCurve3(points);
+    placeRelief(new THREE.TubeGeometry(curve, 12, 0.006, 6), x, y, z, rotY);
+    for (const sign of [-1, 1]) {
+      placeRelief(bar([sign * 0.057, 0.012, 0], [sign * 0.064, -0.013, 0], 0.007), x, y, z, rotY);
+    }
   };
 
   // 36 Carved State Wreath Festoons aligned above all 36 exterior columns + intermediate regulae & lion-head cornice bosses
   for (let i = 0; i < 12; i++) {
     const x = -hx + (i / 11) * xSpan;
     for (const sz of [-1, 1]) {
-      pushWreath(x, friezeMidY, sz * (COL_D / 2 + 0.068), sz > 0 ? 0 : Math.PI);
+      pushWreath(x, friezeMidY, sz * (COL_D / 2 + 0.063), sz > 0 ? 0 : Math.PI);
       // Regula guttae cleat under taenia
       reliefGeos.push(box(0.095, 0.020, 0.022, x, entabY0 + architraveH - 0.028, sz * (COL_D / 2 + 0.072)));
       // Carved lion-head water-spout boss along cornice sima
@@ -364,7 +438,7 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
   for (let j = 1; j <= 6; j++) {
     const z = -hz + (j / 7) * zSpan;
     for (const sx of [-1, 1]) {
-      pushWreath(sx * (COL_W / 2 + 0.068), friezeMidY, z, sx > 0 ? Math.PI / 2 : -Math.PI / 2);
+      pushWreath(sx * (COL_W / 2 + 0.063), friezeMidY, z, sx > 0 ? Math.PI / 2 : -Math.PI / 2);
       reliefGeos.push(box(0.022, 0.020, 0.095, sx * (COL_W / 2 + 0.072), entabY0 + architraveH - 0.028, z));
       reliefGeos.push(box(0.032, 0.036, 0.042, sx * (COL_W / 2 + 0.205), corniceBossY, z));
     }
@@ -393,7 +467,7 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
     for (const sz of [-1, 1]) {
       // Draped festoon swag tablet + vertical pilaster divider between states
       reliefGeos.push(box(0.18, 0.075, 0.022, px, atticMidY, sz * (atticD / 2 + 0.01)));
-      ornamentGeos.push(box(0.11, 0.024, 0.028, px, atticMidY - 0.012, sz * (atticD / 2 + 0.014)));
+      pushSwag(px, atticMidY - 0.005, sz * (atticD / 2 + 0.023), sz > 0 ? 0 : Math.PI);
       if (i > 0) {
         const divX = -atticW / 2 + (i / 16) * atticW;
         atticGeos.push(box(0.028, atticH - 0.06, 0.028, divX, atticMidY, sz * (atticD / 2 + 0.01)));
@@ -404,7 +478,7 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
     const pz = -atticD / 2 + ((j + 0.5) / 8) * atticD;
     for (const sx of [-1, 1]) {
       reliefGeos.push(box(0.022, 0.075, 0.18, sx * (atticW / 2 + 0.01), atticMidY, pz));
-      ornamentGeos.push(box(0.028, 0.024, 0.11, sx * (atticW / 2 + 0.014), atticMidY - 0.012, pz));
+      pushSwag(sx * (atticW / 2 + 0.023), atticMidY - 0.005, pz, sx > 0 ? Math.PI / 2 : -Math.PI / 2);
       if (j > 0) {
         const divZ = -atticD / 2 + (j / 8) * atticD;
         atticGeos.push(box(0.028, atticH - 0.06, 0.028, sx * (atticW / 2 + 0.01), atticMidY, divZ));
@@ -420,7 +494,7 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
 
   add('c06-doric-entablature-and-cornice', entabGeos, yuleMarble, 'crown', [0, 0.82, 0]);
   add('c06-entablature-carved-reliefs', reliefGeos, reliefMarble, 'facade', [0, 0.84, 0]);
-  add('c06-thirty-six-state-festoons', ornamentGeos, bronzeAccent, 'facade', [0, 0.86, 0], 'accent');
+  add('c06-thirty-six-state-festoons', ornamentGeos, reliefMarble, 'facade', [0, 0.84, 0]);
   add('c07-forty-eight-state-attic-parapet', atticGeos, yuleMarble, 'crown', [0, 1.25, 0]);
   add('c07-roof-skylight-recess', roofRecess, darkRecess, 'crown', [0, 1.32, 0], 'dark');
 }

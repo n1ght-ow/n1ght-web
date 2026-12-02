@@ -41,6 +41,7 @@ function buildSlantedVolume(
   denseZones: (u: number, v: number) => boolean,
   capBottom = false,
   capTop = true,
+  exposedSpans: Partial<Record<number, readonly [number, number] | false>> = {},
 ) {
   const bArr = [bot.c0, bot.c1, bot.c2, bot.c3];
   const tArr = [top.c0, top.c1, top.c2, top.c3];
@@ -54,8 +55,14 @@ function buildSlantedVolume(
   };
 
   for (let side = 0; side < 4; side++) {
+    const span = exposedSpans[side] ?? [0, 1];
+    if (span === false) continue;
     const next = (side + 1) % 4;
-    pushQuad(bArr[side], bArr[next], tArr[next], tArr[side]);
+    const [from, to] = span;
+    pushQuad(
+      bArr[side].clone().lerp(bArr[next], from), bArr[side].clone().lerp(bArr[next], to),
+      tArr[side].clone().lerp(tArr[next], to), tArr[side].clone().lerp(tArr[next], from),
+    );
   }
   if (capTop) pushQuad(tArr[0], tArr[1], tArr[2], tArr[3]);
   if (capBottom) pushQuad(bArr[3], bArr[2], bArr[1], bArr[0]);
@@ -66,10 +73,12 @@ function buildSlantedVolume(
   g.computeVertexNormals();
   glassBatch.push(g);
 
-  const ptOnFace = (side: number, u: number, v: number, liftOut = 0.018): Point => {
+  const ptOnFace = (side: number, u: number, v: number, liftOut = 0.006): Point => {
+    const span = exposedSpans[side];
+    const faceU = span ? THREE.MathUtils.lerp(span[0], span[1], u) : u;
     const next = (side + 1) % 4;
-    const pBot = bArr[side].clone().lerp(bArr[next], u);
-    const pTop = tArr[side].clone().lerp(tArr[next], u);
+    const pBot = bArr[side].clone().lerp(bArr[next], faceU);
+    const pTop = tArr[side].clone().lerp(tArr[next], faceU);
     const p = pBot.lerp(pTop, v);
     const e1 = bArr[next].clone().sub(bArr[side]);
     const e2 = tArr[side].clone().sub(bArr[side]);
@@ -79,6 +88,7 @@ function buildSlantedVolume(
   };
 
   for (let side = 0; side < 4; side++) {
+    if (exposedSpans[side] === false) continue;
     // Heavy corner edge box-columns + top/bottom belt chords
     diagridBatch.push(bar(ptOnFace(side, 0, 0), ptOnFace(side, 0, 1), 0.042, 0.042));
     diagridBatch.push(bar(ptOnFace(side, 0, 1), ptOnFace(side, 1, 1), 0.036, 0.036));
@@ -104,20 +114,20 @@ function buildSlantedVolume(
         const u1 = (c + 1) / cols;
         const um = (u0 + u1) * 0.5;
         const dense = denseZones(um, vm);
-        const wDia = dense ? 0.026 : 0.020;
+        const wDia = dense ? 0.020 : 0.013;
 
         // Primary X-diagrid cell + gusset node plate at intersection
         diagridBatch.push(bar(ptOnFace(side, u0, v0), ptOnFace(side, u1, v1), wDia, wDia));
         diagridBatch.push(bar(ptOnFace(side, u1, v0), ptOnFace(side, u0, v1), wDia, wDia));
-        const nodeP = ptOnFace(side, um, vm, 0.020);
-        diagridBatch.push(box(0.044, 0.044, 0.044, nodeP[0], nodeP[1], nodeP[2]));
+        const nodeP = ptOnFace(side, um, vm, 0.007);
+        diagridBatch.push(box(0.022, 0.022, 0.022, nodeP[0], nodeP[1], nodeP[2]));
 
         // Authentic Arup stress-adaptive sub-triangulation in high-stress cantilever knees & corners
         if (dense) {
-          diagridBatch.push(bar(ptOnFace(side, um, v0), ptOnFace(side, u1, vm), 0.016, 0.016));
-          diagridBatch.push(bar(ptOnFace(side, u1, vm), ptOnFace(side, um, v1), 0.016, 0.016));
-          diagridBatch.push(bar(ptOnFace(side, um, v1), ptOnFace(side, u0, vm), 0.016, 0.016));
-          diagridBatch.push(bar(ptOnFace(side, u0, vm), ptOnFace(side, um, v0), 0.016, 0.016));
+          diagridBatch.push(bar(ptOnFace(side, um, v0), ptOnFace(side, u1, vm), 0.010, 0.010));
+          diagridBatch.push(bar(ptOnFace(side, u1, vm), ptOnFace(side, um, v1), 0.010, 0.010));
+          diagridBatch.push(bar(ptOnFace(side, um, v1), ptOnFace(side, u0, vm), 0.010, 0.010));
+          diagridBatch.push(bar(ptOnFace(side, u0, vm), ptOnFace(side, um, v0), 0.010, 0.010));
         }
       }
     }
@@ -259,11 +269,14 @@ export function buildCctvHeadquarters(ctx: ArchitectureBuilderContext) {
     c2: new THREE.Vector3(0.76, T2_H, -1.14),
     c3: new THREE.Vector3(-1.22, T2_H, -1.14),
   };
-  buildSlantedVolume(arm1Bot, arm1Top, overGlass, overDiagrid, overMullions, 4, 5, (u, _v) => u > 0.25 && u < 0.85, true, true);
+  buildSlantedVolume(
+    arm1Bot, arm1Top, overGlass, overDiagrid, overMullions, 4, 5,
+    (u) => u > 0.25 && u < 0.85, true, true, { 0: [1.12 / 1.98, 1] },
+  );
 
-  const arm2Bot = rectQuad(-0.66, 0.02, 1.12, 1.88, OVERHANG_BOT_Y);
-  const arm2Top = rectQuad(-0.66, 0.02, 1.12, 1.88, T2_H);
-  buildSlantedVolume(arm2Bot, arm2Top, overGlass, overDiagrid, overMullions, 3, 4, () => true, true, true);
+  const arm2Bot = rectQuad(-0.66, 0.49, 1.12, 0.94, OVERHANG_BOT_Y);
+  const arm2Top = rectQuad(-0.66, 0.49, 1.12, 0.94, T2_H);
+  buildSlantedVolume(arm2Bot, arm2Top, overGlass, overDiagrid, overMullions, 3, 4, () => true, true, true, { 2: false });
 
   // Exposed structural steel belly coffer truss grid & iconic triple circular glass-floor viewing oculus portals (悬空圆窗)!
   overBelly.push(box(1.12, 0.055, 1.12, -0.66, OVERHANG_BOT_Y - 0.028, -0.56));

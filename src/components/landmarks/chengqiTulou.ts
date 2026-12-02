@@ -69,8 +69,8 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
   const timberCorridor = stone(ctx, 0x6b452e, 0.76, 0.03, 'timber');
   const darkTimber = stone(ctx, 0x3b261b, 0.78, 0.03, 'timber');
   const crimsonHall = stone(ctx, 0x8c2a22, 0.56, 0.04, 'lacquer');
-  const clayTile = stone(ctx, 0x484d53, 0.68, 0.06, 'masonry');
-  const ridgeGrey = stone(ctx, 0x797c80, 0.72, 0.04, 'sandstone');
+  const clayTile = stone(ctx, 0x555451, 0.82, 0.0, 'sandstone');
+  const ridgeGrey = stone(ctx, 0x66615b, 0.86, 0.0, 'sandstone');
   const courtyardStone = stone(ctx, 0xb2a99c, 0.86, 0.02, 'sandstone');
   const plaqueGold = stone(ctx, 0xd9ad45, 0.28, 0.72, 'gildedMetal');
   const warmWindow = stone(ctx, 0x453526, 0.30, 0.12, 'architecturalGlass');
@@ -130,12 +130,48 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
   const roofOuterGeos: Batch = [];
   const ridgeGeos: Batch = [];
 
-  earthGeos.push(annularWall(OUTER_R, OUTER_R - 0.12, 3.36, 0.27, OUTER_H, 72));
+  const wallRadius = (y: number) => THREE.MathUtils.lerp(OUTER_R, OUTER_R - 0.12, (y - 0.27) / (OUTER_H - 0.27));
+  const windowY = (floor: number) => 0.24 + (floor + 0.45) * 0.34;
+  const baysOuter = 72;
+  const windowAngles = Array.from({ length: baysOuter / 2 }, (_, i) => i * 4 * Math.PI / baysOuter)
+    .filter(a => Math.abs(Math.sin(a) - 1) > 0.05);
+  const addEarthCourse = (y0: number, y1: number, segments: number, start = 0, sweep = Math.PI * 2) => {
+    // Separate the perpendicular faces so shading is continuous across the stacked earth courses.
+    const section = [[3.36, y0], [wallRadius(y0), y0], [wallRadius(y1), y1], [3.36, y1], [3.36, y0]];
+    for (let j = 0; j < section.length - 1; j++) {
+      const points = section.slice(j, j + 2).map(([r, y]) => new THREE.Vector2(r, y));
+      earthGeos.push(new THREE.LatheGeometry(points, segments, start, sweep));
+    }
+  };
+
+  // Form continuous earth courses above and below each row of through-wall shutters.
+  const windowHalfH = 0.065;
+  const upperLevels = [2, 3];
+  let courseY = 0.27;
+  for (const floor of upperLevels) {
+    const wy = windowY(floor);
+    const low = wy - windowHalfH;
+    const high = wy + windowHalfH;
+    addEarthCourse(courseY, low, 144);
+    const halfAngle = 0.055 / wallRadius(wy);
+    const angles = windowAngles.map(a => THREE.MathUtils.euclideanModulo(Math.PI / 2 - a, Math.PI * 2)).sort((a, b) => a - b);
+    for (let i = 0; i < angles.length; i++) {
+      const start = angles[i] + halfAngle;
+      const next = (angles[i + 1] ?? angles[0] + Math.PI * 2) - halfAngle;
+      addEarthCourse(low, high, Math.ceil((next - start) * 24), start, next - start);
+      for (const edge of [angles[i] - halfAngle, angles[i] + halfAngle]) {
+        const radius = (wallRadius(wy) + 3.36) / 2;
+        earthGeos.push(new THREE.BoxGeometry(0.013, windowHalfH * 2, wallRadius(wy) - 3.36)
+          .translate(0, wy, radius).rotateY(edge));
+      }
+    }
+    courseY = high;
+  }
+  addEarthCourse(courseY, OUTER_H, 144);
   // Horizontal rammed-earth lift seams (夯筑层理)
-  for (let h = 0.48; h < OUTER_H; h += 0.28) {
-    const t = (h - 0.27) / (OUTER_H - 0.27);
-    const rBand = THREE.MathUtils.lerp(OUTER_R, OUTER_R - 0.12, t) + 0.010;
-    earthGeos.push(annularWall(rBand, rBand, rBand - 0.025, h, h + 0.020, 72));
+  for (const h of [0.48, 0.76, 1.24, 1.57]) {
+    const rBand = wallRadius(h) + 0.002;
+    earthGeos.push(annularWall(rBand, rBand, rBand - 0.009, h, h + 0.008, 144));
   }
 
   // Interior 4-story open balustraded timber corridor galleries (3.00 .. 3.38)
@@ -151,7 +187,6 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
     }
   }
 
-  const baysOuter = 72;
   for (let i = 0; i < baysOuter; i++) {
     const a = (i / baysOuter) * Math.PI * 2;
     const cx = Math.cos(a) * 3.005;
@@ -176,15 +211,14 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
 
     // Authentic exterior defensive windows ONLY on 3rd & 4th floors with dark timber frame, vertical security bars & rain hood
     if (i % 2 === 0 && Math.abs(Math.sin(a) - 1) > 0.05) {
-      for (const fIdx of [2, 3]) {
-        const wy = 0.24 + (fIdx + 0.45) * 0.34;
-        const t = (wy - 0.27) / (OUTER_H - 0.27);
-        const wr = THREE.MathUtils.lerp(OUTER_R, OUTER_R - 0.12, t) + 0.008;
+      for (const fIdx of upperLevels) {
+        const wy = windowY(fIdx);
+        const wr = wallRadius(wy) - 0.017;
         const wx = Math.cos(a) * wr;
         const wz = Math.sin(a) * wr;
         const rotY = -a + Math.PI / 2;
         windowGeos.push(
-          new THREE.BoxGeometry(0.11, 0.13, 0.026).rotateY(rotY).translate(wx, wy, wz),
+          new THREE.BoxGeometry(0.11, 0.13, 0.018).translate(0, 0, -0.075).rotateY(rotY).translate(wx, wy, wz),
         );
         // Timber lintel, sill, jambs, central vertical defense mullion & tiny rain hood
         darkWoodDetailGeos.push(
@@ -253,15 +287,15 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
 
   // Sweeping overhanging annular outer clay-tile roof + dense radial tile ribs (瓦垄)
   const outerRidgeY = 1.98;
-  roofOuterGeos.push(annularPitchedRoof(OUTER_R + 0.24, 3.34, 2.74, OUTER_H - 0.04, outerRidgeY, OUTER_H - 0.06, 72));
-  ridgeGeos.push(annularWall(3.38, 3.36, 3.30, outerRidgeY - 0.01, outerRidgeY + 0.055, 72));
+  roofOuterGeos.push(annularPitchedRoof(OUTER_R + 0.24, 3.34, 2.74, OUTER_H - 0.04, outerRidgeY, OUTER_H - 0.06, 144));
+  ridgeGeos.push(annularWall(3.36, 3.355, 3.32, outerRidgeY - 0.01, outerRidgeY + 0.029, 144));
 
-  for (let i = 0; i < 72; i++) {
-    const a = (i / 72) * Math.PI * 2;
+  for (let i = 0; i < 240; i++) {
+    const a = (i / 240) * Math.PI * 2;
     const pOut: Point = [Math.cos(a) * (OUTER_R + 0.22), OUTER_H - 0.028, Math.sin(a) * (OUTER_R + 0.22)];
     const pMid: Point = [Math.cos(a) * 3.34, outerRidgeY + 0.012, Math.sin(a) * 3.34];
     const pIn: Point = [Math.cos(a) * 2.76, OUTER_H - 0.048, Math.sin(a) * 2.76];
-    ridgeGeos.push(bar(pOut, pMid, 0.014, 0.014), bar(pMid, pIn, 0.014, 0.014));
+    roofOuterGeos.push(bar(pOut, pMid, 0.011, 0.011), bar(pMid, pIn, 0.011, 0.011));
   }
 
   add('c02-outer-rammed-earth-wall', earthGeos, rammedEarth, 'structure', [0, 0.15, 0]);

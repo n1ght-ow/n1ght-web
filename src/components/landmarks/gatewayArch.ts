@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ArchitectureBuilderContext, ArchLayer } from './architectureBuilders';
-import { bar, box, bunch, cylinder, sphere, stone, type Point } from './architecturalGeometry';
+import { bar, box, bunch, cylinder, footprint, sphere, stone, type Plan, type Point } from './architecturalGeometry';
 
 /**
  * 40. GATEWAY ARCH · ST. LOUIS (圣路易斯大拱门)
@@ -142,7 +142,7 @@ function buildLoftedArchSkin(frames: ArchFrame[], scale = 1.0): THREE.BufferGeom
 
 export function buildGatewayArch(ctx: ArchitectureBuilderContext) {
   const stainlessSteel = stone(ctx, 0xd8dee4, 0.20, 0.88, 'brushedMetal');
-  const seamSteel = stone(ctx, 0x8f9aa4, 0.34, 0.78, 'brushedMetal');
+  const seamSteel = stone(ctx, 0xaeb6be, 0.29, 0.79, 'brushedMetal');
   const darkTrim = stone(ctx, 0x2c343d, 0.40, 0.68, 'wroughtIron');
   const plazaGranite = stone(ctx, 0xa8a49c, 0.80, 0.04, 'masonry');
   const curbGranite = stone(ctx, 0x8d887f, 0.74, 0.05, 'masonry');
@@ -171,7 +171,11 @@ export function buildGatewayArch(ctx: ArchitectureBuilderContext) {
   const poolGeos: Batch = [];
   const museumGlassGeos: Batch = [];
 
-  parkGeos.push(box(9.8, 0.08, 4.1, 0, 0.04, 0));
+  parkGeos.push(footprint([
+    [-5.25, -2.05], [5.25, -2.05], [5.25, 2.05], [1.70, 2.05],
+    [1.70, 0.69], [-1.70, 0.69], [-1.70, 2.05], [-5.25, 2.05],
+  ], 0, 0.08));
+  parkGeos.push(box(3.40, 0.024, 1.36, 0, 0.012, 1.37));
   // Central granite promenade strip linking North & South legs with scored joint ribs
   plazaGeos.push(box(8.9, 0.10, 1.38, 0, 0.05, 0));
   for (let p = -8; p <= 8; p++) {
@@ -185,13 +189,15 @@ export function buildGatewayArch(ctx: ArchitectureBuilderContext) {
     curbGeos.push(box(0.16, 0.075, 1.18, sx * 1.78, 0.075, 1.24));
   }
 
-  // Twin North & South landscaped reflecting ponds flanking the central promenade
+  // Informal ponds beyond the north and south legs, within the cropped park landscape.
   for (const sx of [-1, 1]) {
-    poolGeos.push(box(2.25, 0.03, 0.88, sx * 2.55, 0.075, 1.25));
-    curbGeos.push(box(2.36, 0.045, 0.07, sx * 2.55, 0.082, 0.80));
-    curbGeos.push(box(2.36, 0.045, 0.07, sx * 2.55, 0.082, 1.70));
-    curbGeos.push(box(0.07, 0.045, 0.96, sx * 2.55 - 1.15, 0.082, 1.25));
-    curbGeos.push(box(0.07, 0.045, 0.96, sx * 2.55 + 1.15, 0.082, 1.25));
+    const pond: Plan[] = Array.from({ length: 42 }, (_, i) => {
+      const a = i * Math.PI / 21;
+      const x = 4.82 + 0.37 * Math.cos(a) * (1 + 0.09 * Math.sin(a * 3));
+      const z = 0.16 + (0.83 + 0.13 * Math.cos(a * 2)) * Math.sin(a) + 0.12 * Math.cos(a);
+      return [sx * x, z];
+    });
+    poolGeos.push(footprint(pond, 0.079, 0.003));
   }
 
   // 2018 Sunken West Entrance to the Museum at the Gateway Arch (-Z side facing Old Courthouse)
@@ -232,9 +238,9 @@ export function buildGatewayArch(ctx: ArchitectureBuilderContext) {
   for (let i = 2; i < segments; i += 2) {
     const f0 = frames[i];
     const f1 = frames[Math.min(segments, i + 1)];
-    const [a0, b0, c0] = triangleVertices(f0, 1.007);
-    const [a1, b1, c1] = triangleVertices(f1, 1.007);
-    const tThin = 0.18;
+    const [a0, b0, c0] = triangleVertices(f0, 1.0015);
+    const [a1, b1, c1] = triangleVertices(f1, 1.0015);
+    const tThin = 0.047;
     const pa1 = a0.clone().lerp(a1, tThin);
     const pb1 = b0.clone().lerp(b1, tThin);
     const pc1 = c0.clone().lerp(c1, tThin);
@@ -256,15 +262,6 @@ export function buildGatewayArch(ctx: ArchitectureBuilderContext) {
     g.setIndex(idx);
     g.computeVertexNormals();
     seamGeos.push(g);
-  }
-
-  // Crisp razor edge seam fillets tracing the 3 longitudinal triangle vertices (intrados spine + 2 extrados edges)
-  for (let i = 0; i < segments; i += 2) {
-    const v0 = triangleVertices(frames[i], 1.006);
-    const v1 = triangleVertices(frames[Math.min(segments, i + 2)], 1.006);
-    for (let k = 0; k < 3; k++) {
-      seamGeos.push(bar([v0[k].x, v0[k].y, v0[k].z], [v1[k].x, v1[k].y, v1[k].z], 0.011, 0.011));
-    }
   }
 
   // Grounded granite-and-stainless triangular footing plinths & recessed base access doors at both North & South legs
@@ -289,33 +286,34 @@ export function buildGatewayArch(ctx: ArchitectureBuilderContext) {
   const beaconGeos: Batch = [];
 
   for (let w = 0; w < 16; w++) {
-    const frac = (w - 7.5) / 8.5;
-    const idx = Math.round(segments * 0.5 + frac * 7.6);
-    const f = frames[Math.max(1, Math.min(segments - 1, idx))];
-    const [vIn, vPos, vNeg] = triangleVertices(f, 1.011);
-    for (const vOut of [vPos, vNeg]) {
-      const pWin = vIn.clone().lerp(vOut, 0.62);
+    const frame = segments * 0.5 + (w - 7.5) * 0.94;
+    const base = Math.floor(frame);
+    const f0 = frames[base];
+    const f1 = frames[base + 1];
+    const frac = frame - base;
+    const corners0 = triangleVertices(f0);
+    const corners1 = triangleVertices(f1);
+    const tangent = f0.tangent.clone().lerp(f1.tangent, frac).normalize();
+    for (const edge of [1, 2]) {
+      const vIn = corners0[0].clone().lerp(corners1[0], frac);
+      const vOut = corners0[edge].clone().lerp(corners1[edge], frac);
       const faceDir = vOut.clone().sub(vIn).normalize();
-      const faceNormal = new THREE.Vector3().crossVectors(f.tangent, faceDir).normalize();
+      const faceNormal = new THREE.Vector3().crossVectors(tangent, faceDir).normalize();
       if (faceNormal.z * vOut.z < 0) faceNormal.negate();
+      const pWin = vIn.lerp(vOut, 0.62).addScaledVector(faceNormal, 0.002);
+      const up = new THREE.Vector3().crossVectors(faceNormal, tangent);
       const quat = new THREE.Quaternion().setFromRotationMatrix(
-        new THREE.Matrix4().makeBasis(f.tangent, faceDir, faceNormal),
+        new THREE.Matrix4().makeBasis(tangent, up, faceNormal),
       );
       // Outer recessed stainless steel bezel surround
       winFrameGeos.push(
-        new THREE.BoxGeometry(0.044, 0.028, 0.011)
+        new THREE.BoxGeometry(0.031, 0.011, 0.005)
           .applyQuaternion(quat)
           .translate(pWin.x, pWin.y, pWin.z),
       );
       // Glazed rectangular observation slit pane
       windowGeos.push(
-        new THREE.BoxGeometry(0.036, 0.019, 0.015)
-          .applyQuaternion(quat)
-          .translate(pWin.x, pWin.y, pWin.z),
-      );
-      // Center vertical steel divider mullion inside each slit window
-      winFrameGeos.push(
-        new THREE.BoxGeometry(0.005, 0.022, 0.018)
+        new THREE.BoxGeometry(0.0276, 0.0072, 0.006)
           .applyQuaternion(quat)
           .translate(pWin.x, pWin.y, pWin.z),
       );

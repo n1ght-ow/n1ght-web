@@ -12,7 +12,7 @@ import { bar, box, bunch, cylinder, lathe, sphere, stone, type Plan, type Point 
  *   an open-lattice central steel elevator core carrying 3 panoramic glass elevator capsules
  * - 24 radial cantilevered structural steel ribs under the saucer belly
  * - 2018 Century Project angled floor-to-ceiling cantilevered observation glass, 48-panel outward-canting
- *   open-air glass barriers, 12 Skyriser leaning glass benches, revolving Loupe glass ring & Galaxy Gold halo roof.
+ *   open-air glass barriers, Skyriser leaning glass benches, revolving Loupe glass ring & white halo roof.
  * Scale: 184.4 m -> 7.376 world units (UNIT = 0.04 -> 25 m = 1.0 u).
  */
 const UNIT = 0.04;
@@ -35,11 +35,15 @@ function legRadiusAtY(y: number): number {
 
 export function buildSpaceNeedle(ctx: ArchitectureBuilderContext) {
   const astronautWhite = stone(ctx, 0xedeae2, 0.36, 0.24, 'wroughtIron');
-  const galaxyGold = stone(ctx, 0xe8d9be, 0.38, 0.28, 'wroughtIron');
   const steelFrame = stone(ctx, 0xcfd4d8, 0.32, 0.58, 'brushedMetal');
   const darkCore = stone(ctx, 0x454d56, 0.56, 0.38, 'wroughtIron');
   const darkTrim = stone(ctx, 0x242b34, 0.40, 0.58, 'wroughtIron');
   const glassObs = stone(ctx, 0x5c829a, 0.12, 0.30, 'architecturalGlass');
+  const observationBarrier = stone(ctx, 0x92bccd, 0.16, 0.05, 'architecturalGlass');
+  observationBarrier.transparent = true;
+  observationBarrier.opacity = 0.50;
+  observationBarrier.depthWrite = false;
+  observationBarrier.side = THREE.DoubleSide;
   const plazaConcrete = stone(ctx, 0x9fa3a6, 0.82, 0.04, 'masonry');
   const beaconRed = stone(ctx, 0xd8322a, 0.25, 0.20, 'glazedCeramic');
 
@@ -233,6 +237,7 @@ export function buildSpaceNeedle(ctx: ArchitectureBuilderContext) {
   const saucerHalo: Batch = [];
   const saucerGlass: Batch = [];
   const saucerTrim: Batch = [];
+  const saucerBarrier: Batch = [];
 
   // Underbelly sculpted conical dish & rotating Loupe soffit
   const underbellyProfile: Plan[] = [
@@ -249,11 +254,11 @@ export function buildSpaceNeedle(ctx: ArchitectureBuilderContext) {
   // 24 radial cantilevered structural steel floor ribs visible under the saucer belly!
   for (let r = 0; r < 24; r++) {
     const a = (r / 24) * Math.PI * 2;
-    const pInner: Point = [Math.cos(a) * 0.26, DECK_Y - 0.42, Math.sin(a) * 0.26];
-    const pMid: Point = [Math.cos(a) * 0.56, DECK_Y - 0.34, Math.sin(a) * 0.56];
-    const pOuter: Point = [Math.cos(a) * (SAUCER_R * 0.98), DECK_Y - 0.11, Math.sin(a) * (SAUCER_R * 0.98)];
-    saucerTrim.push(bar(pInner, pMid, 0.020, 0.036));
-    saucerTrim.push(bar(pMid, pOuter, 0.018, 0.034));
+    for (let k = 0; k < 3; k++) {
+      const underside = ([radius, offset]: Plan): Point =>
+        [Math.cos(a) * radius, DECK_Y - 0.111 + offset, Math.sin(a) * radius];
+      saucerShell.push(bar(underside(underbellyProfile[k]), underside(underbellyProfile[k + 1]), 0.014, 0.020));
+    }
   }
   // Translucent revolving Loupe glass floor ring inset into the saucer underbelly rim
   saucerGlass.push(cylinder(SAUCER_R * 0.82, SAUCER_R * 0.93, 0.022, 0, DECK_Y - 0.14, 0, 48));
@@ -282,7 +287,11 @@ export function buildSpaceNeedle(ctx: ArchitectureBuilderContext) {
   const obsY1 = obsY0 + 0.205;
   saucerGlass.push(cylinder(SAUCER_R * 0.72, SAUCER_R * 0.79, obsY1 - obsY0, 0, obsY0, 0, 48));
   // 48 outward-canting (11°) frameless open-air glass barrier panels & clamp stanchions
-  saucerGlass.push(cylinder(SAUCER_R * 0.96, SAUCER_R * 1.05, 0.125, 0, obsY0, 0, 48));
+  const barrierR = SAUCER_R * 0.976;
+  const barrierH = 0.125;
+  const barrierLean = Math.tan(THREE.MathUtils.degToRad(11));
+  saucerBarrier.push(new THREE.CylinderGeometry(barrierR + barrierLean * barrierH, barrierR, barrierH, 48, 1, true)
+    .translate(0, obsY0 + barrierH / 2, 0));
   for (let i = 0; i < 48; i++) {
     const a = (i / 48) * Math.PI * 2;
     // Inner structural mullion fin every 2nd panel
@@ -299,8 +308,8 @@ export function buildSpaceNeedle(ctx: ArchitectureBuilderContext) {
     // Outer glass barrier base steel clamp stanchion
     saucerTrim.push(
       bar(
-        [Math.cos(a) * SAUCER_R * 0.955, obsY0, Math.sin(a) * SAUCER_R * 0.955],
-        [Math.cos(a) * SAUCER_R * 0.995, obsY0 + 0.055, Math.sin(a) * SAUCER_R * 0.995],
+        [Math.cos(a) * barrierR, obsY0, Math.sin(a) * barrierR],
+        [Math.cos(a) * (barrierR + barrierLean * 0.035), obsY0 + 0.035, Math.sin(a) * (barrierR + barrierLean * 0.035)],
         0.008,
         0.012,
       ),
@@ -317,7 +326,7 @@ export function buildSpaceNeedle(ctx: ArchitectureBuilderContext) {
     }
   }
 
-  // Iconic overhanging Galaxy Gold halo roof disk with 36 radial roof rib fins & louvered mechanical mezzanine
+  // Overhanging halo in Astronaut White, restored after the anniversary repaint.
   const roofProfile: Plan[] = [
     [SAUCER_R * 0.76, 0.0],
     [SAUCER_R * 1.01, 0.012],
@@ -328,19 +337,8 @@ export function buildSpaceNeedle(ctx: ArchitectureBuilderContext) {
     [0.08, 0.255],
   ];
   saucerHalo.push(lathe(roofProfile, 0, obsY1, 0, 48));
-  // 36 radial halo roof rib fins & perimeter roof maintenance handrail
+  // The roof skin meets the perimeter fascia without raised dark seams across the top.
   saucerTrim.push(cylinder(SAUCER_R * 1.00, SAUCER_R * 0.98, 0.026, 0, obsY1 + 0.025, 0, 48));
-  for (let f = 0; f < 36; f++) {
-    const a = (f / 36) * Math.PI * 2;
-    saucerTrim.push(
-      bar(
-        [Math.cos(a) * SAUCER_R * 0.48, obsY1 + 0.17, Math.sin(a) * SAUCER_R * 0.48],
-        [Math.cos(a) * SAUCER_R * 0.99, obsY1 + 0.052, Math.sin(a) * SAUCER_R * 0.99],
-        0.010,
-        0.016,
-      ),
-    );
-  }
   // Louvered dark ring around upper mechanical penthouse drum
   saucerTrim.push(cylinder(0.32, 0.29, 0.042, 0, obsY1 + 0.185, 0, 24));
 
@@ -384,8 +382,9 @@ export function buildSpaceNeedle(ctx: ArchitectureBuilderContext) {
   beaconGeos.push(sphere(0.016, 0, TOTAL_H - 0.016, 0, 10, 8));
 
   add('c05-top-house-saucer-shell', saucerShell, astronautWhite, 'crown', [0, 0.95, 0]);
-  add('c05-galaxy-gold-halo-roof', saucerHalo, galaxyGold, 'crown', [0, 1.02, 0]);
+  add('c05-astronaut-white-halo-roof', saucerHalo, astronautWhite, 'crown', [0, 1.02, 0]);
   add('c06-century-project-observation-glass', saucerGlass, glassObs, 'crown', [0, 0.98, 0], 'glazing');
+  add('c06-open-air-leaning-glass-barrier', saucerBarrier, observationBarrier, 'crown', [0, 0.98, 0], 'glazing');
   add('c07-saucer-mullions-and-halo-trim', saucerTrim, darkTrim, 'crown', [0, 1.05, 0], 'dark');
   add('c08-crown-antenna-spire', spireGeos, steelFrame, 'crown', [0, 1.55, 0], 'accent');
   ctx.registerNightGlow(beaconRed, 0xff3b30, 1.6, 0.25);

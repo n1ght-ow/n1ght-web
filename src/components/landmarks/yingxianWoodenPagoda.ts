@@ -72,8 +72,8 @@ function octagonalPagodaEave(
 ): THREE.BufferGeometry {
   const positions: number[] = [];
   const indices: number[] = [];
-  const uSteps = 7;
-  const vSteps = 7;
+  const uSteps = 14;
+  const vSteps = 16;
 
   for (let side = 0; side < 8; side++) {
     const baseVertex = positions.length / 3;
@@ -217,28 +217,28 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
       const a0 = rot + (side / 8) * Math.PI * 2;
       const a1 = rot + ((side + 1) / 8) * Math.PI * 2;
       // Curved clay tile ribs (瓦垄), Wadang eave tile ends (瓦当), and radial rafters (檐椽)
-      const ribs = 6;
+      const ribs = 14;
+      const roofPoint = (u: number, v: number, offset: number) => {
+        const [x, y, z] = evalPagodaRoofPt(botR, topR, y0, y1, dx, dz, sag, lift, side, u, v);
+        return new THREE.Vector3(x, y + offset, z);
+      };
       for (let k = 1; k < ribs; k++) {
         const u = k / ribs;
         const p0 = evalPagodaRoofPt(botR, topR, y0, y1, dx, dz, sag, lift, side, u, 0.0);
-        const pm = evalPagodaRoofPt(botR, topR, y0, y1, dx, dz, sag, lift, side, u, 0.5);
-        const p1 = evalPagodaRoofPt(botR, topR, y0, y1, dx, dz, sag, lift, side, u, 0.96);
-        tileRibGeos.push(
-          bar([p0[0], p0[1] + 0.011, p0[2]], [pm[0], pm[1] + 0.011, pm[2]], 0.013, 0.013),
-          bar([pm[0], pm[1] + 0.011, pm[2]], [p1[0], p1[1] + 0.011, p1[2]], 0.013, 0.013),
-        );
-        ridgeGeos.push(box(0.022, 0.022, 0.022, p0[0], p0[1] + 0.008, p0[2]));
+        const course = Array.from({ length: 9 }, (_, i) => roofPoint(u, i * 0.12, 0.005));
+        tileRibGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(course), 16, 0.008, 5));
+        ridgeGeos.push(box(0.018, 0.017, 0.018, p0[0], p0[1] + 0.005, p0[2]));
 
         const rxIn = dx + THREE.MathUtils.lerp(Math.cos(a0), Math.cos(a1), u) * rafterInR;
         const rzIn = dz + THREE.MathUtils.lerp(Math.sin(a0), Math.sin(a1), u) * rafterInR;
         rafterGeos.push(bar([rxIn, rafterY, rzIn], [p0[0] * 0.96 + dx * 0.04, p0[1] - 0.016, p0[2] * 0.96 + dz * 0.04], 0.014, 0.016));
       }
-      // Corner upturned ridge beasts (吻兽)
+      const hip = Array.from({ length: 13 }, (_, i) => roofPoint(0, i / 12, 0.012));
+      ridgeGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hip), 24, 0.019, 7));
+      // Corner beasts seat directly on the hip cap.
       for (let b = 0; b < 3; b++) {
-        const f = 0.08 + b * 0.08;
-        const r = THREE.MathUtils.lerp(botR * 1.03, topR, f);
-        const by = THREE.MathUtils.lerp(y0 + lift + 0.02, y1 + 0.02, f) + 0.022;
-        ridgeGeos.push(box(0.020, 0.032, 0.020, dx + Math.cos(a0) * r, by + 0.016, dz + Math.sin(a0) * r));
+        const p = roofPoint(0, 0.045 + b * 0.07, 0.032);
+        ridgeGeos.push(box(0.020, 0.030, 0.020, p.x, p.y, p.z));
       }
     }
   };
@@ -369,17 +369,6 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
       const subR = BASE_DIA * 0.5 + 0.24;
       roofGeos.push(octagonalPagodaEave(subR, st.wallR + 0.08, subY0, subY1, dx, dz, 0.03, 0.06));
       addEaveDetail(subR, st.wallR + 0.08, subY0, subY1, dx, dz, 0.03, 0.06, st.colR, subY0 - 0.01);
-      for (let i = 0; i < 8; i++) {
-        const a = rot + (i / 8) * Math.PI * 2;
-        ridgeGeos.push(
-          bar(
-            [dx + Math.cos(a) * subR * 1.042, subY0 + 0.065, dz + Math.sin(a) * subR * 1.042],
-            [dx + Math.cos(a) * (st.wallR + 0.08), subY1 + 0.015, dz + Math.sin(a) * (st.wallR + 0.08)],
-            0.03,
-            0.036,
-          ),
-        );
-      }
     }
 
     const eaveY0 = yTop + 0.05;
@@ -388,17 +377,6 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
       const eaveY1 = eaveY0 + 0.26;
       roofGeos.push(octagonalPagodaEave(st.eaveR, nextSt.wallR + 0.04, eaveY0, eaveY1, dx, dz, 0.042, 0.085));
       addEaveDetail(st.eaveR, nextSt.wallR + 0.04, eaveY0, eaveY1, dx, dz, 0.042, 0.085, st.colR, yTop + 0.03);
-      for (let i = 0; i < 8; i++) {
-        const a = rot + (i / 8) * Math.PI * 2;
-        ridgeGeos.push(
-          bar(
-            [dx + Math.cos(a) * st.eaveR * 1.042, eaveY0 + 0.09, dz + Math.sin(a) * st.eaveR * 1.042],
-            [dx + Math.cos(a) * (nextSt.wallR + 0.04), eaveY1 + 0.018, dz + Math.sin(a) * (nextSt.wallR + 0.04)],
-            0.034,
-            0.04,
-          ),
-        );
-      }
 
       // Concealed structural mezzanine band (暗层)
       const [ndx, ndz] = driftAt(si + 1);
@@ -409,13 +387,6 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
       const apexY = 5.55;
       roofGeos.push(octagonalPagodaEave(st.eaveR, 0.09, eaveY0, apexY, dx, dz, 0.09, 0.11));
       addEaveDetail(st.eaveR, 0.09, eaveY0, apexY, dx, dz, 0.09, 0.11, st.colR, yTop + 0.03);
-      for (let i = 0; i < 8; i++) {
-        const a = rot + (i / 8) * Math.PI * 2;
-        const pBot: Point = [dx + Math.cos(a) * st.eaveR * 1.042, eaveY0 + 0.115, dz + Math.sin(a) * st.eaveR * 1.042];
-        const pMid: Point = [dx + Math.cos(a) * st.eaveR * 0.48, THREE.MathUtils.lerp(eaveY0, apexY, 0.48) - 0.045, dz + Math.sin(a) * st.eaveR * 0.48];
-        const pTop: Point = [dx + Math.cos(a) * 0.09, apexY + 0.02, dz + Math.sin(a) * 0.09];
-        ridgeGeos.push(bar(pBot, pMid, 0.036, 0.044), bar(pMid, pTop, 0.032, 0.04));
-      }
     }
   }
 
