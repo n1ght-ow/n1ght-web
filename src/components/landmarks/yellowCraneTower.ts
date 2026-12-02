@@ -192,7 +192,12 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
   const marbleGeos: Batch = [];
   const bronzeGeos: Batch = [];
 
-  podiumGeos.push(box(4.5, 0.24, 4.5, 0, 0.12, 0));
+  podiumGeos.push(
+    box(4.5, 0.24, 4.5, 0, 0.12, 0),
+    // Compact south forecourt granite apron clear of the south stairs (z=1.72..2.14)
+    box(1.96, 0.24, 0.56, 0, 0.12, 2.50),
+    box(2.04, 0.04, 0.60, 0, 0.24, 2.50),
+  );
   marbleGeos.push(
     box(3.56, 0.06, 3.56, 0, 0.27, 0),
     box(3.44, 0.18, 3.44, 0, 0.39, 0),
@@ -236,17 +241,17 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
     const sin = Math.sin(a);
     for (let st = 0; st < 8; st++) {
       const t = st / 8;
-      const dist = 1.72 + t * 0.52;
+      const dist = 1.72 + t * 0.40;
       const h = THREE.MathUtils.lerp(PODIUM_H, 0.08, t);
-      const stepW = side % 2 === 0 ? 0.96 : 0.085;
-      const stepD = side % 2 === 0 ? 0.085 : 0.96;
+      const stepW = side % 2 === 0 ? 0.96 : 0.075;
+      const stepD = side % 2 === 0 ? 0.075 : 0.96;
       podiumGeos.push(box(stepW, h, stepD, sin * dist, h / 2, cos * dist));
     }
     for (const sSide of [-0.52, 0.52]) {
       const x0 = sin * 1.72 + cos * sSide;
       const z0 = cos * 1.72 - sin * sSide;
-      const x1 = sin * 2.26 + cos * sSide;
-      const z1 = cos * 2.26 - sin * sSide;
+      const x1 = sin * 2.14 + cos * sSide;
+      const z1 = cos * 2.14 - sin * sSide;
       marbleGeos.push(
         bar([x0, PODIUM_H + 0.09, z0], [x1, 0.28, z1], 0.06, 0.14),
         box(0.075, 0.22, 0.075, x1, 0.28, z1),
@@ -254,18 +259,18 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
     }
   }
 
-  // Iconic bronze Yellow Crane sculpture ("归鹤") on south forecourt plinth
+  // Iconic bronze Yellow Crane sculpture ("归鹤") on dedicated south forecourt plinth clear of stairs
   const cx = 0;
-  const cz = 2.02;
+  const cz = 2.48;
   marbleGeos.push(
-    cylinder(0.18, 0.21, 0.12, cx, 0.24, cz, 12),
-    cylinder(0.14, 0.16, 0.08, cx, 0.36, cz, 12),
+    cylinder(0.20, 0.23, 0.12, cx, 0.26, cz, 12),
+    cylinder(0.15, 0.17, 0.09, cx, 0.38, cz, 12),
   );
   bronzeGeos.push(
-    sphere(0.055, cx, 0.47, cz, 8, 6),
-    bar([cx - 0.03, 0.50, cz], [cx - 0.14, 0.62, cz + 0.03], 0.020, 0.014),
-    bar([cx + 0.03, 0.50, cz], [cx + 0.14, 0.62, cz + 0.03], 0.020, 0.014),
-    bar([cx, 0.51, cz + 0.02], [cx, 0.66, cz + 0.06], 0.014, 0.014),
+    sphere(0.056, cx, 0.50, cz, 8, 6),
+    bar([cx - 0.03, 0.53, cz], [cx - 0.14, 0.65, cz + 0.03], 0.022, 0.015),
+    bar([cx + 0.03, 0.53, cz], [cx + 0.14, 0.65, cz + 0.03], 0.022, 0.015),
+    bar([cx, 0.54, cz + 0.02], [cx, 0.69, cz + 0.06], 0.015, 0.015),
   );
 
   add('c01-snake-hill-granite-base', podiumGeos, graniteBase, 'foundation', [0, -0.55, 0]);
@@ -447,12 +452,12 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
         const frontTipZ = Math.cos(ang) * (dist + gableD * 0.44);
         plaqueGeos.push(box(0.032, 0.095, 0.032, frontTipX, gTopY - 0.055, frontTipZ));
 
-        const gScreenX = Math.sin(ang) * (dist + gableD * 0.48);
-        const gScreenZ = Math.cos(ang) * (dist + gableD * 0.48);
+        const gScreenX = Math.sin(ang) * (dist + gableD * 0.41);
+        const gScreenZ = Math.cos(ang) * (dist + gableD * 0.41);
         dougongGeos.push(
-          new THREE.BoxGeometry(gableW * 0.23, st.roofH * 0.14, 0.018)
+          new THREE.BoxGeometry(gableW * 0.21, st.roofH * 0.13, 0.018)
             .rotateY(ang)
-            .translate(gScreenX, eaveY0 + st.roofH * 0.34, gScreenZ),
+            .translate(gScreenX, eaveY0 + st.roofH * 0.25, gScreenZ),
         );
       }
 

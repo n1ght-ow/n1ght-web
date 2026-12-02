@@ -176,17 +176,31 @@ export function buildTowerOfBuddhistIncense(ctx: ArchitectureBuilderContext) {
   const paraW = podTop + 0.06;
   const paraH = 0.18;
   trimGeos.push(box(paraW + 0.06, 0.065, paraW + 0.06, 0, PLATFORM_H + 0.015, 0));
-  const addPlatformRail = (x0: number, z0: number, x1: number, z1: number, count: number, outX: number, outZ: number) => {
+  const addPlatformRail = (
+    x0: number,
+    z0: number,
+    x1: number,
+    z1: number,
+    count: number,
+    outX: number,
+    outZ: number,
+    yBase = PLATFORM_H,
+    withSpouts = true,
+  ) => {
     for (let k = 0; k <= count; k++) {
       const f = k / count;
       const px = THREE.MathUtils.lerp(x0, x1, f);
       const pz = THREE.MathUtils.lerp(z0, z1, f);
       trimGeos.push(
-        box(0.052, paraH + 0.05, 0.052, px, PLATFORM_H + paraH * 0.5 + 0.05, pz),
-        sphere(0.028, px, PLATFORM_H + paraH + 0.09, pz, 8, 6),
-        // Projecting stone drain spout (螭首)
-        box(outX ? 0.11 : 0.032, 0.028, outZ ? 0.11 : 0.032, px + outX * 0.075, PLATFORM_H - 0.01, pz + outZ * 0.075),
+        box(0.052, paraH + 0.05, 0.052, px, yBase + paraH * 0.5 + 0.05, pz),
+        sphere(0.028, px, yBase + paraH + 0.09, pz, 8, 6),
       );
+      if (withSpouts) {
+        trimGeos.push(
+          // Projecting stone drain spout (螭首)
+          box(outX ? 0.11 : 0.032, 0.028, outZ ? 0.11 : 0.032, px + outX * 0.075, yBase - 0.01, pz + outZ * 0.075),
+        );
+      }
       if (k < count) {
         const nx = THREE.MathUtils.lerp(x0, x1, (k + 1) / count);
         const nz = THREE.MathUtils.lerp(z0, z1, (k + 1) / count);
@@ -195,9 +209,9 @@ export function buildTowerOfBuddhistIncense(ctx: ArchitectureBuilderContext) {
         const len = Math.hypot(nx - px, nz - pz);
         const isX = Math.abs(nx - px) > Math.abs(nz - pz);
         trimGeos.push(
-          box(isX ? len : 0.038, 0.028, isX ? 0.038 : len, mx, PLATFORM_H + 0.05, mz),
-          box(isX ? len - 0.03 : 0.022, 0.095, isX ? 0.022 : len - 0.03, mx, PLATFORM_H + 0.115, mz),
-          box(isX ? len : 0.044, 0.028, isX ? 0.044 : len, mx, PLATFORM_H + 0.185, mz),
+          box(isX ? len : 0.038, 0.028, isX ? 0.038 : len, mx, yBase + 0.05, mz),
+          box(isX ? len - 0.03 : 0.022, 0.095, isX ? 0.022 : len - 0.03, mx, yBase + 0.115, mz),
+          box(isX ? len : 0.044, 0.028, isX ? 0.044 : len, mx, yBase + 0.185, mz),
         );
       }
     }
@@ -240,9 +254,12 @@ export function buildTowerOfBuddhistIncense(ctx: ArchitectureBuilderContext) {
   const midLandingZ = 2.22;
   podiumGeos.push(box(2.10, midLandingY - 0.14, 0.96, 0, 0.14 + (midLandingY - 0.14) / 2, midLandingZ));
   trimGeos.push(box(2.18, 0.075, 1.04, 0, midLandingY + 0.02, midLandingZ));
-  // Balustrade framing the mid-landing front overlook
-  addPlatformRail(-1.02, midLandingZ + 0.48, -0.44, midLandingZ + 0.48, 2, 0, 1);
-  addPlatformRail(0.44, midLandingZ + 0.48, 1.02, midLandingZ + 0.48, 2, 0, 1);
+  // Balustrade framing the mid-landing front overlook seated cleanly at midLandingY
+  const midRailY = midLandingY + 0.02;
+  addPlatformRail(-1.02, midLandingZ + 0.48, -0.44, midLandingZ + 0.48, 2, 0, 1, midRailY, false);
+  addPlatformRail(0.44, midLandingZ + 0.48, 1.02, midLandingZ + 0.48, 2, 0, 1, midRailY, false);
+  addPlatformRail(-1.02, midLandingZ - 0.46, -1.02, midLandingZ + 0.48, 2, -1, 0, midRailY, false);
+  addPlatformRail(1.02, midLandingZ - 0.46, 1.02, midLandingZ + 0.48, 2, 1, 0, midRailY, false);
 
   // True semicircular arched south stone portal (券门) with stone voussoirs, recessed crimson doors & gilded door studs
   const archOuter: Plan[] = [[-0.46, 0.14], [0.46, 0.14], [0.46, 0.90], [-0.46, 0.90]];

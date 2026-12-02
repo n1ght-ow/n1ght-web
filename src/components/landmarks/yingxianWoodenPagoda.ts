@@ -271,7 +271,8 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
       const isCardinal = i % 2 === 0;
       const wLen = Math.hypot(nx - cx, nz - cz) * (isCardinal ? 0.42 : 0.28);
       const wH = st.visH * (isCardinal ? 0.66 : 0.46);
-      const winR = st.wallR * 0.945;
+      // (mx - dx) / st.colR already carries the cos(π/8) apothem factor, so multiply by >1.00 to seat flush on the wall face
+      const winR = st.wallR * 1.008;
       const vx = dx + ((mx - dx) / st.colR) * winR;
       const vz = dz + ((mz - dz) / st.colR) * winR;
       const wy = st.y0 + (isCardinal ? wH * 0.5 + 0.04 : st.visH * 0.46);

@@ -167,19 +167,19 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
   const structuralWebs: Batch = [];
 
   spiralWallGeos.push(
-    buildHelicalParapetBand(5.2, 54, 0.48, 2.34, 1.22, 1.58, 0.31, 0.18, rotX, rotZ),
+    buildHelicalParapetBand(4.95, 54, 0.48, 2.26, 1.22, 1.565, 0.31, 0.18, rotX, rotZ),
   );
-  // Crisp helical top drip-lip trim running smoothly along the entire 5.2-turn spiral crest!
+  // Crisp helical top drip-lip trim running smoothly along the entire spiral crest!
   spiralSeamGeos.push(
-    buildHelicalParapetBand(5.2, 54, 0.781, 2.641, 1.291, 1.651, 0.012, 0.024, rotX, rotZ, 0.002),
+    buildHelicalParapetBand(4.95, 54, 0.781, 2.561, 1.291, 1.636, 0.012, 0.024, rotX, rotZ, 0.002),
   );
   // Subtle concrete expansion-joint vertical score lines spaced around the spiraling outer parapet skin
   const scoreSteps = 48;
   for (let i = 0; i < scoreSteps; i++) {
     const t = (i + 0.5) / scoreSteps;
-    const angle = t * 5.2 * Math.PI * 2 + 0.45;
-    const y0 = THREE.MathUtils.lerp(0.48, 2.34, t);
-    const rBot = THREE.MathUtils.lerp(1.22, 1.58, t) + 0.0015;
+    const angle = t * 4.95 * Math.PI * 2 + 0.45;
+    const y0 = THREE.MathUtils.lerp(0.48, 2.26, t);
+    const rBot = THREE.MathUtils.lerp(1.22, 1.565, t) + 0.0015;
     const rTop = rBot + 0.068;
     spiralSeamGeos.push(
       bar(
@@ -191,16 +191,16 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
     );
   }
 
-  // Crowning top horizontal 6th-level parapet drum (y = 2.34 -> 2.74, r = 1.58 -> 1.66) + crisp lip molding
+  // Crowning top horizontal 6th-level parapet drum (y = 2.34 -> 2.74, r = 1.60 -> 1.675) proud of the spiral turn
   const topCapProfile: Plan[] = [
     [1.40, 2.34],
-    [1.58, 2.34],
-    [1.66, 2.74],
+    [1.60, 2.34],
+    [1.675, 2.74],
     [1.44, 2.74],
     [1.40, 2.34],
   ];
   spiralWallGeos.push(lathe(topCapProfile, rotX, 0, rotZ, 64));
-  spiralSeamGeos.push(cylinder(1.665, 1.665, 0.026, rotX, 2.725, rotZ, 64));
+  spiralSeamGeos.push(cylinder(1.68, 1.68, 0.026, rotX, 2.725, rotZ, 64));
 
   // Recessed continuous glazed clerestory drum tucked inside the white concrete spiral bands
   clerestoryGlass.push(cylinder(1.06, 1.40, 1.98, rotX, 0.54, rotZ, 48));

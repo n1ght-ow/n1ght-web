@@ -25,9 +25,11 @@ interface SpineSample {
 
 function wallSpinePoint(t: number): [number, number, number] {
   const x = THREE.MathUtils.lerp(-4.65, 4.65, t);
-  const climb = t <= 0.80
-    ? 0.42 + 2.28 * Math.pow(t / 0.80, 1.32) + 0.14 * Math.sin(t * Math.PI * 2.1)
-    : 2.70 - 0.62 * Math.pow((t - 0.80) / 0.20, 1.15);
+  const climb = t <= 0
+    ? 0.42 + t * 0.45 + 0.14 * Math.sin(t * Math.PI * 2.1)
+    : t <= 0.80
+      ? 0.42 + 2.28 * Math.pow(t / 0.80, 1.32) + 0.14 * Math.sin(t * Math.PI * 2.1)
+      : 2.70 - 0.62 * Math.pow((t - 0.80) / 0.20, 1.15);
   const z = -0.85 * Math.sin(t * Math.PI * 1.45 - 0.45) + 0.32 * Math.cos(t * Math.PI * 2.0);
   return [x, climb, z];
 }
@@ -236,14 +238,18 @@ export function buildBadalingGreatWall(ctx: ArchitectureBuilderContext) {
   // 1. SUPPORTING YANSHAN MOUNTAIN RIDGE (承托山脊)
   mountain.side = THREE.DoubleSide;
   const ridgeHalfW = 2.65;
-  const uSegs = 46;
+  const uSegs = 50;
   const vSegs = 16;
+  const uMin = -0.055;
+  const uMax = 1.055;
+  const evalTerrainU = (uFrac: number) => THREE.MathUtils.lerp(uMin, uMax, uFrac);
   const evalTerrainY = (u: number, s: number, sy: number) => {
     const drop = Math.pow(Math.abs(s), 1.45) * (s < 0 ? 1.85 : 1.55);
     const crag = 0.07 * Math.sin(u * 23 + s * 7.5) * Math.abs(s) + 0.04 * Math.cos(u * 41 - s * 11);
     return Math.max(0.06, sy - 0.12 - drop + crag);
   };
-  const terrainGeo = gridSurface(uSegs, vSegs, (u, v) => {
+  const terrainGeo = gridSurface(uSegs, vSegs, (uFrac, v) => {
+    const u = evalTerrainU(uFrac);
     const [sx, sy, sz] = wallSpinePoint(u);
     const s = v * 2 - 1;
     return [sx, evalTerrainY(u, s, sy), sz + s * ridgeHalfW];
@@ -255,7 +261,7 @@ export function buildBadalingGreatWall(ctx: ArchitectureBuilderContext) {
     const pos: number[] = [];
     const idx: number[] = [];
     for (let i = 0; i <= steps; i++) {
-      const u = isVEdge ? i / steps : fixedVal;
+      const u = evalTerrainU(isVEdge ? i / steps : fixedVal);
       const v = isVEdge ? fixedVal : i / steps;
       const [sx, sy, sz] = wallSpinePoint(u);
       const s = v * 2 - 1;
@@ -348,6 +354,10 @@ export function buildBadalingGreatWall(ctx: ArchitectureBuilderContext) {
         idx.push(a + 2, b + 2, b + 3, a + 2, b + 3, a + 3);
       }
     }
+    // Close west (i=0, normal -T) and east (i=segCount, normal +T) cross-section end caps with outward winding
+    idx.push(0, 1, 2, 0, 2, 3);
+    const e = segCount * 4;
+    idx.push(e + 0, e + 3, e + 2, e + 0, e + 2, e + 1);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setIndex(idx);

@@ -137,7 +137,7 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
   const door = rect(-2.55, 2.55, 2.55, 10.45);
   back.holes.push(shape(door));
   vest.push(new THREE.ExtrudeGeometry(back, { depth: 1.13, bevelEnabled: false }).translate(0, 0, -7.13),
-    box(24.9, 39.27, 7.28, 0, 19.77, -11.46));
+    box(24.9, 39.27, 5.80, 0, 19.77, -10.72));
   const openingTrim: Geometry[] = [];
   const openingRecess: Geometry[] = [relief(rect(-2.94, 2.94, 2.80, 10.74), .10).translate(0, 0, -7.78)];
   for (const sign of [-1, 1]) {
@@ -284,7 +284,7 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
   for (let i = -26; i <= 26; i++) lowerCrown.push(box(.17, .165, .21, i * .46, 15.81, .82));
   lowerCrown.push(relief([[-7.31, 16.48], [7.31, 16.48], [-.14, 19.05]], 1.22).translate(0, 0, -.60));
   for (const [x, y] of [[-4.85, 17.31], [0, 17.83], [4.85, 17.31]] as const) {
-    lowerCrown.push(cylinder(.34, .34, .10, x, y, -.42, 24).rotateX(Math.PI / 2));
+    lowerCrown.push(cylinder(.34, .34, .10, 0, 0, 0, 24).rotateX(Math.PI / 2).translate(x, y, -.42));
     for (let petal = 0; petal < 8; petal++) {
       const a = petal * TURN / 8;
       lowerCrown.push(sphere(.10, x + Math.cos(a) * .39, y + Math.sin(a) * .39, -.40, 8, 6));
@@ -320,7 +320,7 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
         .translate(0, 0, -2.63),
       relief([[sign * 7.46, 31.06], [sign * 5.89, 31.06], [sign * 5.79, 34.1],
         [sign * 6.72, 33.46]], 2.48).translate(0, 0, -2.63),
-      cylinder(.46, .46, .12, sign * 8.72, 31.95, -1.34, 24).rotateX(Math.PI / 2),
+      cylinder(.46, .46, .12, 0, 0, 0, 24).rotateX(Math.PI / 2).translate(sign * 8.72, 31.95, -1.34),
       ...Array.from({ length: 8 }, (_, petal) => {
         const a = petal * TURN / 8;
         return sphere(.11, sign * 8.72 + Math.cos(a) * .52, 31.95 + Math.sin(a) * .52, -1.32, 8, 6);

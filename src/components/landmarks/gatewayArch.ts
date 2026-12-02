@@ -320,12 +320,18 @@ export function buildGatewayArch(ctx: ArchitectureBuilderContext) {
     }
   }
 
-  // Pair of red aircraft warning beacons atop the flat 17 ft extrados crown at the apex
-  const apexFrame = frames[Math.floor(segments / 2)];
-  const [, apexPos, apexNeg] = triangleVertices(apexFrame, 1.0);
-  const apexTop = apexPos.clone().lerp(apexNeg, 0.5);
-  beaconGeos.push(sphere(0.018, apexTop.x - 0.14, apexTop.y + 0.022, apexTop.z, 10, 8));
-  beaconGeos.push(sphere(0.018, apexTop.x + 0.14, apexTop.y + 0.022, apexTop.z, 10, 8));
+  // Pair of red aircraft warning beacons mounted on slim stainless stanchions atop the curved 17 ft extrados crown
+  const midIdx = Math.floor(segments / 2);
+  for (const offset of [-2, 2]) {
+    const bFrame = frames[midIdx + offset];
+    const [, bPos, bNeg] = triangleVertices(bFrame, 1.0);
+    const bSurf = bPos.clone().lerp(bNeg, 0.5);
+    winFrameGeos.push(
+      cylinder(0.011, 0.015, 0.016, bSurf.x, bSurf.y - 0.004, bSurf.z, 8),
+      cylinder(0.005, 0.006, 0.022, bSurf.x, bSurf.y + 0.010, bSurf.z, 8),
+    );
+    beaconGeos.push(sphere(0.012, bSurf.x, bSurf.y + 0.036, bSurf.z, 10, 8));
+  }
 
   ctx.registerNightGlow(obsGlass, 0xffd28a, 1.05, 0.06);
   add('c06-apex-observation-windows', windowGeos, obsGlass, 'crown', [0, 0.98, 0], 'glazing');

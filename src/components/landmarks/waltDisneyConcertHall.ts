@@ -249,13 +249,13 @@ export function buildWaltDisneyConcertHall(ctx: ArchitectureBuilderContext) {
   coreGeos.push(box(4.30, 2.55, 3.30, -0.15, 2.05, -0.22));
   coreGeos.push(box(2.80, 0.72, 2.40, -0.10, 3.45, -0.35));
 
-  // Warm Douglas-fir interior sculptural "tree trunk" columns visible right behind the Grand Ave glass atrium!
+  // Warm Douglas-fir interior sculptural "tree trunk" columns recessed cleanly inside the Grand Ave glass atrium
   for (const [fx, fz] of [
-    [0.12, 1.62],
-    [1.34, 1.56],
-    [1.82, 0.76],
+    [0.42, 1.24],
+    [1.14, 1.30],
+    [1.60, 0.68],
   ] as const) {
-    firTreeGeos.push(cylinder(0.11, 0.16, 1.68, fx, 0.54, fz, 12));
+    firTreeGeos.push(cylinder(0.10, 0.14, 1.52, fx, 0.54, fz, 12));
   }
 
   // Grand Avenue (+Z), 1st Street (+X) & BP Hall (-X) recessed canted glass walls
@@ -312,14 +312,14 @@ export function buildWaltDisneyConcertHall(ctx: ArchitectureBuilderContext) {
       topSkew: 0.16,
     },
     {
-      origin: [-0.28, 0.68, 1.88],
+      origin: [-0.52, 0.68, 1.72],
       yaw: -0.14,
-      width: 2.95,
+      width: 2.38,
       height: 2.98,
       leanTop: -0.42,
-      bellyCurve: -0.48,
-      verticalBow: 0.38,
-      twist: -0.22,
+      bellyCurve: -0.44,
+      verticalBow: 0.30,
+      twist: -0.18,
       topSkew: -0.18,
     },
     {

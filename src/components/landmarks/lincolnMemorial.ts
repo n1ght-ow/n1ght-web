@@ -307,56 +307,66 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
     });
   };
   statueGeos.push(
+    // American flag draped across the marble chair back behind Lincoln
     gridSurface(18, 8, (u, v) => [
       (u - 0.5) * 0.44,
       seatBaseY + 0.41 - 0.21 * v - 0.020 * Math.sin(u * Math.PI),
       -0.487 + 0.015 * Math.cos(u * Math.PI * 11) * v,
     ]),
-    carve([0.119, 0.123, 0.076], [0, 0.338, -0.377], -0.12),
-    carve([0.132, 0.056, 0.067], [0, 0.419, -0.373], -0.10),
+    // Lean, dignified seated torso: tapered waist, tailored frock-coat chest & broad classical shoulders
+    drape(
+      [[0, 0.19, -0.375], [0, 0.27, -0.378], [0, 0.355, -0.372], [0, 0.435, -0.365]],
+      [[0.088, 0.058], [0.082, 0.054], [0.098, 0.062], [0.114, 0.058]],
+    ),
+    carve([0.118, 0.044, 0.056], [0, 0.432, -0.368], -0.08), // Broad draped frock-coat shoulders
+    // Open coat-tail drapery descending between knees and chair seat
+    box(0.145, 0.11, 0.12, 0, seatBaseY + 0.215, -0.32),
+    // Vest waistcoat front & bow-tie cravat collar
+    carve([0.052, 0.082, 0.030], [0, 0.355, -0.324], -0.10),
+    carve([0.028, 0.013, 0.016], [0, 0.446, -0.332]),
   );
   for (const sx of [-1, 1]) {
-    const forward = sx > 0 ? 0.021 : 0;
-    const lapel: Plan[] = [[0.025, 0.455], [0.077, 0.426], [0.049, 0.394], [0.071, 0.386], [0.012, 0.318]];
+    const forward = sx > 0 ? 0.024 : 0;
+    const lapel: Plan[] = [[0.022, 0.456], [0.072, 0.428], [0.046, 0.394], [0.068, 0.382], [0.018, 0.302]];
     const shoe = shape([[-0.057, 0.005], [0.061, 0.005], [0.071, 0.020],
       [0.044, 0.033], [0.003, 0.050], [-0.046, 0.041]]);
     statueGeos.push(
       drape(
-        [[sx * 0.082, 0.039, -0.171 + forward], [sx * 0.080, 0.127, -0.172 + forward],
-          [sx * 0.081, 0.213, -0.181 + forward], [sx * 0.075, 0.231, -0.241],
-          [sx * 0.061, 0.232, -0.337]],
-        [[0.033, 0.029], [0.040, 0.041], [0.050, 0.044], [0.056, 0.048], [0.043, 0.036]],
+        [[sx * 0.076, 0.039, -0.171 + forward], [sx * 0.075, 0.127, -0.172 + forward],
+          [sx * 0.078, 0.215, -0.181 + forward], [sx * 0.072, 0.232, -0.244],
+          [sx * 0.058, 0.228, -0.340]],
+        [[0.031, 0.028], [0.038, 0.039], [0.046, 0.042], [0.050, 0.044], [0.040, 0.034]],
       ),
       new THREE.ExtrudeGeometry(shoe, { depth: 0.069, bevelThickness: 0.005, bevelSize: 0.006, bevelSegments: 2 })
         .translate(0, 0, -0.0345).rotateY(-Math.PI / 2 + sx * 0.14)
-        .translate(sx * 0.081, seatBaseY, -0.144 + forward),
+        .translate(sx * 0.076, seatBaseY, -0.144 + forward),
       drape(
-        [[sx * 0.197, 0.317, -0.191], [sx * 0.174, 0.312, -0.264],
-          [sx * 0.164, 0.324, -0.335], [sx * 0.126, 0.419, -0.365]],
-        [[0.022, 0.026], [0.028, 0.031], [0.036, 0.038], [0.040, 0.045]],
+        [[sx * 0.194, 0.312, -0.192], [sx * 0.170, 0.310, -0.264],
+          [sx * 0.156, 0.330, -0.335], [sx * 0.114, 0.425, -0.365]],
+        [[0.020, 0.024], [0.026, 0.029], [0.033, 0.035], [0.037, 0.041]],
       ),
-      relief(lapel.map(([x, y]): Plan => [sx * x, y]), 0.010).translate(0, seatBaseY, -0.304),
-      carve([0.023, sx > 0 ? 0.019 : 0.025, 0.023], [sx * 0.196, 0.319, -0.176]),
+      relief(lapel.map(([x, y]): Plan => [sx * x, y]), 0.012).translate(0, seatBaseY, -0.312),
+      carve([0.021, sx > 0 ? 0.018 : 0.023, 0.022], [sx * 0.194, 0.314, -0.176]),
     );
     if (sx < 0) {
       for (let finger = 0; finger < 4; finger++) {
-        statueGeos.push(carve([0.0045, 0.007, 0.016], [sx * 0.196 + (finger - 1.5) * 0.009, 0.310, -0.151], -0.18));
+        statueGeos.push(carve([0.0045, 0.007, 0.016], [sx * 0.194 + (finger - 1.5) * 0.009, 0.306, -0.151], -0.18));
       }
     }
   }
-  // Bowed, bearded head with a defined brow, nose and swept hairline.
+  // Contemplative, lean, bearded Lincoln head with sculpted cheekbones, chin beard, brow & swept hair
   statueGeos.push(
-    carve([0.031, 0.037, 0.027], [0, 0.465, -0.353]),
-    carve([0.046, 0.056, 0.041], [0, 0.535, -0.350], 0.15),
-    carve([0.034, 0.028, 0.028], [0, 0.501, -0.331], 0.29),
-    carve([0.044, 0.023, 0.038], [-0.005, 0.567, -0.360], 0.12, 0.15),
-    carve([0.010, 0.018, 0.012], [0, 0.524, -0.307], -0.28),
-    carve([0.022, 0.006, 0.008], [0, 0.511, -0.306]),
+    carve([0.025, 0.042, 0.024], [0, 0.474, -0.354]), // Elongated neck
+    carve([0.040, 0.054, 0.038], [0, 0.542, -0.350], 0.14), // Lean cranium & face
+    carve([0.029, 0.026, 0.025], [0, 0.506, -0.332], 0.28), // Sculpted chin beard
+    carve([0.042, 0.024, 0.039], [-0.004, 0.576, -0.358], 0.10, 0.12), // Swept hair volume
+    carve([0.009, 0.017, 0.012], [0, 0.532, -0.311], -0.26), // Aquiline nose bridge
+    carve([0.020, 0.005, 0.008], [0, 0.517, -0.310]), // Mouth line
   );
   for (const sx of [-1, 1]) {
     statueGeos.push(
-      carve([0.020, 0.006, 0.007], [sx * 0.022, 0.539, -0.314], 0, sx * 0.11),
-      carve([0.009, 0.018, 0.012], [sx * 0.043, 0.525, -0.35], -0.12),
+      carve([0.018, 0.006, 0.007], [sx * 0.020, 0.547, -0.317], 0, sx * 0.10),
+      carve([0.008, 0.017, 0.011], [sx * 0.039, 0.533, -0.350], -0.10),
     );
   }
 

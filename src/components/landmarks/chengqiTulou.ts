@@ -395,17 +395,22 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
   // ── 4. Ring 4: Central Ancestral Hall (中心祖堂) with Fujian Swallowtail Upturned Ridge ──
   const hallGeos: Batch = [];
   const hallCols: Batch = [];
+  const hallStoneBases: Batch = [];
   const hallRoofGeos: Batch = [];
   const hallRidgeGeos: Batch = [];
 
   hallGeos.push(
     box(0.94, 0.50, 0.74, 0, 0.20 + 0.25, 0),
-    box(0.56, 0.04, 0.20, 0, 0.18, 0.50), // front stone approach step
   );
-  // Crimson veranda columns with stone bases + lattice ancestral screen doors facing south (+Z)
+  // Two-step granite approach stair descending from ancestral hall plinth rim (avoids coplanar z-fighting at y=0.20)
+  hallStoneBases.push(
+    box(0.56, 0.06, 0.14, 0, 0.11, 0.72),
+    box(0.56, 0.11, 0.14, 0, 0.135, 0.60),
+  );
+  // Crimson veranda columns with carved granite bases + lattice ancestral screen doors facing south (+Z)
   for (const sx of [-0.42, -0.14, 0.14, 0.42]) {
-    hallCols.push(cylinder(0.020, 0.018, 0.50, sx, 0.20, 0.46, 8));
-    portalGeos.push(cylinder(0.028, 0.026, 0.025, sx, 0.20, 0.46, 8));
+    hallCols.push(cylinder(0.020, 0.018, 0.475, sx, 0.225, 0.46, 8));
+    hallStoneBases.push(cylinder(0.030, 0.028, 0.030, sx, 0.20, 0.46, 8));
   }
   hallCols.push(
     box(0.92, 0.055, 0.055, 0, 0.68, 0.46), // front veranda architrave beam
@@ -427,6 +432,7 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
   );
 
   add('c08-central-ancestral-hall', hallGeos, darkTimber, 'structure', [0, 0.55, 0]);
+  add('c08-ancestral-hall-stone-bases', hallStoneBases, stoneFoundation, 'foundation', [0, 0.45, 0]);
   add('c08-ancestral-hall-veranda', hallCols, crimsonHall, 'facade', [0, 0.58, 0]);
   add('c08-ancestral-hall-tile-roof', hallRoofGeos, clayTile, 'crown', [0, 1.25, 0]);
   add('c08-ancestral-swallowtail-ridge', hallRidgeGeos, ridgeGrey, 'crown', [0, 1.30, 0]);

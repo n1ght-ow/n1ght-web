@@ -76,8 +76,8 @@ export function buildFallingwater(ctx: ArchitectureBuilderContext) {
   const evalCliffY = (u: number, v: number) => {
     const x = THREE.MathUtils.lerp(-2.95, 2.95, u);
     const z = THREE.MathUtils.lerp(-2.45, 0.70, v);
-    const northRise = Math.pow(1 - v, 1.5) * 1.45;
-    const eastRidge = Math.max(0, (x + 0.6) / 3.6) * 0.65 * (1 - 0.35 * v);
+    const northRise = Math.pow(1 - v, 1.45) * 1.16;
+    const eastRidge = Math.max(0, (x + 0.6) / 3.6) * 0.52 * (1 - 0.35 * v);
     const streamCarve = Math.exp(-Math.pow((x - 0.15) / 1.15, 2)) * 0.42 * v;
     const ledgeRipple = 0.08 * Math.sin(x * 3.1 + z * 2.2) + 0.05 * Math.cos(z * 5.0);
     return { x, z, y: Math.max(0.18, 0.96 + northRise + eastRidge - streamCarve + ledgeRipple) };
@@ -298,15 +298,22 @@ export function buildFallingwater(ctx: ArchitectureBuilderContext) {
   slabGeos.push(box(1.96, 0.065, 0.06, 0.02, yRoof + 0.01, 0.26));
 
   // Iconic stepped concrete covered stairway canopy climbing north (-Z) up the hillside toward the Guest House!
+  const canopyPierGeos: Batch = [];
   for (let s = 0; s < 5; s++) {
     const sy = 2.52 + s * 0.18;
     const sz = -1.42 - s * 0.22;
     slabGeos.push(box(0.56, 0.065, 0.28, -0.78, sy, sz));
-    const rockY = evalCliffY((-1.04 + 2.95) / 5.9, (sz + 2.45) / 3.15).y;
-    masonryGeos.push(box(0.09, sy - rockY, 0.24, -1.04, (sy + rockY) / 2, sz));
+    const rockY = evalCliffY((-1.04 + 2.95) / 5.9, Math.max(0, (sz + 2.45) / 3.15)).y;
+    const pierH = Math.max(0.28, sy - rockY + 0.18);
+    // Grounded Pottsville sandstone retaining wall & stepped masonry stairs anchoring the covered canopy walk
+    canopyPierGeos.push(
+      box(0.14, pierH, 0.26, -1.04, sy - pierH / 2, sz),
+      box(0.46, Math.max(0.20, sy - 0.54 - rockY + 0.16), 0.24, -0.78, (sy - 0.54 + rockY - 0.16) / 2, sz),
+    );
     if (s > 0) slabGeos.push(box(0.56, 0.18, 0.045, -0.78, sy - 0.09, sz + 0.11));
   }
 
+  add('c03-canopy-walk-sandstone-piers', canopyPierGeos, pottsvilleStone, 'structure', [0, 0.15, -0.25]);
   add('c04-ochre-cantilevered-concrete-terraces', slabGeos, ochreConcrete, 'structure', [0, 0.45, 0.38]);
   add('c04-terrace-bullnose-copings', trimGeos, ochreTrim, 'facade', [0, 0.48, 0.40]);
   add('c04-pennsylvania-flagstone-decks', deckGeos, flagstoneDeck, 'facade', [0, 0.42, 0.36]);

@@ -23,8 +23,8 @@ const PODIUM_H = 36.9 * UNIT; // 0.5535
 type Batch = THREE.BufferGeometry[];
 
 function outerSkinPoint(theta: number, t: number, scaleOffset = 1.0): Point {
-  const baseR = 0.635;
-  const taper = 1 - 0.53 * Math.pow(t, 0.92);
+  const baseR = 0.655;
+  const taper = 1 - 0.45 * Math.pow(t, 0.96);
   const rBase = baseR * taper * scaleOffset;
   const lobe = 1 + 0.135 * Math.cos(3 * theta) + 0.022 * Math.cos(6 * theta);
 
@@ -83,13 +83,13 @@ function buildTwistedCurtainWall(uSegs: number, vSegs: number, scaleOffset = 1.0
 }
 
 export function buildShanghaiTower(ctx: ArchitectureBuilderContext) {
-  const outerGlass = stone(ctx, 0x82a8bf, 0.12, 0.36, 'architecturalGlass');
+  const outerGlass = stone(ctx, 0x7ca6c0, 0.11, 0.34, 'architecturalGlass');
   outerGlass.transparent = true;
-  outerGlass.opacity = 0.74;
+  outerGlass.opacity = 0.64;
   outerGlass.side = THREE.DoubleSide;
-  const innerGlass = stone(ctx, 0x354d63, 0.20, 0.28, 'architecturalGlass');
-  const aluMullion = stone(ctx, 0xa1afb9, 0.33, 0.64, 'brushedMetal');
-  const beltTruss = stone(ctx, 0x4f5a66, 0.38, 0.68, 'brushedMetal');
+  const innerGlass = stone(ctx, 0x263c52, 0.20, 0.28, 'architecturalGlass');
+  const aluMullion = stone(ctx, 0xa8b6c0, 0.30, 0.66, 'brushedMetal');
+  const beltTruss = stone(ctx, 0x35404c, 0.38, 0.68, 'brushedMetal');
   const podiumStone = stone(ctx, 0xc9c6be, 0.76, 0.04, 'masonry');
   const coreConcrete = stone(ctx, 0x8a9198, 0.72, 0.08, 'masonry');
 
@@ -165,7 +165,7 @@ export function buildShanghaiTower(ctx: ArchitectureBuilderContext) {
     const y0 = 0.08 + z * zoneH;
     const yTop = y0 + zoneH;
     const tMid = (z + 0.5) / numZones;
-    let rCyl = 0.50 * (1 - 0.50 * Math.pow(tMid, 0.92));
+    let rCyl = 0.52 * (1 - 0.43 * Math.pow(tMid, 0.96));
     for (let i = 0; i < 48; i++) {
       const [x, , z] = skinAtElevation(i * Math.PI / 24, yTop);
       rCyl = Math.min(rCyl, (Math.hypot(x, z) - 0.016) / 1.065);
