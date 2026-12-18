@@ -120,6 +120,8 @@ export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
   const transverseArches: Geometry[] = [];
   const buttresses: [Geometry[], Geometry[]] = [[], []];
   const copings: Geometry[] = [];
+  const buttressRoundels: Record<string, Geometry[]> = {};
+  const buttressSlits: Record<string, Geometry[]> = {};
   for (const sign of [-1, 1]) {
     // Use the portion above the opening as the masonry joining each half-dome
     // to the central pendentives. The arches bear directly on the four piers.
@@ -140,10 +142,48 @@ export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
       const steps: [number, number, number, number][] = sign < 0
         ? [[0, 12.6, 9.3, 23.2], [12.6, 22.1, 8.2, 20.3], [22.1, 34.2, 6.91, 13.2], [34.2, 41.2, 5.1, 7.9]]
         : [[0, 14.8, 11.6, 25.7], [14.8, 27.5, 9.8, 20.9], [27.5, 37.1, 8.1, 12.4], [37.1, 41.4, 6.4, 7.9]];
-      for (const [lower, upper, width, depth] of steps) {
+      for (const [stepIndex, [lower, upper, width, depth]] of steps.entries()) {
         const centerZ = sign * (14.5 + depth / 2);
-        buttresses[sign > 0 ? 1 : 0].push(box(width, upper - lower, depth, x, (lower + upper) / 2, centerZ));
-        copings.push(box(width + .30, .34, depth + .29, x, upper, centerZ));
+        if (stepIndex === steps.length - 1) {
+          // The great north and south buttresses end in a shallow arched gable
+          // with a carved roundel, not a flat-topped ziggurat step. The
+          // roundel sits inside the crown, and two narrow slots puncture the
+          // face below it (Hagia Sophia northwest / south exterior photos).
+          const rise = width * .30;
+          const shoulder = upper - rise;
+          buttresses[sign > 0 ? 1 : 0].push(
+            box(width, shoulder - lower, depth, x, (lower + shoulder) / 2, centerZ),
+            relief(semicircularArch(width, 0, shoulder, 0, 24)
+              .map(([px, py]) => [px, shoulder + (py - shoulder) * (rise / (width / 2))] as Plan),
+            depth).translate(x, 0, centerZ - depth / 2),
+          );
+          const faceZ = centerZ + sign * depth / 2;
+          const key = (sign < 0 ? 'n' : 's') + (end < 0 ? 'w' : 'e');
+          const roundel: Geometry[] = [];
+          const radius = width * .20;
+          const roundelY = upper - radius - .28;
+          roundel.push(new THREE.CylinderGeometry(radius, radius, .18, 20)
+            .rotateX(Math.PI / 2).translate(x, roundelY, faceZ + sign * .10));
+          roundel.push(new THREE.TorusGeometry(radius, .10, 5, 20)
+            .translate(x, roundelY, faceZ + sign * .22));
+          roundel.push(new THREE.TorusGeometry(radius * .55, .07, 5, 16)
+            .translate(x, roundelY, faceZ + sign * .24));
+          roundel.push(box(radius * 1.35, .10, .14, x, roundelY, faceZ + sign * .25));
+          roundel.push(box(.10, radius * 1.35, .14, x, roundelY, faceZ + sign * .25));
+          buttressRoundels[key] = roundel;
+          const slits: Geometry[] = [];
+          const slotHeight = Math.min(1.15, (shoulder - lower) * .36);
+          if (slotHeight > .5) {
+            for (const fraction of [.35, .68]) {
+              slits.push(box(.34, slotHeight, .18, x,
+                lower + (shoulder - lower) * fraction, faceZ + sign * .10));
+            }
+          }
+          buttressSlits[key] = slits;
+        } else {
+          buttresses[sign > 0 ? 1 : 0].push(box(width, upper - lower, depth, x, (lower + upper) / 2, centerZ));
+          copings.push(box(width + .30, .34, depth + .29, x, upper, centerZ));
+        }
       }
     }
   }
@@ -153,10 +193,19 @@ export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
   buttresses.forEach((pieces, i) => add('c06-stepped-buttress-' + i, i ? plaster : pale, pieces, 'structure',
     [0, .55, i ? .34 : -.34]));
   add('c06-buttress-cap-courses', ashlar, copings, 'facade', [0, .58, 0]);
+  for (const [key, pieces] of Object.entries(buttressRoundels)) {
+    const south = key[0] === 's';
+    const explode: Point = [0, .66, south ? .30 : -.30];
+    add('c06-buttress-roundel-' + key, pale, pieces, 'facade', explode);
+    if (buttressSlits[key].length) {
+      add('c06-buttress-slit-' + key, bronze, buttressSlits[key], 'facade', explode, 'dark');
+    }
+  }
 
   const tympana: Geometry[] = [];
   const tympanumTrim: Geometry[] = [];
   const tympanumGlass: Geometry[] = [];
+  const tympanumLattice: Geometry[] = [];
   for (const sign of [-1, 1]) {
     const windows: Opening[] = [];
     for (let i = -3; i <= 3; i++) windows.push([i * 3.55, 1.83, 2.95, 25.4]);
@@ -165,6 +214,17 @@ export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
     const z = sign * 16.75;
     wallPanel(tympana, tympanumTrim, tympanumGlass, semicircularArch(31.5, 4.0, 21.8, 0, 36),
       windows, 2.17, angle, 0, z);
+    // The twelve large tympanum windows are fitted with stone transennae,
+    // seen in exterior photographs as a fine white grid against the glass.
+    for (const [u, w, stem, sill] of windows) {
+      for (const offset of [-w * .24, w * .24]) {
+        const top = sill + stem + Math.sqrt(Math.max(0, (w / 2) ** 2 - offset ** 2));
+        tympanumLattice.push(box(.07, top - sill, .12, u + offset, (top + sill) / 2, sign * 17.32));
+      }
+      for (const fraction of [.32, .62, .88]) {
+        tympanumLattice.push(box(w * .94, .07, .12, u, sill + stem * fraction, sign * 17.32));
+      }
+    }
     const outerArc = semicircularArch(34, 0, 25.8, 0, 36).slice(1, -1);
     const innerArc = semicircularArch(31.38, 0, 25.8, 0, 36).slice(1, -1);
     tympanumTrim.push(relief([...outerArc, ...innerArc.reverse()], 1.15)
@@ -173,6 +233,7 @@ export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
   add('c06-tympana-with-arched-openings', brick, tympana, 'structure', [0, .74, 0]);
   add('c06-tympana-arch-rings', pale, tympanumTrim, 'facade', [0, .74, 0]);
   add('c06-tympana-deep-glass', glass, tympanumGlass, 'facade', [0, .74, 0], 'glazing');
+  add('c06-tympanum-stone-lattice', pale, tympanumLattice, 'facade', [0, .74, 0]);
 
   const drum: Geometry[] = [];
   const drumTrim: Geometry[] = [];
@@ -193,7 +254,9 @@ export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
   }
   const mainRoof = coveredDome(0, 0, 16.84, 17.36, 44.46, 11.79, 0, TURN, 40);
   add('c03-forty-window-drum', plaster, drum, 'structure', [0, 1.12, 0]);
-  add('c03-drum-radial-spurs', pale, drumRibs, 'facade', [0, 1.12, 0]);
+  // The ring of teeth above the forty windows is dark lead, continuous with
+  // the lead corona at the foot of the dome (seen in all exterior photos).
+  add('c03-drum-radial-spurs', lead, drumRibs, 'facade', [0, 1.12, 0]);
   add('c03-drum-reveals', ashlar, drumTrim, 'facade', [0, 1.12, 0]);
   add('c03-drum-recessed-glass', glass, drumGlass, 'facade', [0, 1.12, 0], 'glazing');
   add('c03-main-lead-shell', lead, [mainRoof.roof], 'crown', [0, 1.54, 0], 'dark');
@@ -248,6 +311,7 @@ export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
   const westScreen: Geometry[] = [];
   const westScreenTrim: Geometry[] = [];
   const westScreenGlass: Geometry[] = [];
+  const turretDomes: Geometry[] = [];
   wallPanel(westScreen, westScreenTrim, westScreenGlass, rectangularProfile(23.8, 13.7, 27.1),
     [[-.13, 14.35, 1.10, 15.2]], 1.44, -Math.PI / 2, -33.4, 0);
   for (let i = -7; i <= 7; i++) {
@@ -264,24 +328,45 @@ export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
     const z = side * 10.85;
     westScreen.push(cylinder(2.31, 2.24, 8.35, -33.2, 19.4, z, 18));
     const stairRoof = coveredDome(-33.2, z, 2.44, 2.44, 27.64, 1.50, 0, TURN, 16);
-    roofs.push(stairRoof.roof);
+    turretDomes.push(stairRoof.roof);
   }
   add('c07-west-lunette-wall-and-turrets', brick, westScreen, 'structure', [-.51, .64, 0]);
   add('c07-west-lunette-stone-grille', pale, westScreenTrim, 'facade', [-.51, .64, 0]);
   add('c07-west-lunette-inner-glazing', glass, westScreenGlass, 'facade', [-.51, .64, 0], 'glazing');
+  add('c07-west-lunette-turret-domes', lead, turretDomes, 'crown', [-.51, .64, 0], 'dark');
 
   const narthex: Geometry[] = [];
   const narthexTrim: Geometry[] = [];
   const narthexGlass: Geometry[] = [];
   const narthexDims: [number, number, number][] = [[-53.3, 9.8, 66.6], [-46.6, 16.8, 66.1], [-36.3, 16.8, 66.1]];
+  const narthexBay = 6.53;
   for (const [i, [x, top, width]] of narthexDims.entries()) {
-    const holes: Opening[] = Array.from({ length: 9 }, (_, j) => {
-      const centered = j - 4;
-      return [centered * 6.53, centered === 0 ? 3.7 : 2.6, centered === 0 ? 4.35 : 3.05, .19];
-    });
-    if (i < 2) doors.push(...holes.map(([u, w, h, y]) => relief(semicircularArch(w - .12, h - .06, y, u), .16)
-      .rotateY(-Math.PI / 2).translate(x -.18, 0, 0)));
-    if (i === 1) for (let j = -4; j <= 4; j++) holes.push([j * 6.53, 2.53, 2.72, 11.13]);
+    const holes: Opening[] = [];
+    const door = (j: number, wide = false) => {
+      const w = wide ? 3.70 : 2.60;
+      const stem = wide ? 4.35 : 3.05;
+      holes.push([j * narthexBay, w, stem, .19]);
+      doors.push(relief(semicircularArch(w - .12, stem - .06, .19, j * narthexBay), .16)
+        .rotateY(-Math.PI / 2).translate(x - .18, 0, 0));
+    };
+    if (i === 0) {
+      // The exterior west wall has five doors (three in the centre and one at
+      // either end) and two pairs of windows between them: five doors plus
+      // four windows, not nine identical bays.
+      for (const j of [-4, -1, 0, 1, 4]) door(j, j === 0);
+      for (const j of [-3, -2, 2, 3]) holes.push([j * narthexBay, 2.16, 2.30, 2.05]);
+    } else if (i === 1) {
+      // Five equally spaced doors lead into the inner narthex; the tall row
+      // of nine windows lights that hall above the outer narthex roof.
+      for (const j of [-4, -2, 0, 2, 4]) door(j, j === 0);
+      for (let j = -4; j <= 4; j++) holes.push([j * narthexBay, 2.53, 2.72, 11.13]);
+    } else {
+      // Nine doors open from the inner narthex into the nave; the central
+      // Imperial Door is wider than the four paired side doors.
+      for (let j = -4; j <= 4; j++) {
+        holes.push([j * narthexBay, j === 0 ? 3.70 : 2.60, j === 0 ? 4.35 : 3.05, .19]);
+      }
+    }
     wallPanel(narthex, narthexTrim, narthexGlass, rectangularProfile(width, .01, top), holes,
       1.7, -Math.PI / 2, x, 0);
     if (i === 1) narthexTrim.push(box(.38, .46, width + .22, x - 1.7, 9.97, 0));

@@ -233,6 +233,7 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
   // Seven polygonal chapel bays share the apse; converging buttresses remain in front of the glass.
   const apseZ = -24;
   const apseR = 21;
+  const apseMosaic: Geometry[][] = [[], [], [], []];
   const boundary: Plan[] = Array.from({ length: 8 }, (_, index) => {
     const a = Math.PI * index / 7;
     return [apseR * Math.cos(a), apseZ - apseR * Math.sin(a)];
@@ -246,6 +247,18 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
     windowBay(centre, angle, 2 * apseR * Math.sin(Math.PI / 14), 2, 26.7, 32.5);
     const inner: Plan = [centre[0] * .65, apseZ + (centre[1] - apseZ) * .65];
     windowBay(inner, angle, 6.2, 28, 48, 54.8);
+    // Trencadís triangle fields on the apse gables (north-apse photograph,
+    // 2025). Without them the seven gables read as a blank stone cone.
+    for (const [shardX, shardY, shardW, shardH, up, colour] of [
+      [-2.68, 46.4, .72, 1.0, 1, 0], [2.68, 46.4, .72, 1.0, 1, 1],
+      [-2.62, 47.9, .64, .96, 0, 2], [2.62, 47.9, .64, .96, 0, 3],
+      [0, 53.1, .88, .95, 1, 1],
+    ] as const) {
+      const tri: Plan[] = up
+        ? [[shardX - shardW / 2, shardY], [shardX + shardW / 2, shardY], [shardX, shardY + shardH]]
+        : [[shardX - shardW / 2, shardY + shardH], [shardX + shardW / 2, shardY + shardH], [shardX, shardY]];
+      apseMosaic[colour].push(mount(relief(tri, .16).translate(0, 0, .95), inner, angle));
+    }
     const [px, pz] = [centre[0] * 1.05, apseZ + (centre[1] - apseZ) * 1.05];
     apse.push(
       cylinder(.89, .57, 27, px, .72, pz, 7),
@@ -258,7 +271,15 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
     tops.push(footprint(fan.map(([x, z]) => [x * .93, apseZ + (z - apseZ) * .93]), 30, .65));
   }
   apse.push(footprint(boundary.map(([x, z]) => [x * .59, apseZ + (z - apseZ) * .59]), 24, 45));
-  add('c01-seven-apse-chapels', wall, apse, 'structure');
+  const apseMesh = add('c01-seven-apse-chapels', wall, apse, 'structure');
+  if (apseMesh) {
+    apseMesh.userData.chapelCount = 7;
+    apseMesh.userData.radialBays = boundary.length - 1;
+  }
+  add('c02-apse-trencadis-blue', blue, apseMosaic[0], 'facade', [0, 10, 0], 'accent');
+  add('c02-apse-trencadis-amber', amber, apseMosaic[1], 'facade', [0, 10, 0], 'accent');
+  add('c02-apse-trencadis-green', green, apseMosaic[2], 'facade', [0, 10, 0], 'accent');
+  add('c02-apse-trencadis-red', red, apseMosaic[3], 'facade', [0, 10, 0], 'accent');
   add('c02-bays-and-reveals', light, bays, 'facade', [0, 10, 0]);
   add('c02-setback-glass', glass, pane, 'facade', [0, 10, 0], 'glazing');
   add('c02-roof-slopes-and-pinnacles', roof, tops, 'structure', [0, 13, 0]);
@@ -388,10 +409,33 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
         doors.push(place(box(w / 2 - .09, h - .74, .15, x + s * w / 4, (h + .74) / 2, .25)));
       }
     }
-    add('c04-six-passion-columns', light, columns, 'facade', [-12, 12, 0]);
-    add('c04-eighteen-pediment-columns', light, upper, 'facade', [-12, 12, 0]);
+    // Booklet 7: the Passion façade is the only one with a pediment. It is a
+    // closed tympanum held behind the eighteen columns, plus the Chi-Rho and
+    // INRI tablet on the centre. The old model only had two raking beams and
+    // let the sky show through the gable.
+    const pediment: Geometry[] = [
+      place(relief([[-22.1, 23.95], [22.1, 23.95], [0, 35.12]], 1.2).translate(0, 0, 4.75)),
+      place(box(45.0, .66, 1.7, 0, 24.05, 5.35)),
+      place(box(35.0, .30, 1.2, 0, 26.45, 5.34)),
+    ];
+    const pedimentSymbols: Geometry[] = [
+      place(new THREE.TorusGeometry(1.7, .2, 6, 28).translate(0, 29.4, 5.98)),
+      place(box(.34, 3.35, .26, 0, 29.4, 6.02)),
+      place(box(2.45, .34, .26, 0, 29.4, 6.02)),
+      place(box(4.9, .92, .38, 0, 32.75, 5.99)),
+      place(box(3.2, .2, .42, 0, 32.60, 6.04)),
+      place(box(1.9, .2, .42, 0, 32.94, 6.04)),
+    ];
+    const lowerColumns = add('c04-six-passion-columns', light, columns, 'facade', [-12, 12, 0]);
+    if (lowerColumns) lowerColumns.userData.columnCount = 6;
+    const upperColumns = add('c04-eighteen-pediment-columns', light, upper, 'facade', [-12, 12, 0]);
+    if (upperColumns) upperColumns.userData.columnCount = 18;
     add('c04-passion-beams-and-jambs', wall, entablature, 'facade', [-12, 12, 0]);
     add('c04-bronze-doors', bronze, doors, 'facade', [-12, 12, 0], 'recess');
+    add('c04-passion-pediment-tympanum', wall, pediment, 'facade', [-12, 12, 0]);
+    const pedimentSymbolMesh = add('c04-passion-pediment-chi-rho-inri', light,
+      pedimentSymbols, 'facade', [-12, 12, 0]);
+    if (pedimentSymbolMesh) pedimentSymbolMesh.userData.symbol = 'chi-rho + INRI';
     add('c04-pediment-cross', light, [place(box(1.1, 7.5, .9, 0, 38.85, 6.25)),
       place(box(4.25, .83, .9, 0, 40.37, 6.25))], 'crown', [-12, 12, 0]);
   }
@@ -470,7 +514,13 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
     const name = side === 1 ? 'nativity' : 'passion';
     const lift: Point = [side * 14, 16, 0];
     add('c06-' + name + '-inclined-louvres', side === 1 ? aged : wall, bellStone[index], 'structure', lift);
-    add('c06-' + name + '-vertical-ribs', side === 1 ? aged : light, bellRib[index], 'structure', lift);
+    const towerRibs = add('c06-' + name + '-vertical-ribs', side === 1 ? aged : light,
+      bellRib[index], 'structure', lift);
+    if (towerRibs) {
+      towerRibs.userData.ribCount = ribCount;
+      towerRibs.userData.towerCount = heights.length;
+      towerRibs.userData.towerTops = heights.slice();
+    }
     add('c06-' + name + '-mitres', white, bellFinial[index], 'crown', lift, 'accent');
     add('c06-' + name + '-trencadis', side === 1 ? red : amber, bellMosaic[index], 'crown', lift, 'accent');
     const pinnacleMesh = add('c06-' + name + '-crown-pinnacles', white,
@@ -579,7 +629,11 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
       }
     }
   }
-  add('c10-four-85m-bridges', light, bridges, 'structure', [0, 18, 0]);
+  const bridgeMesh = add('c10-four-85m-bridges', light, bridges, 'structure', [0, 18, 0]);
+  if (bridgeMesh) {
+    bridgeMesh.userData.bridgeCount = 4;
+    bridgeMesh.userData.deckHeightMetres = 85;
+  }
 
   lantern('c08-mary', 0, -23.5, 68, 108, 7.82, 3.54, 14, 10);
   add('c08-mary-star-collar', light, [cylinder(3.21, 2.65, 6, 0, 108, -23.5, 14)], 'structure', [0, 26, -8]);
@@ -631,7 +685,8 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
         .translate(joint, centre, 0).rotateY(angle));
       cross.push(box(.09, 4.46, 4.46, halfSpan - .045, centre, 0).rotateY(angle));
     }
-    add('c09-cross-seven-pieces', white, cross, 'crown', [0, 32, 0], 'accent');
+    const crossMesh = add('c09-cross-seven-pieces', white, cross, 'crown', [0, 32, 0], 'accent');
+    if (crossMesh) crossMesh.userData.pieceCount = 7;
     add('c09-cross-glazed-core', star, [new THREE.CylinderGeometry(.82, .82, .16, 12)
       .rotateX(Math.PI / 2).translate(0, centre - .28, 2.34)], 'crown', [0, 32, 0], 'glazing');
   }

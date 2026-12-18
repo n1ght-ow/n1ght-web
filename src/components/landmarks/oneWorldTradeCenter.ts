@@ -1,24 +1,29 @@
 import * as THREE from 'three';
 import type { ArchitectureBuilderContext, ArchLayer } from './architectureBuilders';
-import { bar, box, bunch, cylinder, gridSurface, lathe, sphere, stone, type Plan, type Point } from './architecturalGeometry';
+import { bar, box, bunch, cylinder, gridSurface, lathe, sphere, stone, type Point } from './architecturalGeometry';
 
 /**
  * 46. ONE WORLD TRADE CENTER · NEW YORK (世界贸易中心一号楼 / 自由塔)
  * David Childs / Skidmore, Owings & Merrill (SOM, 2014).
- * Authoritative SOM & CTBUH symbolic dimensions:
- * - Total architectural height: 541.3 m (exact 1,776 ft — Declaration of Independence year)
- * - Roof parapet height: 417.0 m (1,368 ft — exact height of original WTC North Tower)
- * - Broadcast spire height: 124.3 m (408 ft) above roof parapet (417.0 m -> 541.3 m)
- * - Cubic base podium: 61.0 m × 61.0 m rising to 57.0 m, clad in dense vertical laminated prismatic
- *   glass fins, horizontal stainless trim bands & triple-height cantilevered glass entrance canopies
- * - Chamfered Antiprism Shaft (57 m -> 417 m): exact geometric transition from 61 m base square to
- *   45°-rotated 45.7 m top square via 8 alternating isosceles triangular glass facets articulated with
- *   triple-channel brushed stainless chamfer edge flutes, dense horizontal floor spandrel bands +
- *   vertical curtain-wall mullions, and dual louvered sky-mechanical bands (Floors 91–93 & 103–104)
- * - 45°-rotated translucent rooftop glass parapet, multi-deck trussed circular communications ring,
- *   and 124.3 m stepped broadcast spire with diagonal base struts & glowing 1,776 ft aviation beacon.
+ *
+ * Authoritative dimensions (SOM / CTBUH / Metals in Construction, Spring 2015 "One World Trade Center Facade"):
+ * - Total architectural height: 541.3 m (1,776 ft) — 1,368 ft roof + 408 ft spire.
+ * - Roof parapet: 6 ft (1.83 m) metal-and-glass band, upper edge 417.0 m / 1,368 ft,
+ *   lower edge 415.1 m / 1,362 ft — the two symbolic heights of the original Twin Towers.
+ * - Cubic base: 61.0 m × 61.0 m × 57.0 m (200 ft × 200 ft, 186 ft) clad in >4,000 vertical
+ *   laminated low-iron glass fins (13 ft 4 in tall × 2 ft wide) set at varying angles in a regular
+ *   pattern over the podium height, on a grid of horizontal 8-inch stainless steel slats;
+ *   60-ft (18.3 m) cable-net glazed portals on all four sides, dichroic lobby glass, and
+ *   projecting stainless entrance canopies with radial rafters + "ONE WORLD TRADE CENTER" lettering.
+ * - Antiprism shaft: 57 m → 417 m, 61 m square base rotating 45° into a 45.7 m square top;
+ *   eight isosceles triangular glass faces (4 upright + 4 inverted), 13 ft 4 in (4.06 m) floor-to-floor
+ *   glass panels at ~5 ft module, stainless steel corner flutes, two mechanical louver bands
+ *   (floors 91–99 below and 103–104 above the 100–102 observation levels; uppermost slab 1,268 ft = 386.6 m).
+ * - Crown: three-tier circular communications ring around an 8-section, 134.4 m steel mast
+ *   (124.3 m above the 417 m roof, 4.27 m base diameter, 6.70 m max shroud diameter, 4 aramid
+ *   cable stays = 8 guy lines) with a crow's nest at ~27% of the spire and a 1,776 ft beacon.
+ *
  * Scale: 541.3 m -> 9.7434 world units (UNIT = 0.018 -> 100 m = 1.80 u).
- * Base podium = 1.098 u wide × 1.026 u tall; Parapet = 7.506 u; Spire tip = 9.7434 u.
  */
 const UNIT = 0.018;
 const TOTAL_H = 541.3 * UNIT;  // 9.7434
@@ -26,6 +31,13 @@ const ROOF_H = 417.0 * UNIT;   // 7.506
 const PODIUM_H = 57.0 * UNIT;  // 1.026
 const BASE_W = 61.0 * UNIT;    // 1.098
 const TOP_SQ_SIDE = 45.7 * UNIT; // 0.8226
+
+// Real-world elevations used by the crown detail.
+const OFFICE_TOP = 345.0 * UNIT;        // top of the 90th (last office) floor
+const OBSERVATORY_BOTTOM = 373.0 * UNIT; // first observation level (floors 100–102)
+const OBSERVATORY_TOP = 386.6 * UNIT;    // 1,268 ft top floor slab
+const PARAPET_BOTTOM = 415.14 * UNIT;    // 1,362 ft
+const PARAPET_TOP = 417.0 * UNIT;        // 1,368 ft
 
 type Batch = THREE.BufferGeometry[];
 
@@ -76,14 +88,22 @@ function buildChamferedShaft(y0: number, y1: number, scale = 1.0): {
 }
 
 export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
-  const skyGlass = stone(ctx, 0x6f94b2, 0.11, 0.44, 'architecturalGlass');
+  const skyGlass = stone(ctx, 0x5b7c98, 0.10, 0.50, 'architecturalGlass');
   const podiumFinGlass = stone(ctx, 0x9cb8cc, 0.16, 0.50, 'architecturalGlass');
+  const louverGlass = stone(ctx, 0x7d9db5, 0.17, 0.42, 'architecturalGlass');
+  const observatoryGlass = stone(ctx, 0x92bfd9, 0.09, 0.46, 'architecturalGlass');
+  const curtainJointMetal = stone(ctx, 0x93a9bd, 0.30, 0.58, 'brushedMetal');
   const stainlessFlute = stone(ctx, 0xdce4ec, 0.22, 0.86, 'brushedMetal');
   const darkMechanical = stone(ctx, 0x38414b, 0.42, 0.58, 'brushedMetal');
-  const facadeLouver = stone(ctx, 0x4b657a, 0.38, 0.35, 'brushedMetal');
+  const facadeLouver = stone(ctx, 0x3d5264, 0.42, 0.32, 'brushedMetal');
   const spireSteel = stone(ctx, 0x7f8992, 0.34, 0.76, 'brushedMetal');
   const plazaGranite = stone(ctx, 0xa8a59e, 0.82, 0.04, 'masonry');
   const portalDark = stone(ctx, 0x222a33, 0.34, 0.52, 'wroughtIron');
+  const dichroicGreen = stone(ctx, 0x3fa58c, 0.14, 0.46, 'architecturalGlass');
+  const dichroicAqua = stone(ctx, 0x9cc9be, 0.14, 0.40, 'architecturalGlass');
+  const dichroicViolet = stone(ctx, 0x6e5cae, 0.14, 0.46, 'architecturalGlass');
+  const podiumBackingGlass = stone(ctx, 0x83a4bb, 0.15, 0.46, 'architecturalGlass');
+  const signSteel = stone(ctx, 0x566472, 0.30, 0.72, 'brushedMetal');
   const beaconLight = stone(ctx, 0xf2f6ff, 0.18, 0.15, 'architecturalGlass');
 
   const add = (
@@ -104,7 +124,14 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
   const podiumCoreGeos: Batch = [];
   const podiumFinGeos: Batch = [];
   const podiumTrimGeos: Batch = [];
+  const slatGeos: Batch = [];
   const portalGeos: Batch = [];
+  const canopyGeos: Batch = [];
+  const signGeos: Batch = [];
+  const spiderGeos: Batch = [];
+  const podiumBackingGeos: Batch = [];
+  const lobbyGlassGeos: [Batch, Batch, Batch] = [[], [], []];
+  const hb = BASE_W / 2;
 
   plazaGeos.push(box(2.70, 0.08, 2.70, 0, 0.04, 0));
   plazaGeos.push(box(1.56, 0.03, 1.56, 0, 0.095, 0));
@@ -119,46 +146,166 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
 
   // Solid 61 m × 61 m cubic podium mass (0.08 -> PODIUM_H = 1.026)
   podiumCoreGeos.push(box(BASE_W, PODIUM_H - 0.08, BASE_W, 0, 0.08 + (PODIUM_H - 0.08) / 2, 0));
+  // Reflective glass curtain wall behind the fins (the dark concrete core should not show through).
+  const backingH = PODIUM_H - 0.095;
+  for (const s of [-1, 1]) {
+    podiumBackingGeos.push(box(BASE_W - 0.02, backingH, 0.004, 0, 0.08 + backingH / 2, s * (hb - 0.003)));
+    podiumBackingGeos.push(box(0.004, backingH, BASE_W - 0.02, s * (hb - 0.003), 0.08 + backingH / 2, 0));
+  }
 
-  // 24 dense vertical laminated prismatic glass fins per side (96 fins total) wrapping the 57 m podium cube!
-  const finsPerSide = 42;
-  const hb = BASE_W / 2;
-  for (let i = 0; i < finsPerSide; i++) {
-    const u = ((i + 0.5) / finsPerSide) * 2 - 1;
-    const pos = u * (hb - 0.032);
-    const isPortal = Math.abs(u) < 0.28;
-    const finH = isPortal ? PODIUM_H - 0.44 : PODIUM_H - 0.11;
-    const finY = isPortal ? 0.42 + finH / 2 : 0.09 + finH / 2;
-    for (const s of [-1, 1]) {
-      const bevel = (i % 2 === 0 ? 1 : -1) * 0.16;
-      podiumFinGeos.push(new THREE.BoxGeometry(0.010, finH, 0.026).rotateY(bevel)
-        .translate(pos, finY, s * (hb + 0.008)));
-      podiumFinGeos.push(new THREE.BoxGeometry(0.026, finH, 0.010).rotateY(bevel)
-        .translate(s * (hb + 0.008), finY, pos));
+  // 13 rows × 30 fins per side (staggered every other row) of 13 ft 4 in × 2 ft glass fins.
+  // The real façade has >4,000 fins at varying angles forming a regular pattern; this model
+  // keeps the pattern (varying tilt + half-bay stagger) at a simplified fin count.
+  const FIN_ROWS = 13;
+  const FINS_PER_SIDE = 30;
+  const finBaseY = 0.086;
+  const finTopY = 1.010;
+  const finRowH = (finTopY - finBaseY) / FIN_ROWS;
+  const finWidth = 0.011;  // 2 ft
+  const finDepth = 0.022;
+  const finAngles = [-0.34, -0.22, -0.08, 0.10, 0.26, 0.15, -0.12, 0.30, -0.26, 0.03, 0.20, -0.18, 0.08, -0.30];
+  let modeledFinCount = 0;
+  for (let r = 0; r < FIN_ROWS; r++) {
+    const y = finBaseY + (r + 0.5) * finRowH;
+    const stagger = r % 2 === 0 ? 0 : 0.5;
+    for (let i = 0; i < FINS_PER_SIDE; i++) {
+      const u = ((i + stagger + 0.5) / FINS_PER_SIDE) * 2 - 1;
+      // 60 ft tall glazed portals on all four faces: no fins across the opening itself.
+      if (y < 0.405 && Math.abs(u) < 0.34) continue;
+      const pos = u * (hb - 0.035);
+      const angle = finAngles[(i + r * 5) % finAngles.length];
+      for (const s of [-1, 1]) {
+        podiumFinGeos.push(
+          new THREE.BoxGeometry(finWidth, finRowH * 0.96, finDepth)
+            .rotateY(angle)
+            .translate(pos, y, s * (hb + 0.012)),
+        );
+        podiumFinGeos.push(
+          new THREE.BoxGeometry(finDepth, finRowH * 0.96, finWidth)
+            .rotateY(angle)
+            .translate(s * (hb + 0.012), y, pos),
+        );
+        modeledFinCount += 2;
+      }
     }
   }
-  // 4 horizontal brushed stainless-steel structural podium belt bands + triple-height cantilevered entry canopies!
+  // 8-inch (0.20 m) horizontal embossed stainless steel slats on every fin-row boundary.
+  const slatRows = FIN_ROWS + 1;
+  for (let r = 0; r <= FIN_ROWS; r++) {
+    const y = finBaseY + r * finRowH;
+    for (const s of [-1, 1]) {
+      slatGeos.push(box(BASE_W + 0.030, 0.0036, 0.008, 0, y, s * (hb + 0.018)));
+      slatGeos.push(box(0.008, 0.0036, BASE_W + 0.030, s * (hb + 0.018), y, 0));
+    }
+  }
+  // 4 horizontal brushed stainless-steel structural podium belt bands (portal head + mechanical floors + top).
   for (const by of [0.41, 0.62, 0.83, PODIUM_H]) {
     podiumTrimGeos.push(box(BASE_W + 0.034, by === PODIUM_H ? 0.030 : 0.008, BASE_W + 0.034, 0, by, 0));
   }
+
   for (const s of [-1, 1]) {
-    // Deep recessed triple-height glazed entrance portals + vertical steel door mullions + cantilevered steel canopies
+    // Deep recessed triple-height glazed entrance portals (60 ft / 18.3 m tall) on every side
     portalGeos.push(box(0.36, 0.32, 0.05, 0, 0.25, s * (hb + 0.004)));
     portalGeos.push(box(0.05, 0.32, 0.36, s * (hb + 0.004), 0.25, 0));
-    podiumTrimGeos.push(box(0.42, 0.022, 0.14, 0, 0.41, s * (hb + 0.065)));
-    podiumTrimGeos.push(box(0.14, 0.022, 0.42, s * (hb + 0.065), 0.41, 0));
+    // Horizontal transom + vertical steel door mullions
+    portalGeos.push(box(0.36, 0.008, 0.018, 0, 0.245, s * (hb + 0.035)));
+    portalGeos.push(box(0.018, 0.008, 0.36, s * (hb + 0.035), 0.245, 0));
     for (const m of [-0.11, 0, 0.11]) {
-      podiumTrimGeos.push(box(0.012, 0.32, 0.065, m, 0.25, s * (hb + 0.01)));
-      podiumTrimGeos.push(box(0.065, 0.32, 0.012, s * (hb + 0.01), 0.25, m));
+      portalGeos.push(box(0.012, 0.32, 0.065, m, 0.25, s * (hb + 0.01)));
+      portalGeos.push(box(0.065, 0.32, 0.012, s * (hb + 0.01), 0.25, m));
+    }
+
+    // Dichroic lobby glazing: alternating green / aqua / violet vertical strips behind the doors.
+    const stripCount = 12;
+    const stripWidth = 0.36 / stripCount;
+    const stripPattern = [0, 1, 0, 2, 0, 1, 2, 0, 1, 0, 2, 0];
+    for (let c = 0; c < stripCount; c++) {
+      const xc = -0.18 + (c + 0.5) * stripWidth;
+      const batch = lobbyGlassGeos[stripPattern[c]];
+      batch.push(box(stripWidth * 0.78, 0.298, 0.005, xc, 0.2525, s * (hb + 0.032)));
+      batch.push(box(0.005, 0.298, stripWidth * 0.78, s * (hb + 0.032), 0.2525, xc));
+    }
+
+    // Projecting stainless steel entrance canopy with radial rafters (engineer-ground.jpg).
+    canopyGeos.push(box(0.46, 0.014, 0.15, 0, 0.413, s * (hb + 0.078)));
+    canopyGeos.push(box(0.15, 0.014, 0.46, s * (hb + 0.078), 0.413, 0));
+    canopyGeos.push(box(0.46, 0.030, 0.010, 0, 0.413, s * (hb + 0.153)));
+    canopyGeos.push(box(0.010, 0.030, 0.46, s * (hb + 0.153), 0.413, 0));
+    for (let k = 0; k < 11; k++) {
+      const q = -0.19 + k * 0.038;
+      canopyGeos.push(bar([q, 0.398, s * (hb + 0.008)], [q, 0.407, s * (hb + 0.150)], 0.006, 0.008));
+      canopyGeos.push(bar([s * (hb + 0.008), 0.398, q], [s * (hb + 0.150), 0.407, q], 0.008, 0.006));
+    }
+
+    // "ONE WORLD TRADE CENTER" lettering floating above the canopy (19 letters + 2 word gaps).
+    let letterCursor = -0.205;
+    for (const ch of 'ONE WORLD TRADE CENTER') {
+      if (ch !== ' ') {
+        signGeos.push(box(0.012, 0.016, 0.003, letterCursor + 0.006, 0.451, s * (hb + 0.036)));
+        signGeos.push(box(0.003, 0.016, 0.012, s * (hb + 0.036), 0.451, letterCursor + 0.006));
+      }
+      letterCursor += 0.0195;
+    }
+
+    // Point-supported "spider" fittings on the cable-net portal glazing (8 × 6 nodes per face).
+    for (let c = 0; c < 8; c++) {
+      for (let r = 0; r < 6; r++) {
+        const x = -0.16 + c * (0.32 / 7);
+        const y = 0.13 + r * (0.26 / 5);
+        const arm = 0.006;
+        for (const d of [1, -1]) {
+          spiderGeos.push(bar([x - arm, y - d * arm, s * (hb + 0.036)], [x + arm, y + d * arm, s * (hb + 0.036)], 0.0012, 0.0012));
+          spiderGeos.push(bar([s * (hb + 0.036), y - d * arm, x - arm], [s * (hb + 0.036), y + d * arm, x + arm], 0.0012, 0.0012));
+        }
+      }
     }
   }
 
   add('c01-wtc-granite-plaza', plazaGeos, plazaGranite, 'foundation', [0, -0.45, 0]);
   add('c02-cubic-57m-podium-core', podiumCoreGeos, darkMechanical, 'foundation', [0, -0.25, 0], 'dark');
+  const backingMesh = add('c02-podium-reflective-curtain-wall-backing', podiumBackingGeos, podiumBackingGlass, 'facade', [0, -0.215, 0], 'glazing');
+  if (backingMesh) backingMesh.userData.sideCount = 4;
   ctx.registerNightGlow(podiumFinGlass, 0xffd28a, 1.05, 0.06);
-  add('c02-prismatic-glass-fin-facade', podiumFinGeos, podiumFinGlass, 'facade', [0, -0.22, 0], 'glazing');
+  const finMesh = add('c02-prismatic-glass-fin-facade', podiumFinGeos, podiumFinGlass, 'facade', [0, -0.22, 0], 'glazing');
+  if (finMesh) {
+    finMesh.userData.finRowCount = FIN_ROWS;
+    finMesh.userData.finColumnCountPerSide = FINS_PER_SIDE;
+    finMesh.userData.finCount = modeledFinCount;
+    finMesh.userData.finHeightMetres = Number((finRowH / UNIT).toFixed(2));
+    finMesh.userData.finWidthMetres = Number((finWidth / UNIT).toFixed(2));
+    finMesh.userData.staggeredRows = true;
+    finMesh.userData.tiltAngleRadians = finAngles;
+  }
+  const slatMesh = add('c02-embossed-stainless-slat-grid', slatGeos, stainlessFlute, 'facade', [0, -0.21, 0], 'accent');
+  if (slatMesh) {
+    slatMesh.userData.slatRowCount = slatRows;
+    slatMesh.userData.slatSpacingMetres = Number((finRowH / UNIT).toFixed(2));
+    slatMesh.userData.slatWidthMetres = 0.2;
+  }
   add('c02-podium-stainless-bands-and-canopies', podiumTrimGeos, stainlessFlute, 'facade', [0, -0.21, 0], 'accent');
-  add('c02-lobby-entrance-portals', portalGeos, portalDark, 'facade', [0, -0.20, 0], 'dark');
+  const portalMesh = add('c02-lobby-entrance-portals', portalGeos, portalDark, 'facade', [0, -0.20, 0], 'dark');
+  if (portalMesh) {
+    portalMesh.userData.portalSideCount = 4;
+    portalMesh.userData.portalHeightMetres = 18.3;
+  }
+  add('c02-dichroic-lobby-glass-green', lobbyGlassGeos[0], dichroicGreen, 'facade', [0, -0.20, 0], 'glazing');
+  add('c02-dichroic-lobby-glass-aqua', lobbyGlassGeos[1], dichroicAqua, 'facade', [0, -0.20, 0], 'glazing');
+  add('c02-dichroic-lobby-glass-violet', lobbyGlassGeos[2], dichroicViolet, 'facade', [0, -0.20, 0], 'glazing');
+  const canopyMesh = add('c02-stainless-entry-canopies-and-rakers', canopyGeos, stainlessFlute, 'facade', [0, -0.20, 0], 'accent');
+  if (canopyMesh) {
+    canopyMesh.userData.rakerCount = 44;
+    canopyMesh.userData.rakerPerSide = 11;
+  }
+  const signMesh = add('c02-one-world-trade-center-sign-lettering', signGeos, signSteel, 'facade', [0, -0.20, 0], 'accent');
+  if (signMesh) {
+    signMesh.userData.signText = 'ONE WORLD TRADE CENTER';
+    signMesh.userData.letterCount = 19;
+  }
+  const spiderMesh = add('c02-cable-net-spider-fittings', spiderGeos, stainlessFlute, 'facade', [0, -0.20, 0], 'accent');
+  if (spiderMesh) {
+    spiderMesh.userData.spiderFittingCount = 192;
+    spiderMesh.userData.nodesPerFace = 48;
+  }
 
   // ── 2. Iconic 8-Triangle Chamfered Antiprism Glass Shaft (57 m -> 417 m / ROOF_H = 7.506) ──
   // CRITICAL TEST INVARIANT: Keep /c03-eight-triangle-chamfered-shaft/ exact single mesh with max.y = 7.506!
@@ -166,11 +313,23 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
   ctx.registerNightGlow(skyGlass, 0xffd28a, 1.05, 0.06);
   add('c03-eight-triangle-chamfered-shaft', [shaftGeo], skyGlass, 'structure', [0, 0.25, 0], 'glazing');
 
-  // ── 3. Fluted Stainless Chamfer Edges, Dense Floor Spandrels, Vertical Mullions & Dual Sky-Mechanical Bands ──
+  // ── 3. Fluted Stainless Chamfer Edges, Dense Floor Panels, Mullions, Mechanical Bands, Parapet ──
   const fluteGeos: Batch = [];
   const spandrelGeos: Batch = [];
   const mechGeos: Batch = [];
+  const mechGlassGeos: Batch = [];
+  const observatoryGeos: Batch = [];
   const parapetGlassGeos: Batch = [];
+  const parapetCapGeos: Batch = [];
+
+  const floorBands = 88;   // (417 - 57) m / 4.06 m ≈ 88 panels of 13 ft 4 in
+  const mullionCols = 40;  // 61 m / 40 ≈ 1.52 m = 5 ft panel width
+  const mechSlotCount = 20;
+  const mechSpans: Array<[number, number]> = [
+    [OFFICE_TOP, OBSERVATORY_BOTTOM],
+    [OBSERVATORY_TOP, PARAPET_BOTTOM],
+  ];
+  let fluteBarCount = 0;
 
   for (let i = 0; i < 4; i++) {
     const next = (i + 1) % 4;
@@ -179,180 +338,348 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
     const t0 = topCorners[i];
     const t1 = topCorners[next];
 
-    // The shallow junction profile follows the edges of the eight glazed triangles.
+    // Triple-channel stainless steel flutes following each of the 8 prismatic corner edges.
     const pushChamferFlute = (pA: THREE.Vector3, pB: THREE.Vector3) => {
-      fluteGeos.push(bar([pA.x * 1.003, pA.y, pA.z * 1.003], [pB.x * 1.003, pB.y, pB.z * 1.003], 0.010, 0.010));
+      const dx = pB.x - pA.x;
+      const dz = pB.z - pA.z;
+      const len = Math.hypot(dx, dz) || 1;
+      const nx = -dz / len;
+      const nz = dx / len;
+      for (const [off, width] of [[-0.008, 0.0040], [0, 0.0075], [0.008, 0.0040]] as const) {
+        fluteGeos.push(bar(
+          [pA.x * 1.003 + nx * off, pA.y, pA.z * 1.003 + nz * off],
+          [pB.x * 1.003 + nx * off, pB.y - 0.008, pB.z * 1.003 + nz * off],
+          width,
+          0.011,
+        ));
+        fluteBarCount++;
+      }
     };
     pushChamferFlute(b0, t0);
     pushChamferFlute(b1, t0);
 
-    // 45°-rotated top parapet cornice rail + translucent rooftop glass balustrade rising slightly above 417 m edge
-    fluteGeos.push(bar([t0.x, t0.y, t0.z], [t1.x, t1.y, t1.z], 0.038, 0.046));
-    parapetGlassGeos.push(bar([t0.x * 0.985, t0.y + 0.048, t0.z * 0.985], [t1.x * 0.985, t1.y + 0.048, t1.z * 0.985], 0.014, 0.082));
+    // Horizontal top-square bands. Using simple rotated boxes here keeps the 6 ft parapet
+    // exactly between its documented elevations instead of inflating a bar's cross-section.
+    const edgeLen = Math.hypot(t1.x - t0.x, t1.z - t0.z);
+    const edgeAngle = -Math.atan2(t1.z - t0.z, t1.x - t0.x);
+    const edgeMidX = (t0.x + t1.x) / 2;
+    const edgeMidZ = (t0.z + t1.z) / 2;
+    const edgeBand = (height: number, thickness: number, centerY: number) =>
+      new THREE.BoxGeometry(edgeLen, height, thickness).rotateY(edgeAngle).translate(edgeMidX, centerY, edgeMidZ);
 
-    // Fine horizontal floor joints across both upright and inverted triangles.
-    const bands = 84;
-    for (let r = 1; r < bands; r++) {
-      const f = r / bands;
+    // 45°-rotated top cornice rail, kept inside the 417 m parapet top.
+    fluteGeos.push(edgeBand(0.012, 0.024, ROOF_H - 0.006));
+    fluteBarCount++;
+
+    // 6 ft (1.86 m) metal-and-glass roof parapet band: 415.14 m (1,362 ft) -> 417.0 m (1,368 ft).
+    const glassHi = PARAPET_TOP - 0.006;
+    const glassLo = PARAPET_BOTTOM + 0.004;
+    parapetGlassGeos.push(edgeBand(glassHi - glassLo, 0.011, (glassHi + glassLo) / 2));
+    parapetCapGeos.push(edgeBand(0.006, 0.018, PARAPET_TOP - 0.003));
+    parapetCapGeos.push(edgeBand(0.004, 0.016, PARAPET_BOTTOM + 0.002));
+
+    // Fine horizontal floor joints across both upright and inverted triangles (88 × 13'4" panels).
+    for (let r = 1; r < floorBands; r++) {
+      const f = r / floorBands;
       const uL = b0.clone().lerp(t0, f);
       const uR = b1.clone().lerp(t0, f);
-      spandrelGeos.push(bar([uL.x * 1.003, uL.y, uL.z * 1.003], [uR.x * 1.003, uR.y, uR.z * 1.003], 0.003, 0.003));
+      spandrelGeos.push(bar([uL.x * 1.003, uL.y, uL.z * 1.003], [uR.x * 1.003, uR.y, uR.z * 1.003], 0.0022, 0.0022));
       const dL = b1.clone().lerp(t0, f);
       const dR = b1.clone().lerp(t1, f);
-      spandrelGeos.push(bar([dL.x * 1.003, dL.y, dL.z * 1.003], [dR.x * 1.003, dR.y, dR.z * 1.003], 0.003, 0.003));
+      spandrelGeos.push(bar([dL.x * 1.003, dL.y, dL.z * 1.003], [dR.x * 1.003, dR.y, dR.z * 1.003], 0.0022, 0.0022));
     }
 
-    // Crisp vertical glass curtain-wall mullions inside every upright & inverted isosceles triangle!
-    const vCols = 12;
-    for (let c = 1; c < vCols; c++) {
-      const uFrac = c / vCols; // 0.2 .. 0.8 along base
-      // Upright triangle: vertical line rises from base edge b0->b1 up to slanted chamfer edge
+    // 40 vertical curtain-wall mullions per triangle (5 ft module at the 61 m base).
+    for (let c = 1; c < mullionCols; c++) {
+      const uFrac = c / mullionCols;
       const pBot = b0.clone().lerp(b1, uFrac);
       const edgeT = uFrac <= 0.5 ? uFrac * 2 : (1 - uFrac) * 2;
       const pTopEdge = (uFrac <= 0.5 ? b0 : b1).clone().lerp(t0, edgeT);
       spandrelGeos.push(
-        bar([pBot.x * 1.004, pBot.y, pBot.z * 1.004], [pTopEdge.x * 1.004, pTopEdge.y, pTopEdge.z * 1.004], 0.006, 0.006),
+        bar([pBot.x * 1.004, pBot.y, pBot.z * 1.004], [pTopEdge.x * 1.004, pTopEdge.y, pTopEdge.z * 1.004], 0.0036, 0.0036),
       );
-      // Inverted triangle: vertical line descends from top edge t0->t1 down to slanted chamfer edge
       const pTop = t0.clone().lerp(t1, uFrac);
       const pBotEdge = b1.clone().lerp(uFrac <= 0.5 ? t0 : t1, 1 - edgeT);
       spandrelGeos.push(
-        bar([pTop.x * 1.004, pTop.y, pTop.z * 1.004], [pBotEdge.x * 1.004, pBotEdge.y, pBotEdge.z * 1.004], 0.006, 0.006),
+        bar([pTop.x * 1.004, pTop.y, pTop.z * 1.004], [pBotEdge.x * 1.004, pBotEdge.y, pBotEdge.z * 1.004], 0.0036, 0.0036),
       );
     }
 
-    // Curtain-wall infill with a louvered sheen in the upper mechanical zones.
-    for (const [mY, mThick] of [
-      [ROOF_H - 0.82, 0.34],
-      [ROOF_H - 0.10, 0.076],
-    ] as const) {
-      for (const [leftBottom, leftTop, rightBottom, rightTop] of [
-        [b0, t0, b1, t0],
-        [b1, t0, b1, t1],
-      ]) {
-        mechGeos.push(gridSurface(1, 1, (u, v) => {
-          const y = mY + (v - 0.5) * mThick;
-          const f = (y - PODIUM_H) / (ROOF_H - PODIUM_H);
-          const p = rightBottom.clone().lerp(rightTop, f).lerp(leftBottom.clone().lerp(leftTop, f), u);
-          return [p.x * 1.006, p.y, p.z * 1.006];
-        }));
+    const faces: Array<[THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3]> = [
+      [b0, t0, b1, t0],
+      [b1, t0, b1, t1],
+    ];
+    const facePoint = (
+      face: [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3],
+      y: number,
+      u: number,
+      scale = 1.006,
+    ): Point => {
+      const [lb, lt, rb, rt] = face;
+      const f = (y - PODIUM_H) / (ROOF_H - PODIUM_H);
+      const p = rb.clone().lerp(rt, f).lerp(lb.clone().lerp(lt, f), u);
+      return [p.x * scale, p.y, p.z * scale];
+    };
+
+    // Two mechanical louver bands: floors 91–99 below, floors 103–104 above the observation levels.
+    for (const [y0, y1] of mechSpans) {
+      for (const face of faces) {
+        mechGeos.push(gridSurface(1, 1, (u, v) => facePoint(face, y0 + (y1 - y0) * v, u)));
+        // The exterior shows tall empty vertical vent slots between narrower curtain-wall panels.
+        for (let c = 0; c < mechSlotCount; c++) {
+          const u0 = 0.03 + (0.94 * c) / mechSlotCount;
+          const u1 = u0 + (0.94 / mechSlotCount) * 0.58;
+          mechGlassGeos.push(
+            gridSurface(1, 1, (u, v) => facePoint(face, y0 + 0.004 + (y1 - y0 - 0.008) * v, u0 + (u1 - u0) * u, 1.009)),
+          );
+        }
+      }
+    }
+
+    // Three-level observation band (floors 100–102, top slab 386.6 m / 1,268 ft) in brighter glass.
+    for (const face of faces) {
+      observatoryGeos.push(
+        gridSurface(1, 1, (u, v) => facePoint(face, OBSERVATORY_BOTTOM + (OBSERVATORY_TOP - OBSERVATORY_BOTTOM) * v, u, 1.008)),
+      );
+      for (const k of [1, 2]) {
+        const y = OBSERVATORY_BOTTOM + ((OBSERVATORY_TOP - OBSERVATORY_BOTTOM) * k) / 3;
+        spandrelGeos.push(bar(facePoint(face, y, 0, 1.009), facePoint(face, y, 1, 1.009), 0.0034, 0.0034));
       }
     }
   }
 
-  add('c04-stainless-steel-corner-flutes', fluteGeos, stainlessFlute, 'facade', [0, 0.45, 0], 'accent');
-  add('c04-curtain-wall-spandrel-grid', spandrelGeos, stainlessFlute, 'facade', [0, 0.40, 0]);
-  add('c05-upper-mechanical-louver-band', mechGeos, facadeLouver, 'facade', [0, 0.52, 0], 'dark');
-  add('c05-rooftop-glass-parapet', parapetGlassGeos, podiumFinGlass, 'crown', [0, 0.85, 0], 'glazing');
+  const fluteMesh = add('c04-stainless-steel-corner-flutes', fluteGeos, stainlessFlute, 'facade', [0, 0.45, 0], 'accent');
+  if (fluteMesh) {
+    fluteMesh.userData.cornerFluteCount = 8;
+    fluteMesh.userData.channelsPerFlute = 3;
+    fluteMesh.userData.fluteSegmentCount = fluteBarCount;
+    fluteMesh.userData.chamferRunsBaseToTop = true;
+  }
+  const spandrelMesh = add('c04-curtain-wall-spandrel-grid', spandrelGeos, curtainJointMetal, 'facade', [0, 0.40, 0]);
+  if (spandrelMesh) {
+    spandrelMesh.userData.floorBandCount = floorBands;
+    spandrelMesh.userData.floorPanelHeightMetres = Number(((ROOF_H - PODIUM_H) / floorBands / UNIT).toFixed(2));
+    spandrelMesh.userData.mullionBayCountPerTriangle = mullionCols;
+    spandrelMesh.userData.basePanelWidthMetres = Number((BASE_W / mullionCols / UNIT).toFixed(2));
+  }
+  const mechMesh = add('c05-upper-mechanical-louver-band', mechGeos, facadeLouver, 'facade', [0, 0.52, 0], 'dark');
+  if (mechMesh) {
+    mechMesh.userData.mechanicalBandCount = 2;
+    mechMesh.userData.mechanicalBandSpansMetres = [[345.0, 373.0], [386.6, 415.14]];
+    mechMesh.userData.mechanicalFloorNumbers = [[91, 99], [103, 104]];
+  }
+  const slotMesh = add('c05-mechanical-vent-slot-glazing', mechGlassGeos, louverGlass, 'facade', [0, 0.52, 0], 'glazing');
+  if (slotMesh) {
+    slotMesh.userData.slotBandCount = 2;
+    slotMesh.userData.slotCountPerTriangleBand = mechSlotCount;
+    slotMesh.userData.slotWidthRatio = 0.58;
+  }
+  const observatoryMesh = add('c05-observatory-three-level-glass-band', observatoryGeos, observatoryGlass, 'facade', [0, 0.52, 0], 'glazing');
+  if (observatoryMesh) {
+    observatoryMesh.userData.floorCount = 3;
+    observatoryMesh.userData.floorNumbers = [100, 101, 102];
+    observatoryMesh.userData.topSlabMetres = 386.6;
+    observatoryMesh.userData.bottomMetres = 373.0;
+  }
+  const parapetMesh = add('c05-rooftop-glass-parapet', parapetGlassGeos, podiumFinGlass, 'crown', [0, 0.85, 0], 'glazing');
+  if (parapetMesh) {
+    parapetMesh.userData.parapetTopMetres = 417.0;
+    parapetMesh.userData.parapetBottomMetres = 415.14;
+    parapetMesh.userData.bandHeightMetres = 1.86;
+    parapetMesh.userData.isMetalAndGlassBand = true;
+  }
+  add('c05-stainless-parapet-rails', parapetCapGeos, stainlessFlute, 'crown', [0, 0.85, 0], 'accent');
+  const roofDeckGeos: Batch = [
+    new THREE.BoxGeometry(TOP_SQ_SIDE - 0.04, 0.004, TOP_SQ_SIDE - 0.04)
+      .rotateY(Math.PI / 4)
+      .translate(0, ROOF_H + 0.0005, 0),
+  ];
+  const roofDeckMesh = add('c05-rooftop-deck', roofDeckGeos, darkMechanical, 'crown', [0, 0.85, 0], 'dark');
+  if (roofDeckMesh) roofDeckMesh.userData.isRooftopDeck = true;
 
-  // ── 4. Multi-Deck Trussed Communications Ring & 124.3 m Broadcast Spire (417 m -> 541.3 m / 9.7434 u) ──
+  // ── 4. Three-Tier Communications Ring & 124.3 m Broadcast Spire (417 m -> 541.3 m / 9.7434 u) ──
   const ringGeos: Batch = [];
   const spireGeos: Batch = [];
+  const stayGeos: Batch = [];
   const beaconGeos: Batch = [];
 
   const ringY0 = ROOF_H;
-  // Louvered central circular rooftop mechanical drum + collar cap
-  ringGeos.push(cylinder(0.28, 0.26, 0.24, 0, ringY0, 0, 28));
-  ringGeos.push(cylinder(0.30, 0.30, 0.022, 0, ringY0 + 0.12, 0, 28));
-  ringGeos.push(cylinder(0.29, 0.29, 0.022, 0, ringY0 + 0.23, 0, 28));
+  const spireH = TOTAL_H - ROOF_H; // 2.2374 u = 124.3 m
+  const spireVisibleMetres = 124.3;
+  const crownFraction = 0.27;
+  const crownY = ROOF_H + spireH * crownFraction;
+  const mastBaseR = (4.27 / 2) * UNIT; // 2.135 m radius → 4.27 m diameter
+  const maxShroudR = (6.70 / 2) * UNIT; // 3.35 m radius → 6.70 m shroud diameter
 
-  // Iconic SOM circular twin-chord steel communications ring with radial struts & truss bracing
-  const ringSegs = 32;
-  const ringR = 0.38;
-  for (let i = 0; i < ringSegs; i++) {
-    const a0 = (i / ringSegs) * Math.PI * 2;
-    const a1 = ((i + 1) / ringSegs) * Math.PI * 2;
-    // Lower & upper circular steel ring chords + vertical truss web posts
-    ringGeos.push(
-      bar(
-        [Math.cos(a0) * ringR, ringY0 + 0.13, Math.sin(a0) * ringR],
-        [Math.cos(a1) * ringR, ringY0 + 0.13, Math.sin(a1) * ringR],
-        0.024,
-        0.032,
-      ),
-    );
-    ringGeos.push(
-      bar(
-        [Math.cos(a0) * ringR, ringY0 + 0.21, Math.sin(a0) * ringR],
-        [Math.cos(a1) * ringR, ringY0 + 0.21, Math.sin(a1) * ringR],
-        0.024,
-        0.032,
-      ),
-    );
-    if (i % 2 === 0) {
-      ringGeos.push(
-        bar(
-          [Math.cos(a0) * ringR, ringY0 + 0.13, Math.sin(a0) * ringR],
-          [Math.cos(a0) * ringR, ringY0 + 0.21, Math.sin(a0) * ringR],
-          0.014,
-          0.014,
-        ),
-      );
-      ringGeos.push(
-        bar(
-          [Math.cos(a0) * ringR, ringY0 + 0.13, Math.sin(a0) * ringR],
-          [Math.cos(a1) * ringR, ringY0 + 0.21, Math.sin(a1) * ringR],
-          0.010,
-          0.010,
-        ),
-      );
+  // Small central support hub — the old model's solid 0.28-radius drum was far too massive.
+  ringGeos.push(cylinder(0.078, 0.066, 0.170, 0, ringY0, 0, 20));
+
+  // Three stacked circular platform tiers around the mast (WikiArquitectura: a communications
+  // platform in a ring with three levels surrounding the needle).
+  const ringSegs = 36;
+  const ringTierOffsets = [0.036, 0.078, 0.120];
+  const ringTierRadii = [0.310, 0.298, 0.278];
+  let radialStrutCount = 0;
+  for (let t = 0; t < ringTierOffsets.length; t++) {
+    const y = ringY0 + ringTierOffsets[t];
+    const R = ringTierRadii[t];
+    for (let s = 0; s < ringSegs; s++) {
+      const a0 = (s / ringSegs) * Math.PI * 2;
+      const a1 = ((s + 1) / ringSegs) * Math.PI * 2;
+      // Outer rim chord and inner chord (lattice ring, not a solid disc)
+      ringGeos.push(bar([Math.cos(a0) * R, y, Math.sin(a0) * R], [Math.cos(a1) * R, y, Math.sin(a1) * R], 0.028, 0.013));
+      ringGeos.push(bar(
+        [Math.cos(a0) * (R - 0.040), y + 0.006, Math.sin(a0) * (R - 0.040)],
+        [Math.cos(a1) * (R - 0.040), y + 0.006, Math.sin(a1) * (R - 0.040)],
+        0.010,
+        0.009,
+      ));
+      if (s % 3 === 0) {
+        ringGeos.push(bar(
+          [Math.cos(a0) * 0.072, y + 0.003, Math.sin(a0) * 0.072],
+          [Math.cos(a0) * R, y + 0.003, Math.sin(a0) * R],
+          0.009,
+          0.008,
+        ));
+        radialStrutCount++;
+      }
+      if (s % 2 === 0) {
+        // alternating diagonal web between adjacent chords
+        ringGeos.push(bar(
+          [Math.cos(a0) * R, y - 0.012, Math.sin(a0) * R],
+          [Math.cos(a1) * R, y + 0.012, Math.sin(a1) * R],
+          0.006,
+          0.006,
+        ));
+      }
     }
-    if (i % 4 === 0) {
-      // Radial support arm + angled diagonal stay tying the communications ring to the spire mast base!
-      ringGeos.push(
-        bar(
-          [Math.cos(a0) * 0.22, ringY0 + 0.04, Math.sin(a0) * 0.22],
-          [Math.cos(a0) * ringR, ringY0 + 0.14, Math.sin(a0) * ringR],
-          0.020,
-          0.020,
-        ),
-      );
-      spireGeos.push(
-        bar(
-          [Math.cos(a0) * 0.24, ringY0 + 0.21, Math.sin(a0) * 0.24],
-          [Math.cos(a0) * 0.085, ringY0 + 0.56, Math.sin(a0) * 0.085],
-          0.014,
-          0.014,
-        ),
-      );
+  }
+  // Vertical posts stitching the three tiers together.
+  for (let t = 0; t < 2; t++) {
+    for (let s = 0; s < ringSegs; s += 4) {
+      const a = (s / ringSegs) * Math.PI * 2;
+      ringGeos.push(bar(
+        [Math.cos(a) * (ringTierRadii[t] - 0.010), ringY0 + ringTierOffsets[t], Math.sin(a) * (ringTierRadii[t] - 0.010)],
+        [Math.cos(a) * (ringTierRadii[t + 1] - 0.010), ringY0 + ringTierOffsets[t + 1], Math.sin(a) * (ringTierRadii[t + 1] - 0.010)],
+        0.007,
+        0.007,
+      ));
     }
   }
 
-  // Segmented tapered 124.3 m (408 ft) broadcast spire reaching exact 541.3 m (9.7434 u)
-  const spireBaseY = ROOF_H + 0.20;
-  const spireH = TOTAL_H - spireBaseY; // ~2.0374 u -> hits exact TOTAL_H = 9.7434
-  const spireProfile: Plan[] = [
-    [0.105, 0.0],
-    [0.092, spireH * 0.18],
-    [0.072, spireH * 0.20],
-    [0.062, spireH * 0.44],
-    [0.044, spireH * 0.46],
-    [0.036, spireH * 0.72],
-    [0.022, spireH * 0.74],
-    [0.015, spireH * 0.92],
-    [0.008, spireH - 0.025],
-  ];
-  spireGeos.push(lathe(spireProfile, 0, spireBaseY, 0, 16));
-  // 4 broadcast antenna maintenance collar rings + vertical coaxial cable conduits
-  for (const frac of [0.19, 0.45, 0.73, 0.91]) {
-    const rCol = THREE.MathUtils.lerp(0.118, 0.034, frac);
-    spireGeos.push(cylinder(rCol, rCol, 0.026, 0, spireBaseY + spireH * frac, 0, 16));
+  // ── Spire: open lattice base (roof → crow's nest), 8 stacked tapered mast sections, 7 collar rings ──
+  const latticeLevels = 6;
+  for (let l = 0; l < 8; l++) {
+    const a0 = (l / 8) * Math.PI * 2;
+    const a1 = ((l + 1) / 8) * Math.PI * 2;
+    for (let k = 0; k <= latticeLevels; k++) {
+      const f = k / latticeLevels;
+      const r = THREE.MathUtils.lerp(mastBaseR, 0.026, f);
+      const y = ROOF_H + 0.01 + (crownY - ROOF_H - 0.01) * f;
+      if (k < latticeLevels) {
+        const f1 = (k + 1) / latticeLevels;
+        const r1 = THREE.MathUtils.lerp(mastBaseR, 0.026, f1);
+        const y1 = ROOF_H + 0.01 + (crownY - ROOF_H - 0.01) * f1;
+        spireGeos.push(bar([Math.cos(a0) * r, y, Math.sin(a0) * r], [Math.cos(a0) * r1, y1, Math.sin(a0) * r1], 0.0046, 0.0046));
+        // One diagonal per bay, alternating direction (reads as the open lattice mast in engineer-roof.jpg).
+        const dFrom = k % 2 === 0 ? a0 : a1;
+        const dTo = k % 2 === 0 ? a1 : a0;
+        spireGeos.push(bar(
+          [Math.cos(dFrom) * r, y, Math.sin(dFrom) * r],
+          [Math.cos(dTo) * r1, y1, Math.sin(dTo) * r1],
+          0.0026,
+          0.0026,
+        ));
+      }
+      spireGeos.push(bar([Math.cos(a0) * r, y, Math.sin(a0) * r], [Math.cos(a1) * r, y, Math.sin(a1) * r], 0.0034, 0.0034));
+    }
   }
-  for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
-    spireGeos.push(
-      bar(
-        [Math.cos(a) * 0.098, spireBaseY + 0.02, Math.sin(a) * 0.098],
-        [Math.cos(a) * 0.038, spireBaseY + spireH * 0.73, Math.sin(a) * 0.038],
-        0.008,
-        0.008,
-      ),
-    );
+  // Crow's nest: the wide maintenance platform at ~27% of the spire, anchorage of the Kevlar stays.
+  spireGeos.push(cylinder(0.0603, 0.0603, 0.014, 0, crownY - 0.010, 0, 16));
+  spireGeos.push(cylinder(0.044, 0.044, 0.050, 0, crownY - 0.042, 0, 12));
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+    spireGeos.push(bar(
+      [Math.cos(a) * 0.044, crownY - 0.014, Math.sin(a) * 0.044],
+      [Math.cos(a) * 0.062, crownY - 0.002, Math.sin(a) * 0.062],
+      0.007,
+      0.007,
+    ));
   }
+
+  const mastEnds = [0.27, 0.36, 0.45, 0.54, 0.63, 0.72, 0.80, 0.88, 0.95];
+  const mastRadiusAt = (f: number) =>
+    THREE.MathUtils.lerp(0.028, 0.0052, Math.pow(Math.max(0, (f - 0.27) / 0.68), 0.92));
+  let collarCount = 0;
+  for (let s = 0; s < mastEnds.length - 1; s++) {
+    const f0 = mastEnds[s];
+    const f1 = mastEnds[s + 1];
+    const y0 = ROOF_H + spireH * f0;
+    const y1 = ROOF_H + spireH * f1;
+    const r0 = mastRadiusAt(f0);
+    const r1 = mastRadiusAt(f1);
+    spireGeos.push(lathe([[r0, 0], [r1, y1 - y0]], 0, y0, 0, 12));
+    if (s > 0) {
+      const collarR = Math.min(maxShroudR, Math.max(r0 * 1.55, 0.009));
+      spireGeos.push(cylinder(collarR, collarR, 0.011, 0, y0 - 0.0055, 0, 14));
+      for (let k = 0; k < 4; k++) {
+        const a = (k / 4) * Math.PI * 2;
+        spireGeos.push(bar(
+          [Math.cos(a) * collarR * 0.9, y0 + 0.001, Math.sin(a) * collarR * 0.9],
+          [Math.cos(a) * (collarR + 0.014), y0 + 0.001, Math.sin(a) * (collarR + 0.014)],
+          0.005,
+          0.005,
+        ));
+      }
+      collarCount++;
+    }
+  }
+  // Top needle above the last section, reaching the beacon lantern on top of the 1,776 ft tip.
+  spireGeos.push(lathe([[0.0052, 0], [0.0042, 0.025], [0.0028, 0.052], [0.0016, 0.0695]], 0, ROOF_H + spireH * 0.95, 0, 10));
+  spireGeos.push(cylinder(0.0085, 0.0085, 0.010, 0, ROOF_H + spireH * 0.95 - 0.005, 0, 12));
+
+  // 4 aramid cable stays (8 guy lines in visually paired lines — Phillystran supplied 8 × 6 inch lines).
+  for (let c = 0; c < 4; c++) {
+    const corner = Math.PI / 4 + (c * Math.PI) / 2;
+    for (const delta of [-0.12, 0.12]) {
+      stayGeos.push(bar(
+        [Math.cos(corner) * 0.050, crownY + 0.004, Math.sin(corner) * 0.050],
+        [Math.cos(corner + delta) * ringTierRadii[2], ringY0 + ringTierOffsets[2] + 0.006, Math.sin(corner + delta) * ringTierRadii[2]],
+        0.0034,
+        0.0034,
+      ));
+    }
+  }
+
   // Glowing 1,776 ft LED aviation beacon lantern crowning the exact spire tip (TOTAL_H = 9.7434)
   beaconGeos.push(sphere(0.022, 0, TOTAL_H - 0.022, 0, 12, 10));
 
-  add('c06-rooftop-communications-ring', ringGeos, darkMechanical, 'crown', [0, 1.05, 0], 'dark');
-  add('c07-124m-broadcast-spire-1776ft', spireGeos, spireSteel, 'crown', [0, 1.65, 0], 'accent');
+  const ringMesh = add('c06-rooftop-communications-ring', ringGeos, darkMechanical, 'crown', [0, 1.05, 0], 'dark');
+  if (ringMesh) {
+    ringMesh.userData.platformTierCount = 3;
+    ringMesh.userData.platformTierYOffsetsU = ringTierOffsets;
+    ringMesh.userData.platformRadiusMetres = Number((ringTierRadii[0] / UNIT).toFixed(1));
+    ringMesh.userData.centralHubRadiusMetres = Number((0.078 / UNIT).toFixed(1));
+    ringMesh.userData.radialStrutCount = radialStrutCount;
+  }
+  const spireMesh = add('c07-124m-broadcast-spire-1776ft', spireGeos, spireSteel, 'crown', [0, 1.65, 0], 'accent');
+  if (spireMesh) {
+    spireMesh.userData.spireHeightMetres = spireVisibleMetres;
+    spireMesh.userData.mastTotalLengthMetres = 134.4;
+    spireMesh.userData.sectionCount = 8;
+    spireMesh.userData.collarCount = collarCount;
+    spireMesh.userData.mastBaseDiameterMetres = 4.27;
+    spireMesh.userData.maxShroudDiameterMetres = 6.7;
+    spireMesh.userData.crowNestFractionOfSpire = crownFraction;
+    spireMesh.userData.latticeLegCount = 8;
+    spireMesh.userData.latticeBayLevels = latticeLevels;
+  }
+  const stayMesh = add('c07-aramid-guy-cables', stayGeos, spireSteel, 'crown', [0, 1.6, 0], 'accent');
+  if (stayMesh) {
+    stayMesh.userData.primaryCableCount = 4;
+    stayMesh.userData.guyLineCount = 8;
+    stayMesh.userData.cableDiameterMetres = 0.15;
+  }
   ctx.registerNightGlow(beaconLight, 0xffffff, 1.8, 0.30);
   add('c07-1776ft-spire-beacon-lantern', beaconGeos, beaconLight, 'crown', [0, 1.72, 0], 'accent');
 }

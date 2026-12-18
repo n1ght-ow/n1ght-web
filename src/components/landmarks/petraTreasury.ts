@@ -191,7 +191,9 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
   ], 'facade', rockLift);
 
   const steps: Geometry[] = [];
-  for (let i = 0; i < 4; i++) steps.push(box(3.92, .24 * (i + 1), .32, 0,
+  // The four approach steps to the 14 x 6 m vestibule run the full width of
+  // the terrace (Universes, lower level); only the seven portal steps narrow.
+  for (let i = 0; i < 4; i++) steps.push(box(14.0, .24 * (i + 1), .32, 0,
     .18 + .12 * (i + 1), 1.45 - .31 * i));
   for (let i = 0; i < 7; i++) steps.push(box(5.52, .253 * (i + 1), .385, 0,
     1.05 + .1265 * (i + 1), -3.21 - .38 * i));
@@ -283,11 +285,15 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
   }
   for (let i = -26; i <= 26; i++) lowerCrown.push(box(.17, .165, .21, i * .46, 15.81, .82));
   lowerCrown.push(relief([[-7.31, 16.48], [7.31, 16.48], [-.14, 19.05]], 1.22).translate(0, 0, -.60));
-  for (const [x, y] of [[-4.85, 17.31], [0, 17.83], [4.85, 17.31]] as const) {
-    lowerCrown.push(cylinder(.34, .34, .10, x, y, -.42, 24).rotateX(Math.PI / 2));
+  // The three wreath medallions sit on the front face of the lower pediment
+  // (z=0.62). Rotate the disc before translating it, otherwise it drifts off
+  // the facade; inset the side wreaths slightly so the petals stay in the
+  // triangular tympanum.
+  for (const [x, y] of [[-4.42, 17.31], [0, 17.83], [4.42, 17.31]] as const) {
+    lowerCrown.push(cylinder(.34, .34, .10, 0, 0, 0, 24).rotateX(Math.PI / 2).translate(x, y, .67));
     for (let petal = 0; petal < 8; petal++) {
       const a = petal * TURN / 8;
-      lowerCrown.push(sphere(.10, x + Math.cos(a) * .39, y + Math.sin(a) * .39, -.40, 8, 6));
+      lowerCrown.push(sphere(.10, x + Math.cos(a) * .39, y + Math.sin(a) * .39, .69, 8, 6));
     }
   }
   for (const x of [-7.58, 7.58]) {
@@ -308,7 +314,10 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
   const upperShafts: Geometry[] = [];
   for (const sign of [-1, 1]) {
     const x = sign * 8.88;
-    upper.push(box(6.05, 11.82, 3.05, x, 25.94, -1.97));
+    // Stop the wing mass under the frieze. The earlier block rose above the
+    // pediment base and silently filled the central break of the ruined
+    // pediment; the frieze and raking fragments are separate pieces above it.
+    upper.push(box(6.05, 10.06, 3.05, x, 25.06, -1.97));
     upperShafts.push(column(sign * 11.54, -.36, 20.39, 30.05, .52, 'three-quarter'),
       column(sign * 6.7, -.34, 20.40, 30.05, .56, 'quarter', -sign * .42));
     wings.push(box(6.55, .74, 2.27, x, 30.46, -1.23),
@@ -320,14 +329,32 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
         .translate(0, 0, -2.63),
       relief([[sign * 7.46, 31.06], [sign * 5.89, 31.06], [sign * 5.79, 34.1],
         [sign * 6.72, 33.46]], 2.48).translate(0, 0, -2.63),
-      cylinder(.46, .46, .12, sign * 8.72, 31.95, -1.34, 24).rotateX(Math.PI / 2),
-      ...Array.from({ length: 8 }, (_, petal) => {
-        const a = petal * TURN / 8;
-        return sphere(.11, sign * 8.72 + Math.cos(a) * .52, 31.95 + Math.sin(a) * .52, -1.32, 8, 6);
-      }),
-      sphere(.23, sign * 12.26, 31.28, -1.36, 8, 6),
+      // The centre of each upper pediment is broken away, so no wreath is
+      // placed in the missing tympanum. Only the corner acroterion survives.
+      sphere(.23, sign * 12.26, 31.28, -.20, 8, 6),
       bar([sign * 12.54, 31.20, -.04], [sign * 9.38, 32.02, -.04], .31, .39),
       bar([sign * 7.30, 33.24, -.04], [sign * 5.76, 34.28, -.04], .31, .39));
+  }
+  // A block dentil course follows the underside of each surviving raking
+  // cornice (clearly visible in the right-hand wing on the forecourt photo).
+  const rakingDentils = [
+    [9.54, 31.06, 11.08, 32.14, .575, -.82],
+    [11.08, 32.14, 12.29, 31.06, -.667, -.747],
+    [5.89, 31.06, 5.79, 34.1, .999, .033],
+    [7.46, 31.06, 6.72, 33.46, -.956, -.295],
+  ] as const;
+  for (const sign of [-1, 1]) {
+    for (const [x0, y0, x1, y1, nx, ny] of rakingDentils) {
+      const len = Math.hypot(x1 - x0, y1 - y0);
+      const count = Math.floor(len / .19);
+      for (let i = 0; i < count; i++) {
+        const t = (i + .5) / count;
+        wings.push(box(.11, .11, .22, 0, 0, 0)
+          .rotateZ(sign * Math.atan2(y1 - y0, x1 - x0))
+          .translate(sign * (x0 + (x1 - x0) * t + nx * .22),
+            y0 + (y1 - y0) * t + ny * .22, -.12));
+      }
+    }
   }
   const tholosZ = -2.04;
   upper.push(cylinder(3.34, 3.15, 10.0, 0, 20.35, tholosZ, 56));
@@ -361,6 +388,170 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
     urnPocks.push(sphere(r, x, y, tholosZ + z, 10, 8).scale(1.1, .82, .36));
   }
   add('c08-five-urn-pockmarks', shadow, urnPocks, 'crown', upperLift, 'recess');
+
+  // ---------------------------------------------------------------------
+  // Upper-order figures (Universes in Universe, Isis / Amazons / Nikes).
+  // Every upper relief is set like a statue on its own pedestal: dancing
+  // Amazons in the two wing niches, winged Nikes on the dark backs of the
+  // two slots beside the tholos, and Isis in the central tholos.
+  // ---------------------------------------------------------------------
+  const circlePlan = (cx0: number, cy0: number, r: number, n = 14): Plan[] =>
+    Array.from({ length: n }, (_, i): Plan => {
+      const a = i * TURN / n;
+      return [cx0 + Math.cos(a) * r, cy0 + Math.sin(a) * r];
+    });
+  const carvedFigure = (target: Geometry[], cx: number, base: number, z: number, mirror: number,
+    points: Plan[], depth = .22) => {
+    target.push(relief(points.map(([px, py]) => [cx + mirror * px, base + py]), depth)
+      .translate(0, 0, z));
+  };
+  const amazonRelief: Geometry[] = [];
+  const amazonPedestal: Geometry[] = [];
+  const amazonShield: Geometry[] = [];
+  const nikeRelief: Geometry[] = [];
+  const nikePedestal: Geometry[] = [];
+  const isisRelief: Geometry[] = [];
+  const isisPedestal: Geometry[] = [];
+  const isisNiche: Geometry[] = [];
+  for (const sign of [-1, 1]) {
+    const cx = sign * 9.08;
+    const base = 22.27;
+    amazonPedestal.push(
+      box(2.1, .72, .44, cx, 21.3, -.26),
+      box(2.46, .26, .54, cx, 21.79, -.22),
+      box(1.84, .34, .4, cx, 22.1, -.28),
+    );
+    // Long pleated chiton, turned torso and a featureless head. The faces
+    // were deliberately destroyed and are not restored here.
+    carvedFigure(amazonRelief, cx, base, -.44, sign,
+      [[-.34, 0], [.34, 0], [.47, 1.12], [.36, 1.99], [-.36, 1.99], [-.47, 1.12]]);
+    carvedFigure(amazonRelief, cx, base, -.44, sign,
+      [[-.31, 1.93], [.31, 1.93], [.43, 3.05], [.2, 3.49], [-.2, 3.49], [-.43, 3.05]]);
+    carvedFigure(amazonRelief, cx, base, -.43, sign, circlePlan(0, 3.72, .22), .2);
+    // Both arms are raised to swing an axe above the head.
+    amazonRelief.push(
+      bar([cx + sign * .35, base + 3.2, -.33], [cx + sign * .8, base + 4.18, -.33], .16, .2),
+      bar([cx + sign * .8, base + 4.18, -.33], [cx + sign * .12, base + 4.42, -.33], .15, .2),
+      bar([cx - sign * .35, base + 3.18, -.33], [cx - sign * .64, base + 2.56, -.33], .15, .18),
+    );
+    carvedFigure(amazonRelief, cx, base, -.41, sign,
+      [[.1, 4.26], [.47, 4.16], [.38, 4.78], [.08, 4.62]], .19);
+    if (sign > 0) {
+      // Only the right-hand Amazon carries the long shield with cut ends.
+      carvedFigure(amazonShield, cx, base, -.4, sign,
+        [[-.88, 1.28], [-.42, 1.28], [-.32, 1.52], [-.32, 2.72], [-.42, 2.98],
+          [-.78, 2.98], [-.88, 2.72], [-.88, 1.52]], .24);
+    }
+  }
+  for (const sign of [-1, 1]) {
+    const nx = sign * 5.05;
+    const base = 22.3;
+    nikePedestal.push(
+      box(1.5, .62, .46, nx, 21.5, -3.93),
+      box(1.72, .24, .54, nx, 21.93, -3.89),
+      box(1.28, .3, .4, nx, 22.19, -3.97),
+    );
+    carvedFigure(nikeRelief, nx, base, -4.17, sign,
+      [[-.3, 0], [.3, 0], [.44, 1.55], [.34, 2.55], [-.34, 2.55], [-.44, 1.55]]);
+    carvedFigure(nikeRelief, nx, base, -4.17, sign,
+      [[-.25, 2.5], [.25, 2.5], [.34, 3.3], [.12, 3.56], [-.12, 3.56], [-.34, 3.3]]);
+    carvedFigure(nikeRelief, nx, base, -4.18, sign, circlePlan(0, 3.82, .19), .18);
+    carvedFigure(nikeRelief, nx, base, -4.17, sign,
+      [[-.24, 3.22], [-.95, 3.55], [-1.18, 4.48], [-.78, 4.05], [-.42, 3.82], [-.2, 3.6]]);
+    carvedFigure(nikeRelief, nx, base, -4.17, sign,
+      [[.24, 3.22], [.95, 3.55], [1.18, 4.48], [.78, 4.05], [.42, 3.82], [.2, 3.6]]);
+    nikeRelief.push(
+      bar([nx + sign * .42, base + 3.74, -4.04], [nx + sign * 1.02, base + 4.08, -4.04], .07, .14),
+      bar([nx + sign * .42, base + 3.44, -4.04], [nx + sign * .96, base + 3.74, -4.04], .07, .14),
+    );
+  }
+  isisNiche.push(box(1.3, 4.75, .08, 0, 24.75, 1.33));
+  isisPedestal.push(
+    box(1.44, .62, .5, 0, 21.7, 1.14),
+    box(1.62, .24, .58, 0, 22.12, 1.16),
+    box(1.14, .3, .42, 0, 22.4, 1.2),
+  );
+  const isisBase = 22.55;
+  carvedFigure(isisRelief, 0, isisBase, 1.34, 1,
+    [[-.34, 0], [.34, 0], [.38, 1.45], [.42, 2.7], [.34, 3.15], [-.34, 3.15], [-.42, 2.7], [-.38, 1.45]], .2);
+  carvedFigure(isisRelief, 0, isisBase, 1.34, 1,
+    [[-.3, 3.1], [.3, 3.1], [.42, 4.05], [.22, 4.36], [-.22, 4.36], [-.42, 4.05]], .2);
+  carvedFigure(isisRelief, 0, isisBase, 1.35, 1, circlePlan(0, 4.62, .2), .19);
+  isisRelief.push(
+    box(.3, .32, .22, 0, isisBase + 4.98, 1.45), // kalathos basket
+    bar([-.34, isisBase + 4.0, 1.45], [-.78, isisBase + 4.72, 1.45], .15, .18),
+    bar([-.78, isisBase + 4.72, 1.45], [-.92, isisBase + 4.55, 1.45], .2, .18),
+    bar([.34, isisBase + 4.0, 1.45], [.48, isisBase + 3.0, 1.45], .13, .16),
+    box(.26, .36, .2, .5, isisBase + 2.84, 1.43), // situla
+  );
+  add('c07-upper-amazon-reliefs', accent, amazonRelief, 'facade', upperLift);
+  add('c07-upper-amazon-pedestals', cut, amazonPedestal, 'facade', upperLift);
+  add('c07-upper-amazon-shield-right', accent, amazonShield, 'facade', upperLift);
+  add('c07-upper-nike-reliefs', accent, nikeRelief, 'facade', upperLift);
+  add('c07-upper-nike-pedestals', cut, nikePedestal, 'facade', upperLift);
+  add('c08-tholos-isis-relief', accent, isisRelief, 'facade', upperLift);
+  add('c08-tholos-isis-pedestal', cut, isisPedestal, 'facade', upperLift);
+  add('c08-tholos-isis-niche', shadow, isisNiche, 'facade', upperLift, 'recess');
+
+  // A crown of small pointed leaves runs around the top rim of the tholos
+  // cornice, just below the conical roof (Haupt & Binder photo, upper order).
+  const crest: Geometry[] = [];
+  for (let i = 0; i < 30; i++) {
+    const a = i * TURN / 30;
+    crest.push(box(.3, .34, .36, 0, 31.48, 4.24).rotateY(a).translate(0, 0, tholosZ));
+  }
+  add('c08-tholos-cornice-cresting', accent, crest, 'crown', upperLift);
+
+  // Frieze of the two upper wings: laurel swags hanging between three masks.
+  const garlands: Geometry[] = [];
+  for (const sign of [-1, 1]) {
+    const cx = sign * 8.88;
+    for (const dx of [-2.34, 0, 2.34]) {
+      garlands.push(cylinder(.19, .19, .1, 0, 0, 0, 12).rotateX(Math.PI / 2)
+        .translate(cx + dx, 30.47, -.03));
+    }
+    for (const dx of [-1.17, 1.17]) {
+      garlands.push(gridSurface(12, 1, (u, v) => [
+        cx + dx + (u - .5) * 2,
+        30.5 - .25 * Math.sin(Math.PI * u) - .09 + v * .18,
+        -.02,
+      ]));
+    }
+  }
+  add('c08-upper-frieze-garlands-and-masks', accent, garlands, 'crown', upperLift);
+
+  // Pine-cone bosses in serrated leaves on the long side of every upper
+  // abacus (six on the tholos, four on the wings).
+  const pinecones: Geometry[] = [];
+  const pinecone = (x: number, y: number, z: number) => {
+    pinecones.push(lathe([[.001, 0], [.13, .05], [.17, .18], [.13, .33],
+      [.07, .44], [.001, .52]], x, y, z, 9));
+  };
+  for (const [x, z, r] of [[-11.54, -.36, .52], [11.54, -.36, .52],
+    [6.7, -.34, .56], [-6.7, -.34, .56]] as const) {
+    pinecone(x, 30.03, z + r * 1.36 + .01);
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = (i - 2.5) * .65;
+    pinecone(3.48 * Math.sin(a), 30.35, tholosZ + 3.48 * Math.cos(a) + .47 * 1.36 + .01);
+  }
+  add('c08-upper-pinecone-abacus-bosses', accent, pinecones, 'facade', upperLift);
+
+  // Rows of square scaffold sockets cut into the rock slot on both sides of
+  // the upper order (clear in the 2009 front photo and the forecourt photo).
+  const socketGrid: Geometry[] = [];
+  for (const sign of [-1, 1]) {
+    for (let col = 0; col < 3; col++) {
+      for (let row = 0; row < 14; row++) {
+        const x = sign * (13.28 + col * .62 + (col === 1 ? .1 : 0));
+        const y = 19.6 + row * .92 + (col % 2) * .24;
+        const w = .27 + .06 * hash(row * 5 + col * 31);
+        socketGrid.push(box(w, w * .92, .1, x, y, frontZ(x, y) + .1));
+      }
+    }
+  }
+  add('c01-scaffold-socket-grids-both-sides', sootRock, socketGrid, 'foundation', rockLift);
+
   add('c01-upper-mass-cut-from-the-cliff', cut, upper, 'structure', rockLift);
   add('c07-broken-pediment-wings', accent, wings, 'crown', upperLift);
   add('c08-engaged-tholos-and-wing-columns', cut, upperShafts, 'facade', upperLift);

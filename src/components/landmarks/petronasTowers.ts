@@ -85,9 +85,11 @@ export function buildPetronasTowers(ctx: ArchitectureBuilderContext) {
     const part = bunch(ctx, mat, list.map((g) => g.scale(SCALE, SCALE, SCALE)), layer,
       new THREE.Vector3(...lift).multiplyScalar(SCALE).toArray(), role);
     if (part) part.name = 'petronas-towers:' + name;
+    return part;
   };
 
   const plan = starPlan();
+  const scaledPlan = (scale: number): Plan[] => plan.map(([x, z]) => [x * scale, z * scale]);
   const radius = 27.6;
   const center = SPAN / 2 + innerFace(plan.map((p) => rotate(p, MIRROR_ANGLE))) * radius + .21;
   add('c02-plaza-and-podium', granite, [
@@ -123,13 +125,16 @@ export function buildPetronasTowers(ctx: ArchitectureBuilderContext) {
       entryMetal.push(box(.36, 9.2, .45, x + jamb, 5.8, z + .15));
     }
   }
-  add('c11-park-entrance-glazing', darkGlass, lobbyGlazing, 'facade', [0, 4, 9], 'glazing');
-  add('c11-three-dimensional-entrance', steel, entryMetal, 'facade', [0, 4, 9]);
-  add('c11-entrance-stairs', granite, Array.from({ length: 5 }, (_, i) =>
+  const lobby = add('c11-park-entrance-glazing', darkGlass, lobbyGlazing, 'facade', [0, 4, 9], 'glazing');
+  if (lobby) lobby.userData = { ...lobby.userData, glazingBays: 5 };
+  const entrance = add('c11-three-dimensional-entrance', steel, entryMetal, 'facade', [0, 4, 9]);
+  if (entrance) entrance.userData = { ...entrance.userData, canopySpanMeters: 90, columnCount: 4 };
+  const stairs = add('c11-entrance-stairs', granite, Array.from({ length: 5 }, (_, i) =>
     box(69 - i * 1.4, .17, 1.26, 0, .82 + i * .17, 42.1 - i * .86)), 'foundation', [0, -6, 0]);
+  if (stairs) stairs.userData = { ...stairs.userData, stepCount: 5 };
 
   // Typical 4 m spacings below the sky lobby. Six changes are estimated from
-  // the level plans and the published elevation, including the conical crown.
+  // the level plans and the published elevation; the crown keeps the star plan.
   const floorY = (level: number) => {
     if (level === 1) return .80;
     if (level <= 41) return DECK - (41 - level) * 4;
@@ -205,31 +210,48 @@ export function buildPetronasTowers(ctx: ArchitectureBuilderContext) {
       cylinder(10.65, 7.4, 5.3, 0, floorY(45), offset, 28),
     ];
     const bustleLift: Point = [side * 12, 6, 20];
-    add('c09-' + label + '-bustle-glass', darkGlass, body.map(place), 'structure', bustleLift, 'glazing');
+    const bustle = add('c09-' + label + '-bustle-glass', darkGlass, body.map(place), 'structure', bustleLift, 'glazing');
+    if (bustle) bustle.userData = { ...bustle.userData, floors: 44, side: 'park' };
     add('c09-' + label + '-bustle-visor', steel, bands.map(place), 'structure', bustleLift);
-    add('c09-' + label + '-base-posts', granite, posts.map(place), 'structure', bustleLift);
+    const bustlePosts = add('c09-' + label + '-base-posts', granite, posts.map(place), 'structure', bustleLift);
+    if (bustlePosts) bustlePosts.userData = { ...bustlePosts.userData, postCount: 12 };
     add('c09-' + label + '-bustle-link-and-cap', steel, connectors.map(place), 'structure', bustleLift);
 
+    // Above the last shaft setback the reference crown keeps the eight-point
+    // star / semicircular lobe plan. It is five battered star drums, each with
+    // a projecting stainless cornice and a sloped metal cap that steps in to
+    // the next smaller tier -- not five plain circular cones.
     const crown: Geometry[] = [];
     const crownMetal: Geometry[] = [];
     const roofBase = floorY(85);
     const crownFloors = [roofBase, floorY(86), floorY(87), floorY(88), floorY(89), PINNACLE_BASE];
+    const crownRadii = [12.5, 10.8, 9.1, 7.4, 5.7, 4.0];
     for (let k = 0; k < 5; k++) {
       const y = crownFloors[k];
       const h = crownFloors[k + 1] - y;
-      const r0 = THREE.MathUtils.lerp(12.5, 4.0, k / 5);
-      const r1 = THREE.MathUtils.lerp(12.5, 4.0, (k + 1) / 5);
-      crown.push(cylinder(r0, r1, h, tx, y, 0, 32));
-      crownMetal.push(cylinder(r0 + .29, r0 + .13, .54, tx, y, 0, 32));
-      for (let f = 0; f < 24; f++) {
-        const a = f * TAU / 24;
-        crownMetal.push(bar([tx + Math.sin(a) * r0, y, Math.cos(a) * r0],
-          [tx + Math.sin(a) * r1, y + h, Math.cos(a) * r1], .14));
+      const r0 = crownRadii[k];
+      const r1 = crownRadii[k + 1];
+      const drumH = h * .62;
+      const drumTop = y + drumH;
+      const skinTop = r0 * .945;
+      crown.push(loftPlans(scaledPlan(r0), scaledPlan(skinTop), y, drumTop));
+      crownMetal.push(
+        loftPlans(scaledPlan(skinTop + .05), scaledPlan(skinTop + .44), drumTop, drumTop + h * .07),
+        loftPlans(scaledPlan(skinTop + .44), scaledPlan(skinTop + .46), drumTop + h * .07, drumTop + h * .14),
+        loftPlans(scaledPlan(skinTop + .46), scaledPlan(skinTop + .22), drumTop + h * .14, drumTop + h * .22),
+        footprint(scaledPlan(skinTop + .02), drumTop, .10),
+        loftPlans(scaledPlan(skinTop + .22), scaledPlan(r1 + .02), drumTop + h * .22, y + h),
+      );
+      for (const [x, z] of plan) {
+        crownMetal.push(bar([x * r0 * .985, y, z * r0 * .985],
+          [x * skinTop * .985, drumTop, z * skinTop * .985], .17, .17));
       }
     }
     const liftTop: Point = [side * 12, 41, 0];
-    add('c10-' + label + '-conical-glass', spandrel, crown, 'crown', liftTop, 'glazing');
-    add('c10-' + label + '-crown-lattice', steel, crownMetal, 'crown', liftTop);
+    const crownGlass = add('c10-' + label + '-conical-glass', spandrel, crown.map(place), 'crown', liftTop, 'glazing');
+    if (crownGlass) crownGlass.userData = { ...crownGlass.userData, tiers: 5, plan: 'rub-el-hizb-lobes' };
+    const crownLattice = add('c10-' + label + '-crown-lattice', steel, crownMetal.map(place), 'crown', liftTop);
+    if (crownLattice) crownLattice.userData = { ...crownLattice.userData, tiers: 5, cornices: 5, starRibs: true };
     const mast = lathe([[3.87, 0], [3.41, 4], [1.32, 15.7], [.71, 24.5], [.55, 55], [.42, 66.0], [.28, 72.6]],
       tx, PINNACLE_BASE, 0, 22);
     const ringBall: Geometry[] = [];
@@ -239,21 +261,31 @@ export function buildPetronasTowers(ctx: ArchitectureBuilderContext) {
       ringBall.push(new THREE.TorusGeometry(r, .15, 7, 28)
         .rotateX(Math.PI / 2).translate(tx, PINNACLE_BASE + 22.2 + k * .35, 0));
     }
-    add('c10-' + label + '-mast-and-spire-ball', highlight, [
+    const mastAndBall = add('c10-' + label + '-mast-and-spire-ball', highlight, [
       mast, sphere(.95, tx, TOP - .95, 0, 20, 12),
     ], 'crown', liftTop, 'accent');
-    add('c10-' + label + '-14-pinnacle-tubes', highlight, ringBall, 'crown', liftTop, 'accent');
+    if (mastAndBall) mastAndBall.userData = { ...mastAndBall.userData, pinnacleMeters: TOP - PINNACLE_BASE, topBallDiameterMeters: 1.9 };
+    const tubes = add('c10-' + label + '-14-pinnacle-tubes', highlight, ringBall, 'crown', liftTop, 'accent');
+    if (tubes) tubes.userData = { ...tubes.userData, ringCount: 14, tubeDiameterMeters: .30, maxRingRadiusMeters: 2.90 };
   }
 
   const steelwork: Geometry[] = [];
   const glazing: Geometry[] = [];
   const yDecks = [DECK, DECK + 4.37, BRIDGE_TOP - .15];
+  const JOINT_GAP = .50;
   for (const y of yDecks) {
     for (const s of [-1, 1]) steelwork.push(box(SPAN / 2 - .12, .40, WIDTH, s * SPAN / 4, y + .05, 0));
   }
   for (const z of [-WIDTH / 2, WIDTH / 2]) {
     for (const [bottom, top] of [[DECK + .22, DECK + 4.19], [DECK + 4.6, BRIDGE_TOP - .31]]) {
-      glazing.push(box(SPAN - .31, top - bottom, .106, 0, (top + bottom) / 2, z * .96));
+      // The two halves of the bridge meet at a real centre joint. Split the
+      // glazing so that the stainless hinge block is visible, rather than
+      // running one continuous glass wall across the pin.
+      const half = (SPAN - .31 - JOINT_GAP) / 2;
+      for (const s of [-1, 1]) {
+        glazing.push(box(half, top - bottom, .106, s * (JOINT_GAP / 2 + half / 2),
+          (top + bottom) / 2, z * .96));
+      }
       for (let j = 0; j < 26; j++) {
         steelwork.push(box(.116, top - bottom, .25, (j - 12.5) * (SPAN - .48) / 25, (top + bottom) / 2, z));
       }
@@ -282,8 +314,31 @@ export function buildPetronasTowers(ctx: ArchitectureBuilderContext) {
   bearings.push(new THREE.CylinderGeometry(.68, .68, WIDTH - .26, 18)
     .rotateX(Math.PI / 2).translate(0, DECK - .69, 0));
   const bridgeLift: Point = [0, 26, 14];
-  add('c08-bridge-two-decks-and-frame', steel, steelwork, 'facade', bridgeLift);
-  add('c08-bridge-glazing', bridgeGlass, glazing, 'facade', bridgeLift, 'glazing');
-  add('c08-four-inclined-tubes', highlight, struts, 'structure', bridgeLift);
-  add('c08-spherical-and-slip-bearings', junction, bearings, 'facade', bridgeLift);
+  const bridgeFrame = add('c08-bridge-two-decks-and-frame', steel, steelwork, 'facade', bridgeLift);
+  if (bridgeFrame) bridgeFrame.userData = {
+    ...bridgeFrame.userData, spanMeters: SPAN, widthMeters: WIDTH,
+    heightMeters: BRIDGE_TOP - DECK, deckCount: 2, floorRange: [41, 42],
+  };
+  const bridgeGlazing = add('c08-bridge-glazing', bridgeGlass, glazing, 'facade', bridgeLift, 'glazing');
+  if (bridgeGlazing) bridgeGlazing.userData = {
+    ...bridgeGlazing.userData, storeys: 2, midspanGapMeters: JOINT_GAP,
+  };
+  const inclinedTubes = add('c08-four-inclined-tubes', highlight, struts, 'structure', bridgeLift);
+  if (inclinedTubes) inclinedTubes.userData = {
+    ...inclinedTubes.userData, tubeCount: 4, angleDegrees: 63, bearingFloor: 29,
+    bearingMeters: floorY(29),
+  };
+  const bridgeBearings = add('c08-spherical-and-slip-bearings', junction, bearings, 'facade', bridgeLift);
+  if (bridgeBearings) bridgeBearings.userData = {
+    ...bridgeBearings.userData, sphericalBearings: 4, slipBearings: 2, centrePin: true,
+  };
+  const hinge: Geometry[] = [
+    box(JOINT_GAP, BRIDGE_TOP - DECK, WIDTH + .34, 0, (BRIDGE_TOP + DECK) / 2, 0),
+    box(JOINT_GAP + .30, .26, WIDTH + .50, 0, BRIDGE_TOP - .14, 0),
+    box(JOINT_GAP + .30, .26, WIDTH + .50, 0, DECK + .14, 0),
+  ];
+  const bridgeHinge = add('c08-bridge-midspan-hinge-joint', steel, hinge, 'facade', bridgeLift);
+  if (bridgeHinge) bridgeHinge.userData = {
+    ...bridgeHinge.userData, jointGapMeters: JOINT_GAP, kind: 'midspan-hinge',
+  };
 }

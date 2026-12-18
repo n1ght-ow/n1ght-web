@@ -24,6 +24,10 @@ export const BRIDGE_ROPE_RADIUS = 2.6875 / 24;
 const SADDLE_LENGTH = 21 + 7 / 12;
 const ANCHOR_OFFSET = { south: 583, north: 215 };
 const SIDES = [-1, 1] as const;
+// District records: bridge elements repeat on a 12 1/2 ft module (railing
+// posts, suspenders, belvederes); the roadway light standards sit 150 ft apart.
+export const BRIDGE_RAIL_POST_SPACING = 12.5;
+export const BRIDGE_MAIN_CABLE_LIGHT_COUNT = 8;
 
 export function bridgeDeckElevation(x: number) {
   const station = Math.abs(x);
@@ -78,10 +82,11 @@ function batch(ctx: ArchitectureBuilderContext, parent: THREE.Group, name: strin
   parts: Geometry[], layer: ArchLayer, explode: Point, castShadow = true) {
   const mesh = bunch(ctx, material, parts.map((part) =>
     part.scale(BRIDGE_FEET_TO_SCENE, BRIDGE_FEET_TO_SCENE, BRIDGE_FEET_TO_SCENE)), layer, explode);
-  if (!mesh) return;
+  if (!mesh) return undefined;
   mesh.name = name;
   mesh.castShadow = castShadow;
   parent.add(mesh);
+  return mesh;
 }
 
 function oval(length: number, width: number): Plan[] {
@@ -100,7 +105,7 @@ function fenderRing(length: number, width: number, thickness: number, foot: numb
 }
 
 function buildFoundations(ctx: ArchitectureBuilderContext, concrete: THREE.Material, trim: THREE.Material,
-  section: THREE.Material) {
+  section: THREE.Material, pocket: THREE.Material) {
   const found = group(ctx, 'golden-gate-bridge-c02-c03:foundations');
   const crown = roundedRectPlan(65, 134, 3);
   const pier = (x: number, y: number, bottomX: number, bottomZ: number) =>
@@ -112,6 +117,59 @@ function buildFoundations(ctx: ArchitectureBuilderContext, concrete: THREE.Mater
     fenderRing(157, 302, 13, 13, 2),
   ], 'foundation', [0, -.24, 0]);
   batch(ctx, found, 'north-pier', concrete, pier(TOWER, -6, 80, 160), 'foundation', [0, -.17, 0]);
+
+  // Both concrete piers show a row of vertical ribs on their long faces in the
+  // Battery East reference, plus a thin guard rail around the pier deck.
+  for (const side of SIDES) {
+    const south = side < 0;
+    const name = south ? 'south' : 'north';
+    const bottomWidth = south ? 78 : 80;
+    const flutes: Geometry[] = [];
+    const pockets: Geometry[] = [];
+    const halfWidthAt = (y: number) => bottomWidth / 2 + (32.5 - bottomWidth / 2) * (y / PIER_TOP);
+    for (const face of SIDES) {
+      for (let i = 0; i < 8; i++) {
+        const z = (i - 3.5) * 10.4;
+        const low = 20;
+        const high = 42;
+        flutes.push(bar(
+          [side * TOWER + face * (halfWidthAt(low) + .45), low, z],
+          [side * TOWER + face * (halfWidthAt(high) + .45), high, z],
+          1.3, 3.8,
+        ));
+      }
+    }
+    batch(ctx, found, `${name}-pier-fluting`, concrete, flutes, 'foundation', [side * .08, -.19, 0]);
+    for (const face of SIDES) {
+      for (let i = 0; i < 7; i++) {
+        const z = (i - 3) * 10.4;
+        pockets.push(bar(
+          [side * TOWER + face * (halfWidthAt(20) + .05), 20, z],
+          [side * TOWER + face * (halfWidthAt(42) + .05), 42, z],
+          .15, 6.4,
+        ));
+      }
+    }
+    batch(ctx, found, `${name}-pier-flute-pockets`, pocket, pockets, 'foundation', [side * .08, -.19, 0]);
+    batch(ctx, found, `${name}-pier-cornice`, concrete, [
+      box(68, 1.15, 137, side * TOWER, 42.5, 0),
+    ], 'foundation', [side * .08, -.19, 0]);
+
+    const hand: Geometry[] = [];
+    const rimX = 31.7;
+    const rimZ = 65.7;
+    for (const face of SIDES) {
+      for (let i = 0; i < 8; i++) {
+        hand.push(box(.3, 2.9, .24, side * TOWER + (i - 3.5) * 8, 45.45, face * rimZ));
+      }
+      hand.push(box(61.5, .24, .26, side * TOWER, 46.9, face * rimZ));
+      for (let i = 0; i < 15; i++) {
+        hand.push(box(.24, 2.9, .3, side * TOWER + face * rimX, 45.45, (i - 7) * 8));
+      }
+      hand.push(box(.26, .24, 121.5, side * TOWER + face * rimX, 46.9, 0));
+    }
+    batch(ctx, found, `${name}-pier-railing`, trim, hand, 'foundation', [side * .08, -.19, 0], false);
+  }
 
   for (const side of SIDES) {
     const south = side < 0;
@@ -174,11 +232,14 @@ function buildTowers(ctx: ArchitectureBuilderContext, steel: THREE.Material, sea
       for (const [low, high, width, depth] of tiers) {
         leg.push(footprint(roundedRectPlan(width, depth, 1.4, 1), low, high - low).translate(x, 0, z));
         covers.push(box(width + 1.1, .38, depth + 1.1, x, low + .25, z));
+        // Irving Morrow's vertical fluting: a wide central raised flute and
+        // two narrow flanking flutes leave a shadow groove on each face.
+        const mid = (low + high) / 2;
         for (const face of SIDES) {
-          covers.push(
-            box(width * .57, high - low, .8, x, (low + high) / 2, z + face * depth / 2),
-            box(.9, high - low, depth * .55, x + face * width / 2, (low + high) / 2, z),
-          );
+          for (const [share, shift] of [[.34, 0], [.11, .4], [.11, -.4]] as const) {
+            covers.push(box(width * share, high - low, .8, x + width * shift, mid, z + face * depth / 2));
+            covers.push(box(.9, high - low, depth * share, x + face * width / 2, mid, z + depth * shift));
+          }
         }
       }
       batch(ctx, tower, `leg-${edge}`, steel, leg, 'structure', [0, .23, edge * .07]);
@@ -208,11 +269,24 @@ function buildTowers(ctx: ArchitectureBuilderContext, steel: THREE.Material, sea
         for (let j = 0; j < 5; j++) {
           parts.push(box(depth - j * .9, 2.8, 20 - j * 3, x, bottom - 1.4 - j * 2.8, edge * width / 2));
         }
-        for (let j = -7; j <= 7; j++) {
-          parts.push(box(.7, height * .73, 2.35, x + edge * depth / 2, y, j * width / 17));
-        }
       }
       batch(ctx, tower, `portal-strut-${i + 1}`, steel, parts, 'structure', [0, .23 + .05 * (4 - i), 0]);
+
+      // The photo shows one recessed field of nine vertical flutes centred on
+      // each portal face, not ribs across the whole width.
+      const recess: Geometry[] = [];
+      const flutes: Geometry[] = [];
+      const fieldWidth = width * .56;
+      const fieldHeight = height * .54;
+      for (const edge of SIDES) {
+        recess.push(box(.34, fieldHeight + 1.3, fieldWidth + 1.8, x + edge * (depth / 2 + .17), y, 0));
+        for (let j = 0; j < 9; j++) {
+          const z = (j - 4) * fieldWidth / 9.4;
+          flutes.push(box(.7, fieldHeight, 1.7, x + edge * (depth / 2 + .45), y, z));
+        }
+      }
+      batch(ctx, tower, `portal-strut-${i + 1}:fluted-recess`, seams, recess, 'facade', [0, .23 + .05 * (4 - i), 0]);
+      batch(ctx, tower, `portal-strut-${i + 1}:fluted-panels`, steel, flutes, 'facade', [0, .23 + .05 * (4 - i), 0]);
     });
 
     const underdeck: Geometry[] = [box(23, 9, 74, x, 156.5, 0),
@@ -237,6 +311,29 @@ function buildTowers(ctx: ArchitectureBuilderContext, steel: THREE.Material, sea
     }
     batch(ctx, tower, 'struts-5-7-and-two-cross-braces', steel, underdeck, 'structure', [0, .23, 0]);
     batch(ctx, tower, 'strut-5-lacing', seams, lacing, 'structure', [0, .23, 0]);
+
+    // Low service cages above both saddles and the pipe guard rail along the
+    // roof edges of the top portal (clear in the Battery East reference).
+    const crownRails: Geometry[] = [];
+    for (const edge of SIDES) {
+      const z = edge * HALF_TRACK;
+      for (const ex of SIDES) for (const ez of SIDES) {
+        crownRails.push(box(.42, 3.6, .42, x + ex * 4.6, 748.4, z + ez * 3.4));
+      }
+      for (const ez of SIDES) {
+        crownRails.push(box(9.6, .3, .3, x, 750.1, z + ez * 3.4));
+        crownRails.push(box(9.6, .24, .24, x, 748.7, z + ez * 3.4));
+      }
+      for (const ex of SIDES) crownRails.push(box(.3, .3, 7.0, x + ex * 4.6, 750.1, z));
+    }
+    for (const face of SIDES) {
+      for (let i = -3; i <= 3; i++) {
+        crownRails.push(box(.28, 2.7, .28, x + face * 6.1, 728.35, i * 10.5));
+      }
+      crownRails.push(box(.3, .3, 70, x + face * 6.1, 729.6, 0));
+      crownRails.push(box(.22, .22, 70, x + face * 6.1, 728.7, 0));
+    }
+    batch(ctx, tower, 'tower-crown-service-rails', steel, crownRails, 'crown', [0, .41, 0], false);
   }
 }
 
@@ -256,7 +353,8 @@ function cableTube(z: number) {
   return new THREE.TubeGeometry(new CableAxis(), 720, BRIDGE_CABLE_RADIUS, 10, false);
 }
 
-function buildCables(ctx: ArchitectureBuilderContext, wrap: THREE.Material, rods: THREE.Material, steel: THREE.Material) {
+function buildCables(ctx: ArchitectureBuilderContext, wrap: THREE.Material, rods: THREE.Material,
+  steel: THREE.Material, marker: THREE.Material) {
   const cables = group(ctx, 'golden-gate-bridge-c08-c09:cables');
   const spanNames = ['south-side', 'main', 'north-side'];
   for (const side of SIDES) {
@@ -266,6 +364,8 @@ function buildCables(ctx: ArchitectureBuilderContext, wrap: THREE.Material, rods
       const bands: Geometry[] = [];
       const ropes: Geometry[] = [];
       const shoes: Geometry[] = [];
+      const bolts: Geometry[] = [];
+      const yokes: Geometry[] = [];
       for (const x of spanStations) {
         const y = bridgeCableElevation(x);
         const slope = Math.atan2(bridgeCableElevation(x + 1) - bridgeCableElevation(x - 1), 2);
@@ -281,17 +381,38 @@ function buildCables(ctx: ArchitectureBuilderContext, wrap: THREE.Material, rods
             cylinder(.23, .23, 2, x, deck - .6, ropeZ, 6),
           );
         }
+        // Two bolt lugs on the crown of every cast band and a shared yoke
+        // under it that collects the paired suspender sockets.
+        for (const dx of SIDES) {
+          bolts.push(box(.9, .85, 1.25, x + dx * .62, y + radius + .2, z));
+        }
+        yokes.push(box(2.4, .7, 4.25, x, y - 1.5, z));
       }
       const name = `${spanNames[span]}-${side}`;
       batch(ctx, cables, `${name}:bands`, steel, bands, 'crown', [0, .45, 0], false);
+      batch(ctx, cables, `${name}:band-bolts`, steel, bolts, 'crown', [0, .45, 0], false);
+      batch(ctx, cables, `${name}:band-yokes`, steel, yokes, 'crown', [0, .45, 0], false);
       batch(ctx, cables, `${name}:paired-ropes`, rods, ropes, 'structure', [0, .32, 0], false);
       batch(ctx, cables, `${name}:shoes-and-sockets`, steel, shoes, 'facade', [0, .32, 0], false);
     }
   }
+
+  // Eight red outline lights per main cable (sixteen total), per the
+  // District's roadway/ornamental lighting record. They only glow at night.
+  const outline: Geometry[] = [];
+  for (const side of SIDES) {
+    for (let k = 0; k < BRIDGE_MAIN_CABLE_LIGHT_COUNT / 2; k++) {
+      for (const sign of SIDES) {
+        const x = sign * (k + .5) * TOWER / 4;
+        outline.push(sphere(.5, x, bridgeCableElevation(x) + BRIDGE_CABLE_RADIUS + .32, side * HALF_TRACK, 8, 5));
+      }
+    }
+  }
+  batch(ctx, cables, 'main-cable-outline-lights', marker, outline, 'crown', [0, .45, 0], false);
 }
 
 function buildDeck(ctx: ArchitectureBuilderContext, steel: THREE.Material, road: THREE.Material,
-  paving: THREE.Material, marking: THREE.Material, lamp: THREE.Material) {
+  paving: THREE.Material, marking: THREE.Material, lamp: THREE.Material, lattice: THREE.Material) {
   const deck = group(ctx, 'golden-gate-bridge-c10-c12:deck');
   const bays = [-END, -TOWER, TOWER, END];
   // The footway diverts around each tower shaft instead of intersecting it.
@@ -344,15 +465,20 @@ function buildDeck(ctx: ArchitectureBuilderContext, steel: THREE.Material, road:
             return geo.rotateZ(grade).translate((u + v) / 2, centerY + y, offsetZ * side);
           };
           walks.push(pathPart(10, 1.2, 39.8, .03));
-          rails.push(pathPart(.25, .23, 44.7, 3.6), pathPart(.16, .18, 44.7, 1.95));
-          for (let post = u; post < v; post += 5) {
-            rails.push(box(.26, 3.5, .23, post, bridgeDeckElevation(post) + 1.78, side * (44.7 + sidewalkOffset(post))));
-          }
+          rails.push(
+            pathPart(.26, .24, 44.7, 3.6), pathPart(.16, .18, 44.7, 1.95),
+            pathPart(.22, .18, 44.7, .48),
+          );
           if (offset0 !== 0 || offset1 !== 0) {
             floors.push(bar([u, bridgeDeckElevation(u) - 1.35, z],
               [u, bridgeDeckElevation(u) - 1.35, side * 44 + offset0], 1.1));
           }
         }
+      }
+      // Inner handrail on the roadway-side curb (separate from the outer
+      // public-safety railing); both post families share the 12 1/2 ft module.
+      for (const side of SIDES) {
+        rails.push(slab(.24, .22, side * 31.0, 3.12), slab(.14, .16, side * 31.0, 1.86));
       }
       if (x % 50 === 0) {
         floors.push(
@@ -373,17 +499,49 @@ function buildDeck(ctx: ArchitectureBuilderContext, steel: THREE.Material, road:
     batch(ctx, deck, `span-${span}:railings`, steel, rails, 'facade', [0, .19, 0], false);
     batch(ctx, deck, `span-${span}:lane-markings`, marking, marks, 'facade', [0, .19, 0], false);
   }
+
+  const outerPosts: Geometry[] = [];
+  const handPosts: Geometry[] = [];
+  const pickets: Geometry[] = [];
+  for (const side of SIDES) {
+    for (let x = -END; x <= END + .01; x += BRIDGE_RAIL_POST_SPACING) {
+      const y = bridgeDeckElevation(x);
+      outerPosts.push(box(.3, 3.55, .27, x, y + 1.78, side * (44.7 + sidewalkOffset(x))));
+      handPosts.push(box(.24, 3.2, .2, x, y + 1.56, side * 31.0));
+    }
+    for (let x = -END; x < END - .01; x += BRIDGE_RAIL_POST_SPACING) {
+      for (let k = 1; k < 5; k++) {
+        const px = x + k * BRIDGE_RAIL_POST_SPACING / 5;
+        pickets.push(new THREE.PlaneGeometry(.17, 3.02)
+          .translate(px, bridgeDeckElevation(px) + 2.06, side * (44.7 + sidewalkOffset(px))));
+      }
+    }
+  }
+  batch(ctx, deck, 'sidewalk-railing-posts', steel, outerPosts, 'facade', [0, .19, 0], false);
+  batch(ctx, deck, 'sidewalk-handrail-posts', steel, handPosts, 'facade', [0, .19, 0], false);
+  batch(ctx, deck, 'sidewalk-safety-pickets', lattice, pickets, 'facade', [0, .19, 0], false);
+
   const lights: Geometry[] = [];
   const poles: Geometry[] = [];
+  const goosenecks: Geometry[] = [];
+  const hoods: Geometry[] = [];
   for (let x = -3150; x <= 3150; x += 150) {
     const y = bridgeDeckElevation(x);
     for (const side of SIDES) {
       const z = side * 44;
-      poles.push(cylinder(.36, .17, 19, x, y, z, 8), bar([x, y + 18.5, z], [x, y + 20, side * 41], .35));
-      lights.push(box(1.5, .46, 1.6, x, y + 20, side * 40.5));
+      const bend = 2.8;
+      poles.push(cylinder(.32, .18, 18, x, y, z, 8));
+      goosenecks.push(new THREE.TorusGeometry(bend, .19, 5, 8, Math.PI / 2)
+        .rotateY(side > 0 ? -Math.PI / 2 : Math.PI / 2)
+        .translate(x, y + 18, side * (44 - bend)));
+      const headZ = side * (44 - bend - 1.55);
+      hoods.push(new THREE.SphereGeometry(1, 10, 6).scale(.46, .26, 1.65).translate(x, y + 20.65, headZ));
+      lights.push(new THREE.SphereGeometry(1, 8, 5).scale(.3, .1, 1.12).translate(x, y + 20.42, headZ));
     }
   }
   batch(ctx, deck, 'lighting-poles', steel, poles, 'facade', [0, .19, 0], false);
+  batch(ctx, deck, 'lighting-goosenecks', steel, goosenecks, 'facade', [0, .19, 0], false);
+  batch(ctx, deck, 'lighting-hoods', steel, hoods, 'facade', [0, .19, 0], false);
   batch(ctx, deck, 'lighting-heads', lamp, lights, 'facade', [0, .19, 0], false);
 }
 
@@ -391,19 +549,24 @@ export function buildGoldenGateBridge(ctx: ArchitectureBuilderContext) {
   // Dielectric paint over steel: high spatial frequencies must have very
   // shallow bump at the 200 m scene scale to avoid shimmering in an orbit.
   const coated = { surface: 'plaster' as const, scale: 150, bumpStrength: .000012 };
-  const steel = pbrMat(ctx, { ...coated, color: 0xbf4328, roughness: .53, metalness: .07 });
-  const seams = pbrMat(ctx, { ...coated, color: 0xa73624, roughness: .61, metalness: .10 });
-  const wrap = pbrMat(ctx, { ...coated, color: 0xc14a32, roughness: .49, metalness: .11 });
-  const ropes = pbrMat(ctx, { ...coated, color: 0x8e625b, roughness: .58, metalness: .25 });
+  // Official International Orange is #C0362C (RGB 192, 54, 44).
+  const steel = pbrMat(ctx, { ...coated, color: 0xc0362c, roughness: .53, metalness: .07 });
+  const seams = pbrMat(ctx, { ...coated, color: 0xa93326, roughness: .61, metalness: .10 });
+  const wrap = pbrMat(ctx, { ...coated, color: 0xc33e2c, roughness: .49, metalness: .11 });
+  const ropes = pbrMat(ctx, { ...coated, color: 0xb04735, roughness: .57, metalness: .12 });
+  const lattice = pbrMat(ctx, { ...coated, color: 0xc0362c, roughness: .57, metalness: .06 });
+  lattice.side = THREE.DoubleSide;
   const concrete = pbrMat(ctx, { ...coated, color: 0xaaa092, roughness: .88, scale: 80, bumpStrength: .0001 });
+  const pocket = pbrMat(ctx, { ...coated, color: 0x7b746b, roughness: .95, scale: 80 });
   const section = stone(ctx, 0x50545c, .95, 0, 'plaster');
   const road = pbrMat(ctx, { ...coated, color: 0x494747, roughness: .93, scale: 240, bumpStrength: .00002 });
   const marking = pbrMat(ctx, { ...coated, color: 0xc4bdb0, roughness: .83 });
   const beacon = ctx.registerNightGlow(pbrMat(ctx, { ...coated, color: 0x912a24, roughness: .43 }), 0xff2817, 1.6, .08);
   const lamp = ctx.registerNightGlow(pbrMat(ctx, { ...coated, color: 0xbab2a3, roughness: .44 }), 0xffcf84, 1.3, 0);
+  const marker = ctx.registerNightGlow(pbrMat(ctx, { ...coated, color: 0x782b20, roughness: .45 }), 0xff372a, 1.9, .04);
 
-  buildFoundations(ctx, concrete, seams, section);
+  buildFoundations(ctx, concrete, seams, section, pocket);
   buildTowers(ctx, steel, seams, beacon);
-  buildCables(ctx, wrap, ropes, steel);
-  buildDeck(ctx, steel, road, concrete, marking, lamp);
+  buildCables(ctx, wrap, ropes, steel, marker);
+  buildDeck(ctx, steel, road, concrete, marking, lamp, lattice);
 }

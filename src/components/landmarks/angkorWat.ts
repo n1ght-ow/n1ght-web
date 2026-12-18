@@ -26,6 +26,27 @@ function local(geometry: Geometry, angle: number, distance: number, offsetZ: num
   return geometry.translate(0, 0, distance).rotateY(angle).translate(0, 0, offsetZ);
 }
 
+// Proportional lotus-bud (Khmer "sprout") crown. The same eleven stations are
+// stretched to the five tower heights so 51 m corner towers keep a 51 m tip.
+const BUD_STATIONS: readonly Plan[] = [
+  [1, 0], [1.12, .0808], [.98, .1923], [.82, .3327], [.64, .4712], [.46, .5962],
+  [.30, .7019], [.18, .7885], [.08, .8692], [.011, .9327], [.001, 1],
+];
+
+function bud(collar: number, height: number): Plan[] {
+  return BUD_STATIONS.map(([radius, t]) => [collar * radius, height * t] as Plan);
+}
+
+// Shallow silhouettes for the narrative frieze and the standing figures along
+// the Bakan corridor. Kept as a single closed outline so each figure is one
+// extruded relief instead of a pile of boxes.
+function standingFigure(height: number): Plan[] {
+  return [[-.21, 0], [.21, 0], [.23, .06], [.17, .22], [.24, .44], [.27, .60],
+    [.18, .68], [.18, .78], [.21, .84], [.18, .93], [.09, 1], [0, .95], [-.09, 1],
+    [-.18, .93], [-.21, .84], [-.18, .78], [-.18, .68], [-.27, .60], [-.24, .44],
+    [-.17, .22], [-.23, .06]].map(([x, y]) => [x * height, y * height] as Plan);
+}
+
 export function buildAngkorWat(ctx: ArchitectureBuilderContext) {
   const sand = stone(ctx, 0x938572, .87, 0, 'sandstone');
   const dark = stone(ctx, 0x716655, .92, 0, 'sandstone');
@@ -113,10 +134,14 @@ export function buildAngkorWat(ctx: ArchitectureBuilderContext) {
   for (const [side, angle] of SIDES.entries()) {
     const run = side === 0 ? 6.3 : 4.4;
     const thirdStairs = broadStations[side].flatMap((offset) => stairs(.15, third.floor, offset === 0 ? 7 : 4.6, run, 12, offset));
-    add('c04-outer-stairs-' + side, sand, thirdStairs.map((g) => local(g, angle, sideDepth(side, third), third.centre)), 'structure');
+    const outerStairMesh = add('c04-outer-stairs-' + side, sand,
+      thirdStairs.map((g) => local(g, angle, sideDepth(side, third), third.centre)), 'structure');
+    if (outerStairMesh) outerStairMesh.userData.stairFlights = broadStations[side].length;
     const middleStairs = [-sideSpan(side, second) / 2 + 5, 0, sideSpan(side, second) / 2 - 5]
       .flatMap((x) => stairs(3.2, second.floor, x ? 3.7 : 5.4, 5.35, 20, x));
-    add('c05-middle-stairs-' + side, sand, middleStairs.map((g) => local(g, angle, sideDepth(side, second), second.centre)), 'structure');
+    const middleStairMesh = add('c05-middle-stairs-' + side, sand,
+      middleStairs.map((g) => local(g, angle, sideDepth(side, second), second.centre)), 'structure');
+    if (middleStairMesh) middleStairMesh.userData.stairFlights = 3;
     const slope = (side === 0 ? 50 : 70) * Math.PI / 180;
     const flights = (offsets: number[], run: number) => offsets.flatMap((x) =>
       stairs(second.floor, bakan.floor, x ? 3.65 : 4.4, run, 35, x)
@@ -135,6 +160,15 @@ export function buildAngkorWat(ctx: ArchitectureBuilderContext) {
     const panels: Geometry[] = [];
     const profiles: Geometry[] = [];
     const ribs: Geometry[] = [];
+    const casings: Geometry[] = [];
+    const figures: Geometry[] = [];
+    const frieze: Geometry[] = [];
+    const bays: Array<{ side: number; half: number; n: number }> = [];
+    let windowCount = 0;
+    let reliefBandLength = 0;
+    let friezeCount = 0;
+    let sillMetres = 0;
+    let headMetres = 0;
     const eave = ring.floor + (ring.ridge - ring.floor) * .68;
     for (const [side, angle] of SIDES.entries()) {
       const transverse = side % 2 === 0;
@@ -151,13 +185,24 @@ export function buildAngkorWat(ctx: ArchitectureBuilderContext) {
           ? ((side === 0 && half === 0) || (side === 2 && half === 1) ? 20 : 18)
           : Math.max(3, Math.round(length / (level === 0 ? 4.45 : 2.90)));
         const bay = length / (n + 1);
+        const roomZ = -ring.depth * .39;
+        windowCount += n;
+        if (level === 0) bays.push({ side, half, n });
         profiles.push(place(roofShell(ring.depth, eave, ring.ridge - eave, length)
           .rotateY(Math.PI / 2).translate(start, 0, 0)));
         for (let t = start + 3.8; t < end - .35; t += 3.8) {
           profiles.push(place(roofShell(ring.depth + .11, eave, ring.ridge - eave + .07, .18, .10)
             .rotateY(Math.PI / 2).translate(t, 0, 0)));
         }
-        ribs.push(place(box(length, .32, ring.depth * 1.03, middle, eave - .08, 0)));
+        // The stone ceiling between the facing walls is an open corbelled
+        // vault. Keep only the architrave beams on the wall and pillar lines
+        // so the stepped soffit of the roof shell stays visible from inside.
+        const beamZ = level === 1
+          ? [roomZ, ring.depth * .42]
+          : level === 2
+            ? [roomZ, ring.depth * .36, ring.depth * .59]
+            : [-ring.depth * .29, ring.depth * .36, ring.depth * .59];
+        for (const z of beamZ) ribs.push(place(box(length, .32, .58, middle, eave - .08, z)));
         for (let index = 1; index <= n; index++) {
           const x = start + index * bay;
           const y = ring.floor;
@@ -170,10 +215,13 @@ export function buildAngkorWat(ctx: ArchitectureBuilderContext) {
                 place(box(.99, .34, .92, x, y + pierH - .26, z)));
             }
           }
-          const roomZ = -ring.depth * .39;
           const windowW = bay * .57;
           const sill = y + h * .22;
           const head = y + h * .75;
+          if (level !== 0) {
+            sillMetres = sill;
+            headMetres = head;
+          }
           if (level !== 0) {
             wall.push(place(box(bay - windowW, h, .63, x - bay / 2, y + h / 2, roomZ)),
               place(box(windowW, sill - y, .63, x, (y + sill) / 2, roomZ)),
@@ -184,6 +232,25 @@ export function buildAngkorWat(ctx: ArchitectureBuilderContext) {
           }
           ribs.push(place(box(windowW + .26, .22, .82, x, sill, roomZ)),
             place(box(windowW + .3, .24, .88, x, head, roomZ)));
+          if (level !== 0) {
+            for (const s of [-1, 1]) {
+              casings.push(place(box(.28, head - sill + .46, .86,
+                x + s * (windowW / 2 + .14), (sill + head) / 2, roomZ)));
+            }
+            casings.push(place(box(windowW + .56, .13, .90, x, sill - .065, roomZ)),
+              place(box(windowW + .56, .15, .92, x, head + .075, roomZ)));
+            if (level === 2) {
+              casings.push(place(relief(outerRoof(windowW * 1.34, head + .2, .62), .26)
+                .translate(x, 0, roomZ + .31)));
+            }
+          }
+          if (level === 2) {
+            const fx = x - bay / 2;
+            const fz = roomZ + .32;
+            figures.push(place(box(.66, .18, .40, fx, ring.floor + .09, fz + .1)),
+              place(relief(standingFigure(1.32 + .14 * variation(index * 31 + side * 7)), .16)
+                .translate(fx, ring.floor + .18, fz)));
+          }
         }
         if (level === 0) {
           const y = ring.floor;
@@ -192,10 +259,19 @@ export function buildAngkorWat(ctx: ArchitectureBuilderContext) {
           for (const [left, right] of stretches) {
             const midpoint = (left + right) / 2;
             const panelWidth = right - left;
+            reliefBandLength += panelWidth;
             wall.push(place(box(panelWidth, eave - y, .61, midpoint, (eave + y) / 2, -ring.depth * .29)));
             panels.push(place(box(panelWidth, 2, .095, midpoint, y + 2.05, -ring.depth * .29 + .34)));
             ribs.push(place(box(panelWidth, .18, .25, midpoint, y + 1.04, -ring.depth * .29 + .44)),
               place(box(panelWidth, .20, .26, midpoint, y + 3.13, -ring.depth * .29 + .44)));
+            // The 2 m relief bed is not blank stone: shallow silhouettes in
+            // two registers suggest the narrative figures carved over 600 m.
+            const bandFace = -ring.depth * .29 + .34 + .0475;
+            for (let t = left + .95; t + 1.3 < right; t += 1.5) {
+              const figureHeight = 1.32 + .16 * variation(friezeCount * 53 + side * 11);
+              frieze.push(place(relief(standingFigure(figureHeight), .11).translate(t, y + 1.3, bandFace)));
+              friezeCount++;
+            }
           }
           // Thin stone half-vault above the secondary outer aisle.
           const z = ring.depth / 2;
@@ -208,11 +284,37 @@ export function buildAngkorWat(ctx: ArchitectureBuilderContext) {
       }
     }
     const lift: Point = [0, 5.5 + level * 4, 0];
-    add(id + '-pillars-and-balusters', sand, pillars, 'facade', lift);
+    const pillarMesh = add(id + '-pillars-and-balusters', sand, pillars, 'facade', lift);
+    if (pillarMesh) {
+      pillarMesh.userData.turnedBalustersPerWindow = 5;
+      pillarMesh.userData.balusterWindowCount = windowCount;
+      pillarMesh.userData.pillarBays = bays;
+    }
     add(id + '-gallery-wall', worn, wall, 'structure', lift);
     add(id + '-stone-architrave', dark, ribs, 'facade', lift);
     add(id + '-roof-shell', cap, profiles, 'crown', lift);
-    add(id + '-two-metre-relief-bed', inset, panels, 'facade', lift);
+    const panelMesh = add(id + '-two-metre-relief-bed', inset, panels, 'facade', lift);
+    if (panelMesh && level === 0) {
+      panelMesh.userData.reliefBandHeightMeters = 2;
+      panelMesh.userData.reliefBandLengthMeters = reliefBandLength;
+    }
+    if (level !== 0) {
+      const casingMesh = add(id + '-window-casings', worn, casings, 'facade', lift);
+      if (casingMesh) {
+        casingMesh.userData.windowCasingCount = windowCount;
+        casingMesh.userData.pedimentCount = level === 2 ? windowCount : 0;
+        casingMesh.userData.windowSillMeters = sillMetres;
+        casingMesh.userData.windowHeadMeters = headMetres;
+      }
+    }
+    if (level === 2) {
+      const figureMesh = add(id + '-bakan-standing-figures', worn, figures, 'facade', lift);
+      if (figureMesh) figureMesh.userData.figureCount = windowCount;
+    }
+    if (level === 0) {
+      const friezeMesh = add(id + '-bas-relief-frieze', dark, frieze, 'facade', lift);
+      if (friezeMesh) friezeMesh.userData.figureCount = friezeCount;
+    }
   };
   gallery('c03-c12', third, 0);
   gallery('c05', second, 1);
@@ -235,37 +337,66 @@ export function buildAngkorWat(ctx: ArchitectureBuilderContext) {
       }
     }
     const tiers = main ? 5 : 4;
+    const finialH = Math.max(1.1, Math.min(width * .34, (peak - lintel) * .30));
+    const tiersTop = peak - finialH;
+    const tierH = (tiersTop - lintel) / tiers;
     for (let k = 0; k < tiers; k++) {
       const span = width * (.81 - k * .54 / tiers);
-      const h = (peak - lintel - .65) / tiers;
-      const y = lintel + h * k;
-      parts.push(box(span, h * .72, span, x, y + h / 2, z),
-        box(span * 1.055, h * .19, span * 1.055, x, y + h * .89, z));
+      const y = lintel + tierH * k;
+      parts.push(box(span, tierH * .72, span, x, y + tierH / 2, z),
+        box(span * 1.055, tierH * .19, span * 1.055, x, y + tierH * .89, z));
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        parts.push(box(tierH * .42, tierH * .34, tierH * .42,
+          x + sx * span * .49, y + tierH * .58, z + sz * span * .49));
+      }
     }
-    parts.push(box(width * .31, .72, width * .30, x, peak - .36, z));
+    // Gopura and library towers end in the same Khmer lotus-bud finial as
+    // the five sanctuary towers, not in a flat rectangular cap.
+    const collar = width * .16;
+    parts.push(lathe(bud(collar, finialH), x, tiersTop, z, 12));
+    for (const [fraction, scale] of [[.2, 1.05], [.42, .86], [.62, .62], [.8, .34]] as const) {
+      parts.push(cylinder(collar * scale, collar * scale, Math.max(.04, finialH * .035),
+        x, tiersTop + finialH * fraction, z, 12));
+    }
     return parts;
   };
 
+  type GopuraRecord = { kind: string; side: number; x: number; z: number; peak: number; width: number; tiers: number };
   for (const [id, ring, corner, central] of [
     ['c02', third, 17.4, 24], ['c05', second, 30, 23.3], ['c06', bakan, 0, 33.5],
   ] as const) {
     const structures: Geometry[] = [];
+    const records: GopuraRecord[] = [];
     for (const [side, a] of SIDES.entries()) {
       const dist = sideDepth(side, ring) - 3.7;
       const x = dist * Math.sin(a);
       const z = ring.centre + dist * Math.cos(a);
-      structures.push(...gopura(x, z, ring.floor, side === 0 ? central : Math.min(central, ring.ridge + 4), id === 'c02' ? 14.3 : 8.5, side === 0));
+      const axialPeak = side === 0 ? central : Math.min(central, ring.ridge + 4);
+      const axialWidth = id === 'c02' ? 14.3 : 8.5;
+      structures.push(...gopura(x, z, ring.floor, axialPeak, axialWidth, side === 0));
+      records.push({ kind: side === 0 ? 'axial-main' : 'axial', side, x, z, peak: axialPeak,
+        width: axialWidth, tiers: side === 0 ? 5 : 4 });
       if (id === 'c02' && side % 2 === 0) {
-        for (const offset of [-26.4, 26.4]) structures.push(...gopura(offset, z, ring.floor, 18.8, 8.2));
+        for (const offset of [-26.4, 26.4]) {
+          structures.push(...gopura(offset, z, ring.floor, 18.8, 8.2));
+          records.push({ kind: 'flanking', side, x: offset, z, peak: 18.8, width: 8.2, tiers: 4 });
+        }
       }
     }
     if (corner) {
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-        structures.push(...gopura(sx * (ring.x / 2 - 4.7), ring.centre + sz * (ring.z / 2 - 4.7),
-          ring.floor, corner, id === 'c02' ? 11.5 : 9.4));
+        const cx = sx * (ring.x / 2 - 4.7);
+        const cz = ring.centre + sz * (ring.z / 2 - 4.7);
+        const cornerWidth = id === 'c02' ? 11.5 : 9.4;
+        structures.push(...gopura(cx, cz, ring.floor, corner, cornerWidth));
+        records.push({ kind: 'corner', side: -1, x: cx, z: cz, peak: corner, width: cornerWidth, tiers: 4 });
       }
     }
-    add(id + '-gopuras-and-pavilions', sand, structures, 'structure', [0, ring.floor * .38 + 4, 0]);
+    const gopuraMesh = add(id + '-gopuras-and-pavilions', sand, structures, 'structure', [0, ring.floor * .38 + 4, 0]);
+    if (gopuraMesh) {
+      gopuraMesh.userData.gopuraTowers = records;
+      gopuraMesh.userData.finial = 'lotus-bud';
+    }
   }
 
   const court: Geometry[] = [];
@@ -361,10 +492,7 @@ export function buildAngkorWat(ctx: ArchitectureBuilderContext) {
 
     const budY = crownTop;
     const collar = width * .112;
-    const budProfile: Plan[] = [[collar, 0], [collar * 1.12, .42], [collar * .98, 1.00],
-      [collar * .82, 1.73], [collar * .64, 2.45], [collar * .46, 3.10],
-      [collar * .30, 3.65], [collar * .18, 4.10], [collar * .08, 4.52],
-      [.011, 4.85], [.001, budHeight]];
+    const budProfile = bud(collar, budHeight);
     upper.push(lathe(budProfile, x, budY, z, 14));
     for (const [fraction, scale] of [[.12, 1.05], [.28, .88], [.44, .72], [.59, .54], [.73, .36], [.85, .19]]) {
       const radius = collar * scale;
@@ -390,6 +518,7 @@ export function buildAngkorWat(ctx: ArchitectureBuilderContext) {
       tower.userData.peakMeters = peak;
       tower.userData.tiers = crownLevels.length - 1;
       tower.userData.baseWidthMeters = width;
+      tower.userData.budHeightMeters = budHeight;
     }
     add(name + '-pediments-and-joints', dark, joints, 'facade', lift);
     add(name + '-corner-acroteria', cap, cornerSpires, 'crown', lift);
@@ -406,13 +535,52 @@ export function buildAngkorWat(ctx: ArchitectureBuilderContext) {
 
   const way = [box(15, 1.48, 29.0, 0, .74, 138.5), box(20.5, .35, 7.8, 0, 1.68, 127.6),
     ...stairs(1.85, 3.2, 5.6, 2.6, 7, 0).map((g) => g.translate(0, 0, 123.1))];
+  // The causeway balustrade is a naga body: a segmented rounded beam resting
+  // on lathe-turned balusters, not a thin box rail on box posts.
+  const nagaBody = (x: number) => {
+    const parts: Geometry[] = [];
+    const z0 = 126.5;
+    const z1 = 152.45;
+    const segment = (z1 - z0) / 20;
+    for (let i = 0; i < 20; i++) {
+      parts.push(new THREE.CylinderGeometry(.23, .245, segment + .02, 8).rotateX(Math.PI / 2)
+        .translate(x, 2.44, z0 + i * segment + segment / 2));
+    }
+    for (let i = 1; i < 20; i++) {
+      parts.push(new THREE.CylinderGeometry(.265, .265, .07, 8).rotateX(Math.PI / 2)
+        .translate(x, 2.44, z0 + i * segment));
+    }
+    return parts;
+  };
+  let balusterCount = 0;
   for (const x of [-6.95, 6.95]) {
+    way.push(...nagaBody(x), box(.92, .10, 25.9, x, 1.53, 139.45));
     for (let z = 126.9; z <= 151.5; z += 2.42) {
-      way.push(box(.49, .67, .60, x, 1.81, z),
-        box(.26, .33, 2.38, x, 2.23, z + 1.1));
+      way.push(box(.62, .12, .62, x, 1.54, z),
+        lathe([[.21, 0], [.235, .05], [.19, .10], [.185, .16], [.26, .23], [.235, .29],
+          [.175, .35], [.17, .40], [.235, .46], [.205, .52], [.19, .58]], x, 1.60, z, 8),
+        box(.56, .10, .56, x, 2.23, z));
+      balusterCount++;
     }
   }
-  add('c01-c13-causeway-and-balustrade', worn, way, 'foundation', [0, -.7, 2.2]);
+  const wayMesh = add('c01-c13-causeway-and-balustrade', worn, way, 'foundation', [0, -.7, 2.2]);
+  if (wayMesh) {
+    wayMesh.userData.balusterCount = balusterCount;
+    wayMesh.userData.nagaBodySegments = 40;
+    wayMesh.userData.causewayWidthMeters = 15;
+  }
+  const paving: Geometry[] = [];
+  let pavingJointCount = 0;
+  for (let z = 131.9; z < 152.4; z += 2.55) {
+    paving.push(box(13.9, .018, .055, 0, 1.487, z));
+    pavingJointCount++;
+  }
+  for (const x of [-4.62, -2.31, 0, 2.31, 4.62]) {
+    paving.push(box(.055, .018, 20.6, x, 1.487, 142.0));
+    pavingJointCount++;
+  }
+  const pavingMesh = add('c01-c13-causeway-paving-joints', dark, paving, 'foundation', [0, -.7, 2.2]);
+  if (pavingMesh) pavingMesh.userData.jointCount = pavingJointCount;
   const join: Geometry[] = [];
   for (const x of [-7.1, 7.1]) {
     join.push(bar([x, 2.16, 150.4], [x, 2.94, 152.6], .45));
@@ -420,5 +588,9 @@ export function buildAngkorWat(ctx: ArchitectureBuilderContext) {
       join.push(bar([x, 2.57, 152.25], [x + n * .22, 3.22 - .09 * Math.abs(n), 152.77], .20));
     }
   }
-  add('c13-naga-terminals', sand, join, 'facade', [0, 3, 4]);
+  const nagaMesh = add('c13-naga-terminals', sand, join, 'facade', [0, 3, 4]);
+  if (nagaMesh) {
+    nagaMesh.userData.terminalCount = 2;
+    nagaMesh.userData.headsPerTerminal = 7;
+  }
 }

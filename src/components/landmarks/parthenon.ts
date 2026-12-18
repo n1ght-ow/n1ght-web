@@ -40,6 +40,7 @@ export function buildParthenon(ctx: ArchitectureBuilderContext) {
     layer: 'foundation' | 'structure' | 'facade' | 'crown', lift = 0) => {
     const mesh = bunch(ctx, tint, parts.map((part) => part.scale(SCALE, SCALE, SCALE)), layer, [0, lift, 0]);
     if (mesh) mesh.name = `parthenon:${name}`;
+    return mesh;
   };
 
   // Quartile elevations outside the steps are representational. Preserve the
@@ -134,13 +135,16 @@ export function buildParthenon(ctx: ArchitectureBuilderContext) {
   }
 
   // Full and partial porch shafts sit on their own slightly raised floor.
+  // The pronaos order is slightly smaller than the peristyle: 10.08 m vs 10.43 m.
+  const PORCH_COLUMN = 10.08;
   const roomFloor = STYLOBATE + .36;
   const porchX = [-9.15, -5.49, -1.83, 1.83, 5.49, 9.15];
   const porchHeights = [[1, .26, .36, 1, 1, .51], [1, 1, .43, .72, .39, 1]];
   for (const [face, z] of [-26.3, 26.3].entries()) {
     for (const [i, x] of porchX.entries()) {
       const portion = porchHeights[face][i];
-      const col = fluted(x, z, roomFloor, 8.8, portion, .72, Math.round(9 * portion), face === 0 && (i === 3 || i === 4));
+      const col = fluted(x, z, roomFloor, PORCH_COLUMN, portion, .72,
+        Math.max(1, Math.round(10 * portion)), face === 0 && (i === 3 || i === 4));
       add(`c03-${face}-porch-${i + 1}`, [...col.shafts, ...col.head], marble, 'structure', .23);
       add(`c03-${face}-repair-${i + 1}`, col.paleDrum, repairs, 'structure', .23);
     }
@@ -183,6 +187,17 @@ export function buildParthenon(ctx: ArchitectureBuilderContext) {
   wall('west-jambs', [-10.65, -7, -4, -1.88, 1.88, 4, 7, 10.65],
     [12, 12, 12, 0, 12, 12, 12], .65, 0, (x) => [x, 21.8]);
   wall('cross', [-10, -6.7, -3.3, 0, 3.3, 6.7, 10], [2, 1, 1, 1, 1, 2], .55, 0, (x) => [x, 8.6]);
+  // An anta (1.54 m wide) terminates each long cella wall and projects toward
+  // both porches. Its 12 surviving courses match the west wall's top course.
+  const antaHeight = 12 * .65;
+  const antae: Batch = [];
+  for (const side of [-1, 1]) {
+    for (const z of [-24.0, 24.0]) {
+      antae.push(box(1.54, antaHeight, 2.0, side * 10.0, roomFloor + antaHeight / 2, z));
+      antae.push(box(1.76, .24, 2.22, side * 10.0, roomFloor + antaHeight + .12, z));
+    }
+  }
+  add('c05-antae-four-piers', antae, marble, 'structure', .28);
   for (const side of [-1, 1]) {
     for (const z of [-18.5, -15.5, -12.5, -9.5, -6.5, -3.5, -.5, 2.5, 5.5]) {
       chamber[0].push(box(1.34, .20, 1.34, side * 7.2, roomFloor + .10, z));
@@ -199,6 +214,8 @@ export function buildParthenon(ctx: ArchitectureBuilderContext) {
     const block: Batch = [];
     const metopes: Batch = [];
     const glyphs: Batch = [];
+    const regulae: Batch = [];
+    const guttae: Batch = [];
     const cornice: Batch = [];
     for (let i = 1; i < axes.length; i++) {
       const width = axes[i] - axes[i - 1];
@@ -220,6 +237,12 @@ export function buildParthenon(ctx: ArchitectureBuilderContext) {
         for (const offset of [-.24, 0, .24]) {
           glyphs.push(lay(.105, frieze - .05, .095, stop + offset, 1.42 + frieze / 2, .991));
         }
+        // A regula and its six guttae hang directly below the taenia over each
+        // triglyph, as on the surviving east, west and long-side friezes.
+        regulae.push(lay(.62, .10, .16, stop, 1.21, .86));
+        for (let peg = 0; peg < 6; peg++) {
+          guttae.push(lay(.075, .07, .085, stop + (peg - 2.5) * .099, 1.125, .89));
+        }
       }
       // The lost eaves leave the exposed frieze top on substantial flank runs.
       if (i <= corniceLimit) {
@@ -232,6 +255,8 @@ export function buildParthenon(ctx: ArchitectureBuilderContext) {
     add(`c06-${name}-architrave`, block, marble, 'facade', .37);
     add(`c06-${name}-metope-cores`, metopes, weathered, 'facade', .37);
     add(`c06-${name}-triglyphs`, glyphs, marble, 'facade', .37);
+    const mouldings = add(`c06-${name}-regulae-guttae`, [...regulae, ...guttae], light, 'facade', .365);
+    if (mouldings) mouldings.userData = { guttaePerRegula: 6 };
     add(`c06-${name}-projecting-cornice`, cornice, light, 'facade', .37);
   }
   entablature('west', xs, (x) => [x, HALF_Z], 0, 7);
@@ -246,6 +271,9 @@ export function buildParthenon(ctx: ArchitectureBuilderContext) {
   const westZ = HALF_Z + .36;
   const edges = [-span, -13.0, -10.1, -7.0, -4.35, -1.42, 1.03, 3.89, 6.54, 9.53, 12.14, span];
   const heights = [0, .07, .06, .17, .11, .08, .02, .09, .10, .20, .05, 0];
+  // Both orthostates installed in 2026 belong to the southern half of the
+  // west pediment: one built up from surviving fragments, one entirely new.
+  const newOrthostates = new Set([6, 7]);
   for (let i = 0; i < edges.length - 1; i++) {
     const a = edges[i] + .017;
     const b = edges[i + 1] - .017;
@@ -255,15 +283,14 @@ export function buildParthenon(ctx: ArchitectureBuilderContext) {
     if (a < 0 && b > 0) shape.push([0, rake(0)]);
     shape.push([a, topA]);
     const block = relief(shape, .55).translate(0, 0, westZ);
-    if (i === 5) {
-      const jointX = -.48;
-      const jointY = topA - .96;
-      add('c12-west-tympanum-6-new-marble', [
-        relief([[a, gableY], [jointX, gableY], [jointX, jointY], [a, jointY - .19]], .56)
+    if (i === 6) {
+      add('c12-west-tympanum-7-ancient-fragments', [
+        relief([[a + .10, topA - 1.45], [a + 1.08, topA - 1.18], [a + .92, topA - .30],
+          [a + .16, topA - .48]], .57)
           .translate(0, 0, westZ + .02),
-      ], repairs, 'crown', .54);
+      ], marble, 'crown', .54);
     }
-    add(`c08-west-tympanum-${i + 1}`, [block], i === 6 ? repairs : marble, 'crown', .54);
+    add(`c08-west-tympanum-${i + 1}`, [block], newOrthostates.has(i) ? repairs : marble, 'crown', .54);
   }
   add('c08-west-tympanum-backing', [
     relief([[-span, gableY], [span, gableY], [0, rake(0)]], .89).translate(0, 0, westZ - .93),

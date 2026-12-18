@@ -7,7 +7,6 @@ import {
   cylinder,
   footprint,
   frameWithHole,
-  lathe,
   loftPlans,
   pbrMat,
   rotate,
@@ -30,6 +29,13 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
   const upperIron = pbrMat(ctx, { ...paint, color: 0x9c7f5a, roughness: .54 });
   const darkIron = pbrMat(ctx, { ...paint, color: 0x564739, roughness: .57 });
   const masonry = pbrMat(ctx, { surface: 'masonry', color: 0xb3a899, roughness: .86, scale: 35, bumpStrength: .00018 });
+  const radomeMat = pbrMat(ctx, { ...paint, color: 0xd8d1c1, roughness: .60, metalness: .06 });
+  iron.name = 'eiffel-wrought-iron-lower';
+  latticeIron.name = 'eiffel-wrought-iron-middle';
+  upperIron.name = 'eiffel-wrought-iron-upper';
+  darkIron.name = 'eiffel-wrought-iron-dark';
+  masonry.name = 'eiffel-masonry';
+  radomeMat.name = 'eiffel-antenna-radome-white';
   const windows = ctx.registerNightGlow(stone(ctx, 0x2c3842, 0.10, 0.10, 'architecturalGlass'), 0xffc170, 0.72, 0);
   const deckGlass = pbrMat(ctx, { surface: 'architecturalGlass', color: 0x9ebbc2, roughness: .21,
     transparent: true, opacity: .49, side: THREE.DoubleSide, bumpStrength: .00003 });
@@ -169,7 +175,8 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
       flights.push(box(.035, .007, .035, x, endY, z));
     }
   }
-  namedBatch('c10-south-stair-treads', iron, stairs, 'structure', [-.39, .22, -.39]);
+  const stairTreads = namedBatch('c10-south-stair-treads', iron, stairs, 'structure', [-.39, .22, -.39]);
+  if (stairTreads) stairTreads.userData = { lowerSteps: 327, upperSteps: 347 };
   namedBatch('c10-south-stair-rails-and-landings', darkIron, flights, 'structure', [-.39, .22, -.39]);
 
   // The four 74 m arcs are ornamental. Their curved chords and webs stay
@@ -179,10 +186,11 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
   const archTopY = FIRST_EIFFEL_DECK - .12;
   const archSpan = 37 * EIFFEL_METERS;
   const archSpringY = 4.5 * EIFFEL_METERS;
+  const archPlaneZ = (y: number) => legCenter(y) + legHalfWidth(y) * .83;
   for (let dir = 0; dir < 4; dir++) {
     const angle = (dir * Math.PI) / 2;
     // Follow the exact outer-plane offset of the pier faces at y ≈ 0.9..1.37.
-    const zAtY = (y: number) => legCenter(y) + legHalfWidth(y) * .83;
+    const zAtY = archPlaneZ;
     const archPt = (t: number, rOff = 0): Point => {
       const theta = Math.PI * (1 - t); // 0 -> left (-x), 1 -> right (+x)
       const x = Math.cos(theta) * (archSpan - rOff);
@@ -225,8 +233,29 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
       archMain.push(bar(end, [x, archSpringY, z], .042));
     }
   }
-  namedBatch('c03-arch-chords', iron, archMain, 'facade', [0, .42, 0]);
+  const archChords = namedBatch('c03-arch-chords', iron, archMain, 'facade', [0, .42, 0]);
+  if (archChords) archChords.userData = { arches: 4, spanMetres: 74, springMetres: 4.5 };
   namedBatch('c03-arch-webs-and-spandrels', latticeIron, archWeb, 'facade', [0, .42, 0]);
+
+  // 实景（2017 年特罗卡德罗近照）上，拱背与一层檐壁之间还有一排沿弧线排列的
+  // 圆形“牛眼”开口；旧模型只有竖向/斜向腹杆，没有这排可辨认的圆孔花饰。
+  {
+    const archOculi: THREE.BufferGeometry[] = [];
+    const oculiPerArch = 13;
+    for (let dir = 0; dir < 4; dir++) {
+      const angle = (dir * Math.PI) / 2;
+      for (let i = 0; i < oculiPerArch; i++) {
+        const theta = THREE.MathUtils.degToRad(20 + (140 * i) / (oculiPerArch - 1));
+        const radius = archSpan + .052;
+        const x = Math.cos(theta) * radius;
+        const y = archSpringY + Math.sin(theta) * radius;
+        archOculi.push(new THREE.TorusGeometry(.019, .0038, 6, 14)
+          .translate(x, y, archPlaneZ(y)).rotateY(angle));
+      }
+    }
+    const oculi = namedBatch('c03-arch-oculi', darkIron, archOculi, 'facade', [0, .42, 0]);
+    if (oculi) oculi.userData = { arches: 4, oculiPerArch };
+  }
 
   // The deck datum is the walking surface. The original lattice belt and
   // modern glazing sit on opposite sides of it.
@@ -260,7 +289,9 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
       ringSlab(size1 * .99, size1 * .90, y1 - .070, .029),
       ringSlab(size1 * .92, size1 * .82, y1 - .147, .020),
     ];
-    const frieze1: THREE.BufferGeometry[] = [];
+    const nameFrieze1: THREE.BufferGeometry[] = [];
+    const friezePilasters1: THREE.BufferGeometry[] = [];
+    const balusters1: THREE.BufferGeometry[] = [];
     const glass1: THREE.BufferGeometry[] = [];
     const atriumGlass: THREE.BufferGeometry[] = [
       ringSlab(aperture + .15, aperture, y1 - .017, .016),
@@ -273,13 +304,21 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
       for (let b = 0; b < bays; b++) {
         const x = ((b + 0.5 - bays / 2) * size1) / bays;
         const step = size1 / bays;
-        frieze1.push(box(step * .85, .026, .009, x, y1 - .044, size1 * .496).rotateY(a));
+        // 72 位法国科学家的名板：每面 18 块；上下压条与分隔短柱各自成组，不再混入梁格。
+        nameFrieze1.push(box(step * .80, .022, .010, x, y1 - .046, size1 * .496).rotateY(a));
+        friezePilasters1.push(
+          box(.012, .042, .014, x - step / 2, y1 - .045, size1 * .496).rotateY(a),
+          box(.012, .042, .014, x + step / 2, y1 - .045, size1 * .496).rotateY(a),
+          box(step * .98, .006, .016, x, y1 - .026, size1 * .496).rotateY(a),
+          box(step * .98, .006, .016, x, y1 - .065, size1 * .496).rotateY(a),
+        );
         deckFrames.push(
           bar([x - step / 2, y1 - .136, size1 * .451], [x + step / 2, y1 - .069, size1 * .481], .012).rotateY(a),
           bar([x + step / 2, y1 - .136, size1 * .451], [x - step / 2, y1 - .069, size1 * .481], .012).rotateY(a),
           box(.009, .043, .009, x, y1 + .022, size1 * .49).rotateY(a),
         );
-        if (side !== 2 && b >= 3 && b < bays - 3) {
+        // 一层观景廊四面连续玻璃围护：实景里没有哪一面整段断空。
+        if (b >= 3 && b < bays - 3) {
           const height = side === 1 ? .128 : .145;
           const outer = size1 * .447;
           const inner = size1 * .341;
@@ -290,18 +329,26 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
           deckFrames.push(box(.009, height, .019, x + step / 2, y1 + height / 2, outer).rotateY(a),
             box(.009, height, .019, x + step / 2, y1 + height / 2, inner).rotateY(a));
         }
+        // 每个开间 4 根细竖杆：每面 72 根，替代原先 18 根稀疏立柱的单薄观感。
+        for (let k = 0; k < 4; k++) {
+          const bx = ((b + (k + .5) / 4) / bays - .5) * size1;
+          balusters1.push(box(.0056, .036, .0056, bx, y1 + .0225, size1 * .49).rotateY(a));
+        }
       }
       deckFrames.push(box(size1 * .98, .009, .010, 0, y1 + .045, size1 * .49).rotateY(a));
-      if (side !== 2) {
-        const height = side === 1 ? .128 : .145;
-        struct1.push(box(size1 * .682, .023, size1 * .112, 0, y1 + height + .008, size1 * .394).rotateY(a));
-        for (const x of [-size1 / 3, size1 / 3]) {
-          glass1.push(box(.012, height, size1 * .106, x, y1 + height / 2, size1 * .394).rotateY(a));
-        }
+      const height = side === 1 ? .128 : .145;
+      struct1.push(box(size1 * .682, .023, size1 * .112, 0, y1 + height + .008, size1 * .394).rotateY(a));
+      for (const x of [-size1 / 3, size1 / 3]) {
+        glass1.push(box(.012, height, size1 * .106, x, y1 + height / 2, size1 * .394).rotateY(a));
       }
     }
     namedBatch('c04-first-deck', iron, struct1, 'facade', [0, .56, 0]);
-    namedBatch('c04-frieze-and-belt', latticeIron, [...frieze1, ...deckFrames], 'facade', [0, .56, 0]);
+    const nameFrieze = namedBatch('c04-name-frieze', latticeIron, nameFrieze1, 'facade', [0, .56, 0]);
+    if (nameFrieze) nameFrieze.userData = { names: 72, plaquesPerSide: 18 };
+    namedBatch('c04-frieze-pilasters', darkIron, friezePilasters1, 'facade', [0, .56, 0]);
+    const balusterPart = namedBatch('c04-balustrade-balusters', latticeIron, balusters1, 'facade', [0, .56, 0]);
+    if (balusterPart) balusterPart.userData = { sides: 4, balustersPerSide: 72 };
+    namedBatch('c04-frieze-and-belt', latticeIron, deckFrames, 'facade', [0, .56, 0]);
     namedBatch('c04-pavilion-windows', windows, glass1, 'facade', [0, .56, 0]);
     const glassPart = namedBatch('c04-glass-floor-and-guard', deckGlass, atriumGlass, 'facade', [0, .56, 0]);
     if (glassPart) glassPart.castShadow = false;
@@ -318,6 +365,10 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
     ];
     const detail2: THREE.BufferGeometry[] = [];
     const glass2: THREE.BufferGeometry[] = [];
+    const frieze2: THREE.BufferGeometry[] = [];
+    const consoles2: THREE.BufferGeometry[] = [];
+    const cornerFlare2: THREE.BufferGeometry[] = [];
+    const balustradeX2: THREE.BufferGeometry[] = [];
     for (let side = 0; side < 4; side++) {
       const a = (side * Math.PI) / 2;
       const bays = 10;
@@ -331,10 +382,103 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
       }
       detail2.push(box(size2 * .992, .013, .018, 0, y2 + .060, size2 * .496).rotateY(a));
       detail2.push(box(size2 * .922, .012, .018, 0, y2 + .217, size2 * .461).rotateY(a));
+
+      // 二层平台下的深檐壁（2017/2025 实景）：外挑约 40.96 m，由上下压条、壁板与
+      // 每面 16 个竖向托架组成；旧模型只有一块光板。
+      frieze2.push(
+        box(size2 * .988, .086, .012, 0, y2 - .069, size2 * .490).rotateY(a),
+        box(size2 * .998, .010, .026, 0, y2 - .115, size2 * .492).rotateY(a),
+        box(size2 * .998, .010, .026, 0, y2 - .021, size2 * .492).rotateY(a),
+      );
+      for (let c = 0; c < 16; c++) {
+        const x = ((c + .5) / 16 - .5) * size2 * .985;
+        consoles2.push(box(.018, .086, .020, x, y2 - .069, size2 * .499).rotateY(a));
+      }
+      // 栏板下半段的 X 形格纹（2025 年实景近照清晰可见）。
+      for (let b = 0; b < bays; b++) {
+        const x0 = ((b - bays / 2) * size2) / bays;
+        const x1 = ((b + 1 - bays / 2) * size2) / bays;
+        balustradeX2.push(
+          bar([x0, y2 + .008, size2 * .492], [x1, y2 + .058, size2 * .492], .006),
+          bar([x1, y2 + .008, size2 * .492], [x0, y2 + .058, size2 * .492], .006),
+        );
+      }
+    }
+    // 四角逐级内收的扇形贴角托架，把外挑檐壁过渡回塔身。
+    for (const [sx, sz] of corners) {
+      for (let k = 0; k < 5; k++) {
+        const reach = .489 - k * .008;
+        const yy = y2 - .022 - k * .018;
+        cornerFlare2.push(bar(
+          [sx * size2 * (reach - .052), yy, sz * size2 * reach],
+          [sx * size2 * reach, yy, sz * size2 * (reach - .052)],
+          .014, .026,
+        ));
+      }
     }
     namedBatch('c05-second-deck', iron, struct2, 'facade', [0, 1.05, 0]);
     namedBatch('c05-rails-and-floor-bracing', latticeIron, detail2, 'facade', [0, 1.05, 0]);
     namedBatch('c05-recessed-glazing', windows, glass2, 'facade', [0, 1.05, 0]);
+    namedBatch('c05-frieze-band', iron, frieze2, 'facade', [0, 1.05, 0]);
+    const consolePart = namedBatch('c05-cornice-consoles', latticeIron, consoles2, 'facade', [0, 1.05, 0]);
+    if (consolePart) consolePart.userData = { sides: 4, consolesPerSide: 16 };
+    const cornerPart = namedBatch('c05-corner-flares', upperIron, cornerFlare2, 'facade', [0, 1.05, 0]);
+    if (cornerPart) cornerPart.userData = { corners: 4, tiers: 5 };
+    const balustradeXPart = namedBatch('c05-balustrade-x-lattice', latticeIron, balustradeX2, 'facade', [0, 1.05, 0]);
+    if (balustradeXPart) balustradeXPart.userData = { sides: 4, baysPerSide: 10 };
+  }
+
+  // 二层正下方的“合拢带”：实景为上部 6 个粗大 X 面板，下面一条细密菱格带，
+  // 再往下才是两侧塔腿之间的空窗。旧模型在 110–116 m 只有四腿各自的格构，
+  // 缺少横贯整面的这两条可辨认腰带。
+  {
+    const beltX: THREE.BufferGeometry[] = [];
+    const beltDiamond: THREE.BufferGeometry[] = [];
+    const beltEdge = (topMetres: number, bottomMetres: number) => {
+      const yTop = topMetres * EIFFEL_METERS;
+      const yBot = bottomMetres * EIFFEL_METERS;
+      return {
+        yTop,
+        yBot,
+        topHalf: legCenter(yTop) + legHalfWidth(yTop),
+        bottomHalf: legCenter(yBot) + legHalfWidth(yBot),
+      };
+    };
+    const coarse = beltEdge(115.73, 110.2);
+    const fine = beltEdge(110.2, 105.4);
+    const edgePoint = (edge: ReturnType<typeof beltEdge>, f: number, top: boolean): Point => {
+      const half = top ? edge.topHalf : edge.bottomHalf;
+      return [(f - .5) * 2 * half, top ? edge.yTop : edge.yBot, half];
+    };
+    for (let side = 0; side < 4; side++) {
+      const a = (side * Math.PI) / 2;
+      const coarseColumns = 6;
+      for (let c = 0; c < coarseColumns; c++) {
+        const f0 = c / coarseColumns;
+        const f1 = (c + 1) / coarseColumns;
+        beltX.push(
+          bar(edgePoint(coarse, f0, false), edgePoint(coarse, f1, true), .014, .022).rotateY(a),
+          bar(edgePoint(coarse, f1, false), edgePoint(coarse, f0, true), .014, .022).rotateY(a),
+        );
+      }
+      beltX.push(
+        bar(edgePoint(coarse, 0, true), edgePoint(coarse, 1, true), .020, .028).rotateY(a),
+        bar(edgePoint(coarse, 0, false), edgePoint(coarse, 1, false), .020, .028).rotateY(a),
+      );
+      const fineColumns = 12;
+      for (let c = 0; c < fineColumns; c++) {
+        const f0 = c / fineColumns;
+        const f1 = (c + 1) / fineColumns;
+        beltDiamond.push(
+          bar(edgePoint(fine, f0, false), edgePoint(fine, f1, true), .010, .016).rotateY(a),
+          bar(edgePoint(fine, f1, false), edgePoint(fine, f0, true), .010, .016).rotateY(a),
+        );
+      }
+    }
+    const coarsePart = namedBatch('c05-belt-coarse-x', latticeIron, beltX, 'facade', [0, 1.05, 0]);
+    if (coarsePart) coarsePart.userData = { panelsPerSide: 6, bandBottomMetres: 110.2, bandTopMetres: 115.73 };
+    const diamondPart = namedBatch('c05-belt-diamond-fretwork', latticeIron, beltDiamond, 'facade', [0, 1.05, 0]);
+    if (diamondPart) diamondPart.userData = { cellsPerSide: 12, bandBottomMetres: 105.4, bandTopMetres: 110.2 };
   }
 
   const upperStations = [115.73, 126.3, 136.8, 147.4, 157.8, 168.1, 178.3, 188.2, 195.93,
@@ -381,22 +525,6 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
     box(summitSize, .030, summitSize, 0, s - .015, 0),
     box(summitSize, .021, summitSize, 0, s + .075, 0),
     box(.33, .039, .33, 0, s + .236, 0),
-    lathe(
-      [
-        [0.165, 0],
-        [0.162, 0.055],
-        [0.142, 0.115],
-        [0.102, 0.162],
-        [0.052, 0.195],
-        [0.038, 0.215],
-      ],
-      0,
-      s + .257,
-      0,
-      24,
-    ),
-    cylinder(.095, .095, .022, 0, 300 * EIFFEL_METERS, 0, 16),
-    cylinder(.076, .076, .017, 0, 307 * EIFFEL_METERS, 0, 16),
   ];
   for (const [x, z] of corners) {
     summitIron.push(box(.017, .15, .019, x * .134, s + .154, z * .134));
@@ -417,16 +545,66 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
       }
     }
   }
-  const antenna: THREE.BufferGeometry[] = [
-    cylinder(.036, .023, 14 * EIFFEL_METERS, 0, 295 * EIFFEL_METERS, 0, 12),
+  // 2013–2025 实景的塔顶：观景室屋顶之上不是一块球面穹顶，而是一座下宽上窄的
+  // 开放方形灯笼格构（两级，四角主肢 + 横档 + X 撑），再接 295–309 m 的细格构
+  // 桅杆。旧模型的（185×215）车削灯泡状穹顶与实景轮廓不符，整段替换。
+  const lantern: THREE.BufferGeometry[] = [];
+  const mastLattice: THREE.BufferGeometry[] = [];
+  const lanternTiers = [
+    { bottom: 286.7, top: 295.0, bottomHalf: .081, topHalf: .064, panels: 3, target: lantern },
+    { bottom: 295.0, top: 309.3, bottomHalf: .052, topHalf: .036, panels: 4, target: mastLattice },
+  ];
+  for (const tier of lanternTiers) {
+    const target = tier.target;
+    const yb = tier.bottom * EIFFEL_METERS;
+    const yt = tier.top * EIFFEL_METERS;
+    for (const [ix, iz] of corners) {
+      target.push(bar([ix * tier.bottomHalf, yb, iz * tier.bottomHalf],
+        [ix * tier.topHalf, yt, iz * tier.topHalf], .013));
+    }
+    for (let p = 0; p <= tier.panels; p++) {
+      const t0 = p / tier.panels;
+      const y0 = THREE.MathUtils.lerp(yb, yt, t0);
+      const h0 = THREE.MathUtils.lerp(tier.bottomHalf, tier.topHalf, t0);
+      for (let side = 0; side < 4; side++) {
+        const a = (side * Math.PI) / 2;
+        target.push(box(2 * h0, .010, .010, 0, y0, h0).rotateY(a));
+        if (p < tier.panels) {
+          const t1 = (p + 1) / tier.panels;
+          const y1 = THREE.MathUtils.lerp(yb, yt, t1);
+          const h1 = THREE.MathUtils.lerp(tier.bottomHalf, tier.topHalf, t1);
+          target.push(
+            bar([-h0, y0, h0], [h1, y1, h1], .009).rotateY(a),
+            bar([h0, y0, h0], [-h1, y1, h1], .009).rotateY(a),
+          );
+        }
+      }
+    }
+  }
+  const lanternPart = namedBatch('c07-summit-lantern-cage', upperIron, lantern, 'crown', [0, 2.35, 0]);
+  if (lanternPart) lanternPart.userData = { cornerPosts: 4, panels: 3, startMetres: 286.7, endMetres: 295 };
+  const mastPart = namedBatch('c08-mast-lattice', upperIron, mastLattice, 'crown', [0, 2.35, 0]);
+  if (mastPart) mastPart.userData = { cornerPosts: 4, panels: 4, startMetres: 295, endMetres: 309.3 };
+
+  // 309–324 m 的白色分节天线筒（2013/2015 实景：白筒外有均匀深色接缝）。
+  const radome: THREE.BufferGeometry[] = [
     cylinder(.019, .011, 15 * EIFFEL_METERS, 0, 309 * EIFFEL_METERS, 0, 10),
   ];
+  for (let k = 0; k < 7; k++) {
+    radome.push(cylinder(.0215, .0215, .0028, 0, (311.2 + k * 1.8) * EIFFEL_METERS, 0, 10));
+  }
+  namedBatch('c08-antenna-radome-stack', radomeMat, radome, 'crown', [0, 2.51, 0]);
+
+  const antenna: THREE.BufferGeometry[] = [];
   for (let k = 0; k < 4; k++) {
     const a = (k * Math.PI) / 2 + Math.PI / 4;
     antenna.push(
-      bar([Math.cos(a) * .075, 294 * EIFFEL_METERS, Math.sin(a) * .075],
-        [Math.cos(a) * .032, 309 * EIFFEL_METERS, Math.sin(a) * .032], .012),
       new THREE.BoxGeometry(.011, .159, .018).rotateY(-a).translate(Math.cos(a) * .057, 7.465, Math.sin(a) * .057),
+      // 324 m 顶端的一圈水平天线臂与短竖杆（2022 年加装 DAB 之前的旧顶端框架）。
+      bar([Math.cos(a) * .012, 323.2 * EIFFEL_METERS, Math.sin(a) * .012],
+        [Math.cos(a) * .060, 323.2 * EIFFEL_METERS, Math.sin(a) * .060], .007),
+      bar([Math.cos(a) * .060, 323.2 * EIFFEL_METERS, Math.sin(a) * .060],
+        [Math.cos(a) * .060, 326.0 * EIFFEL_METERS, Math.sin(a) * .060], .0045),
     );
   }
   namedBatch('c07-summit-decks-and-cupola', upperIron, summitIron, 'crown', [0, 2.35, 0]);

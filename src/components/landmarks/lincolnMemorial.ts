@@ -4,26 +4,228 @@ import { bar, box, bunch, cylinder, gridSurface, lathe, pbrMat, relief, shape, s
 
 /**
  * 41. LINCOLN MEMORIAL · WASHINGTON, D.C. (林肯纪念堂)
- * Henry Bacon (1922). Authoritative National Park Service (NPS) & HABS architectural data:
- * - Exterior Doric peristyle footprint: 57.8 m (189.7 ft) N–S × 36.2 m (118.8 ft) E–W
- * - Total height above terraced approach grade: 30.2 m (99 ft)
- * - 36 fluted exterior Doric columns (44 ft / 13.4 m tall, 7.4 ft base dia) — 12 columns along the
- *   East (front) and West (rear) facades, 8 columns along the North and South flanks (36 states in 1865)
- * - 2 additional entrance columns in antis framing the East entry opening
- * - Lower entablature frieze adorned with 36 carved state wreath festoons, triglyphs & lion-head cornice bosses;
- *   stepped upper attic parapet articulated with 48 carved state festoon panels (48 states in 1922)
- * - Tiered Deer Isle granite & Colorado Yule marble terrace with grand ceremonial steps, classical bronze
- *   tripod urns, coffered marble peristyle ceiling, Ionic screen colonnades, and Daniel Chester French's
- *   monumental seated Abraham Lincoln marble sculpture resting on fasces-carved armrests.
- * Scale: 10 m = 1.0 world unit (UNIT = 0.1).
- * Colonnade: 5.78 (X) × 3.62 (Z) [facing +Z east front], Total height = 3.02 world units.
+ * Henry Bacon (1922). Dimensions are taken from the National Park Service building statistics,
+ * the NPS "Exterior Features / Inscriptions" pages and HABS DC-3 (1993, sheets 13–16, 27):
+ * - Doric peristyle: 57.8 m (189.7 ft) N–S × 36.2 m (118.8 ft) E–W, 30.2 m (99 ft) above grade.
+ * - 36 exterior fluted Doric columns (12 E, 12 W, 6+6 N/S) + 2 entrance columns in antis;
+ *   7 ft 5 in base diameter, 44 ft to the architrave, 20 flutes each (NPS building statistics).
+ * - Platform under the colonnade: 8 ft divided into three steps, bottom step 201'10" × 132'.
+ * - HABS east elevation datum ladder (99 ft total): 20'-11 1/2" attic | 13'-8 1/2" entablature |
+ *   44'-2 1/2" columns | 10'-9 3/8" from top of stylobate to top of terrace wall.
+ * - Frieze: 36 state names + Roman numerals, separated by double wreath medallions; cornice with
+ *   lion heads, carved scroll and palmette cresting. Attic frieze: 48 state names + dates above,
+ *   a continuous garland strung between eagle wings and ribbon ends. (Arrangement per face is from
+ *   HABS elevations 13–16; see the audit table in artifacts/.../lincoln-memorial/audit.md.)
+ * - Interior: 60 ft high chamber, 8 fluted Ionic columns (50 ft, 24 flutes), pink Tennessee marble
+ *   pedestal / floor, Georgia marble 19 ft seated Lincoln, three inscriptions (Gettysburg Address
+ *   on the south wall, Second Inaugural on the north, "IN THIS TEMPLE…" behind the statue).
+ * - Roof: three great glazed skylight wells (center 58'-10 3/8" wide, sides 38'-5 3/4" wide).
+ * Scale: 10 m = 1.0 world unit (UNIT = 0.1). East front faces +Z. +X is north.
  */
 const UNIT = 0.1;
 const TOTAL_H = 30.2 * UNIT; // 3.02
-const COL_W = 57.8 * UNIT;   // 5.78 (long front/rear axis along X)
-const COL_D = 36.2 * UNIT;   // 3.62 (depth axis along Z, front entrance faces +Z)
+const COL_W = 57.8 * UNIT;   // 5.78 (long axis along X; east & west facades)
+const COL_D = 36.2 * UNIT;   // 3.62 (depth along Z; front entrance faces +Z)
+const TAU = Math.PI * 2;
+
+// HABS DC-3 east elevation heights (ft → world units at 10 m = 1 u).
+const STYLO_TOP = 0.616;            // 99' − (20.958 + 13.708 + 44.208 + 10.781) = 9.345' above grade
+const COLUMN_H = 1.347;             // 44'-2 1/2"
+const ENTAB_H = 0.418;              // 13'-8 1/2"
+const ENTAB_TOP = STYLO_TOP + COLUMN_H + ENTAB_H; // 2.381
+const TERRACE_H = 0.24;             // granite terrace deck
+const TERRACE_WALL_TOP = 0.2875;    // HABS datum "top of terrace wall"
+const PLATFORM_H = 0.244;           // 8 ft, divided into three steps (NPS building statistics)
+const PLATFORM_BASE = STYLO_TOP - PLATFORM_H; // 0.372
 
 type Batch = THREE.BufferGeometry[];
+type FaceKey = 'east' | 'north' | 'south' | 'west';
+type StateInscription = readonly [name: string, roman: string, year: number];
+
+/**
+ * 48 states named on the attic frieze when the memorial was dedicated in 1922. Per-face order is
+ * the HABS drawing order (east 15, north 9, south 9, west 15). Ohio is inscribed MDCCCII (1802),
+ * the famous one-year error, although Congress corrected the admission year to 1803 in 1953.
+ */
+const ATTIC_STATES: Record<FaceKey, StateInscription[]> = {
+  east: [
+    ['ARKANSAS', 'MDCCCXXXVI', 1836], ['MICHIGAN', 'MDCCCXXXVII', 1837],
+    ['FLORIDA', 'MDCCCXLV', 1845], ['TEXAS', 'MDCCCXLV', 1845],
+    ['IOWA', 'MDCCCXLVI', 1846], ['WISCONSIN', 'MDCCCXLVIII', 1848],
+    ['CALIFORNIA', 'MDCCCL', 1850], ['MINNESOTA', 'MDCCCLVIII', 1858],
+    ['OREGON', 'MDCCCLIX', 1859], ['KANSAS', 'MDCCCLXI', 1861],
+    ['WEST VIRGINIA', 'MDCCCLXIII', 1863], ['NEVADA', 'MDCCCLXIV', 1864],
+    ['NEBRASKA', 'MDCCCLXVII', 1867], ['COLORADO', 'MDCCCLXXVI', 1876],
+    ['NORTH DAKOTA', 'MDCCCLXXXIX', 1889],
+  ],
+  north: [
+    ['SOUTH DAKOTA', 'MDCCCLXXXIX', 1889], ['MONTANA', 'MDCCCLXXXIX', 1889],
+    ['WASHINGTON', 'MDCCCLXXXIX', 1889], ['IDAHO', 'MDCCCXC', 1890],
+    ['WYOMING', 'MDCCCXC', 1890], ['UTAH', 'MDCCCXCVI', 1896],
+    ['OKLAHOMA', 'MCMVII', 1907], ['NEW MEXICO', 'MCMXII', 1912],
+    ['ARIZONA', 'MCMXII', 1912],
+  ],
+  south: [
+    ['TENNESSEE', 'MDCCXCVI', 1796], ['OHIO', 'MDCCCII', 1802],
+    ['LOUISIANA', 'MDCCCXII', 1812], ['INDIANA', 'MDCCCXVI', 1816],
+    ['MISSISSIPPI', 'MDCCCXVII', 1817], ['ILLINOIS', 'MDCCCXVIII', 1818],
+    ['ALABAMA', 'MDCCCXIX', 1819], ['MAINE', 'MDCCCXX', 1820],
+    ['MISSOURI', 'MDCCCXXI', 1821],
+  ],
+  west: [
+    ['DELAWARE', 'MDCCLXXXVII', 1787], ['PENNSYLVANIA', 'MDCCLXXXVII', 1787],
+    ['NEW JERSEY', 'MDCCLXXXVII', 1787], ['GEORGIA', 'MDCCLXXXVIII', 1788],
+    ['CONNECTICUT', 'MDCCLXXXVIII', 1788], ['MASSACHUSETTS', 'MDCCLXXXVIII', 1788],
+    ['MARYLAND', 'MDCCLXXXVIII', 1788], ['SOUTH CAROLINA', 'MDCCLXXXVIII', 1788],
+    ['NEW HAMPSHIRE', 'MDCCLXXXVIII', 1788], ['VIRGINIA', 'MDCCLXXXVIII', 1788],
+    ['NEW YORK', 'MDCCLXXXVIII', 1788], ['NORTH CAROLINA', 'MDCCLXXXIX', 1789],
+    ['RHODE ISLAND', 'MDCCXC', 1790], ['VERMONT', 'MDCCXCI', 1791],
+    ['KENTUCKY', 'MDCCXCII', 1792],
+  ],
+};
+
+/** 36 states in the Union at Lincoln's death (1865) on the entablature frieze, 11/7/7/11. */
+const FRIEZE_STATES: Record<FaceKey, StateInscription[]> = {
+  east: [
+    ['DELAWARE', 'MDCCLXXXVII', 1787], ['PENNSYLVANIA', 'MDCCLXXXVII', 1787],
+    ['NEW JERSEY', 'MDCCLXXXVII', 1787], ['GEORGIA', 'MDCCLXXXVIII', 1788],
+    ['CONNECTICUT', 'MDCCLXXXVIII', 1788], ['MASSACHUSETTS', 'MDCCLXXXVIII', 1788],
+    ['MARYLAND', 'MDCCLXXXVIII', 1788], ['SOUTH CAROLINA', 'MDCCLXXXVIII', 1788],
+    ['NEW HAMPSHIRE', 'MDCCLXXXVIII', 1788], ['VIRGINIA', 'MDCCLXXXVIII', 1788],
+    ['NEW YORK', 'MDCCLXXXVIII', 1788],
+  ],
+  north: [
+    ['NORTH CAROLINA', 'MDCCLXXXIX', 1789], ['RHODE ISLAND', 'MDCCXC', 1790],
+    ['VERMONT', 'MDCCXCI', 1791], ['KENTUCKY', 'MDCCXCII', 1792],
+    ['TENNESSEE', 'MDCCXCVI', 1796], ['OHIO', 'MDCCCII', 1802],
+    ['LOUISIANA', 'MDCCCXII', 1812],
+  ],
+  south: [
+    ['WISCONSIN', 'MDCCCXLVIII', 1848], ['CALIFORNIA', 'MDCCCL', 1850],
+    ['MINNESOTA', 'MDCCCLVIII', 1858], ['OREGON', 'MDCCCLIX', 1859],
+    ['KANSAS', 'MDCCCLXI', 1861], ['WEST VIRGINIA', 'MDCCCLXIII', 1863],
+    ['NEVADA', 'MDCCCLXIV', 1864],
+  ],
+  west: [
+    ['INDIANA', 'MDCCCXVI', 1816], ['MISSISSIPPI', 'MDCCCXVII', 1817],
+    ['ILLINOIS', 'MDCCCXVIII', 1818], ['ALABAMA', 'MDCCCXIX', 1819],
+    ['MAINE', 'MDCCCXX', 1820], ['MISSOURI', 'MDCCCXXI', 1821],
+    ['ARKANSAS', 'MDCCCXXXVI', 1836], ['MICHIGAN', 'MDCCCXXXVII', 1837],
+    ['FLORIDA', 'MDCCCXLV', 1845], ['TEXAS', 'MDCCCXLV', 1845],
+    ['IOWA', 'MDCCCXLVI', 1846],
+  ],
+};
+
+const GETTYSBURG_ADDRESS =
+  'Four score and seven years ago our fathers brought forth on this continent, a new nation, ' +
+  'conceived in Liberty, and dedicated to the proposition that all men are created equal. ' +
+  'Now we are engaged in a great civil war, testing whether that nation, or any nation so conceived ' +
+  'and so dedicated, can long endure. We are met on a great battle-field of that war. We have come ' +
+  'to dedicate a portion of that field, as a final resting place for those who here gave their lives ' +
+  'that that nation might live. It is altogether fitting and proper that we should do this. But, in a ' +
+  'larger sense, we can not dedicate—we can not consecrate—we can not hallow—this ground. The brave ' +
+  'men, living and dead, who struggled here, have consecrated it, far above our poor power to add or ' +
+  'detract. The world will little note, nor long remember what we say here, but it can never forget ' +
+  'what they did here. It is for us the living, rather, to be dedicated here to the unfinished work ' +
+  'which they who fought here have thus far so nobly advanced. It is rather for us to be here dedicated ' +
+  'to the great task remaining before us—that from these honored dead we take increased devotion to ' +
+  'that cause for which they gave the last full measure of devotion—that we here highly resolve that ' +
+  'these dead shall not have died in vain—that this nation, under God, shall have a new birth of ' +
+  'freedom—and that government of the people, by the people, for the people, shall not perish from the earth.';
+
+const SECOND_INAUGURAL_ADDRESS =
+  'Fellow-Countrymen: At this second appearing to take the oath of the Presidential office there is ' +
+  'less occasion for an extended address than there was at the first. Then a statement somewhat in ' +
+  'detail of a course to be pursued seemed fitting and proper. Now, at the expiration of four years, ' +
+  'during which public declarations have been constantly called forth on every point and phase of the ' +
+  'great contest which still absorbs the attention and engrosses the energies of the nation, little ' +
+  'that is new could be presented. The progress of our arms, upon which all else chiefly depends, is ' +
+  'as well known to the public as to myself, and it is, I trust, reasonably satisfactory and encouraging ' +
+  'to all. With high hope for the future, no prediction in regard to it is ventured. On the occasion ' +
+  'corresponding to this four years ago, all thoughts were anxiously directed to an impending civil war. ' +
+  'All dreaded it, all sought to avert it. While the inaugural address was being delivered from this ' +
+  'place, devoted altogether to saving the Union without war, insurgent agents were in the city seeking ' +
+  'to destroy it without war—seeking to dissolve the Union and divide effects by negotiation. Both ' +
+  'parties deprecated war, but one of them would make war rather than let the nation survive, and the ' +
+  'other would accept war rather than let it perish, and the war came. One-eighth of the whole population ' +
+  'were colored slaves, not distributed generally over the Union, but localized in the southern part of ' +
+  'it. These slaves constituted a peculiar and powerful interest. All knew that this interest was somehow ' +
+  'the cause of the war. To strengthen, perpetuate, and extend this interest was the object for which the ' +
+  'insurgents would rend the Union even by war, while the Government claimed no right to do more than to ' +
+  'restrict the territorial enlargement of it. Neither party expected for the war the magnitude or the ' +
+  'duration which it has already attained. Neither anticipated that the cause of the conflict might cease ' +
+  'with or even before the conflict itself should cease. Each looked for an easier triumph, and a result ' +
+  'less fundamental and astounding. Both read the same Bible and pray to the same God, and each invokes ' +
+  'His aid against the other. It may seem strange that any men should dare to ask a just God\'s assistance ' +
+  'in wringing their bread from the sweat of other men\'s faces, but let us judge not, that we be not ' +
+  'judged. The prayers of both could not be answered. That of neither has been answered fully. The ' +
+  'Almighty has His own purposes. "Woe unto the world because of offenses; for it must needs be that ' +
+  'offenses come, but woe to that man by whom the offense cometh." If we shall suppose that American ' +
+  'slavery is one of those offenses which, in the providence of God, must needs come, but which, having ' +
+  'continued through His appointed time, He now wills to remove, and that He gives to both North and ' +
+  'South this terrible war as the woe due to those by whom the offense came, shall we discern therein ' +
+  'any departure from those divine attributes which the believers in a living God always ascribe to Him? ' +
+  'Fondly do we hope, fervently do we pray, that this mighty scourge of war may speedily pass away. Yet, ' +
+  'if God wills that it continue until all the wealth piled by the bondsman\'s two hundred and fifty years ' +
+  'of unrequited toil shall be sunk, and until every drop of blood drawn with the lash shall be paid by ' +
+  'another drawn with the sword, as was said three thousand years ago, so still it must be said "the ' +
+  'judgments of the Lord are true and righteous altogether." With malice toward none, with charity for ' +
+  'all, with firmness in the right as God gives us to see the right, let us strive on to finish the work ' +
+  'we are in, to bind up the nation\'s wounds, to care for him who shall have borne the battle and for his ' +
+  'widow and his orphan, to do all which may achieve and cherish a just and lasting peace among ourselves ' +
+  'and with all nations.';
+
+const ENSHRINED_LINES = [
+  'IN THIS TEMPLE',
+  'AS IN THE HEARTS OF THE PEOPLE',
+  'FOR WHOM HE SAVED THE UNION',
+  'THE MEMORY OF ABRAHAM LINCOLN',
+  'IS ENSHRINED FOREVER',
+];
+
+/** Fluted, tapered and entasised Doric shaft. Returns an indexed geometry with UVs. */
+function flutedShaft(
+  x0: number, z0: number, x1: number, z1: number,
+  rBot: number, rTop: number, height: number, yBase: number,
+  flutes: number, depth: number, rows = 4,
+): THREE.BufferGeometry {
+  const per = 4;
+  const around = flutes * per;
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  for (let r = 0; r <= rows; r++) {
+    const t = r / rows;
+    const R = THREE.MathUtils.lerp(rBot, rTop, t) + 0.004 * Math.sin(Math.PI * t);
+    const cx = THREE.MathUtils.lerp(x0, x1, t);
+    const cz = THREE.MathUtils.lerp(z0, z1, t);
+    for (let a = 0; a < around; a++) {
+      const f = Math.floor(a / per);
+      const j = a % per;
+      const angle = ((f + j / per) / flutes) * TAU;
+      const groove = j === 2 ? 1 : j === 1 || j === 3 ? 0.7 : 0;
+      const rr = R - depth * groove * (1 - 0.25 * t);
+      pos.push(cx + Math.cos(angle) * rr, yBase + t * height, cz + Math.sin(angle) * rr);
+      uv.push(a / around, t);
+    }
+  }
+  for (let r = 0; r < rows; r++) {
+    for (let a = 0; a < around; a++) {
+      const n = (a + 1) % around;
+      const i00 = r * around + a;
+      const i01 = r * around + n;
+      const i10 = (r + 1) * around + a;
+      const i11 = (r + 1) * around + n;
+      idx.push(i00, i10, i01, i01, i10, i11);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
 
 export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
   const yuleMarble = stone(ctx, 0xf0ebe2, 0.42, 0.02, 'marble');
@@ -31,7 +233,9 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
   const reliefMarble = stone(ctx, 0xe1dbcf, 0.60, 0.0, 'marble');
   const graniteTerrace = stone(ctx, 0xb8b2a8, 0.78, 0.03, 'masonry');
   const darkRecess = stone(ctx, 0x3b3835, 0.82, 0.04, 'sandstone');
-  const bronzeAccent = stone(ctx, 0x52493b, 0.40, 0.62, 'bronze');
+  const copperBeam = stone(ctx, 0x6c5840, 0.42, 0.62, 'bronze');
+  const pinkMarble = stone(ctx, 0xd8b5a4, 0.50, 0.0, 'marble');
+  const limestoneInterior = stone(ctx, 0xd8cfba, 0.68, 0.0, 'marble');
   const chamberGlow = stone(ctx, 0xd8c9a8, 0.30, 0.08, 'architecturalGlass');
   const sculptureMarble = pbrMat(ctx, { color: 0xe9e4d7, roughness: 0.61, surface: 'marble', scale: 2.4, bumpStrength: 0.011 });
 
@@ -48,174 +252,337 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
     return mesh;
   };
 
-  // ── 1. Tiered Granite Retaining Terrace, Stepped Stylobate & Classical Bronze Tripod Urns ──
-  const terraceGeos: Batch = [];
-  const stylobateGeos: Batch = [];
-  const urnGeos: Batch = [];
+  // ── Lettering helpers (canvas textures exist in the browser build; geometry & userData in Node) ──
+  const inkMaterial = (
+    paint: (ink: CanvasRenderingContext2D, w: number, h: number) => void,
+    w = 2048,
+    h = 160,
+  ): THREE.MeshBasicMaterial | null => {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ink = canvas.getContext('2d');
+    if (!ink) return null;
+    ink.clearRect(0, 0, w, h);
+    paint(ink, w, h);
+    const map = ctx.texture(new THREE.CanvasTexture(canvas));
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
+    return ctx.mat(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false }));
+  };
+  const addLetterPlane = (
+    name: string, mat: THREE.MeshBasicMaterial, w: number, h: number,
+    x: number, y: number, z: number, rotY: number,
+  ) => {
+    const mesh = ctx.addPart(ctx.geo(new THREE.PlaneGeometry(w, h)), mat, {
+      pos: [x, y, z], rot: [0, rotY, 0], layer: 'facade', explode: [0, 0.45, 0],
+      maquetteRole: 'recess', castShadow: false, receiveShadow: false,
+    });
+    mesh.name = `lincoln-memorial:${name}`;
+    return mesh;
+  };
+  const faceRot: Record<FaceKey, number> = { east: 0, north: Math.PI / 2, south: -Math.PI / 2, west: Math.PI };
+  const faceOffset = (face: FaceKey, halfW: number, halfD: number, out: number): Point => {
+    if (face === 'east') return [0, 0, halfD + out];
+    if (face === 'west') return [0, 0, -halfD - out];
+    if (face === 'north') return [halfW + out, 0, 0];
+    return [-halfW - out, 0, 0];
+  };
+  const stateList = (face: FaceKey, source: Record<FaceKey, StateInscription[]>) =>
+    source[face].map(([name, roman, year]) => ({ name, roman, year }));
+  const stateBandsUserData = (source: Record<FaceKey, StateInscription[]>, stateCount: number) => ({
+    stateCount,
+    east: stateList('east', source),
+    north: stateList('north', source),
+    south: stateList('south', source),
+    west: stateList('west', source),
+  });
+  const drawStateBand = (
+    list: StateInscription[],
+    centers: number[],
+    faceWidth: number,
+    nameSize = 0.32,
+    romanSize = 0.15,
+  ) => (ink: CanvasRenderingContext2D, W: number, H: number) => {
+    ink.fillStyle = '#4b4439';
+    ink.textAlign = 'center';
+    ink.textBaseline = 'middle';
+    const pxPerMetre = W / faceWidth;
+    const spacing = W / list.length;
+    for (let i = 0; i < list.length; i++) {
+      const cx = (centers[i] + faceWidth / 2) * pxPerMetre;
+      ink.font = `600 ${Math.round(H * nameSize)}px Georgia, "Times New Roman", serif`;
+      ink.fillText(list[i][0], cx, H * 0.34, spacing * 0.92);
+      ink.font = `${Math.round(H * romanSize)}px Georgia, "Times New Roman", serif`;
+      ink.fillText(list[i][1], cx, H * 0.72, spacing * 0.86);
+    }
+  };
 
-  // Broad lower granite retaining terrace (0.00 -> 0.48) with stepped base plinth & ashlar coping
-  const terraceH = 0.48;
-  terraceGeos.push(box(7.80, terraceH, 5.80, 0, terraceH / 2, 0));
-  terraceGeos.push(box(7.92, 0.09, 5.92, 0, 0.045, 0));
-  terraceGeos.push(box(7.88, 0.045, 5.88, 0, terraceH - 0.025, 0));
-  // Low stone terrace parapet coping along West, North, South & split East sides with rhythmic coping blocks
-  terraceGeos.push(box(7.86, 0.095, 0.17, 0, terraceH + 0.047, -2.82));
-  terraceGeos.push(box(0.17, 0.095, 5.80, -3.82, terraceH + 0.047, 0));
-  terraceGeos.push(box(0.17, 0.095, 5.80, 3.82, terraceH + 0.047, 0));
-  terraceGeos.push(box(2.52, 0.095, 0.17, -2.64, terraceH + 0.047, 2.82));
-  terraceGeos.push(box(2.52, 0.095, 0.17, 2.64, terraceH + 0.047, 2.82));
-  // Corner pedestal piers along the lower granite parapet
+  // ── 1. Granite terrace, 8 ft three-step crepidoma, east stairs and pink marble tripods ──
+  const terraceGeos: Batch = [];
+  const platformGeos: Batch = [];
+  const stairGeos: Batch = [];
+  const tripodGeos: Batch = [];
+
+  // Broad lower granite retaining terrace: 257 ft × 187 ft (NPS), 14 ft retaining wall.
+  terraceGeos.push(
+    box(7.83, TERRACE_H, 5.70, 0, TERRACE_H / 2, 0),
+    box(7.90, 0.08, 5.74, 0, 0.04, 0),
+    box(7.87, 0.03, 5.74, 0, TERRACE_H - 0.015, 0),
+  );
+  const parapetH = TERRACE_WALL_TOP - TERRACE_H;
+  terraceGeos.push(box(7.66, parapetH, 0.17, 0, TERRACE_H + parapetH / 2, -2.79));
+  for (const x of [-3.83, 3.83]) terraceGeos.push(box(0.17, parapetH, 5.70, x, TERRACE_H + parapetH / 2, 0));
+  for (const x of [-2.64, 2.64]) terraceGeos.push(box(2.52, parapetH, 0.17, x, TERRACE_H + parapetH / 2, 2.79));
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      terraceGeos.push(box(0.28, 0.16, 0.28, sx * 3.82, terraceH + 0.08, sz * 2.82));
+      terraceGeos.push(box(0.28, 0.10, 0.28, sx * 3.83, TERRACE_WALL_TOP + 0.03, sz * 2.79));
     }
   }
 
-  // Lower Reflecting Pool approach staircase (ascending from z = 3.65 to z = 2.82, y = 0 -> 0.48)
+  // Lower approach staircase from the plaza to the terrace deck (12 risers).
   const lowerSteps = 12;
   for (let s = 0; s < lowerSteps; s++) {
-    const t = s / lowerSteps;
-    const h = THREE.MathUtils.lerp(0.045, terraceH, t);
-    const sz = THREE.MathUtils.lerp(3.64, 2.85, t);
-    terraceGeos.push(box(2.68, h, 0.085, 0, h / 2, sz));
+    const top = ((s + 1) / lowerSteps) * TERRACE_H;
+    const z = THREE.MathUtils.lerp(3.64, 2.85, s / (lowerSteps - 1));
+    terraceGeos.push(box(2.68, top, 0.085, 0, top / 2, z));
   }
-  // Flanking granite cheek walls + stepped pedestal piers on lower approach
   for (const sx of [-1, 1]) {
-    terraceGeos.push(box(0.32, 0.56, 0.98, sx * 1.48, 0.28, 3.24));
-    terraceGeos.push(box(0.38, 0.06, 1.04, sx * 1.48, 0.58, 3.24));
-    terraceGeos.push(box(0.36, 0.16, 0.36, sx * 1.48, 0.62, 3.60));
+    terraceGeos.push(box(0.32, 0.30, 0.98, sx * 1.48, 0.15, 3.24));
+    terraceGeos.push(box(0.38, 0.05, 1.04, sx * 1.48, 0.325, 3.24));
+    terraceGeos.push(box(0.36, 0.13, 0.36, sx * 1.48, 0.39, 3.60));
+    terraceGeos.push(box(0.40, 0.03, 0.40, sx * 1.48, 0.47, 3.60));
   }
 
-  // Upper stepped marble stylobate (3 broad Greek crepidoma steps + podium plinth: 0.48 -> 0.98)
-  const styloBaseY = terraceH;
-  const styloTopY = 0.98;
-  stylobateGeos.push(box(COL_W + 0.98, 0.18, COL_D + 0.98, 0, styloBaseY + 0.09, 0));
-  stylobateGeos.push(box(COL_W + 0.64, 0.16, COL_D + 0.64, 0, styloBaseY + 0.26, 0));
-  stylobateGeos.push(box(COL_W + 0.30, 0.16, COL_D + 0.30, 0, styloBaseY + 0.42, 0));
-  // Subtle perimeter water-table step molding right under the Doric colonnade
-  stylobateGeos.push(box(COL_W + 0.16, 0.035, COL_D + 0.16, 0, styloTopY - 0.017, 0));
+  // Three-step platform under the colonnade: 8 ft high, bottom step 201'10" × 132'.
+  const stepH = PLATFORM_H / 3;
+  const platformWidths = [6.152, 6.028, 5.904];
+  const platformDepths = [4.023, 3.884, 3.744];
+  for (let i = 0; i < 3; i++) {
+    const top = PLATFORM_BASE + (i + 1) * stepH;
+    platformGeos.push(box(platformWidths[i], stepH, platformDepths[i], 0, top - stepH / 2, 0));
+  }
 
-  // Grand upper ceremonial marble staircase climbing from terrace (z = 2.74) to colonnade deck (z = 1.92)
-  const upperSteps = 14;
+  // Grand upper ceremonial staircase: 18 risers from the terrace to the stylobate (HABS ~10'-9").
+  const upperSteps = 18;
   for (let s = 0; s < upperSteps; s++) {
-    const t = s / upperSteps;
-    const h = THREE.MathUtils.lerp(0.05, styloTopY - styloBaseY, t);
-    const sz = THREE.MathUtils.lerp(2.74, 1.90, t);
-    stylobateGeos.push(box(2.34, h, 0.075, 0, styloBaseY + h / 2, sz));
+    const t = s / (upperSteps - 1);
+    const top = THREE.MathUtils.lerp(TERRACE_H, STYLO_TOP, (s + 1) / upperSteps);
+    const z = THREE.MathUtils.lerp(2.80, 2.06, t);
+    stairGeos.push(box(2.34, top - TERRACE_H, 0.05, 0, TERRACE_H + (top - TERRACE_H) / 2, z));
   }
-  // Upper marble flanking buttress cheek walls & carved classical bronze tripod urns
-  const urnProfile: Plan[] = [
-    [0.095, 0.0],
-    [0.085, 0.025],
-    [0.042, 0.045],
-    [0.036, 0.10],
-    [0.105, 0.145],
-    [0.118, 0.185],
-    [0.095, 0.205],
-    [0.082, 0.185],
-  ];
   for (const sx of [-1, 1]) {
-    stylobateGeos.push(box(0.28, 0.62, 0.98, sx * 1.30, styloBaseY + 0.31, 2.34));
-    stylobateGeos.push(box(0.32, 0.05, 1.02, sx * 1.30, styloBaseY + 0.64, 2.34));
-    stylobateGeos.push(box(0.36, 0.18, 0.36, sx * 1.30, styloBaseY + 0.72, 2.68));
-    stylobateGeos.push(box(0.40, 0.04, 0.40, sx * 1.30, styloBaseY + 0.82, 2.68));
-    // Sculpted bronze classical tripod urn atop each marble stair pier
-    const urnY = styloBaseY + 0.84;
-    urnGeos.push(lathe(urnProfile, sx * 1.30, urnY, 2.68, 16));
-    for (let leg = 0; leg < 3; leg++) {
-      const a = (leg / 3) * Math.PI * 2 + Math.PI / 6;
-      const lx0 = sx * 1.30 + Math.cos(a) * 0.085;
-      const lz0 = 2.68 + Math.sin(a) * 0.085;
-      const lx1 = sx * 1.30 + Math.cos(a) * 0.108;
-      const lz1 = 2.68 + Math.sin(a) * 0.108;
-      urnGeos.push(bar([lx0, urnY + 0.015, lz0], [lx1, urnY + 0.16, lz1], 0.018, 0.018));
+    const cheekTop = STYLO_TOP + 0.12;
+    stairGeos.push(box(0.28, cheekTop - TERRACE_H, 0.98, sx * 1.30, (cheekTop + TERRACE_H) / 2, 2.34));
+    stairGeos.push(box(0.32, 0.05, 1.02, sx * 1.30, cheekTop + 0.02, 2.34));
+    const buttressTop = STYLO_TOP + 0.07;
+    stairGeos.push(box(0.42, buttressTop - TERRACE_H, 0.50, sx * 1.30, (buttressTop + TERRACE_H) / 2, 2.70));
+    stairGeos.push(box(0.50, 0.04, 0.58, sx * 1.30, buttressTop + 0.02, 2.70));
+  }
+
+  // Pink Tennessee marble tripod (NPS: 11 ft, three supporting legs + central stem, carved
+  // lions, eagles, pine cones and corn), replacing the old bronze bowl urn.
+  const tripodBaseY = STYLO_TOP + 0.11;
+  const pushTripod = (cx: number, cz: number, y0: number) => {
+    tripodGeos.push(
+      box(0.30, 0.035, 0.30, cx, y0 + 0.0175, cz),
+      box(0.24, 0.055, 0.24, cx, y0 + 0.0625, cz),
+      box(0.20, 0.030, 0.20, cx, y0 + 0.105, cz),
+    );
+    const legBase = y0 + 0.12;
+    for (let i = 0; i < 3; i++) {
+      const a = (i * TAU) / 3 + Math.PI / 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const p0: Point = [cx + ca * 0.070, legBase, cz + sa * 0.070];
+      const p1: Point = [cx + ca * 0.112, legBase + 0.24, cz + sa * 0.112];
+      const p2: Point = [cx + ca * 0.096, legBase + 0.42, cz + sa * 0.096];
+      const p3: Point = [cx + ca * 0.070, legBase + 0.60, cz + sa * 0.070];
+      tripodGeos.push(bar(p0, p1, 0.038, 0.032), bar(p1, p2, 0.044, 0.034), bar(p2, p3, 0.034, 0.028));
+      for (const off of [-0.012, 0.012]) {
+        const tx = -sa * off;
+        const tz = ca * off;
+        tripodGeos.push(
+          bar([p0[0] + tx, p0[1] + 0.01, p0[2] + tz], [p1[0] + tx, p1[1], p1[2] + tz], 0.007, 0.007),
+          bar([p1[0] + tx, p1[1], p1[2] + tz], [p2[0] + tx, p2[1], p2[2] + tz], 0.007, 0.007),
+          bar([p2[0] + tx, p2[1], p2[2] + tz], [p3[0] + tx, p3[1], p3[2] + tz], 0.007, 0.007),
+        );
+      }
+      tripodGeos.push(new THREE.SphereGeometry(1, 8, 5).scale(0.028, 0.022, 0.028)
+        .translate(cx + ca * 0.066, legBase - 0.01, cz + sa * 0.066));
     }
+    tripodGeos.push(
+      cylinder(0.032, 0.027, 0.60, cx, legBase - 0.02, cz, 14),
+      cylinder(0.046, 0.046, 0.015, cx, legBase + 0.10, cz, 14),
+      cylinder(0.044, 0.044, 0.015, cx, legBase + 0.26, cz, 14),
+    );
+    const bowlBase = legBase + 0.54;
+    tripodGeos.push(lathe([
+      [0.028, 0.00], [0.050, 0.02], [0.057, 0.045], [0.082, 0.085], [0.112, 0.13],
+      [0.134, 0.165], [0.145, 0.195], [0.140, 0.215], [0.126, 0.218],
+    ], cx, bowlBase, cz, 20));
+    const bowlTop = bowlBase + 0.215;
+    tripodGeos.push(new THREE.TorusGeometry(0.136, 0.010, 6, 20).rotateX(Math.PI / 2)
+      .translate(cx, bowlTop + 0.004, cz));
+    for (let i = 0; i < 4; i++) {
+      const s = 0.042 - i * 0.004;
+      tripodGeos.push(new THREE.SphereGeometry(1, 8, 5).scale(s, 0.028, s)
+        .translate(cx, bowlTop + 0.038 + i * 0.032, cz));
+    }
+    tripodGeos.push(new THREE.SphereGeometry(1, 8, 6).scale(0.017, 0.03, 0.017)
+      .translate(cx, bowlTop + 0.038 + 4 * 0.032 + 0.025, cz));
+    const eagleY = legBase + 0.46;
+    const ez = cz + 0.035;
+    tripodGeos.push(
+      new THREE.SphereGeometry(1, 8, 6).scale(0.022, 0.03, 0.018).translate(cx, eagleY, ez),
+      new THREE.SphereGeometry(1, 6, 5).scale(0.013, 0.015, 0.013).translate(cx, eagleY + 0.03, ez + 0.005),
+      bar([cx, eagleY + 0.02, ez], [cx - 0.085, eagleY + 0.055, ez], 0.018, 0.012),
+      bar([cx, eagleY + 0.02, ez], [cx + 0.085, eagleY + 0.055, ez], 0.018, 0.012),
+      bar([cx - 0.04, eagleY + 0.03, ez], [cx - 0.10, eagleY - 0.005, ez], 0.012, 0.01),
+      bar([cx + 0.04, eagleY + 0.03, ez], [cx + 0.10, eagleY - 0.005, ez], 0.012, 0.01),
+    );
+    tripodGeos.push(
+      new THREE.SphereGeometry(1, 8, 5).scale(0.032, 0.03, 0.025).translate(cx, y0 + 0.12, cz + 0.105),
+      new THREE.SphereGeometry(1, 5, 4).scale(0.02, 0.018, 0.018).translate(cx, y0 + 0.10, cz + 0.13),
+    );
+  };
+  for (const sx of [-1, 1]) pushTripod(sx * 1.30, 2.70, tripodBaseY);
+
+  // NPS lists the tripods as 11 FEET (3.35 m) tall. The block above is modelled at 1.096 u;
+  // scale it uniformly about its own base / axis so the real 11-ft height is preserved.
+  const tripodScale = (11 * 0.3048 / 10) / 1.096;
+  for (const geo of tripodGeos) {
+    const pos = geo.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const cx = Math.sign(x) * 1.30;
+      pos.setXYZ(
+        i,
+        cx + (x - cx) * tripodScale,
+        tripodBaseY + (y - tripodBaseY) * tripodScale,
+        2.70 + (z - 2.70) * tripodScale,
+      );
+    }
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
   }
 
   add('c01-granite-retaining-terrace', terraceGeos, graniteTerrace, 'foundation', [0, -0.58, 0]);
-  add('c02-stepped-marble-stylobate-and-stairs', stylobateGeos, warmMarble, 'foundation', [0, -0.32, 0.28]);
-  add('c02-bronze-approach-tripod-urns', urnGeos, bronzeAccent, 'facade', [0, -0.18, 0.42], 'accent');
+  const platformMesh = add('c02-crepidoma-platform-three-steps', platformGeos, warmMarble, 'foundation', [0, -0.34, 0.10]);
+  if (platformMesh) {
+    platformMesh.userData = {
+      stepCount: 3,
+      heightMetres: 2.44,
+      bottomStepWidthMetres: 61.52,
+      bottomStepDepthMetres: 40.23,
+      colonnadeWidthMetres: 57.8,
+      colonnadeDepthMetres: 36.2,
+    };
+  }
+  const stairMesh = add('c02-stepped-marble-stylobate-and-stairs', stairGeos, warmMarble, 'foundation', [0, -0.32, 0.28]);
+  if (stairMesh) stairMesh.userData = { lowerSteps, upperSteps, stylobateTopY: STYLO_TOP, terraceTopY: TERRACE_H };
+  const tripodMesh = add('c02-bronze-approach-tripod-urns', tripodGeos, pinkMarble, 'facade', [0, -0.18, 0.42], 'accent');
+  if (tripodMesh) {
+    tripodMesh.userData = {
+      tripodCount: 2,
+      tripodHeightFeet: 11,
+      tripodHeightMetres: 3.35,
+      legCount: 3,
+      material: 'pink Tennessee marble',
+      baseY: tripodBaseY,
+    };
+  }
 
-  // ── 2. Exact 36 Fluted Exterior Doric Columns + 2 Entrance Columns in Antis ──
+  // ── 2. Exact 36 fluted exterior Doric columns + 2 entrance columns in antis ──
   const colGeos: Batch = [];
   const capGeos: Batch = [];
-  const colH = 1.34; // 44 ft = 13.4 m -> 1.34 u
-  const colRBot = 0.112; // 7.4 ft / 2 = 1.13 m -> 0.112 u
+  const colH = COLUMN_H;
+  const colRBot = 0.113; // 7 ft 5 in diameter
   const colRTop = 0.088;
-
-  const addDoricColumn = (x: number, z: number) => {
-    // Tapered Doric shaft with subtle entasis (sits directly on stylobate without Attic base)
-    const shaftH = colH - 0.105;
-    colGeos.push(cylinder(colRBot, colRTop, shaftH, x, styloTopY, z, 20));
-    // 8 crisp vertical Doric flute arris ribs catching close-up specular light along the shaft
-    for (let f = 0; f < 8; f++) {
-      const a = (f / 8) * Math.PI * 2;
-      const bPt: Point = [x + Math.cos(a) * (colRBot - 0.002), styloTopY + 0.01, z + Math.sin(a) * (colRBot - 0.002)];
-      const tPt: Point = [x + Math.cos(a) * (colRTop - 0.002), styloTopY + shaftH - 0.01, z + Math.sin(a) * (colRTop - 0.002)];
-      colGeos.push(bar(bPt, tPt, 0.012, 0.012));
-    }
-    // Triple Doric necking annulet rings (hypotrachelion) + flared convex echinus + square abacus
-    const neckY = styloTopY + shaftH;
-    capGeos.push(cylinder(colRTop * 1.04, colRTop * 1.04, 0.012, x, neckY, z, 20));
-    capGeos.push(cylinder(colRTop * 1.08, colRTop * 1.08, 0.010, x, neckY + 0.013, z, 20));
-    capGeos.push(cylinder(colRTop * 1.02, colRBot * 1.14, 0.042, x, neckY + 0.022, z, 20));
-    capGeos.push(box(colRBot * 2.38, 0.044, colRBot * 2.38, x, styloTopY + colH - 0.022, z));
-  };
+  const shaftH = colH - 0.115;
 
   const xSpan = COL_W - 0.24; // 5.54
   const zSpan = COL_D - 0.24; // 3.38
   const hx = xSpan / 2;
   const hz = zSpan / 2;
 
-  // 12 columns along East (+Z) front & 12 along West (-Z) rear -> 24 columns
+  // NPS: the columns lean slightly inward, the four corner columns leaning most.
+  const LEAN = 0.012;
+  const addDoricColumn = (x: number, z: number) => {
+    const dx = -Math.sign(x) * (Math.abs(x) / hx) * LEAN;
+    const dz = -Math.sign(z) * (Math.abs(z) / hz) * LEAN;
+    const topX = x + dx;
+    const topZ = z + dz;
+    // 20 flutes per column (NPS building statistics), with a subtle entasis bulge.
+    colGeos.push(flutedShaft(x, z, topX, topZ, colRBot, colRTop, shaftH, STYLO_TOP, 20, 0.011, 4));
+    // Triple necking annulets + convex echinus + square abacus (all centred on the leaning top).
+    const neckY = STYLO_TOP + shaftH;
+    capGeos.push(cylinder(colRTop * 1.04, colRTop * 1.04, 0.012, topX, neckY, topZ, 20));
+    capGeos.push(cylinder(colRTop * 1.075, colRTop * 1.075, 0.010, topX, neckY + 0.013, topZ, 20));
+    capGeos.push(cylinder(colRTop * 1.02, colRBot * 1.14, 0.048, topX, neckY + 0.023, topZ, 20));
+    capGeos.push(box(colRBot * 2.32, 0.045, colRBot * 2.32, topX, STYLO_TOP + colH - 0.0225, topZ));
+  };
+
   for (let i = 0; i < 12; i++) {
     const x = -hx + (i / 11) * xSpan;
     addDoricColumn(x, hz);
     addDoricColumn(x, -hz);
   }
-  // 6 intermediate columns along North/South flanks -> 6 × 2 = 12 columns -> Exact 36 exterior Doric columns!
   for (let j = 1; j <= 6; j++) {
     const z = -hz + (j / 7) * zSpan;
     addDoricColumn(-hx, z);
     addDoricColumn(hx, z);
   }
-  // 2 entrance columns in antis framing the East entry hall opening
   addDoricColumn(-0.46, 1.18);
   addDoricColumn(0.46, 1.18);
 
   const colsMesh = add('c03-thirty-six-doric-columns', colGeos, yuleMarble, 'structure', [0, 0.20, 0]);
-  if (colsMesh) colsMesh.userData.exteriorColumnCount = 36;
-  add('c03-doric-echinus-capitals', capGeos, yuleMarble, 'facade', [0, 0.28, 0]);
+  if (colsMesh) {
+    colsMesh.userData = {
+      exteriorColumnCount: 36,
+      entranceColumnCount: 2,
+      totalColumnCount: 38,
+      flutesPerColumn: 20,
+      columnHeightMetres: 13.47,
+      baseDiameterMetres: 2.26,
+      inwardLeanMetres: LEAN * 10,
+    };
+  }
+  const capMesh = add('c03-doric-echinus-capitals', capGeos, yuleMarble, 'facade', [0, 0.28, 0]);
+  if (capMesh) capMesh.userData = { capitalCount: 38 };
 
-  // ── 3. Recessed Inner Marble Sanctuary, Coffered Peristyle Ceiling, Ionic Screen & Seated Lincoln ──
+  // ── 3. Inner chamber: cella, ceiling, Ionic screen, Lincoln statue, inscriptions ──
   const cellaGeos: Batch = [];
   const cofferGeos: Batch = [];
+  const ionicGeos: Batch = [];
+  const floorGeos: Batch = [];
+  const pedestalGeos: Batch = [];
   const statueGeos: Batch = [];
   const chamberLightGeos: Batch = [];
+  const inscriptionGeos: Batch = [];
 
   const cellaW = 4.46;
   const cellaD = 2.46;
-  const cellaH = colH + 0.08;
-  // Back wall (-Z), North & South flank walls (-X, +X)
-  cellaGeos.push(box(cellaW, cellaH, 0.24, 0, styloTopY + cellaH / 2, -cellaD / 2));
-  cellaGeos.push(box(0.24, cellaH, cellaD, -cellaW / 2, styloTopY + cellaH / 2, 0));
-  cellaGeos.push(box(0.24, cellaH, cellaD, cellaW / 2, styloTopY + cellaH / 2, 0));
-  // Front (+Z) sanctuary flank walls leaving grand central entry opening (1.55 u wide)
-  cellaGeos.push(box(1.46, cellaH, 0.24, -1.50, styloTopY + cellaH / 2, cellaD / 2));
-  cellaGeos.push(box(1.46, cellaH, 0.24, 1.50, styloTopY + cellaH / 2, cellaD / 2));
-  // Classical anta corner pilasters & horizontal base/cornice wall trim on the inner sanctuary walls
+  const cellaH = 1.83; // NPS: chamber height 60 ft from floor to ceiling
+  // Walls: back (-Z), north (+X), south (-X) and the east front wings leaving the central doorway.
+  cellaGeos.push(box(cellaW, cellaH, 0.24, 0, STYLO_TOP + cellaH / 2, -cellaD / 2));
+  cellaGeos.push(box(0.24, cellaH, cellaD, -cellaW / 2, STYLO_TOP + cellaH / 2, 0));
+  cellaGeos.push(box(0.24, cellaH, cellaD, cellaW / 2, STYLO_TOP + cellaH / 2, 0));
+  cellaGeos.push(box(1.46, cellaH, 0.24, -1.50, STYLO_TOP + cellaH / 2, cellaD / 2));
+  cellaGeos.push(box(1.46, cellaH, 0.24, 1.50, STYLO_TOP + cellaH / 2, cellaD / 2));
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      cellaGeos.push(box(0.32, cellaH, 0.32, sx * (cellaW / 2), styloTopY + cellaH / 2, sz * (cellaD / 2)));
+      cellaGeos.push(box(0.32, cellaH, 0.32, sx * (cellaW / 2), STYLO_TOP + cellaH / 2, sz * (cellaD / 2)));
     }
-    // Entry jamb anta pilasters flanking the grand East doorway
-    cellaGeos.push(box(0.18, cellaH, 0.30, sx * 0.78, styloTopY + cellaH / 2, cellaD / 2));
+    cellaGeos.push(box(0.18, cellaH, 0.30, sx * 0.78, STYLO_TOP + cellaH / 2, cellaD / 2));
   }
-  cellaGeos.push(box(cellaW + 0.10, 0.08, cellaD + 0.10, 0, styloTopY + 0.04, 0));
+  cellaGeos.push(box(cellaW + 0.10, 0.08, cellaD + 0.10, 0, STYLO_TOP + 0.04, 0));
 
-  // Coffered marble ceiling beams visible under the peristyle colonnade ambulatory!
-  const ceilY = styloTopY + colH - 0.03;
-  // Cross beams linking each exterior column inward to the sanctuary cella wall
+  // Coffered ambulatory ceiling under the exterior peristyle (existing detail preserved).
+  const ceilY = STYLO_TOP + colH - 0.03;
   for (let i = 0; i < 12; i++) {
     const x = -hx + (i / 11) * xSpan;
     cofferGeos.push(box(0.08, 0.06, 0.56, x, ceilY, (hz + cellaD / 2) * 0.5));
@@ -226,61 +593,89 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
     cofferGeos.push(box(0.60, 0.06, 0.08, (hx + cellaW / 2) * 0.5, ceilY, z));
     cofferGeos.push(box(0.60, 0.06, 0.08, -(hx + cellaW / 2) * 0.5, ceilY, z));
   }
-  // Longitudinal coffer tie-ribs inside the ambulatory ceiling
   cofferGeos.push(box(COL_W - 0.30, 0.05, 0.07, 0, ceilY, (hz + cellaD / 2) * 0.5));
   cofferGeos.push(box(COL_W - 0.30, 0.05, 0.07, 0, ceilY, -(hz + cellaD / 2) * 0.5));
 
-  // Inner Ionic screen colonnades (4 columns × 2 sides = 8 columns) with Attic bases & volute scroll capitals
+  // Eight fluted Ionic screen columns (NPS: 8, 50 ft high, 5 ft 6 in diameter, 24 flutes).
+  const ionicTotalH = 1.52; // 50 ft
+  const ionicBaseH = 0.06;
+  const ionicCapH = 0.15;
+  const ionicShaftH = ionicTotalH - ionicBaseH - ionicCapH;
   for (const sx of [-0.96, 0.96]) {
     for (let k = 0; k < 4; k++) {
       const cz = -0.78 + (k / 3) * 1.56;
-      const iColH = cellaH - 0.16;
-      // Attic torus base
-      cellaGeos.push(box(0.145, 0.03, 0.145, sx, styloTopY + 0.015, cz));
-      cellaGeos.push(cylinder(0.068, 0.062, 0.025, sx, styloTopY + 0.03, cz, 12));
-      // Slender Ionic shaft
-      cellaGeos.push(cylinder(0.058, 0.050, iColH - 0.09, sx, styloTopY + 0.055, cz, 14));
-      // Paired Ionic volute scroll bolsters
-      const volY = styloTopY + iColH - 0.02;
-      cellaGeos.push(box(0.14, 0.032, 0.11, sx, volY, cz));
+      // Attic base: square plinth, lower torus, upper torus.
+      ionicGeos.push(box(0.21, 0.03, 0.21, sx, STYLO_TOP + 0.015, cz));
+      ionicGeos.push(cylinder(0.104, 0.104, 0.022, sx, STYLO_TOP + 0.03, cz, 16));
+      ionicGeos.push(cylinder(0.090, 0.079, 0.022, sx, STYLO_TOP + 0.05, cz, 16));
+      // 24-flute shaft, 5 ft 6 in (1.68 m) diameter.
+      ionicGeos.push(flutedShaft(sx, cz, sx, cz, 0.079, 0.069, ionicShaftH, STYLO_TOP + ionicBaseH, 24, 0.006, 4));
+      const capY = STYLO_TOP + ionicBaseH + ionicShaftH;
+      // Pair of volute bolsters, echinus and abacus.
+      ionicGeos.push(box(0.24, 0.025, 0.20, sx, capY + ionicCapH - 0.0125, cz));
+      ionicGeos.push(cylinder(0.070, 0.090, 0.035, sx, capY, cz, 16));
       for (const vs of [-1, 1]) {
-        cellaGeos.push(
-          cylinder(0.024, 0.024, 0.115, 0, 0, 0, 10)
-            .rotateX(Math.PI / 2)
-            .translate(sx + vs * 0.064, volY - 0.008, cz),
-        );
+        ionicGeos.push(cylinder(0.034, 0.034, 0.15, 0, 0, 0, 12)
+          .rotateX(Math.PI / 2)
+          .translate(sx + vs * 0.082, capY + 0.065, cz));
       }
     }
-    // Interior architrave beam above the Ionic screen
-    cellaGeos.push(box(0.18, 0.10, cellaD - 0.24, sx, styloTopY + cellaH - 0.11, 0));
+    // Ionic entablature beam just above the 50-ft columns.
+    cellaGeos.push(box(0.18, 0.10, cellaD - 0.24, sx, STYLO_TOP + ionicTotalH + 0.05, 0));
   }
 
-  // Inscribed marble tablet frame behind Lincoln & warm glowing skylight panel
-  cellaGeos.push(box(1.56, 0.42, 0.05, 0, styloTopY + 0.96, -1.07));
-  chamberLightGeos.push(box(1.48, 0.34, 0.03, 0, styloTopY + 0.96, -1.04));
-  chamberLightGeos.push(box(1.70, 0.04, 1.56, 0, styloTopY + cellaH - 0.06, -0.10));
+  const ionicMesh = add('c04-eight-ionic-screen-columns', ionicGeos, limestoneInterior, 'facade', [0, 0.15, -0.25]);
+  if (ionicMesh) {
+    ionicMesh.userData = {
+      ionicColumnCount: 8,
+      heightMetres: 15.24,
+      baseDiameterMetres: 1.68,
+      flutesPerColumn: 24,
+      order: 'Ionic',
+    };
+  }
 
-  // Daniel Chester French's monumental seated Abraham Lincoln statue (19 ft tall + 10 ft pedestal = ~0.92 u)
-  const pedY = styloTopY;
-  // Multi-tiered Georgia marble pedestal with plinth, recessed dado & cornice cap
-  statueGeos.push(box(1.04, 0.020, 0.85, 0, pedY + 0.010, -0.34));
-  statueGeos.push(box(0.68, 0.06, 0.62, 0, pedY + 0.03, -0.34));
-  statueGeos.push(box(0.58, 0.21, 0.52, 0, pedY + 0.165, -0.34));
-  statueGeos.push(box(0.64, 0.045, 0.58, 0, pedY + 0.292, -0.34));
+  // Pink Tennessee marble chamber floor (NPS: pedestal and chamber floor—Tennessee pink marble).
+  floorGeos.push(box(cellaW - 0.28, 0.016, cellaD - 0.28, 0, STYLO_TOP + 0.008, 0));
+  const floorMesh = add('c04-pink-tennessee-marble-chamber-floor', floorGeos, pinkMarble, 'foundation', [0, 0.05, 0]);
+  if (floorMesh) floorMesh.userData = { material: 'Tennessee pink marble', widthMetres: 41.8, depthMetres: 21.8 };
+
+  // Interior ceiling: Alabama marble panels saturated with beeswax (translucent) over copper-alloy
+  // beams. The chamber is 60 ft high; the panels glow warmly at night.
+  const chamberCeilY = STYLO_TOP + cellaH - 0.055;
+  const interiorCoffer: Batch = [];
+  for (let i = -2; i <= 2; i++) {
+    interiorCoffer.push(box(0.025, 0.035, cellaD - 0.3, i * 0.62, chamberCeilY - 0.018, 0));
+  }
+  for (let j = -4; j <= 4; j++) {
+    interiorCoffer.push(box(cellaW - 0.3, 0.035, 0.025, 0, chamberCeilY - 0.018, j * 0.24));
+  }
+  add('c04-interior-copper-alloy-ceiling-beams', interiorCoffer, copperBeam, 'facade', [0, 0.45, 0], 'accent');
+  chamberLightGeos.push(box(cellaW - 0.34, 0.018, cellaD - 0.34, 0, chamberCeilY + 0.02, 0));
+  chamberLightGeos.push(box(0.9, 0.018, 0.55, 0, chamberCeilY + 0.02, 0));
+  ctx.registerNightGlow(chamberGlow, 0xffd28a, 1.05, 0.06);
+
+  // Daniel Chester French's seated Lincoln: 19 ft Georgia marble statue on a 10 ft pink pedestal.
+  const pedY = STYLO_TOP;
+  pedestalGeos.push(
+    box(1.04, 0.020, 0.85, 0, pedY + 0.010, -0.34),
+    box(0.68, 0.06, 0.62, 0, pedY + 0.03, -0.34),
+    box(0.58, 0.21, 0.52, 0, pedY + 0.165, -0.34),
+    box(0.64, 0.045, 0.58, 0, pedY + 0.292, -0.34),
+  );
   const seatBaseY = pedY + 0.315;
-  // Classical marble armchair with carved backrest, American flag drapery fold & paired Roman fasces arm posts!
-  statueGeos.push(box(0.46, 0.40, 0.08, 0, seatBaseY + 0.20, -0.54)); // High carved chair back
-  statueGeos.push(box(0.48, 0.04, 0.10, 0, seatBaseY + 0.41, -0.54)); // Chair back cornice crest
-  statueGeos.push(box(0.44, 0.18, 0.34, 0, seatBaseY + 0.09, -0.36)); // Seat block
+  // Classical marble armchair with carved backrest, flag drapery fold & paired Roman fasces arm posts.
+  statueGeos.push(box(0.46, 0.40, 0.08, 0, seatBaseY + 0.20, -0.54));
+  statueGeos.push(box(0.48, 0.04, 0.10, 0, seatBaseY + 0.41, -0.54));
+  statueGeos.push(box(0.44, 0.18, 0.34, 0, seatBaseY + 0.09, -0.36));
   for (const sx of [-1, 1]) {
-    // Side armchair panels & top armrests
     statueGeos.push(box(0.065, 0.28, 0.34, sx * 0.20, seatBaseY + 0.14, -0.36));
     statueGeos.push(box(0.085, 0.035, 0.38, sx * 0.20, seatBaseY + 0.285, -0.35));
-    // Vertical carved Roman fasces bundle column on the front corner of each armrest
+    // Vertical carved Roman fasces bundle column on the front corner of each armrest.
     statueGeos.push(cylinder(0.032, 0.032, 0.28, sx * 0.20, seatBaseY, -0.18, 10));
     statueGeos.push(cylinder(0.038, 0.038, 0.022, sx * 0.20, seatBaseY + 0.25, -0.18, 10));
     for (let rod = 0; rod < 9; rod++) {
-      const a = rod * Math.PI * 2 / 9;
+      const a = (rod * Math.PI * 2) / 9;
       statueGeos.push(cylinder(0.006, 0.006, 0.232,
         sx * 0.20 + 0.030 * Math.cos(a), seatBaseY + 0.018, -0.18 + 0.030 * Math.sin(a), 6));
     }
@@ -289,7 +684,7 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
     new THREE.SphereGeometry(1, 18, 12).scale(...radii).rotateX(pitch).rotateY(yaw)
       .translate(origin[0], seatBaseY + origin[1], origin[2]);
   const drape = (centres: Point[], sections: Plan[]) => {
-    const contour = new THREE.CatmullRomCurve3(centres.map(p => new THREE.Vector3(...p)));
+    const contour = new THREE.CatmullRomCurve3(centres.map((p) => new THREE.Vector3(...p)));
     return gridSurface(28, 36, (u, v) => {
       const centre = contour.getPoint(v);
       const tangent = contour.getTangent(v);
@@ -360,141 +755,426 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
     );
   }
 
-  add('c04-inner-sanctuary-cella', cellaGeos, warmMarble, 'facade', [0, 0.15, -0.25]);
+  const pedestalMesh = add('c05-pink-tennessee-marble-pedestal', pedestalGeos, pinkMarble, 'facade', [0, 0.22, 0.06]);
+  if (pedestalMesh) pedestalMesh.userData = { heightFeet: 10, widthFeet: 16, depthFeet: 17, material: 'Tennessee pink marble' };
+  const statueMesh = add('c05-seated-lincoln-monument', statueGeos, sculptureMarble, 'facade', [0, 0.30, 0.15]);
+  if (statueMesh) statueMesh.userData = { statueHeightFeet: 19, statueWidthFeet: 19, fascesCount: 2, material: 'Georgia white marble' };
+
+  // "IN THIS TEMPLE…" — five-line inscription directly behind the statue (NPS Inscriptions).
+  const quoteY = STYLO_TOP + 1.37;
+  inscriptionGeos.push(
+    box(1.52, 0.60, 0.03, 0, quoteY, -1.095),
+    box(1.56, 0.03, 0.045, 0, quoteY + 0.30, -1.095),
+    box(1.56, 0.03, 0.045, 0, quoteY - 0.30, -1.095),
+    box(0.03, 0.60, 0.045, -0.765, quoteY, -1.095),
+    box(0.03, 0.60, 0.045, 0.765, quoteY, -1.095),
+  );
+  const quoteMesh = add('c04-enshrined-forever-inscription', inscriptionGeos, reliefMarble, 'facade', [0, 0.18, -0.28]);
+  if (quoteMesh) {
+    quoteMesh.userData = {
+      lines: [...ENSHRINED_LINES],
+      lineCount: ENSHRINED_LINES.length,
+      words: ENSHRINED_LINES.join(' ').split(/\s+/).length,
+      location: 'behind the statue, west wall of the central chamber',
+    };
+  }
+
+  // Gettysburg Address (south chamber = -X) and Second Inaugural (north chamber = +X) wall panels.
+  const chamberInscriptions: Array<{
+    key: 'south' | 'north'; title: string; text: string; slug: string; x: number; rotY: number;
+  }> = [
+    { key: 'south', title: 'The Gettysburg Address', text: GETTYSBURG_ADDRESS, slug: 'gettysburg-address', x: -1, rotY: Math.PI / 2 },
+    { key: 'north', title: 'Second Inaugural Address', text: SECOND_INAUGURAL_ADDRESS, slug: 'second-inaugural-address', x: 1, rotY: -Math.PI / 2 },
+  ];
+  const chamberPanelY = STYLO_TOP + 1.06;
+  for (const item of chamberInscriptions) {
+    const px = item.x * (cellaW / 2 - 0.125);
+    const frame: Batch = [
+      box(0.025, 1.20, 0.035, px, chamberPanelY, -0.645),
+      box(0.025, 1.20, 0.035, px, chamberPanelY, 0.645),
+      box(0.025, 0.035, 1.32, px, chamberPanelY + 0.60, 0),
+      box(0.025, 0.035, 1.32, px, chamberPanelY - 0.60, 0),
+    ];
+    const panelMesh = add(`c04-${item.key}-chamber-${item.slug}`, frame, reliefMarble, 'facade', [0, 0.22, 0]);
+    if (panelMesh) {
+      panelMesh.userData = {
+        chamber: item.key,
+        title: item.title,
+        text: item.text,
+        wordCount: item.text.split(/\s+/).length,
+        lines: 1,
+        wall: item.key === 'south' ? 'south chamber (Gettysburg Address)' : 'north chamber (Second Inaugural Address)',
+      };
+    }
+  }
+
+  add('c04-inner-sanctuary-cella', cellaGeos, limestoneInterior, 'facade', [0, 0.15, -0.25]);
   add('c04-peristyle-coffered-ceiling', cofferGeos, reliefMarble, 'facade', [0, 0.55, 0]);
-  add('c05-seated-lincoln-monument', statueGeos, sculptureMarble, 'facade', [0, 0.30, 0.15]);
-  ctx.registerNightGlow(chamberGlow, 0xffd28a, 1.05, 0.06);
-  add('c04-chamber-warm-backdrop', chamberLightGeos, chamberGlow, 'facade', [0, 0.18, -0.28], 'glazing');
+  const glowMesh = add('c04-chamber-warm-backdrop', chamberLightGeos, chamberGlow, 'facade', [0, 0.18, -0.28], 'glazing');
+  if (glowMesh) glowMesh.userData = { material: 'Alabama marble ceiling panels', translucent: true };
 
-  // ── 4. Classical Doric Entablature (36-State Wreaths, Triglyphs, Lion-Head Bosses) & 48-State Attic ──
-  const entabGeos: Batch = [];
-  const reliefGeos: Batch = [];
-  const atticGeos: Batch = [];
-  const ornamentGeos: Batch = [];
+  // Text textures (browser only; Node tests inspect the geometry/userData above).
+  if (typeof document !== 'undefined') {
+    const quoteMat = inkMaterial((ink, W, H) => {
+      ink.fillStyle = '#4b4439';
+      ink.textAlign = 'center';
+      ink.textBaseline = 'middle';
+      for (let i = 0; i < ENSHRINED_LINES.length; i++) {
+        const long = ENSHRINED_LINES[i].length > 28;
+        ink.font = `600 ${long ? 34 : 40}px Georgia, "Times New Roman", serif`;
+        ink.fillText(ENSHRINED_LINES[i], W / 2, H * (0.15 + i * 0.175), W * 0.92);
+      }
+    }, 1024, 512);
+    if (quoteMat) addLetterPlane('c04-enshrined-forever-lettering', quoteMat, 1.36, 0.50, 0, quoteY, -1.074, 0);
 
-  const entabY0 = styloTopY + colH; // 2.32
-  const architraveH = 0.16;
-  const friezeH = 0.18;
-  const corniceH = 0.11;
-  const entabTop = entabY0 + architraveH + friezeH + corniceH; // 2.77
-
-  // Architrave + projecting taenia molding strip + frieze + stepped overhanging dentil cornice
-  entabGeos.push(box(COL_W + 0.08, architraveH, COL_D + 0.08, 0, entabY0 + architraveH / 2, 0));
-  entabGeos.push(box(COL_W + 0.15, 0.025, COL_D + 0.15, 0, entabY0 + architraveH - 0.012, 0));
-  entabGeos.push(box(COL_W + 0.12, friezeH, COL_D + 0.12, 0, entabY0 + architraveH + friezeH / 2, 0));
-  entabGeos.push(box(COL_W + 0.24, 0.038, COL_D + 0.24, 0, entabY0 + architraveH + friezeH + 0.019, 0));
-  entabGeos.push(box(COL_W + 0.36, 0.052, COL_D + 0.36, 0, entabY0 + architraveH + friezeH + 0.064, 0));
-  entabGeos.push(box(COL_W + 0.40, 0.024, COL_D + 0.40, 0, entabTop - 0.012, 0));
-
-  const friezeMidY = entabY0 + architraveH + friezeH * 0.50;
-  const corniceBossY = entabTop - 0.026;
-  const placeRelief = (geometry: THREE.BufferGeometry, x: number, y: number, z: number, rotY: number) =>
-    ornamentGeos.push(geometry.rotateY(rotY).translate(x, y, z));
-  const pushWreath = (cx: number, cy: number, cz: number, rotY: number) => {
-    placeRelief(new THREE.TorusGeometry(0.041, 0.006, 6, 28).scale(0.90, 1, 0.72), cx, cy, cz, rotY);
-    for (let s = 0; s < 16; s++) {
-      const angle = s * Math.PI / 8;
-      const x = Math.cos(angle) * 0.038;
-      const y = Math.sin(angle) * 0.042;
-      placeRelief(
-        new THREE.SphereGeometry(1, 6, 4).scale(0.0055, 0.010, 0.004)
-          .rotateZ(angle + (s % 2 ? 0.56 : -0.56)).translate(x, y, 0.003),
-        cx, cy, cz, rotY,
-      );
-    }
-    for (const sign of [-1, 1]) {
-      placeRelief(bar([0, -0.039, 0], [sign * 0.019, -0.059, 0], 0.007, 0.006), cx, cy, cz, rotY);
-    }
-  };
-  const pushSwag = (x: number, y: number, z: number, rotY: number) => {
-    const points = Array.from({ length: 9 }, (_, index) => {
-      const u = index / 4 - 1;
-      return new THREE.Vector3(u * 0.057, 0.012 - 0.027 * (1 - u * u), 0);
-    });
-    const curve = new THREE.CatmullRomCurve3(points);
-    placeRelief(new THREE.TubeGeometry(curve, 12, 0.006, 6), x, y, z, rotY);
-    for (const sign of [-1, 1]) {
-      placeRelief(bar([sign * 0.057, 0.012, 0], [sign * 0.064, -0.013, 0], 0.007), x, y, z, rotY);
-    }
-  };
-
-  // 36 Carved State Wreath Festoons aligned above all 36 exterior columns + intermediate regulae & lion-head cornice bosses
-  for (let i = 0; i < 12; i++) {
-    const x = -hx + (i / 11) * xSpan;
-    for (const sz of [-1, 1]) {
-      pushWreath(x, friezeMidY, sz * (COL_D / 2 + 0.063), sz > 0 ? 0 : Math.PI);
-      // Regula guttae cleat under taenia
-      reliefGeos.push(box(0.095, 0.020, 0.022, x, entabY0 + architraveH - 0.028, sz * (COL_D / 2 + 0.072)));
-      // Carved lion-head water-spout boss along cornice sima
-      reliefGeos.push(box(0.042, 0.036, 0.032, x, corniceBossY, sz * (COL_D / 2 + 0.205)));
-      // Intermediate bay inscribed state-name plaque & triglyph rib between columns
-      if (i < 11) {
-        const mx = x + (xSpan / 11) * 0.5;
-        reliefGeos.push(box(0.22, 0.042, 0.016, mx, friezeMidY + 0.022, sz * (COL_D / 2 + 0.064)));
-        reliefGeos.push(box(0.034, 0.028, 0.030, mx, corniceBossY, sz * (COL_D / 2 + 0.205)));
+    for (const item of chamberInscriptions) {
+      const panelMat = inkMaterial((ink, W, H) => {
+        ink.fillStyle = '#4b4439';
+        ink.textAlign = 'center';
+        ink.textBaseline = 'middle';
+        ink.font = '600 30px Georgia, "Times New Roman", serif';
+        ink.fillText(item.title.toUpperCase(), W / 2, H * 0.05, W * 0.92);
+        const words = item.text.split(/\s+/);
+        const long = words.length > 400;
+        const fontSize = long ? 16 : 20;
+        const lineH = long ? 18 : 23;
+        ink.font = `${fontSize}px Georgia, "Times New Roman", serif`;
+        ink.textAlign = 'left';
+        const lines: string[] = [];
+        let line = '';
+        for (const word of words) {
+          const test = line ? `${line} ${word}` : word;
+          if (ink.measureText(test).width > W * 0.90 && line) {
+            lines.push(line);
+            line = word;
+          } else line = test;
+        }
+        if (line) lines.push(line);
+        const startY = H * 0.14;
+        lines.forEach((ln, i) => ink.fillText(ln, W * 0.05, startY + i * lineH));
+      }, 1024, 1024);
+      if (panelMat) {
+        const px = item.x * (cellaW / 2 - 0.137);
+        addLetterPlane(`c04-${item.key}-chamber-inscription-lettering`, panelMat, 1.20, 1.10, px, chamberPanelY, 0, item.rotY);
       }
     }
+  }
+
+  // ── 4. Doric entablature (36 states, double wreaths, lion heads, palmette cresting) & 48-state attic ──
+  const entabGeos: Batch = [];
+  const reliefGeos: Batch = [];
+  const wreathGeos: Batch = [];
+  const atticGeos: Batch = [];
+  const atticGarlandGeos: Batch = [];
+  const atticNameBandGeos: Batch = [];
+  const friezeNameBandGeos: Batch = [];
+  const lionGeos: Batch = [];
+  const palmetteGeos: Batch = [];
+
+  const entabY0 = STYLO_TOP + colH; // 1.963
+  const architraveH = 0.100;
+  const friezeH = 0.215;
+  const corniceH = ENTAB_H - architraveH - friezeH; // 0.103
+  const entabTop = ENTAB_TOP;
+
+  entabGeos.push(
+    box(COL_W + 0.08, architraveH, COL_D + 0.08, 0, entabY0 + architraveH / 2, 0),
+    box(COL_W + 0.15, 0.025, COL_D + 0.15, 0, entabY0 + architraveH - 0.0125, 0),
+    box(COL_W + 0.12, friezeH, COL_D + 0.12, 0, entabY0 + architraveH + friezeH / 2, 0),
+  );
+  const friezeBottom = entabY0 + architraveH;
+  const friezeTop = friezeBottom + friezeH;
+  entabGeos.push(
+    box(COL_W + 0.24, 0.028, COL_D + 0.24, 0, friezeTop + 0.014, 0),
+    box(COL_W + 0.36, 0.038, COL_D + 0.36, 0, friezeTop + 0.028 + 0.019, 0),
+    box(COL_W + 0.42, corniceH - 0.066, COL_D + 0.42, 0, entabTop - (corniceH - 0.066) / 2, 0),
+  );
+  const friezeMidY = friezeBottom + friezeH * 0.5;
+  const corniceMidY = friezeTop + corniceH * 0.5;
+
+  const placeRelief = (geos: Batch, geometry: THREE.BufferGeometry, x: number, y: number, z: number, rotY: number) =>
+    geos.push(geometry.rotateY(rotY).translate(x, y, z));
+
+  // 36 double-wreath medallions, one above each exterior column (NPS: names separated by double
+  // wreaths in bas-relief). 2 rings + leaves per medallion.
+  const pushWreath = (cx: number, cz: number, rotY: number, cy: number) => {
+    for (const side of [-1, 1]) {
+      const lx = side * 0.026;
+      const ring = new THREE.TorusGeometry(0.027, 0.006, 5, 14).translate(lx, 0, 0);
+      placeRelief(wreathGeos, ring, cx, cy, cz, rotY);
+      for (let leaf = 0; leaf < 8; leaf++) {
+        const a = (leaf / 8) * TAU;
+        const bx = lx + Math.cos(a) * 0.030;
+        const by = Math.sin(a) * 0.034;
+        const leafGeo = new THREE.BoxGeometry(0.010, 0.016, 0.006)
+          .rotateZ(a + 0.55).translate(bx, by, 0);
+        placeRelief(wreathGeos, leafGeo, cx, cy, cz, rotY);
+      }
+      const ribbon = bar([lx, -0.026, 0], [lx + side * 0.012, -0.050, 0], 0.008, 0.006);
+      placeRelief(wreathGeos, ribbon, cx, cy, cz, rotY);
+    }
+  };
+
+  for (let i = 0; i < 12; i++) {
+    const x = -hx + (i / 11) * xSpan;
+    pushWreath(x, COL_D / 2 + 0.063, 0, friezeMidY + 0.025);
+    pushWreath(x, -(COL_D / 2 + 0.063), Math.PI, friezeMidY + 0.025);
+    // Regula & guttae under the taenia (architrave detail).
+    reliefGeos.push(box(0.095, 0.020, 0.022, x, entabY0 + architraveH - 0.028, COL_D / 2 + 0.072));
+    reliefGeos.push(box(0.095, 0.020, 0.022, x, entabY0 + architraveH - 0.028, -(COL_D / 2 + 0.072)));
   }
   for (let j = 1; j <= 6; j++) {
     const z = -hz + (j / 7) * zSpan;
-    for (const sx of [-1, 1]) {
-      pushWreath(sx * (COL_W / 2 + 0.063), friezeMidY, z, sx > 0 ? Math.PI / 2 : -Math.PI / 2);
-      reliefGeos.push(box(0.022, 0.020, 0.095, sx * (COL_W / 2 + 0.072), entabY0 + architraveH - 0.028, z));
-      reliefGeos.push(box(0.032, 0.036, 0.042, sx * (COL_W / 2 + 0.205), corniceBossY, z));
-    }
+    pushWreath(COL_W / 2 + 0.063, z, Math.PI / 2, friezeMidY + 0.025);
+    pushWreath(-(COL_W / 2 + 0.063), z, -Math.PI / 2, friezeMidY + 0.025);
+    reliefGeos.push(box(0.022, 0.020, 0.095, COL_W / 2 + 0.072, entabY0 + architraveH - 0.028, z));
+    reliefGeos.push(box(0.022, 0.020, 0.095, -(COL_W / 2 + 0.072), entabY0 + architraveH - 0.028, z));
   }
-  // Intermediate flank plaques & cornice bosses on North/South ends
-  for (let j = 0; j < 7; j++) {
-    const mz = -hz + ((j + 0.5) / 7) * zSpan;
-    for (const sx of [-1, 1]) {
-      reliefGeos.push(box(0.016, 0.042, 0.22, sx * (COL_W / 2 + 0.064), friezeMidY + 0.022, mz));
-      reliefGeos.push(box(0.030, 0.028, 0.034, sx * (COL_W / 2 + 0.205), corniceBossY, mz));
+
+  // Lion heads on the cornice, one over each column axis; with mane tufts and a projecting muzzle.
+  const pushLion = (x: number, z: number, rotY: number) => {
+    const y = corniceMidY;
+    const face = new THREE.BoxGeometry(0.045, 0.030, 0.010).translate(0, 0, 0);
+    const head = new THREE.SphereGeometry(1, 8, 6).scale(0.028, 0.032, 0.022).translate(0, 0.004, 0.018);
+    const muzzle = new THREE.SphereGeometry(1, 6, 5).scale(0.017, 0.014, 0.018).translate(0, -0.006, 0.036);
+    const mane = new THREE.TorusGeometry(0.028, 0.009, 5, 12).translate(0, 0, 0.006);
+    const earL = new THREE.ConeGeometry(0.009, 0.018, 5).rotateZ(0.5).translate(-0.021, 0.032, 0.015);
+    const earR = new THREE.ConeGeometry(0.009, 0.018, 5).rotateZ(-0.5).translate(0.021, 0.032, 0.015);
+    for (const g of [face, head, muzzle, mane, earL, earR]) placeRelief(lionGeos, g, x, y, z, rotY);
+  };
+  for (let i = 0; i < 12; i++) {
+    const x = -hx + (i / 11) * xSpan;
+    pushLion(x, COL_D / 2 + 0.205, 0);
+    pushLion(x, -(COL_D / 2 + 0.205), Math.PI);
+  }
+  for (let j = 1; j <= 6; j++) {
+    const z = -hz + (j / 7) * zSpan;
+    pushLion(COL_W / 2 + 0.205, z, Math.PI / 2);
+    pushLion(-(COL_W / 2 + 0.205), z, -Math.PI / 2);
+  }
+
+  // Palmette cresting along the upper edge of the cornice (NPS: "ornamented with palmetto cresting").
+  const palmetteShape: Plan[] = [
+    [-0.022, 0], [-0.030, 0.007], [-0.017, 0.021], [-0.011, 0.041], [-0.004, 0.024],
+    [0, 0.050], [0.004, 0.024], [0.011, 0.041], [0.017, 0.021], [0.030, 0.007], [0.022, 0], [0, -0.012],
+  ];
+  const palmetteSpacing = 0.185;
+  const palmetteCounts = { east: 0, west: 0, north: 0, south: 0 };
+  for (const [label, horizontal, half, edge] of [
+    ['east', true, COL_W / 2 + 0.18, COL_D / 2 + 0.205],
+    ['west', true, COL_W / 2 + 0.18, COL_D / 2 + 0.205],
+    ['north', false, COL_D / 2 + 0.18, COL_W / 2 + 0.205],
+    ['south', false, COL_D / 2 + 0.18, COL_W / 2 + 0.205],
+  ] as Array<[keyof typeof palmetteCounts, boolean, number, number]>) {
+    const span = half * 2;
+    const n = Math.max(2, Math.round(span / palmetteSpacing));
+    const rot = label === 'east' ? 0 : label === 'west' ? Math.PI : label === 'north' ? Math.PI / 2 : -Math.PI / 2;
+    for (let i = 0; i < n; i++) {
+      const u = -half + ((i + 0.5) / n) * span;
+      const geo = relief(palmetteShape, 0.012);
+      if (horizontal) placeRelief(palmetteGeos, geo, u, entabTop - 0.004, label === 'east' ? edge : -edge, rot);
+      else placeRelief(palmetteGeos, geo, label === 'north' ? edge : -edge, entabTop - 0.004, u, rot);
+      palmetteCounts[label]++;
     }
   }
 
-  // Iconic stepped upper 48-State Attic Parapet Wall (48 states in 1922) crowning the roof up to exact TOTAL_H = 3.02
-  const atticH = TOTAL_H - entabTop; // 0.25
-  const atticW = COL_W - 0.86; // 4.92
-  const atticD = COL_D - 0.86; // 2.76
-  atticGeos.push(box(atticW + 0.06, 0.035, atticD + 0.06, 0, entabTop + 0.017, 0));
-  atticGeos.push(box(atticW, atticH - 0.055, atticD, 0, entabTop + (atticH - 0.055) / 2 + 0.015, 0));
-  atticGeos.push(box(atticW + 0.16, 0.046, atticD + 0.16, 0, TOTAL_H - 0.023, 0));
+  // State name bands, 36 on the frieze (11/7/7/11) — the actual names & Roman numerals are drawn
+  // on canvas textures in the browser; the thin recessed bands exist in both builds.
+  const friezeNameCenters = (face: FaceKey): number[] => {
+    if (face === 'east' || face === 'west') {
+      return Array.from({ length: 11 }, (_, i) => -hx + ((i + 0.5) / 11) * xSpan);
+    }
+    return Array.from({ length: 7 }, (_, j) => -hz + ((j + 0.5) / 7) * zSpan);
+  };
+  const friezeBandY = friezeBottom + friezeH * 0.22;
+  for (const face of ['east', 'north', 'south', 'west'] as FaceKey[]) {
+    const isEW = face === 'east' || face === 'west';
+    const w = isEW ? COL_W + 0.12 : COL_D + 0.12;
+    const off = faceOffset(face, COL_W / 2 + 0.06, COL_D / 2 + 0.06, 0.004);
+    const band = box(isEW ? w - 0.16 : 0.02, 0.062, isEW ? 0.02 : w - 0.16, off[0], friezeBandY, off[2]);
+    friezeNameBandGeos.push(band);
+  }
+  const friezeBandMesh = add('c06-frieze-state-name-bands', friezeNameBandGeos, reliefMarble, 'facade', [0, 0.84, 0]);
+  if (friezeBandMesh) {
+    friezeBandMesh.userData = {
+      ...stateBandsUserData(FRIEZE_STATES, 36),
+      inscriptionNote: 'Ohio is carved MDCCCII (1802), the famous one-year error; admitted 1803.',
+      ohioInscribedYear: 1802,
+      ohioAdmissionYear: 1803,
+    };
+  }
+  if (typeof document !== 'undefined') {
+    for (const face of ['east', 'north', 'south', 'west'] as FaceKey[]) {
+      const isEW = face === 'east' || face === 'west';
+      const faceW = isEW ? COL_W + 0.12 : COL_D + 0.12;
+      const centers = friezeNameCenters(face);
+      const list = FRIEZE_STATES[face];
+      const mat = inkMaterial(drawStateBand(list, centers, faceW, 0.34, 0.15), 2048, 128);
+      if (!mat) continue;
+      const [ox, , oz] = faceOffset(face, COL_W / 2 + 0.06, COL_D / 2 + 0.06, 0.008);
+      addLetterPlane(
+        `c06-frieze-${face}-state-lettering`, mat,
+        faceW, 0.13,
+        ox, friezeBandY, oz, faceRot[face],
+      );
+    }
+  }
 
-  // Exact 48 carved state festoon panels around the Attic Parapet (16 E + 16 W + 8 N + 8 S = 48!)
-  const atticMidY = entabTop + atticH * 0.48;
-  for (let i = 0; i < 16; i++) {
-    const px = -atticW / 2 + ((i + 0.5) / 16) * atticW;
-    for (const sz of [-1, 1]) {
-      // Draped festoon swag tablet + vertical pilaster divider between states
-      reliefGeos.push(box(0.18, 0.075, 0.022, px, atticMidY, sz * (atticD / 2 + 0.01)));
-      pushSwag(px, atticMidY - 0.005, sz * (atticD / 2 + 0.023), sz > 0 ? 0 : Math.PI);
-      if (i > 0) {
-        const divX = -atticW / 2 + (i / 16) * atticW;
-        atticGeos.push(box(0.028, atticH - 0.06, 0.028, divX, atticMidY, sz * (atticD / 2 + 0.01)));
+  // ── Attic frieze: 48 state names, garlands, eagle wings and ribbons ──
+  const atticW = 4.92;
+  const atticD = 2.76;
+  const atticWallBottom = entabTop + 0.03;
+  const atticWallTop = TOTAL_H - 0.06;
+  atticGeos.push(
+    box(atticW + 0.10, 0.03, atticD + 0.10, 0, entabTop + 0.015, 0),
+    box(atticW, atticWallTop - atticWallBottom, atticD, 0, (atticWallTop + atticWallBottom) / 2, 0),
+    box(atticW + 0.16, 0.06, atticD + 0.16, 0, TOTAL_H - 0.03, 0),
+  );
+
+  const atticNameY = entabTop + 0.17;
+  const atticGarlandY = entabTop + 0.40;
+  const atticFaceNames: Record<FaceKey, number[]> = {
+    east: Array.from({ length: 15 }, (_, i) => -atticW / 2 + ((i + 0.5) / 15) * atticW),
+    west: Array.from({ length: 15 }, (_, i) => -atticW / 2 + ((i + 0.5) / 15) * atticW),
+    north: Array.from({ length: 9 }, (_, i) => -atticD / 2 + ((i + 0.5) / 9) * atticD),
+    south: Array.from({ length: 9 }, (_, i) => -atticD / 2 + ((i + 0.5) / 9) * atticD),
+  };
+
+  for (const face of ['east', 'north', 'south', 'west'] as FaceKey[]) {
+    const isEW = face === 'east' || face === 'west';
+    const width = isEW ? atticW : atticD;
+    const centers = atticFaceNames[face];
+    const n = centers.length;
+    const bay = width / n;
+    // recessed name band
+    {
+      const [ox, , oz] = faceOffset(face, atticW / 2, atticD / 2, 0.0);
+      const band = box(isEW ? width - 0.12 : 0.02, 0.14, isEW ? 0.02 : width - 0.12, ox, atticNameY, oz);
+      atticNameBandGeos.push(band);
+    }
+    // continuous garland chain: one large swag per state bay, an eagle at its crown, ribbon ends
+    for (let i = 0; i < n; i++) {
+      const u = centers[i];
+      const half = bay * 0.34;
+      const points = Array.from({ length: 9 }, (_, k) => {
+        const t = k / 4 - 1;
+        return new THREE.Vector3(t * half, 0.016 - 0.075 * (1 - t * t), 0);
+      });
+      const curve = new THREE.CatmullRomCurve3(points);
+      const garland = new THREE.TubeGeometry(curve, 12, 0.013, 5);
+      // ribbons at both ends + palm leaf fans
+      const ribbonL = bar([-half, 0.018, 0], [-half - 0.012, -0.03, 0], 0.014, 0.01);
+      const ribbonR = bar([half, 0.018, 0], [half + 0.012, -0.03, 0], 0.014, 0.01);
+      const leafL = new THREE.ConeGeometry(0.018, 0.055, 5).translate(-half - 0.014, -0.045, 0);
+      const leafR = new THREE.ConeGeometry(0.018, 0.055, 5).translate(half + 0.014, -0.045, 0);
+      const eagleBody = new THREE.SphereGeometry(1, 8, 6).scale(0.022, 0.032, 0.018).translate(0, 0.085, 0.008);
+      const eagleHead = new THREE.SphereGeometry(1, 6, 5).scale(0.013, 0.015, 0.013).translate(0, 0.118, 0.02);
+      const wingL1 = bar([0, 0.093, 0.006], [-0.060, 0.118, 0.006], 0.022, 0.010);
+      const wingL2 = bar([-0.060, 0.118, 0.006], [-0.100, 0.098, 0.006], 0.016, 0.009);
+      const wingR1 = bar([0, 0.093, 0.006], [0.060, 0.118, 0.006], 0.022, 0.010);
+      const wingR2 = bar([0.060, 0.118, 0.006], [0.100, 0.098, 0.006], 0.016, 0.009);
+      const [ox, , oz] = faceOffset(face, atticW / 2, atticD / 2, 0.028);
+      const worldX = isEW ? u : ox;
+      const worldZ = isEW ? oz : u;
+      // tangent components (garland is built in local X, then rotated onto the face)
+      const parts: THREE.BufferGeometry[] = [garland, ribbonL, ribbonR, leafL, leafR, eagleBody, eagleHead, wingL1, wingL2, wingR1, wingR2];
+      // leaf beads along the garland
+      for (const k of [-0.72, -0.42, -0.12, 0.18, 0.48, 0.78]) {
+        const gx = k * half;
+        const gy = 0.016 - 0.075 * (1 - k * k);
+        parts.push(new THREE.SphereGeometry(1, 6, 4).scale(0.017, 0.012, 0.011).translate(gx, gy - 0.006, 0));
+      }
+      for (const geo of parts) {
+        placeRelief(atticGarlandGeos, geo, worldX, atticGarlandY, worldZ, faceRot[face]);
       }
     }
   }
-  for (let j = 0; j < 8; j++) {
-    const pz = -atticD / 2 + ((j + 0.5) / 8) * atticD;
-    for (const sx of [-1, 1]) {
-      reliefGeos.push(box(0.022, 0.075, 0.18, sx * (atticW / 2 + 0.01), atticMidY, pz));
-      pushSwag(sx * (atticW / 2 + 0.023), atticMidY - 0.005, pz, sx > 0 ? Math.PI / 2 : -Math.PI / 2);
-      if (j > 0) {
-        const divZ = -atticD / 2 + (j / 8) * atticD;
-        atticGeos.push(box(0.028, atticH - 0.06, 0.028, sx * (atticW / 2 + 0.01), atticMidY, divZ));
-      }
-    }
+  // Attic name band mesh
+  const atticBandMesh = add('c07-attic-state-name-bands', atticNameBandGeos, reliefMarble, 'facade', [0, 1.24, 0]);
+  if (atticBandMesh) {
+    atticBandMesh.userData = {
+      ...stateBandsUserData(ATTIC_STATES, 48),
+      faceCounts: { east: 15, north: 9, south: 9, west: 15 },
+      ohioInscribedYear: 1802,
+      ohioAdmissionYear: 1803,
+      alaskaHawaiiPresent: false,
+    };
   }
-
-  // Subtle recessed skylight roof well & skylight frame ribs inside the attic parapet
-  const roofRecess: Batch = [box(atticW - 0.36, 0.04, atticD - 0.36, 0, TOTAL_H - 0.042, 0)];
-  for (let r = -3; r <= 3; r++) {
-    atticGeos.push(box(0.04, 0.028, atticD - 0.36, r * 0.62, TOTAL_H - 0.026, 0));
+  const garlandMesh = add('c07-attic-garlands-eagles-and-ribbons', atticGarlandGeos, reliefMarble, 'facade', [0, 0.84, 0]);
+  if (garlandMesh) {
+    garlandMesh.userData = {
+      garlandCount: 48,
+      eagleCount: 48,
+      ribbonCount: 96,
+      faceGarlands: { east: 15, north: 9, south: 9, west: 15 },
+    };
+  }
+  if (typeof document !== 'undefined') {
+    for (const face of ['east', 'north', 'south', 'west'] as FaceKey[]) {
+      const isEW = face === 'east' || face === 'west';
+      const faceW = isEW ? atticW : atticD;
+      const mat = inkMaterial(drawStateBand(ATTIC_STATES[face], atticFaceNames[face], faceW, 0.30, 0.145), 2048, 160);
+      if (!mat) continue;
+      const [ox, , oz] = faceOffset(face, atticW / 2, atticD / 2, 0.016);
+      addLetterPlane(
+        `c07-attic-${face}-state-lettering`, mat,
+        faceW, 0.17,
+        ox, atticNameY + 0.002, oz, faceRot[face],
+      );
+    }
   }
 
   add('c06-doric-entablature-and-cornice', entabGeos, yuleMarble, 'crown', [0, 0.82, 0]);
   add('c06-entablature-carved-reliefs', reliefGeos, reliefMarble, 'facade', [0, 0.84, 0]);
-  add('c06-thirty-six-state-festoons', ornamentGeos, reliefMarble, 'facade', [0, 0.84, 0]);
-  add('c07-forty-eight-state-attic-parapet', atticGeos, yuleMarble, 'crown', [0, 1.25, 0]);
+  const wreathMesh = add('c06-thirty-six-state-festoons', wreathGeos, reliefMarble, 'facade', [0, 0.84, 0]);
+  if (wreathMesh) wreathMesh.userData = { medallionCount: 36, wreathsPerMedallion: 2, wreathCount: 72 };
+  const lionMesh = add('c06-cornice-lion-heads', lionGeos, reliefMarble, 'facade', [0, 0.88, 0]);
+  if (lionMesh) lionMesh.userData = { lionHeadCount: 36 };
+  const palmetteMesh = add('c06-cornice-palmette-cresting', palmetteGeos, reliefMarble, 'crown', [0, 0.95, 0]);
+  if (palmetteMesh) palmetteMesh.userData = { palmetteCount: Object.values(palmetteCounts).reduce((a, b) => a + b, 0), ...palmetteCounts };
+  const atticMesh = add('c07-forty-eight-state-attic-parapet', atticGeos, yuleMarble, 'crown', [0, 1.25, 0]);
+  if (atticMesh) atticMesh.userData = { atticHeightMetres: 6.39, stateCount: 48 };
+
+  // ── Roof: dark deck with three great glazed skylight wells (HABS roof plan). ──
+  const roofRecess: Batch = [box(atticW - 0.30, 0.03, atticD - 0.30, 0, TOTAL_H - 0.045, 0)];
   add('c07-roof-skylight-recess', roofRecess, darkRecess, 'crown', [0, 1.32, 0], 'dark');
+
+  const wellDepth = 1.78;
+  const wellWidths = [1.794, 1.172, 1.172]; // center 58'-10 3/8", sides 38'-5 3/4"
+  const wellCenters = [0, -(0.897 + 0.10 + 0.586), 0.897 + 0.10 + 0.586];
+  const skyGlass: Batch = [];
+  const skyFrames: Batch = [];
+  const wellY = TOTAL_H - 0.028;
+  for (let i = 0; i < 3; i++) {
+    const w = wellWidths[i];
+    const cx = wellCenters[i];
+    skyGlass.push(box(w - 0.06, 0.010, wellDepth - 0.06, cx, wellY, 0));
+    // perimeter curb
+    skyFrames.push(
+      box(w + 0.04, 0.03, 0.035, cx, wellY + 0.006, wellDepth / 2),
+      box(w + 0.04, 0.03, 0.035, cx, wellY + 0.006, -wellDepth / 2),
+      box(0.035, 0.03, wellDepth + 0.04, cx - w / 2, wellY + 0.006, 0),
+      box(0.035, 0.03, wellDepth + 0.04, cx + w / 2, wellY + 0.006, 0),
+    );
+    // glazing bars (grid)
+    const cols = Math.max(3, Math.round(w / 0.19));
+    for (let c = 1; c < cols; c++) {
+      skyFrames.push(box(0.012, 0.016, wellDepth - 0.04, cx - w / 2 + (c / cols) * w, wellY + 0.008, 0));
+    }
+    const rowsG = 9;
+    for (let rr = 1; rr < rowsG; rr++) {
+      skyFrames.push(box(w - 0.04, 0.016, 0.012, cx, wellY + 0.008, -wellDepth / 2 + (rr / rowsG) * wellDepth));
+    }
+  }
+  const skyGlassMesh = add('c07-three-great-skylight-wells', skyGlass, chamberGlow, 'crown', [0, 1.32, 0], 'glazing');
+  if (skyGlassMesh) {
+    skyGlassMesh.userData = {
+      skylightCount: 3,
+      centerWidthMetres: 17.94,
+      sideWidthMetres: 11.72,
+      depthMetres: 17.8,
+      glazingBarColumns: Math.round(wellWidths[0] / 0.19),
+    };
+  }
+  add('c07-skylight-frames-and-glazing-bars', skyFrames, reliefMarble, 'crown', [0, 1.34, 0]);
 }

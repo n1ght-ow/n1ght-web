@@ -62,6 +62,16 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
   const sash: THREE.BufferGeometry[] = [];
   const dentils: THREE.BufferGeometry[] = [];
   const stoneBands: THREE.BufferGeometry[] = [];
+  const triangularPediments: THREE.BufferGeometry[] = [];
+  const segmentalPediments: THREE.BufferGeometry[] = [];
+  const pedimentCounts: Record<'south' | 'north' | 'side', { triangular: number; segmental: number }> = {
+    south: { triangular: 0, segmental: 0 },
+    north: { triangular: 0, segmental: 0 },
+    side: { triangular: 0, segmental: 0 },
+  };
+  const pedimentSequences: Record<'south' | 'north' | 'side', string[]> = {
+    south: [], north: [], side: [],
+  };
   const facade = (centers: number[], span: number, yaw: number, normal: number, kind: 'north' | 'south' | 'side') => {
     const place = (geometry: THREE.BufferGeometry) => geometry.translate(0, 0, normal).rotateY(yaw);
     const tiers = [kind === 'north' ? .36 : .17, terrace, balcony, mainCornice];
@@ -92,12 +102,16 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
             center + t * .139,
             top + .061 + .044 * (index % 2 ? Math.pow(1 - t * t, .72) : 1 - Math.abs(t)),
           ]);
-          profiles.push(place(relief([[center - .139, top + .045], [center + .139, top + .045],
+          const curved = index % 2 === 1;
+          const pedimentTarget = curved ? segmentalPediments : triangularPediments;
+          pedimentCounts[kind][curved ? 'segmental' : 'triangular']++;
+          pedimentSequences[kind].push(curved ? 'segmental' : 'triangular');
+          pedimentTarget.push(place(relief([[center - .139, top + .045], [center + .139, top + .045],
             ...[...pediment].reverse()], .022)));
           for (let segment = 1; segment < pediment.length; segment++) {
             const [ax, ay] = pediment[segment - 1];
             const [bx, by] = pediment[segment];
-            profiles.push(place(bar([ax, ay, .029], [bx, by, .029], .008, .014)));
+            pedimentTarget.push(place(bar([ax, ay, .029], [bx, by, .029], .008, .014)));
           }
           for (let block = -4; block <= 4; block++) {
             const t = block / 4;
@@ -132,8 +146,44 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
   }
   const residenceOpenings = add('c02-c07-residence-openings-and-stone-reveals', limestone, reveals,
     'structure', wallLift);
-  if (residenceOpenings) residenceOpenings.userData.bayCount = bayPositions.length;
+  if (residenceOpenings) {
+    residenceOpenings.userData.bayCount = bayPositions.length;
+    residenceOpenings.userData.eastWestBayCount = 5;
+    residenceOpenings.userData.eastWestCenterArchLevel = 2;
+  }
   add('c07-window-surrounds-and-pediments', trim, profiles, 'facade', wallLift);
+  const triangularPedimentBatch = add('c07-triangular-window-pediments', trim, triangularPediments,
+    'facade', wallLift);
+  if (triangularPedimentBatch) {
+    triangularPedimentBatch.userData = {
+      pedimentStyle: 'triangular',
+      count: pedimentCounts.south.triangular + pedimentCounts.north.triangular + pedimentCounts.side.triangular,
+      geometryParts: triangularPediments.length,
+      byFacade: {
+        south: pedimentCounts.south.triangular,
+        north: pedimentCounts.north.triangular,
+        eastWest: pedimentCounts.side.triangular,
+      },
+      sequences: pedimentSequences,
+      level: 'state-floor',
+    };
+  }
+  const segmentalPedimentBatch = add('c07-segmental-window-pediments', trim, segmentalPediments,
+    'facade', wallLift);
+  if (segmentalPedimentBatch) {
+    segmentalPedimentBatch.userData = {
+      pedimentStyle: 'segmental',
+      count: pedimentCounts.south.segmental + pedimentCounts.north.segmental + pedimentCounts.side.segmental,
+      geometryParts: segmentalPediments.length,
+      byFacade: {
+        south: pedimentCounts.south.segmental,
+        north: pedimentCounts.north.segmental,
+        eastWest: pedimentCounts.side.segmental,
+      },
+      sequences: pedimentSequences,
+      level: 'state-floor',
+    };
+  }
   add('c07-recessed-glazing', glass, panes, 'facade', wallLift, 'glazing');
   const sashBatch = add('c07-sash-muntins', trim, sash, 'facade', wallLift);
   if (sashBatch) {
@@ -218,23 +268,57 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
     }
   }
   const bayWall: THREE.BufferGeometry[] = [];
+  const southBowPediments: THREE.BufferGeometry[] = [];
   for (let index = 0; index < 5; index++) {
     const angle = (index - 2) * .26;
     const [x, z] = southArc(.66, angle);
     const place = (geometry: THREE.BufferGeometry) => geometry.rotateY(angle).translate(x, 0, z);
-    for (const [lower, upper] of [[terrace, balcony], [balcony, 1.78]]) {
-      const door = opening(.111, lower + .038, upper - .092, .025);
+    for (const tier of [0, 1]) {
+      const lower = tier === 0 ? terrace : balcony;
+      const upper = tier === 0 ? balcony : 1.78;
+      const sill = lower + (tier === 0 ? .038 : .05);
+      const head = upper - .092;
+      const door = rectangle(-.0555, sill, .0555, head);
       bayWall.push(place(frameWithHole(rectangle(-.092, lower, .092, upper), door, .08)));
       southDoors.push(place(relief(door, .012).translate(0, 0, .023)));
-      for (const dx of [-.031, 0, .031]) {
+      for (const dx of [-.031, .031]) {
         southFrames.push(place(box(.006, upper - lower - .142, .018, dx, (lower + upper - .056) / 2, .049)));
       }
-      for (let row = 1; row <= 5; row++) {
-        southFrames.push(place(box(.103, .006, .018, 0, lower + .05 + row / 6 * (upper - lower - .16), .048)));
+      for (let row = 1; row <= 3; row++) {
+        southFrames.push(place(box(.103, .006, .018, 0, lower + .05 + row / 4 * (upper - lower - .16), .048)));
+      }
+      southFrames.push(place(box(.128, .012, .028, 0, sill - .012, .086)));
+      if (tier === 0) {
+        const halfSpan = .078;
+        const baseline = head + .014;
+        const rise = .026;
+        const curved = index % 2 === 0;
+        const pediment: Plan[] = [-1, -.75, -.5, -.25, 0, .25, .5, .75, 1].map((t): Plan => [
+          t * halfSpan,
+          baseline + .010 + rise * (curved ? Math.pow(1 - t * t, .72) : 1 - Math.abs(t)),
+        ]);
+        southBowPediments.push(place(relief([[-halfSpan, baseline], [halfSpan, baseline],
+          ...[...pediment].reverse()], .022).translate(0, 0, .082)));
+        for (let segment = 1; segment < pediment.length; segment++) {
+          const [ax, ay] = pediment[segment - 1];
+          const [bx, by] = pediment[segment];
+          southBowPediments.push(place(bar([ax, ay, .095], [bx, by, .095], .007, .012)));
+        }
+      } else {
+        southFrames.push(place(box(.128, .020, .034, 0, head + .012, .084)));
       }
     }
   }
   southStone.push(...bayWall);
+  const southBowPedimentBatch = add('c04-south-bow-window-pediments', trim, southBowPediments,
+    'facade', southLift);
+  if (southBowPedimentBatch) {
+    southBowPedimentBatch.userData = {
+      bayCount: 5,
+      styleSequence: ['segmental', 'triangular', 'segmental', 'triangular', 'segmental'],
+      windowHead: 'flat',
+    };
+  }
   const southColumns: THREE.BufferGeometry[] = [];
   for (let index = 0; index < 6; index++) {
     const angle = (index / 5 - .5) * Math.PI * .90;
@@ -272,11 +356,63 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
   }
   add('c04-south-portico-masonry-and-arches', limestone, southStone, 'structure', southLift);
   add('c04-south-portico-dentil-course', trim, southDentils, 'facade', southLift);
-  add('c04-six-ionic-columns', trim, southColumns, 'structure', southLift);
-  add('c05-curved-truman-balcony-and-stair-ironwork', iron, rail, 'facade', southLift, 'dark');
-  add('c06-two-south-stair-flights', trim, steps, 'structure', southLift);
-  add('c04-south-portal-and-window-infill', glass, southDoors, 'facade', southLift, 'glazing');
-  add('c04-south-stone-joints-and-sashes', trim, southFrames, 'facade', southLift);
+  const southColumnBatch = add('c04-six-ionic-columns', trim, southColumns, 'structure', southLift);
+  if (southColumnBatch) {
+    southColumnBatch.userData.columnCount = 6;
+    southColumnBatch.userData.columnOrder = 'Ionic';
+    southColumnBatch.userData.arc = 'semicircular';
+  }
+  const ironworkBatch = add('c05-curved-truman-balcony-and-stair-ironwork', iron, rail,
+    'facade', southLift, 'dark');
+  if (ironworkBatch) {
+    ironworkBatch.userData = {
+      balcony: 'Truman',
+      balconyArcDegrees: 180,
+      stairRailFlights: 2,
+      finish: 'dark wrought iron',
+    };
+  }
+  const stairBatch = add('c06-two-south-stair-flights', trim, steps, 'structure', southLift);
+  if (stairBatch) stairBatch.userData = { flights: 2, stepsPerFlight: 22 };
+  const southInfillBatch = add('c04-south-portal-and-window-infill', glass, southDoors,
+    'facade', southLift, 'glazing');
+  if (southInfillBatch) southInfillBatch.userData = { groundFloorArches: 3, southBowWindowBays: 5 };
+  const southJointBatch = add('c04-south-stone-joints-and-sashes', trim, southFrames,
+    'facade', southLift);
+  if (southJointBatch) {
+    southJointBatch.userData = {
+      southBowBays: 5,
+      southBowWindowHead: 'flat',
+      southBowSashGrid: { columns: 3, rows: 4 },
+    };
+  }
+
+  const southLanternIron: THREE.BufferGeometry[] = [];
+  const southLanternGlass: THREE.BufferGeometry[] = [];
+  for (const side of [-1, 1]) {
+    const angle = side * Math.PI / 14;
+    const [lx, lz] = southArc(1.10, angle);
+    const place = (g: THREE.BufferGeometry) => g.rotateY(angle).translate(lx, 0, lz);
+    southLanternIron.push(place(box(.036, .112, .022, 0, .435, -.010)),
+      place(bar([0, .478, -.012], [0, .478, .048], .009)),
+      place(bar([0, .478, .048], [0, .458, .048], .008)),
+      place(box(.066, .009, .066, 0, .447, .048)),
+      place(new THREE.ConeGeometry(.050, .042, 4).rotateY(Math.PI / 4).translate(0, .468, .048)),
+      place(box(.060, .008, .060, 0, .330, .048)),
+      place(cylinder(.007, .005, .024, 0, .488, .048, 10)));
+    for (const dx of [-.025, .025]) {
+      for (const dz of [-.025, .025]) {
+        southLanternIron.push(place(box(.006, .102, .006, dx, .385, .048 + dz)));
+      }
+    }
+    southLanternGlass.push(place(box(.044, .096, .044, 0, .385, .048)));
+  }
+  const southLanternBatch = add('c04-south-entry-lanterns', iron, southLanternIron,
+    'facade', southLift, 'dark');
+  if (southLanternBatch) southLanternBatch.userData = { count: 2, placement: 'flanking central arch' };
+  const southLanternGlassBatch = add('c04-south-entry-lantern-glazing', lampGlass, southLanternGlass,
+    'facade', southLift, 'glazing');
+  if (southLanternGlassBatch) southLanternGlassBatch.userData = { count: 2 };
 
   const northTrim: THREE.BufferGeometry[] = [
     box(1.64, .075, 1.063, 0, .483, northEdge + .50),
@@ -344,11 +480,21 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
     northColumnBatch.userData.frontColumns = 4;
     northColumnBatch.userData.returnColumns = 2;
   }
-  add('c03-north-fanlight-glazing', glass, fanlightGlass, 'facade', northLift, 'glazing');
-  add('c03-portico-hanging-lantern-and-chain', iron, porticoLamp, 'facade', northLift, 'dark');
+  const fanlightBatch = add('c03-north-fanlight-glazing', glass, fanlightGlass,
+    'facade', northLift, 'glazing');
+  if (fanlightBatch) {
+    fanlightBatch.userData = { radius: fanlightRadius, spokes: 5, flatBase: true };
+  }
+  const porticoLanternBatch = add('c03-portico-hanging-lantern-and-chain', iron, porticoLamp,
+    'facade', northLift, 'dark');
+  if (porticoLanternBatch) {
+    porticoLanternBatch.userData = { lanternCount: 1, suspendedFromEntablature: true };
+  }
   add('c03-portico-lantern-glazing', lampGlass, porticoLampGlass, 'facade', northLift, 'glazing');
 
   const balustrade: THREE.BufferGeometry[] = [];
+  let balusterCount = 0;
+  let pierCount = 0;
   const baluster = [[.016, 0], [.017, .02], [.011, .049], [.015, .066], [.009, .094], [.014, .135]] satisfies Plan[];
   const railLine = (start: Plan, end: Plan, count: number) => {
     balustrade.push(bar([start[0], 1.933, start[1]], [end[0], 1.933, end[1]], .039, .070),
@@ -356,8 +502,13 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
     for (let index = 0; index <= count; index++) {
       const x = THREE.MathUtils.lerp(start[0], end[0], index / count);
       const z = THREE.MathUtils.lerp(start[1], end[1], index / count);
-      balustrade.push(index % 8
-        ? lathe(baluster, x, 1.951, z, 9) : box(.086, .142, .082, x, 2.020, z));
+      if (index % 8) {
+        balusterCount++;
+        balustrade.push(lathe(baluster, x, 1.951, z, 9));
+      } else {
+        pierCount++;
+        balustrade.push(box(.086, .142, .082, x, 2.020, z));
+      }
     }
   };
   railLine([-2.55, -1.30], [2.55, -1.30], 72);
@@ -369,6 +520,7 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
     const angle = (index / 32 - .5) * Math.PI;
     const [x, z] = southArc(1.067, angle);
     const [nx, nz] = southArc(1.067, angle + Math.PI / 32);
+    balusterCount++;
     balustrade.push(bar([x, 2.103, z], [nx, 2.103, nz], .036, .078),
       lathe(baluster, x, 1.943, z, 9));
   }
@@ -385,10 +537,62 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
         box(.178, .031, .151, x, cap, z), cylinder(.025, .021, .047, x, cap + .015, z, 14));
     }
   }
-  add('c08-open-stone-balustrade', trim, balustrade, 'facade', roofLift);
+  const balustradeBatch = add('c08-open-stone-balustrade', trim, balustrade, 'facade', roofLift);
+  if (balustradeBatch) {
+    balustradeBatch.userData = {
+      balusterCount,
+      pierCount,
+      pierced: true,
+      wrapsSouthBow: true,
+    };
+  }
   add('c08-hipped-roof-and-south-terrace-cover', slate, roof, 'crown', roofLift, 'dark');
-  add('c09-roof-chimneys', limestone, stacks, 'crown', roofLift);
+  const chimneyBatch = add('c09-roof-chimneys', limestone, stacks, 'crown', roofLift);
+  if (chimneyBatch) {
+    chimneyBatch.userData = { chimneyCount: 12, perFace: 6, alternatingCapHeights: true };
+  }
   add('c09-flagpole', iron, [cylinder(.011, .008, .73, 0, 2.256, .1, 12)], 'crown', roofLift, 'dark');
+
+  const flagTop = 2.966;
+  const flagBottom = 2.792;
+  const flagLeft = .012;
+  const flagWidth = .298;
+  const flagStripe = (flagTop - flagBottom) / 13;
+  const flagZ = .10;
+  const redStripes: THREE.BufferGeometry[] = [];
+  const whiteStripes: THREE.BufferGeometry[] = [];
+  for (let stripe = 0; stripe < 13; stripe++) {
+    const y = flagTop - (stripe + .5) * flagStripe;
+    const geometry = box(flagWidth, flagStripe + .0008, .006,
+      flagLeft + flagWidth / 2, y, flagZ);
+    (stripe % 2 === 0 ? redStripes : whiteStripes).push(geometry);
+  }
+  const cantonWidth = flagWidth * .40;
+  const cantonHeight = flagStripe * 7;
+  const stars: THREE.BufferGeometry[] = [];
+  for (let row = 0; row < 9; row++) {
+    const count = row % 2 === 0 ? 6 : 5;
+    const y = flagTop - (row + .5) * cantonHeight / 9;
+    for (let column = 0; column < count; column++) {
+      const offset = count === 6 ? (column + .5) / 6 : (column + 1) / 6;
+      stars.push(box(.006, .006, .016, flagLeft + offset * cantonWidth, y, flagZ));
+    }
+  }
+  const flagRed = stone(ctx, 0xa92c36, .82, 0, 'plaster');
+  const flagWhite = stone(ctx, 0xf2eee4, .82, 0, 'plaster');
+  const flagBlue = stone(ctx, 0x273456, .82, 0, 'plaster');
+  const flagStar = stone(ctx, 0xf1ede1, .72, 0, 'plaster');
+  const redStripeBatch = add('c09-flag-red-stripes', flagRed, redStripes, 'crown', roofLift, 'accent');
+  if (redStripeBatch) redStripeBatch.userData = { stripeCount: 7, topAndBottomRed: true };
+  const whiteStripeBatch = add('c09-flag-white-stripes', flagWhite, whiteStripes,
+    'crown', roofLift, 'accent');
+  if (whiteStripeBatch) whiteStripeBatch.userData = { stripeCount: 6 };
+  const cantonBatch = add('c09-flag-canton', flagBlue,
+    [box(cantonWidth, cantonHeight, .012, flagLeft + cantonWidth / 2,
+      flagTop - cantonHeight / 2, flagZ)], 'crown', roofLift, 'accent');
+  if (cantonBatch) cantonBatch.userData = { stripeHeightCanton: 7, hoistSide: true };
+  const starBatch = add('c09-flag-stars', flagStar, stars, 'crown', roofLift, 'accent');
+  if (starBatch) starBatch.userData = { starCount: stars.length, rows: 9 };
 
   for (const side of [-1, 1]) {
     const x = side * 3.365;

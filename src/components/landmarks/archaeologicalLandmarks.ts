@@ -4,6 +4,7 @@ import {
   bar,
   box,
   bunch,
+  frameWithHole,
   footprint,
   gridSurface,
   lathe,
@@ -36,6 +37,25 @@ const ARCHIVE_PANEL_COUNTS = [4, 4, 4, 3, 3, 3, 2, 2, 1];
 // The east-west temple front measures about 0.65 of the top terrace in the
 // restored aerial reference, while the old model roof occupied 0.80.
 const TEMPLE_PLAN_SCALE = .9;
+// The restored west and north terraces in the 2023 aerial show a sunken
+// rectangular relief field enclosed by a pale stone frame on each tablero.
+// The earlier model mounted a single detached T-shaped slab per bay.
+const TABLERO_TOP = .110;
+const TABLERO_BOTTOM = -.064;
+const TABLERO_BORDER = .017;
+const TABLERO_FIELD_DEPTH = .009;
+const TABLERO_FRAME_DEPTH = .021;
+const TABLERO_SEAT = .006;
+// The restored north/west friezes read as a nearly continuous carved band:
+// only a narrow upright joint separates adjacent recessed fields. The older
+// model left half of every bay as bare wall and made the panels look sparse.
+const TABLERO_WIDTH_FRACTION = .80;
+const FRIEZE_PANEL_COUNT = 4;
+const RESTORED_SIDES = 2;
+// North doorway: twenty feet (about 6.1 m) between the jambs, divided into
+// three equal bays by the two serpent columns (Holmes, Archaeological Studies).
+const NORTH_DOOR = .82;
+const SERPENT_COLUMN = .147;
 
 function stairZ(heightFraction: number) {
   return THREE.MathUtils.lerp(STAIR_START, STAIR_END, heightFraction);
@@ -154,6 +174,8 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
     const trimTop = castilloPlan(faceTop + .019, notch);
     const trimBottom = castilloPlan(faceTop + .036, notch);
     const move: Point = [0, .15 + tier * .18, 0];
+    const wallZ = (y: number) => faceBottom + slope * (y - y0);
+    const pitch = Math.atan(slope);
 
     mount(`Terrace ${tier + 1} / battered masonry and stair recesses`, limestone, [
       loftPlans(bottom, top, y0, y1 - .018),
@@ -162,11 +184,25 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
     mount(`Terrace ${tier + 1} / projecting upper course`, paleStone, [
       loftPlans(trimBottom, trimTop, y1 - .041, y1),
     ], 'facade', move);
+    // The 2023 reference reads as a pale overhanging cap with a continuous
+    // dark necking line beneath it. A thin weathered bed gives the cornice
+    // that undercut, instead of letting the bright cap meet the field directly.
+    const bedY0 = y1 - .063;
+    const bedY1 = y1 - .048;
+    const bedFraction = (bedY1 - CASTILLO_DATUM) / CASTILLO_RISE;
+    const bedNotch = Math.min(wallZ(bedY1) - .04, stairZ(bedFraction) - .135);
+    mount(`Terrace ${tier + 1} / shadowed cornice bed`, weathered, [
+      loftPlans(
+        castilloPlan(wallZ(bedY0) + .007, bedNotch),
+        castilloPlan(wallZ(bedY1) + .007, bedNotch),
+        bedY0,
+        bedY1,
+      ),
+    ], 'facade', move);
 
-    const cleanPanels: THREE.BufferGeometry[] = [];
+    const cleanFrames: THREE.BufferGeometry[] = [];
+    const cleanFields: THREE.BufferGeometry[] = [];
     const residualPanels: THREE.BufferGeometry[] = [];
-    const wallZ = (y: number) => faceBottom + slope * (y - y0);
-    const pitch = Math.atan(slope);
     for (const [side, angle] of FACINGS.entries()) {
       const restored = side === 0 || side === 1;
       const count = ARCHIVE_PANEL_COUNTS[tier];
@@ -177,23 +213,61 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
       for (const sign of [-1, 1]) {
         for (let panel = 0; panel < count; panel++) {
           const x = sign * (left + width * (panel + .50));
-          const eroded = side === 2 && sign < 0 && tier < 6;
-          const reliefHeight = restored ? .022 : eroded ? .004 : .013;
-          const out = restored ? cleanPanels : residualPanels;
-          const w = width * (eroded ? .32 : .41);
-          // The projecting stone panel is continuous with its upper course.
-          // Its narrower lower edge creates the stepped outline on the battered face.
-          const panelShape: Plan[] = [
-            [-w, .114], [w, .114], [w, .038], [w * .85, .038], [w * .85, -.080],
-            [-w * .85, -.080], [-w * .85, .038], [-w, .038],
-          ];
-          const erodedProfile: Plan[] = [[-w,.085],[w,.090],[w*.84,.044],[w*.42,.024],[-w*.77,.029]];
-          out.push(relief(eroded ? erodedProfile : panelShape, reliefHeight + .005).rotateX(pitch)
-            .translate(x, rowY, wallZ(rowY) - .006).rotateY(angle));
+          const anchorZ = wallZ(rowY) - TABLERO_SEAT;
+          const place = (geometry: THREE.BufferGeometry) =>
+            geometry.rotateX(pitch).translate(x, rowY, anchorZ).rotateY(angle);
+          if (restored) {
+            const w = width * TABLERO_WIDTH_FRACTION;
+            const outer: Plan[] = [
+              [-w, TABLERO_BOTTOM], [w, TABLERO_BOTTOM],
+              [w, TABLERO_TOP], [-w, TABLERO_TOP],
+            ];
+            const inner: Plan[] = [
+              [-w + TABLERO_BORDER, TABLERO_BOTTOM + TABLERO_BORDER],
+              [w - TABLERO_BORDER, TABLERO_BOTTOM + TABLERO_BORDER],
+              [w - TABLERO_BORDER, TABLERO_TOP - TABLERO_BORDER],
+              [-w + TABLERO_BORDER, TABLERO_TOP - TABLERO_BORDER],
+            ];
+            cleanFrames.push(place(frameWithHole(outer, inner, TABLERO_FRAME_DEPTH)));
+            // The field closes the frame aperture from behind, leaving a
+            // measurable recess, and carries a shallow carved tablet rather
+            // than the old flat, bright block.
+            const fieldW = w - TABLERO_BORDER + .004;
+            const fieldBottom = TABLERO_BOTTOM + TABLERO_BORDER - .004;
+            const fieldTop = TABLERO_TOP - TABLERO_BORDER + .004;
+            cleanFields.push(place(box(fieldW * 2, fieldTop - fieldBottom, TABLERO_FIELD_DEPTH,
+              0, (fieldTop + fieldBottom) / 2, TABLERO_FIELD_DEPTH / 2)));
+            cleanFields.push(place(box(fieldW * 1.16, (fieldTop - fieldBottom) * .56, .006,
+              0, (fieldTop + fieldBottom) / 2, TABLERO_FIELD_DEPTH + .003)));
+          } else {
+            const eroded = side === 2 && sign < 0 && tier < 6;
+            const reliefHeight = eroded ? .004 : .013;
+            const w = width * (eroded ? .32 : .41);
+            // Only the weathered south/east edges keep the broken, residual
+            // profiles: the 2023 photo shows those panels losing their frames.
+            const panelShape: Plan[] = [
+              [-w, .114], [w, .114], [w, .038], [w * .85, .038], [w * .85, -.080],
+              [-w * .85, -.080], [-w * .85, .038], [-w, .038],
+            ];
+            const erodedProfile: Plan[] = [[-w,.085],[w,.090],[w*.84,.044],[w*.42,.024],[-w*.77,.029]];
+            residualPanels.push(place(relief(eroded ? erodedProfile : panelShape, reliefHeight + .005)));
+          }
         }
       }
     }
-    mount(`Terrace ${tier + 1} / restored panel courses`, paleStone, cleanPanels, 'facade', move);
+    const tableroBays = RESTORED_SIDES * 2 * ARCHIVE_PANEL_COUNTS[tier];
+    const frameMesh = mount(`Terrace ${tier + 1} / restored tablero frames`, paleStone,
+      cleanFrames, 'facade', move);
+    const fieldMesh = mount(`Terrace ${tier + 1} / recessed tablero fields`, weathered,
+      cleanFields, 'facade', move);
+    for (const mesh of [frameMesh, fieldMesh]) {
+      if (!mesh) continue;
+      mesh.userData.tableroBays = tableroBays;
+      mesh.userData.tableroFrameDepth = TABLERO_FRAME_DEPTH;
+      mesh.userData.tableroFieldDepth = TABLERO_FIELD_DEPTH;
+      mesh.userData.tableroReliefDepth = TABLERO_FIELD_DEPTH + .006;
+      mesh.userData.tableroWidthFraction = TABLERO_WIDTH_FRACTION;
+    }
     mount(`Terrace ${tier + 1} / weathered panel courses`, weathered, residualPanels, 'facade', move);
   }
 
@@ -305,7 +379,7 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
   // Four outer accesses. The north portico is wider and opens toward a recessed
   // partition with its own passage. Side/rear doors open into the inner room.
   for (const [side, a] of FACINGS.entries()) {
-    const door = side === 0 ? 1.171 : .209;
+    const door = side === 0 ? NORTH_DOOR : .209;
     const jamb = (1.60 - door) / 2;
     const lintelY = side === 0 ? ty + .300 : ty + .235;
     for (const sign of [-1,1]) {
@@ -325,6 +399,10 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
   if (templeMesh) {
     templeMesh.userData.planScale = TEMPLE_PLAN_SCALE;
     templeMesh.userData.topTerraceWidth = TOP_TERRACE_RADIUS * 2;
+    templeMesh.userData.northDoorWidth = NORTH_DOOR;
+    templeMesh.userData.outerDoorWidths = [NORTH_DOOR, .209, .209, .209];
+    templeMesh.userData.serpentColumnCount = 2;
+    templeMesh.userData.serpentColumnCentres = [-SERPENT_COLUMN, SERPENT_COLUMN];
   }
   mount('Temple / thresholds', paleStone, scaleTemplePlan(doorwayLedges), 'crown', templeLift);
   mount('Temple / interior floor', interior,
@@ -343,19 +421,86 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
   mount('Temple / upper stone frieze', limestone, [
     box(1.62, .150, 1.62, 0, ty + .501, 0),
   ].map((geometry) => geometry.scale(TEMPLE_PLAN_SCALE, 1, TEMPLE_PLAN_SCALE)), 'crown', templeLift);
+  // The 2023 aerial still shows four framed relief bays on each temple face,
+  // separated by vertical stone strips. They sit between the two worn courses
+  // that the old model kept as two thin interrupted lines without any field.
+  const friezeFrames: THREE.BufferGeometry[] = [];
+  const friezeFields: THREE.BufferGeometry[] = [];
+  for (const a of FACINGS) {
+    for (let panel = 0; panel < FRIEZE_PANEL_COUNT; panel++) {
+      const x = (panel - (FRIEZE_PANEL_COUNT - 1) / 2) * .324;
+      const halfW = .132;
+      const halfH = .039;
+      const borderX = .015;
+      const borderY = .012;
+      const outer: Plan[] = [[-halfW, -halfH], [halfW, -halfH], [halfW, halfH], [-halfW, halfH]];
+      const inner: Plan[] = [
+        [-halfW + borderX, -halfH + borderY], [halfW - borderX, -halfH + borderY],
+        [halfW - borderX, halfH - borderY], [-halfW + borderX, halfH - borderY],
+      ];
+      friezeFrames.push(frameWithHole(outer, inner, .016).translate(x, ty + .505, .812).rotateY(a));
+      friezeFields.push(box((halfW - borderX + .004) * 2, (halfH - borderY + .004) * 2, .008,
+        x, ty + .505, .816).rotateY(a));
+      friezeFields.push(box((halfW - borderX) * .92, (halfH - borderY) * .60, .005,
+        x, ty + .505, .824).rotateY(a));
+    }
+  }
+  const friezeMounts: Array<[string, THREE.Material, THREE.BufferGeometry[]]> = [
+    ['Temple / four-sided frieze panel frames', paleStone, friezeFrames],
+    // The high-resolution north view shows these panels are sunken carved
+    // limestone rather than dark voids: keep the field near the frame tone.
+    ['Temple / recessed frieze fields', limestone, friezeFields],
+  ];
+  for (const [name, material, pieces] of friezeMounts) {
+    const mesh = mount(name, material, scaleTemplePlan(pieces), 'crown', templeLift);
+    if (mesh) {
+      mesh.userData.friezePanels = FRIEZE_PANEL_COUNT * FACINGS.length;
+      mesh.userData.friezeFrameDepth = .016;
+      mesh.userData.friezeFieldDepth = .008;
+    }
+  }
+  // The rightmost north frieze panel has lost its facing; the exposed core is
+  // a patch of small rubble blocks rather than an intact carved field.
+  const friezeCores: THREE.BufferGeometry[] = [];
+  const coreX = (FRIEZE_PANEL_COUNT - 1) / 2 * .324;
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 5; col++) {
+      const jitter = variation(row * 13 + col * 7) * .006;
+      friezeCores.push(box(.038, .014, .010 + jitter,
+        coreX + (col - 2) * .041, ty + .505 + (row - 1) * .0175,
+        .8215 + jitter * .3));
+    }
+  }
+  const coreMesh = mount('Temple / north frieze lost facing and rubble core', limestone,
+    scaleTemplePlan(friezeCores), 'crown', templeLift);
+  if (coreMesh) coreMesh.userData.friezeLostPanel = 'north / outer right';
   mount('Temple / low roof parapet', paleStone, [
     box(1.64, .030, .052, 0, top + .024, .835),
     box(1.64, .030, .052, 0, top + .024, -.835),
     box(.052, .030, 1.64, .835, top + .024, 0),
     box(.052, .030, 1.64, -.835, top + .024, 0),
   ].map((geometry) => geometry.scale(TEMPLE_PLAN_SCALE, 1, TEMPLE_PLAN_SCALE)), 'crown', templeLift);
+  // Broken merlon stubs punctuate the low parapet on the north and west roof
+  // edges in the high-resolution elevation (the parapet itself stays intact).
+  const merlonStubs: THREE.BufferGeometry[] = [];
+  for (const [x, length, height] of [[-.60, .10, .035], [-.18, .085, .045],
+    [.26, .095, .030], [.62, .075, .038]] as const) {
+    merlonStubs.push(box(length, height, .040, x, top + .039 + height / 2, .835));
+  }
+  for (const [z, length, height] of [[-.58, .085, .035], [-.10, .10, .04],
+    [.47, .08, .032]] as const) {
+    merlonStubs.push(box(.040, height, length, -.835, top + .039 + height / 2, z));
+  }
+  const merlonMesh = mount('Temple / broken roof merlon stubs', paleStone,
+    scaleTemplePlan(merlonStubs), 'crown', templeLift);
+  if (merlonMesh) merlonMesh.userData.merlonStubs = 7;
 
   // 0.70 m shaft diameter, about 2.50 m of surviving column. The missing
   // heads are omitted from the portico; they are distinct from the stair sculptures.
   const columnRadius = CASTILLO_WIDTH / 55.5 * .35;
   const shaftHeight = CASTILLO_WIDTH / 55.5 * 2.50;
   const pairedPosts: THREE.BufferGeometry[] = [];
-  for (const x of [-.254,.254]) {
+  for (const x of [-SERPENT_COLUMN, SERPENT_COLUMN]) {
     const base = ty + .018;
     pairedPosts.push(lathe([
       [columnRadius*.83,base],[columnRadius,base+.035],[columnRadius*.98,base+.077],
@@ -369,10 +514,16 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
   }
   pairedPosts.push(
     serpentStone([[-.044,.030,.001,.071],[-.008,.036,.001,.086],[.025,.027,.001,.063],
-      [.050,.009,.003,.033]], -.254, .762, .82).translate(0,ty-CASTILLO_DATUM+.018,0),
+      [.050,.009,.003,.033]], -SERPENT_COLUMN, .762, .82).translate(0,ty-CASTILLO_DATUM+.018,0),
   );
-  mount('Temple / two surviving serpent column shafts', paleStone,
+  const columnMesh = mount('Temple / two surviving serpent column shafts', paleStone,
     scaleTemplePlan(pairedPosts), 'crown', templeLift);
+  if (columnMesh) {
+    columnMesh.userData.serpentColumns = 2;
+    columnMesh.userData.shaftDiameterM = columnRadius * 2 * 55.5 / CASTILLO_WIDTH;
+    columnMesh.userData.shaftHeightM = shaftHeight * 55.5 / CASTILLO_WIDTH;
+    columnMesh.userData.shaftCentres = [-SERPENT_COLUMN, SERPENT_COLUMN];
+  }
 
   const trim: THREE.BufferGeometry[] = [];
   const lintels: THREE.BufferGeometry[] = [];
@@ -384,7 +535,7 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
       trim.push(box(.326, .017, .024, sign * .42, ty + .443, .815).rotateY(a));
       trim.push(box(.29, .015, .019, sign * .42, ty + .563, .817).rotateY(a));
     }
-    const opening = side === 0 ? 1.17 : .225;
+    const opening = side === 0 ? NORTH_DOOR : .225;
     lintels.push(box(opening, .031, .035, 0, ty + (side === 0 ? .315 : .251), .794).rotateY(a));
   }
   mount('Temple / worn frieze courses and lintel edges', weathered,

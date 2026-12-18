@@ -72,13 +72,17 @@ export function buildBrasiliaCathedral(ctx: ArchitectureBuilderContext) {
   const concrete = stone(ctx, 0xf2f1eb, .65, 0, 'plaster');
   const ringConcrete = stone(ctx, 0xb6b6ad, .78, 0, 'masonry');
   const paving = stone(ctx, 0xb4a48b, .88, 0, 'sandstone');
-  const dark = stone(ctx, 0x32302f, .80, 0, 'masonry');
+  const rampConcrete = stone(ctx, 0xc5c6be, .82, 0, 'plaster');
+  const tunnelDark = stone(ctx, 0x1d1d1b, .92, 0, 'plaster');
   const metal = stone(ctx, 0x36464c, .56, .63, 'wroughtIron');
   const pole = stone(ctx, 0x8e9897, .40, .65, 'brushedMetal');
   const bronze = stone(ctx, 0x584736, .58, .64, 'bronze');
   const water = pbrMat(ctx, { color: 0x687678, roughness: .29, metalness: .03, surface: 'water', clearcoat: .30 });
   const shellGlass = pbrMat(ctx, { color: 0x405c78, roughness: .20, metalness: .10, surface: 'architecturalGlass',
     clearcoat: .62, transparent: true, opacity: .26, side: THREE.DoubleSide });
+  const crownGlass = pbrMat(ctx, { color: 0x172840, roughness: .22, metalness: .08, surface: 'architecturalGlass',
+    side: THREE.DoubleSide });
+  ctx.registerNightGlow(crownGlass, 0x2a4165, .55, .02);
   const glassColors = [0x253e73, 0x345e81, 0x225753, 0x4f7f87, 0xa1aca0, 0x777c83, 0x33466a];
   const lightGlass = glassColors.map((color) => ctx.registerNightGlow(
     pbrMat(ctx, { color, roughness: .24, metalness: .06, surface: 'architecturalGlass', side: THREE.DoubleSide }),
@@ -88,6 +92,7 @@ export function buildBrasiliaCathedral(ctx: ArchitectureBuilderContext) {
     appearance: Parameters<typeof bunch>[5] = 'stone') => {
     const mesh = bunch(ctx, mat, objects, layer, lift, appearance);
     if (mesh) mesh.name = 'brasilia-cathedral:' + id;
+    return mesh;
   };
   const baseLift: Point = [0, -.21, 0];
   const roofLift: Point = [0, .62, 0];
@@ -117,7 +122,8 @@ export function buildBrasiliaCathedral(ctx: ArchitectureBuilderContext) {
   add('c01-annular-water', water, [ring(2.54, edge - .041, .261, .012, arcStart, arcEnd)], 'foundation', baseLift, 'glazing');
 
   const columns = Array.from({ length: pillarCount }, (_, index) => rib(front + index * sector));
-  add('c02-sixteen-triangular-concrete-pillars', concrete, columns, 'structure', roofLift);
+  const columnMesh = add('c02-sixteen-triangular-concrete-pillars', concrete, columns, 'structure', roofLift);
+  if (columnMesh) columnMesh.userData.pillarCount = pillarCount;
   add('c03-lower-tension-ring-and-seats', ringConcrete, [
     ring(2.33, 2.53, .13, .147, front + .18, front + Math.PI * 2 - .18),
     ring(2.33, 2.53, .060, .061, front - .18, front + .18),
@@ -130,6 +136,25 @@ export function buildBrasiliaCathedral(ctx: ArchitectureBuilderContext) {
   add('c04-concealed-compression-ring', ringConcrete, [ring(.283, .362, slab + 1.663, .118)], 'structure', roofLift);
   add('c08-top-oculus-rim-and-cover', concrete, [ring(.174, .638, slab + 1.998, .053)], 'crown', fittingLift);
   add('c08-top-oculus-glazing', lightGlass[1], [cylinder(.177, .177, .022, center, slab + 2.023, 0, 40)], 'crown', fittingLift, 'glazing');
+
+  // Above the circular roof slab the 16 rib gaps open out into V-shaped lantern windows.
+  // They are clearly glazed in the photographs (dark blue/black panes behind the white tips).
+  const crownWindowBays: THREE.BufferGeometry[] = [];
+  for (let bay = 0; bay < pillarCount; bay++) {
+    const angle = front + bay * sector;
+    crownWindowBays.push(gridSurface(8, 12, (u, v) => {
+      const t = THREE.MathUtils.lerp(.79, .94, v);
+      const { x: height, y: outer } = curve.getPoint(t);
+      const part = t * (section.length - 1);
+      const index = Math.min(section.length - 2, Math.floor(part));
+      const reach = THREE.MathUtils.lerp(section[index][2], section[index + 1][2], part - index);
+      const halfWidth = Math.asin(Math.min(.98, .52 * reach / outer));
+      const a = angle + sector / 2 + (u - .5) * (sector - 2 * halfWidth);
+      return position(outer - .048, slab + height + .006, a);
+    }));
+  }
+  const crownWindowMesh = add('c08-crown-lancet-glazing', crownGlass, crownWindowBays, 'crown', fittingLift, 'glazing');
+  if (crownWindowMesh) crownWindowMesh.userData.crownWindowCount = pillarCount;
 
   const pitch = 13;
   const heightBands = 23;
@@ -160,7 +185,8 @@ export function buildBrasiliaCathedral(ctx: ArchitectureBuilderContext) {
       }
     }
   }
-  add('c06-separate-exterior-glazed-roof-gore-set', shellGlass, outerSkin, 'facade', [0, 1.15, 0], 'glazing');
+  const outerGlassMesh = add('c06-separate-exterior-glazed-roof-gore-set', shellGlass, outerSkin, 'facade', [0, 1.15, 0], 'glazing');
+  if (outerGlassMesh) outerGlassMesh.userData.glazingBayCount = pillarCount;
   for (const [index, batch] of panelBatches.entries()) {
     add('c07-inner-coloured-panels-' + index, lightGlass[index], batch, 'facade', fittingLift, 'glazing');
   }
@@ -173,23 +199,44 @@ export function buildBrasiliaCathedral(ctx: ArchitectureBuilderContext) {
     const a = (index + .5) / 8 * Math.PI * 2;
     cross.push(bar([center, slab + 2.74, 0], [center + Math.cos(a) * .132, slab + 2.74 + Math.sin(a) * .132, 0], .009));
   }
-  add('c05-metal-cross-and-rays', pole, cross, 'crown', [0, 1.37, 0], 'accent');
+  const crossMesh = add('c05-metal-cross-and-rays', pole, cross, 'crown', [0, 1.37, 0], 'accent');
+  if (crossMesh) crossMesh.userData.rayCount = 8;
 
   const hall = cylinder(2.43, 2.43, .031, center, floor - .03, 0, 96);
   const ramp = relief([[2.12, floor], [4.52, grade], [4.52, grade - .044], [2.12, floor - .033]], .67)
     .rotateY(-Math.PI / 2).translate(center + .335, 0, 0);
+  add('c12-sunken-nave-and-sloping-tread', paving, [hall, ramp], 'structure', [0, -.11, .21]);
+
+  // The real approach is a sunken, open ramp between smooth pale-concrete cheeks.  Wide
+  // horizontal coping slabs cantilever over both sides at about waist height like benches.
   const walls: THREE.BufferGeometry[] = [];
   for (const side of [-1, 1]) {
     const x = center + side * .361;
-    walls.push(box(.069, .299, 1.31, x, .166, 2.98),
-      relief([[3.62, .19], [4.64, .31], [4.24, .46], [3.62, .56]], .062).rotateY(-Math.PI / 2).translate(x + .031, 0, 0),
-      bar([x, .31, 4.44], [x, .238, 3.57], .022));
+    walls.push(box(.069, .31, 2.30, x, .155, 3.37));
+    const benchX = center + side * .516;
+    walls.push(box(.216, .036, 1.02, benchX, .377, 3.99),
+      box(.135, .049, .19, benchX, .3335, 4.37),
+      box(.135, .049, .19, benchX, .3335, 3.66));
   }
-  add('c12-sunken-nave-and-sloping-tread', paving, [hall, ramp], 'structure', [0, -.11, .21]);
-  add('c12-passage-reveals-and-cover', dark, [...walls, box(.817, .105, mouthZ - 2.23, center, .488, (mouthZ + 2.23) / 2)],
-    'structure', [0, .37, .43], 'dark');
-  add('c12-tunnel-ceiling-ribs', ringConcrete, Array.from({length: 11}, (_, i) =>
-    box(.676, .017, .022, center, .427, 2.35 + i * .126)), 'facade', [0, .37, .43]);
+  add('c12-passage-concrete-cheeks-and-coping-benches', rampConcrete, walls, 'structure', [0, .37, .43]);
+
+  // Lower the tunnel lid back down to plaza level.  The previous thick black slab stood
+  // 2.1 m above the paving and made the entrance read like a dark canopy/bus; the real
+  // white headwall simply frames the shadowed mouth under the pool.
+  const tunnelRoof = [box(.817, .022, mouthZ - 2.23, center, .332, (mouthZ + 2.23) / 2),
+    box(.817, .054, .028, center, .317, mouthZ - .03)];
+  add('c12-tunnel-roof-and-lintel', rampConcrete, tunnelRoof, 'structure', [0, .37, .43]);
+
+  // Only the interior of the covered underpass goes dark (the promenade's dark-to-light
+  // sequence); the exterior cheeks stay white.  Thin liners sit just inside the cheeks.
+  const tunnelLining = [
+    ...[-1, 1].map((side) => box(.012, .24, 1.20, center + side * .3205, .176, 2.835)),
+    box(.646, .012, 1.20, center, .316, 2.835),
+  ];
+  const tunnelLiningMesh = add('c12-tunnel-dark-lining', tunnelDark, tunnelLining, 'structure', [0, .37, .43], 'dark');
+  if (tunnelLiningMesh) tunnelLiningMesh.userData.tunnelInterior = true;
+  add('c12-tunnel-ceiling-ribs', ringConcrete, Array.from({length: 8}, (_, i) =>
+    box(.61, .012, .020, center, .304, 2.36 + i * .14)), 'facade', [0, .37, .43]);
 
   const bellX = 3.33;
   const bellZ = 1.31;
@@ -200,7 +247,8 @@ export function buildBrasiliaCathedral(ctx: ArchitectureBuilderContext) {
     .rotateY(-.21).translate(bellX, 0, bellZ);
   const bellSeat = box(.699, .059, .065, 0, 1.738, -.119).rotateY(-.21).translate(bellX, 0, bellZ);
   const seatConnection = box(.065, .060, .154, 0, 1.724, -.041).rotateY(-.21).translate(bellX, 0, bellZ);
-  add('c09-campanario-concrete-blade', concrete, [blade, bellSeat, seatConnection], 'structure', annexLift);
+  const towerBladeMesh = add('c09-campanario-concrete-blade', concrete, [blade, bellSeat, seatConnection], 'structure', annexLift);
+  if (towerBladeMesh) towerBladeMesh.userData.towerHeightMetres = 20;
   const hoods: THREE.BufferGeometry[] = [];
   const bells: THREE.BufferGeometry[] = [];
   for (let index = 0; index < 4; index++) {
@@ -221,16 +269,23 @@ export function buildBrasiliaCathedral(ctx: ArchitectureBuilderContext) {
       place(sphere(.009, 0, y - .012, 0, 10, 7)),
       place(box(.016, 1.957 - y - .098, .018, 0, (1.957 + y + .098) / 2, 0)));
   }
-  add('c09-four-open-bell-hoods', concrete, hoods, 'structure', annexLift);
-  add('c09-four-bronze-bells-and-clappers', bronze, bells, 'facade', annexLift, 'accent');
+  const bellHoodMesh = add('c09-four-open-bell-hoods', concrete, hoods, 'structure', annexLift);
+  if (bellHoodMesh) bellHoodMesh.userData.hoodCount = 4;
+  const bellMesh = add('c09-four-bronze-bells-and-clappers', bronze, bells, 'facade', annexLift, 'accent');
+  if (bellMesh) {
+    bellMesh.userData.bellCount = 4;
+    bellMesh.userData.bellDiametersMetres = [.041, .046, .051, .056].map((r) => r * 2 * 12);
+    bellMesh.userData.bellNames = ['Santa Maria', 'Pinta', 'Nina', 'Pilarica'];
+  }
 
   const baptX = -3.16;
-  const baptZ = 2.92;
+  const baptZ = 3.42;
   const bapt = [lathe([[.51, grade], [.66, .339], [.756, .392], [.77, .438], [.734, .489],
     [.60, .537], [.37, .565], [.16, .582], [0, .585]], 0, 0, 0, 64)
     .scale(1.18, 1, .77).rotateY(.23).translate(baptX, 0, baptZ),
   cylinder(.186, .186, .087, baptX + .69, grade + .0435, baptZ + .45, 32)];
-  add('c10-baptistery-low-white-vault-and-rim', concrete, bapt, 'structure', annexLift);
+  const baptisteryMesh = add('c10-baptistery-low-white-vault-and-rim', concrete, bapt, 'structure', annexLift);
+  if (baptisteryMesh) baptisteryMesh.userData.ovalDome = true;
 
   const figures: THREE.BufferGeometry[] = [];
   const supports: THREE.BufferGeometry[] = [];
@@ -238,7 +293,7 @@ export function buildBrasiliaCathedral(ctx: ArchitectureBuilderContext) {
   for (const [index, [offset, z]] of apostleBases.entries()) {
     const x = center + offset;
     const ground = grade + .055;
-    const h = .238 + .009 * index;
+    const h = .208 + .008 * index;
     supports.push(box(.118, .049, .105, x, grade + .0245, z));
     const robe = lathe([[.040, 0], [.033, .056], [.038, .102], [.033, .174], [.022, .203]], x, ground, z, 12);
     figures.push(robe, cylinder(.013, .016, h - .203, x + .003, ground + (.203 + h) / 2 - .009, z, 10),
@@ -247,6 +302,12 @@ export function buildBrasiliaCathedral(ctx: ArchitectureBuilderContext) {
       bar([x + .030, ground + .176, z + .005], [x + .023, ground + .133, z + .035], .024),
       box(.056, .038, .014, x, ground + .130, z + .046));
   }
-  add('c11-four-evangelist-bronze-masses', bronze, figures, 'facade', [0, .27, .46], 'accent');
-  add('c11-evangelist-plinths', concrete, supports, 'facade', [0, .27, .46]);
+  const evangelistMesh = add('c11-four-evangelist-bronze-masses', bronze, figures, 'facade', [0, .27, .46], 'accent');
+  if (evangelistMesh) {
+    evangelistMesh.userData.figureCount = 4;
+    evangelistMesh.userData.leftCount = 3;
+    evangelistMesh.userData.rightCount = 1;
+  }
+  const plinthMesh = add('c11-evangelist-plinths', concrete, supports, 'facade', [0, .27, .46]);
+  if (plinthMesh) plinthMesh.userData.plinthCount = 4;
 }

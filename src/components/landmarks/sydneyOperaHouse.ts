@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ArchitectureBuilderContext } from './architectureBuilders';
-import { bar, box, bunch, footprint, gridSurface, pbrMat, rotate, stone, type Plan, type Point } from './architecturalGeometry';
+import { bar, box, bunch, cylinder, footprint, gridSurface, pbrMat, rotate, sphere, stone, type Plan, type Point } from './architecturalGeometry';
 
 const METERS_PER_UNIT = 22;
 const TILE_MODEL_SIZE = .12 / METERS_PER_UNIT;
@@ -8,7 +8,7 @@ export const SYDNEY_SHELL_SPHERE_RADIUS = 75 / METERS_PER_UNIT;
 const SHELL_THICKNESS = .035;
 const PODIUM_TOP = .475;
 const STAIRS_WIDTH = 100 / METERS_PER_UNIT;
-const MAIN_RIB_ANGLE = THREE.MathUtils.degToRad(3.65);
+export const MAIN_RIB_ANGLE = THREE.MathUtils.degToRad(3.65);
 const PLAN_SCALE = STAIRS_WIDTH / 176;
 const WEST_AXIS = .203;
 const EAST_AXIS = -.218;
@@ -162,13 +162,12 @@ function mount(ctx: ArchitectureBuilderContext, name: string, material: THREE.Ma
   return mesh;
 }
 
-function buildPodium(ctx: ArchitectureBuilderContext) {
+function buildPodium(ctx: ArchitectureBuilderContext, glass: THREE.Material, bronze: THREE.Material) {
   const lift: Point = [0, -.18, 0];
-  const granite = pbrMat(ctx, { color: 0xa18473, roughness: .82, surface: 'masonry', scale: 2.8 });
-  const fascia = pbrMat(ctx, { color: 0x93705b, roughness: .87, surface: 'sandstone', scale: 6 });
+  const granite = pbrMat(ctx, { color: 0x96735a, roughness: .82, surface: 'masonry', scale: 2.8 });
+  const fascia = pbrMat(ctx, { color: 0x7a5c49, roughness: .87, surface: 'sandstone', scale: 6 });
   const water = pbrMat(ctx, { color: 0x183d4c, roughness: .71, surface: 'water', envMapIntensity: .12, specializeSurface: true });
   const dark = stone(ctx, 0x49403a, .90, 0, 'sandstone');
-  const bronze = stone(ctx, 0x655043, .42, .65, 'bronze');
   const seawall = [[1071,605],[1072,485],[1096,492],[1096,205],[1107,193],[1130,193],
     [1154,178],[1184,164],[1220,152],[1251,148],[1280,151],[1304,160],[1328,182],
     [1358,228],[1367,229],[1367,293],[1350,336],[1350,528],[1357,529],[1392,608],
@@ -190,6 +189,7 @@ function buildPodium(ctx: ArchitectureBuilderContext) {
 
   const cladding: THREE.BufferGeometry[] = [];
   const jointParts: THREE.BufferGeometry[] = [];
+  const windowMullions: THREE.BufferGeometry[] = [];
   // The narrow recessed belts are part of the rock-like base, beneath the foyer terraces.
   for (let i=0; i<deck.length; i++) {
     const [x0,z0] = deck[i];
@@ -208,6 +208,8 @@ function buildPodium(ctx: ArchitectureBuilderContext) {
         cladding.push(block(.105,.135),block(.200,.278));
         jointParts.push(box(length/cuts-.0027,.065,.028,0,0,0)
           .rotateY(rotation).translate(x-.018,.1675,z));
+        windowMullions.push(box(.004,.065,.013,0,0,0)
+          .rotateY(rotation).translate(x-.034,.1675,z));
       } else {
         cladding.push(block(.105,belt ? .278 : .43));
       }
@@ -217,10 +219,17 @@ function buildPodium(ctx: ArchitectureBuilderContext) {
       const dx=(x1-x0)/length, dz=(z1-z0)/length;
       const x=(x0+x1)/2+.082*dz, z=(z0+z1)/2-.082*dx;
       jointParts.push(box(length,.039,.033,0,0,0).rotateY(Math.atan2(-dz,dx)).translate(x,.297,z));
+      for (let j=0;j<cuts;j+=3) {
+        const u=(j+.5)/cuts;
+        windowMullions.push(box(.004,.039,.014,0,0,0).rotateY(Math.atan2(-dz,dx))
+          .translate(THREE.MathUtils.lerp(x0,x1,u)+.096*dz,.297,THREE.MathUtils.lerp(z0,z1,u)-.096*dx));
+      }
     }
   }
   mount(ctx,'podium:granite-panels',fascia,cladding,'facade',[0,.175,0]);
-  mount(ctx,'podium:recessed-window-belts',dark,jointParts,'facade',[0,.175,0],'recess');
+  mount(ctx,'podium:recessed-window-belts',glass,jointParts,'facade',[0,.175,0],'glazing');
+  const windowMullionMesh = mount(ctx,'podium:window-belt-mullions',bronze,windowMullions,'facade',[0,.175,0]);
+  if (windowMullionMesh) windowMullionMesh.userData.mullionCount = windowMullions.length;
 
   const northTerraces: THREE.BufferGeometry[]=[];
   const northGlazing: THREE.BufferGeometry[]=[];
@@ -281,11 +290,20 @@ function buildPodium(ctx: ArchitectureBuilderContext) {
   mount(ctx,'podium:monumental-stair-treads',granite,steps,'foundation',[0,-.18,-.28]);
 
   const rails: THREE.BufferGeometry[]=[];
+  const concourseRails: THREE.BufferGeometry[]=[];
   const upperZ=stairHead-landingAfter*going;
   const lowerZ=upperZ-landingDepth;
-  for(const x of [axis-STAIRS_WIDTH/2+.055, axis+STAIRS_WIDTH/2-.055]) {
+  // The split stair is bounded on its outer edges and again along the central
+  // concourse opening, as in the photographs of the monumental steps.
+  const railLines: { x: number; target: THREE.BufferGeometry[] }[] = [
+    { x: axis - STAIRS_WIDTH / 2 + .055, target: rails },
+    { x: axis + STAIRS_WIDTH / 2 - .055, target: rails },
+    { x: axis - passageWidth / 2 - .028, target: concourseRails },
+    { x: axis + passageWidth / 2 + .028, target: concourseRails },
+  ];
+  for (const { x, target } of railLines) {
     for (const height of [.025,.052]) {
-      rails.push(bar([x,PODIUM_TOP+height,stairHead],[x,landingY+height,upperZ],.007,.009),
+      target.push(bar([x,PODIUM_TOP+height,stairHead],[x,landingY+height,upperZ],.007,.009),
         bar([x,landingY+height,upperZ],[x,landingY+height,lowerZ],.007,.009),
         bar([x,landingY+height,lowerZ],[x,baseY+height,stairHead-run],.007,.009));
     }
@@ -295,15 +313,89 @@ function buildPodium(ctx: ArchitectureBuilderContext) {
     ]){
       for(let i=0;i<5;i++){
         const t=i/5;
-        rails.push(box(.010,.061,.010,x,THREE.MathUtils.lerp(startY,endY,t)+.027,THREE.MathUtils.lerp(startZ,endZ,t)));
+        target.push(box(.010,.061,.010,x,THREE.MathUtils.lerp(startY,endY,t)+.027,THREE.MathUtils.lerp(startZ,endZ,t)));
       }
     }
   }
   mount(ctx,'podium:bronze-edge-rails',bronze,rails,'foundation',[0,-.18,-.28]);
+  const concourseRailMesh = mount(ctx,'podium:concourse-edge-rails',bronze,concourseRails,'foundation',[0,-.18,-.28]);
+  if (concourseRailMesh) concourseRailMesh.userData.railLines = 2;
+
+  // A glazed lower foyer closes the deep concourse below the middle stair landing.
+  const lowerEntryZ = upperZ + .035;
+  const lowerEntryTop = landingY - .096;
+  const lowerEntryBottom = baseY + .008;
+  const lowerEntryHeight = lowerEntryTop - lowerEntryBottom;
+  const lowerEntryWidth = STAIRS_WIDTH - .26;
+  const lowerEntryY = (lowerEntryTop + lowerEntryBottom) / 2;
+  const lowerEntryGlass = [
+    box(lowerEntryWidth, lowerEntryHeight, .006, axis, lowerEntryY, lowerEntryZ),
+  ];
+  const lowerEntryRecess = [
+    box(lowerEntryWidth, lowerEntryHeight, .006, axis, lowerEntryY, lowerEntryZ + .028),
+  ];
+  const lowerEntryFrames: THREE.BufferGeometry[] = [];
+  const lowerEntryBays = 32;
+  for (let i = 0; i <= lowerEntryBays; i++) {
+    const x = axis - lowerEntryWidth / 2 + lowerEntryWidth * i / lowerEntryBays;
+    const wide = i % 4 === 0 || Math.abs(x - axis) < .24;
+    lowerEntryFrames.push(box(wide ? .008 : .0045, lowerEntryHeight,
+      wide ? .016 : .012, x, lowerEntryY, lowerEntryZ - .010));
+  }
+  for (const y of [lowerEntryBottom, lowerEntryBottom + .063, lowerEntryTop]) {
+    lowerEntryFrames.push(box(lowerEntryWidth + .012, .007, .016, axis, y, lowerEntryZ - .012));
+  }
+  for (const x of [axis - .24, axis + .24]) {
+    lowerEntryFrames.push(box(.010, lowerEntryHeight, .021, x, lowerEntryY, lowerEntryZ - .015));
+  }
+  for (const x of [axis - .031, axis + .031]) {
+    lowerEntryFrames.push(box(.009, .053, .018, x, lowerEntryBottom + .058, lowerEntryZ - .026));
+  }
+  const lowerEntryMovement: Point = [0, .24, -.33];
+  mount(ctx, 'podium:lower-entry-glazing', glass, lowerEntryGlass, 'facade', lowerEntryMovement, 'glazing');
+  const lowerEntryFrameMesh = mount(ctx, 'podium:lower-entry-frames', bronze, lowerEntryFrames,
+    'facade', lowerEntryMovement);
+  if (lowerEntryFrameMesh) lowerEntryFrameMesh.castShadow = false;
+  mount(ctx, 'podium:lower-entry-recess', dark, lowerEntryRecess, 'facade', lowerEntryMovement, 'recess');
+
+  const lampPositions: Plan[] = [-3.66, -3.20, -2.70, 2.70, 3.20, 3.66].map((offset, i) => [
+    axis + offset,
+    stairHead - run - [.50, .39, .27, .27, .39, .50][i],
+  ]);
+  const lampIron = stone(ctx, 0x303531, .44, .68, 'wroughtIron');
+  const lampGlass = ctx.registerNightGlow(pbrMat(ctx, {
+    color: 0xf2eddf, roughness: .28, clearcoat: .45, clearcoatRoughness: .2,
+    surface: 'glazedCeramic', specializeSurface: true,
+  }), 0xffd995, 1.65, .035);
+  makeForecourtLamps(ctx, lampIron, lampGlass, lampPositions);
+}
+
+function makeForecourtLamps(ctx: ArchitectureBuilderContext, metal: THREE.Material,
+  globeMaterial: THREE.Material, positions: Plan[]) {
+  const posts: THREE.BufferGeometry[] = [];
+  const globes: THREE.BufferGeometry[] = [];
+  const baseY = .105;
+  for (const [x, z] of positions) {
+    posts.push(
+      cylinder(.013, .010, .012, x, baseY, z, 12),
+      cylinder(.008, .0055, .184, x, baseY + .010, z, 10),
+      cylinder(.006, .008, .020, x, baseY + .188, z, 10),
+    );
+    globes.push(sphere(.027, x, baseY + .229, z, 16, 10));
+  }
+  const movement: Point = [0, .17, -.22];
+  const postMesh = mount(ctx, 'podium:globe-lamp-posts', metal, posts, 'facade', movement);
+  if (postMesh) postMesh.castShadow = false;
+  const globeMesh = mount(ctx, 'podium:globe-lamp-globes', globeMaterial, globes, 'facade', movement);
+  if (globeMesh) {
+    globeMesh.castShadow = false;
+    globeMesh.receiveShadow = false;
+    globeMesh.userData.globeCount = positions.length;
+  }
 }
 
 function makePanelRoof(ctx: ArchitectureBuilderContext, ceramic: THREE.Material, concrete: THREE.Material,
-  tiles: THREE.Material, def: ShellDefinition, halves: ShellHalf[], movement: Point) {
+  capMaterial: THREE.Material, def: ShellDefinition, halves: ShellHalf[], movement: Point) {
   const positive = halves[1];
   const tilePanels = halves.map((half,index) => {
     // Arc-distance UV along each generating rib and across the local roof.
@@ -337,18 +429,31 @@ function makePanelRoof(ctx: ArchitectureBuilderContext, ceramic: THREE.Material,
   const edges=halves.flatMap((half)=>[0,1].map((v)=>
     surface(26,1,(u,t)=>pointOnHalf(def,half,u,v,-SHELL_THICKNESS*t))));
   mount(ctx,`${def.id}:edge-band`,concrete,edges,'structure',movement);
-  // The ridge is shared by the two mirrored halves.
-  const caps=[];
-  for(let i=0;i<30;i++){
-    caps.push(bar(coordinates(pointOnHalf(def,positive,1,i/30,.002)),
-      coordinates(pointOnHalf(def,positive,1,(i+1)/30,.002)),.012,.014));
-  }
-  mount(ctx,`${def.id}:ridge-closure`,tiles,caps,'crown',movement);
+  // A continuous folded tile cap follows the shared ridge instead of a row of chunky blocks.
+  const ridgeCenter = toWorld(def, positive.center.clone());
+  const ridgeProfile = [-1, -.52, 0, .52, 1];
+  const cap = surface(32, 4, (u, v) => {
+    const t = THREE.MathUtils.clamp(u, 0, 1);
+    const p = pointOnHalf(def, positive, 1, t);
+    const before = pointOnHalf(def, positive, 1, Math.max(0, t - .004));
+    const after = pointOnHalf(def, positive, 1, Math.min(1, t + .004));
+    const tangent = after.sub(before).normalize();
+    const normal = p.clone().sub(ridgeCenter).normalize();
+    const across = tangent.clone().cross(normal).normalize();
+    const k = ridgeProfile[Math.round(v * (ridgeProfile.length - 1))];
+    const side = Math.abs(k);
+    const lift = side === 0 ? .015 : side < 1 ? .011 : -.003;
+    return p.clone().addScaledVector(across, k * .015).addScaledVector(normal, lift);
+  });
+  mount(ctx,`${def.id}:ridge-closure`,capMaterial,[faceToward(cap,
+    pointOnHalf(def,positive,1,.5).sub(ridgeCenter))],'crown',movement);
 }
 
-function makeRibs(ctx: ArchitectureBuilderContext, material: THREE.Material, def: ShellDefinition,
-  halves: ShellHalf[], movement: Point) {
+function makeRibs(ctx: ArchitectureBuilderContext, material: THREE.Material, seamMaterial: THREE.Material,
+  def: ShellDefinition, halves: ShellHalf[], movement: Point) {
   const ribs: THREE.BufferGeometry[]=[];
+  const seams: THREE.BufferGeometry[]=[];
+  let seamBands = 0;
   for (const half of halves) {
     const pole=pointOnHalf(def,half,0,0);
     const center=toWorld(def,half.center.clone());
@@ -391,50 +496,80 @@ function makeRibs(ctx: ArchitectureBuilderContext, material: THREE.Material, def
           return row[v===0 ? edge : (edge+1)%corners];
         }));
       }
+      // Tiles are divided into glossy lids edged with matte cover tiles; the
+      // visible joints follow the same radiating rib lines as the structure.
+      const seamSegments = 16;
+      const seamHalfWidth = .0022;
+      const seam = surface(seamSegments, 1, (u, w) => {
+        const p = pointOnHalf(def, half, .06 + .94 * u, v, .0016);
+        const radial = p.clone().sub(center).normalize();
+        const tangentAcross = across.clone().addScaledVector(radial, -across.dot(radial)).normalize();
+        return p.addScaledVector(tangentAcross, (w === 0 ? -1 : 1) * seamHalfWidth);
+      });
+      seams.push(faceToward(seam, pointOnHalf(def, half, .5, v).sub(center)));
+      seamBands++;
     }
   }
   const mesh=mount(ctx,`${def.id}:ribs`,material,ribs,'structure',movement);
   if(mesh) mesh.castShadow=false;
+  const seamMesh=mount(ctx,`${def.id}:tile-lid-seams`,seamMaterial,seams,'crown',movement);
+  if(seamMesh){
+    seamMesh.castShadow=false;
+    seamMesh.userData.seamBands = seamBands;
+  }
 }
 
 function louvreProfile(def: ShellDefinition, half: ShellHalf, u: number) {
-  const top=pointOnHalf(def,half,u,0,-.040);
-  top.z-=.064;
+  // The louvre starts behind the lip, on a second rib line under the shell.
+  const top=pointOnHalf(def,half,u,.24,-SHELL_THICKNESS);
   const baseY=Math.min(top.y-.001,PODIUM_TOP+.015);
   const bottom=new THREE.Vector3(top.x,THREE.MathUtils.lerp(top.y,baseY,.33),top.z-.16);
   return {top,bottom};
 }
 
-function makeSideShells(ctx: ArchitectureBuilderContext, ceramic: THREE.Material, concrete: THREE.Material,
-  fore: ShellDefinition, aft: ShellDefinition, movement: Point, backToBack: boolean) {
+function makeSideShells(ctx: ArchitectureBuilderContext, ceramic: THREE.Material,
+  fore: ShellDefinition, aft: ShellDefinition, halves: ShellHalf[], movement: Point, backToBack: boolean) {
   const cladding: THREE.BufferGeometry[]=[];
-  const seams: THREE.BufferGeometry[]=[];
-  for(const side of [-1,1] as const){
-    const lower=fitHalf(fore,side);
-    const upper=fitHalf(aft,side);
-    // Interpolate the connecting edge traces. The surveyed D/G panel boundaries
-    // are unavailable, so this is a continuous exterior envelope through the valley.
+  const lowerHalves=[fitHalf(fore,-1),fitHalf(fore,1)];
+  const lowerCenters=lowerHalves.map((half)=>toWorld(fore,half.center.clone()));
+  const upperCenters=halves.map((half)=>toWorld(aft,half.center.clone()));
+  const louvreJoin=louvreProfile(aft,halves[0],1).bottom.lerp(louvreProfile(aft,halves[1],1).bottom,.5);
+  louvreJoin.y-=.009;
+  louvreJoin.z-=.015;
+  for (const [i,upper] of halves.entries()) {
+    const lower=lowerHalves[i];
     const bounds=(u:number)=>[
-      pointOnHalf(fore,lower,.04+.96*u,1,-.003),
-      backToBack ? pointOnHalf(aft,upper,.04+.96*u,1,-.028) :
-        louvreProfile(aft,upper,.12+.81*u).bottom.add(new THREE.Vector3(0,-.009,-.015)),
+      pointOnHalf(fore,lower,.04+.96*u,1,backToBack ? .004 : -.003*(1-u)),
+      backToBack ? pointOnHalf(aft,upper,.04+.96*u,1,.003) :
+        louvreProfile(aft,upper,.12+.88*u).bottom.add(new THREE.Vector3(0,-.009,-.015))
+          .lerp(louvreJoin,THREE.MathUtils.smoothstep(u,.9,1)),
     ] as const;
-    cladding.push(faceToward(surface(26,9,(u,v)=>{
+    const transition=(u:number,v:number)=>{
       const [a,b]=bounds(u);
-      return a.lerp(b,v).add(new THREE.Vector3(0,-Math.sin(Math.PI*v)*.070*u,0));
-    },(u,v)=>{
+      const point=a.lerp(b,v);
+      const betweenEdges=Math.sin(Math.PI*v);
+      if(backToBack) {
+        const center=lowerCenters[i].clone().lerp(upperCenters[i],.5);
+        const outward=point.clone().sub(center).normalize();
+        point.addScaledVector(outward,betweenEdges*.022);
+        return point;
+      }
+      // Keep both attachment curves. The exposed skirt lifts above the
+      // podium, and the tiles return inward and down above its opening.
+      const aboveSkirt=THREE.MathUtils.smoothstep(u,0,.38);
+      const skirtLift=.13*THREE.MathUtils.smoothstep(v,0,.28)*THREE.MathUtils.smoothstep(1-v,0,.28);
+      const hallAxis=THREE.MathUtils.lerp(fore.tip[0],aft.tip[0],v);
+      point.x=THREE.MathUtils.lerp(point.x,hallAxis,betweenEdges*THREE.MathUtils.lerp(.34,.42,aboveSkirt));
+      point.y+=THREE.MathUtils.lerp(skirtLift,-.24*betweenEdges,aboveSkirt);
+      return point;
+    };
+    cladding.push(faceToward(surface(26,backToBack ? 9 : 12,transition,(u,v)=>{
       const [a,b]=bounds(u);
       return [a.distanceTo(bounds(0)[0])/TILE_MODEL_SIZE,
         v*a.distanceTo(b)/TILE_MODEL_SIZE];
     }),new THREE.Vector3(0,1,0)));
-    for(const v of [0,1]){
-      for(let i=0;i<18;i++){
-        seams.push(bar(coordinates(bounds(i/18)[v]),coordinates(bounds((i+1)/18)[v]),.021,.026));
-      }
-    }
   }
   mount(ctx,`${aft.id}:side-shells`,ceramic,cladding,'crown',movement);
-  mount(ctx,`${aft.id}:side-shell-edges`,concrete,seams,'structure',movement);
 }
 
 function makeSillEnclosures(ctx: ArchitectureBuilderContext, dark: THREE.Material,
@@ -449,32 +584,35 @@ function makeSillEnclosures(ctx: ArchitectureBuilderContext, dark: THREE.Materia
 }
 
 // The profile is shared by the glazing, its steel mullions and sill rails.
+function openingProfile(def: ShellDefinition, half: ShellHalf, isLouvre: boolean) {
+  const face = def.facade === 'entry' ? -1 : 1;
+  return (u: number, t: number) => {
+    if (isLouvre) {
+      const { top, bottom } = louvreProfile(def, half, u);
+      return top.lerp(bottom, t);
+    }
+    const top = pointOnHalf(def, half, u, 0, -.040);
+    top.z -= .093 * face;
+    const baseY = Math.min(top.y - .001, PODIUM_TOP + .015);
+    const height = Math.max(0, top.y - baseY);
+    const upperKnee = top.clone().add(new THREE.Vector3(0, -height / 3, 0));
+    const lowerKnee = upperKnee.clone().add(new THREE.Vector3((top.x - def.tip[0]) * .09, -height / 3, face * .16 * u));
+    const bottom = new THREE.Vector3(lowerKnee.x, baseY, top.z + face * (.07 + .29 * u));
+    if (t <= 1 / 3) return top.lerp(upperKnee, t * 3);
+    if (t <= 2 / 3) return upperKnee.lerp(lowerKnee, t * 3 - 1);
+    return lowerKnee.lerp(bottom, t * 3 - 2);
+  };
+}
+
 function makeOpening(
   ctx: ArchitectureBuilderContext, def: ShellDefinition, halves: ShellHalf[],
-  glass: THREE.Material, bronze: THREE.Material, dark: THREE.Material, concrete: THREE.Material,
+  glass: THREE.Material, louvreGlass: THREE.Material, bronze: THREE.Material,
+  louvreBronze: THREE.Material, dark: THREE.Material, concrete: THREE.Material,
 ) {
   const movement: Point = [def.tip[0]*.07,.28,def.facade==='entry' ? -.34 : .32];
   const isLouvre = def.facade==='louvre';
   const face = def.facade==='entry' ? -1 : 1;
-  const profiles=halves.map((half)=>{
-    const at=(u:number,t:number)=>{
-      if(isLouvre) {
-        const {top,bottom}=louvreProfile(def,half,u);
-        return top.lerp(bottom,t);
-      }
-      const top=pointOnHalf(def,half,u,0,-.040);
-      top.z-=.093*face;
-      const baseY=Math.min(top.y-.001,PODIUM_TOP+.015);
-      const height=Math.max(0,top.y-baseY);
-      const upperKnee=top.clone().add(new THREE.Vector3(0,-height/3,0));
-      const lowerKnee=upperKnee.clone().add(new THREE.Vector3((top.x-def.tip[0])*.09,-height/3,face*.16*u));
-      const bottom=new THREE.Vector3(lowerKnee.x,baseY,top.z+face*(.07+.29*u));
-      if(t<=1/3) return top.lerp(upperKnee,t*3);
-      if(t<=2/3) return upperKnee.lerp(lowerKnee,t*3-1);
-      return lowerKnee.lerp(bottom,t*3-2);
-    };
-    return at;
-  });
+  const profiles = halves.map((half) => openingProfile(def, half, isLouvre));
   const subdivisions = isLouvre?32:20;
   const glassParts=profiles.map((p)=>faceToward(surface(subdivisions,isLouvre ? 1 : 3,(u,v)=>
     p(u,v).add(new THREE.Vector3(0,0,isLouvre ? -.036*face : 0))),
@@ -495,9 +633,9 @@ function makeOpening(
           steel.push(bar(coordinates(a.add(rear)),coordinates(b.add(rear)),.005,.026));
         }
         if(i%3===0){
-          const a=at(u,0);
-          const b=a.clone().add(new THREE.Vector3(0,-.032,-face*.105));
-          corbels.push(bar(coordinates(a),coordinates(b),.043,.046));
+          const a=at(u,0).add(new THREE.Vector3(0,-.024,-face*.026));
+          const b=a.clone().add(new THREE.Vector3(0,-.024,-face*.075));
+          corbels.push(bar(coordinates(a),coordinates(b),.043,.040));
         }
       }
     }
@@ -509,13 +647,74 @@ function makeOpening(
     }
   }
   const mesh=mount(ctx,`${def.id}:${isLouvre?'recessed-louvre':'glass'}`,
-    isLouvre?dark:glass,glassParts,'facade',movement,isLouvre?'recess':'glazing');
+    isLouvre?louvreGlass:glass,glassParts,'facade',movement,isLouvre?'recess':'glazing');
   if(mesh){mesh.castShadow=false;mesh.receiveShadow=isLouvre;}
-  const trim=mount(ctx,`${def.id}:${isLouvre?'louvre-fins':'mullions'}`,bronze,frame,'facade',movement);
-  if(trim)trim.castShadow=false;
+  const trim=mount(ctx,`${def.id}:${isLouvre?'louvre-fins':'mullions'}`,
+    isLouvre?louvreBronze:bronze,frame,'facade',movement);
+  if(trim) {
+    trim.castShadow=false;
+    if (isLouvre) trim.userData.finCount = subdivisions * 2;
+  }
   const mullions=mount(ctx,`${def.id}:internal-steel-mullions`,dark,steel,'facade',movement);
   if(mullions)mullions.castShadow=false;
   mount(ctx,`${def.id}:glazing-corbels`,concrete,corbels,'facade',movement);
+}
+
+function makeEntryDoorFrames(ctx: ArchitectureBuilderContext, def: ShellDefinition,
+  halves: ShellHalf[], bronze: THREE.Material) {
+  if (def.facade !== 'entry') return;
+  const movement: Point = [def.tip[0] * .07, .28, -.34];
+  const frames: THREE.BufferGeometry[] = [];
+  const frameOffset = new THREE.Vector3(0, 0, -.012);
+  const hardwareOffset = new THREE.Vector3(0, 0, -.021);
+  const doorStart = .79;
+  const doorEnd = .996;
+  const doorHead = .80;
+  const transom = .676;
+  const sill = .988;
+  const bays = 4;
+  for (const half of halves) {
+    const at = openingProfile(def, half, false);
+    for (let i = 0; i <= bays; i++) {
+      const u = THREE.MathUtils.lerp(doorStart, doorEnd, i / bays);
+      frames.push(bar(
+        coordinates(at(u, transom).add(frameOffset)),
+        coordinates(at(u, sill).add(frameOffset)),
+        i === 0 || i === bays ? .0075 : .0045,
+        .009,
+      ));
+    }
+    for (const t of [transom, doorHead, sill]) {
+      frames.push(bar(
+        coordinates(at(doorStart, t).add(frameOffset)),
+        coordinates(at(doorEnd, t).add(frameOffset)),
+        t === sill ? .0075 : .006,
+        .011,
+      ));
+    }
+    for (let i = 0; i < bays; i++) {
+      const u = THREE.MathUtils.lerp(doorStart, doorEnd, (i + .5) / bays);
+      frames.push(bar(
+        coordinates(at(u, .875).add(hardwareOffset)),
+        coordinates(at(u, .945).add(hardwareOffset)),
+        .006,
+        .014,
+      ));
+      for (const t of [.886, .934]) {
+        frames.push(bar(
+          coordinates(at(u, t).add(hardwareOffset)),
+          coordinates(at(u - .012, t).add(hardwareOffset)),
+          .0035,
+          .0055,
+        ));
+      }
+    }
+  }
+  const mesh = mount(ctx, `${def.id}:entry-door-frames`, bronze, frames, 'facade', movement);
+  if (mesh) {
+    mesh.castShadow = false;
+    mesh.userData.doorLeaves = halves.length * bays;
+  }
 }
 
 function makeSydneyTileTextures(ctx: ArchitectureBuilderContext) {
@@ -525,8 +724,8 @@ function makeSydneyTileTextures(ctx: ArchitectureBuilderContext) {
   const colorData = new Uint8Array(size * size * 4);
   const normalData = new Uint8Array(size * size * 4);
   const roughnessData = new Uint8Array(size * size * 4);
-  const seam = 0.045;
-  const bevel = 0.12;
+  const seam = 0.060;
+  const bevel = 0.16;
   const tileVariation = (x: number, y: number) => {
     const value = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
     return value - Math.floor(value);
@@ -542,10 +741,10 @@ function makeSydneyTileTextures(ctx: ArchitectureBuilderContext) {
       const bevelT = THREE.MathUtils.clamp(edge / bevel, 0, 1);
       const seamT = 1 - THREE.MathUtils.smoothstep(edge, seam * 0.35, seam);
       const variation = tileVariation(tileX, tileY);
-      const glossy = tileY !== 0 && tileY !== tileCount - 1;
-      const body = 232 + variation * 14 + bevelT * 10;
+      const glossy = (tileX + tileY) % 2 === 0;
+      const body = (glossy ? 242 : 215) + variation * 10 + bevelT * 7;
       const tone = Math.round(
-        THREE.MathUtils.clamp(body - seamT * 62, 0, 255),
+        THREE.MathUtils.clamp(body - seamT * 78, 0, 255),
       );
       const index = (y * size + x) * 4;
       colorData[index] = tone;
@@ -566,7 +765,7 @@ function makeSydneyTileTextures(ctx: ArchitectureBuilderContext) {
       normalData[index + 2] = Math.round((inverseLength * 0.5 + 0.5) * 255);
       normalData[index + 3] = 255;
       const roughness = Math.round(
-        255 * THREE.MathUtils.clamp((glossy ? 0.56 : 0.94) + seamT * 0.06, 0, 1),
+        255 * THREE.MathUtils.clamp((glossy ? 0.34 : 0.86) + seamT * 0.08, 0, 1),
       );
       roughnessData[index] = roughness;
       roughnessData[index + 1] = roughness;
@@ -622,32 +821,41 @@ export function buildSydneyOperaHouse(ctx: ArchitectureBuilderContext) {
   ceramic.map = tileTextures.color;
   ceramic.normalMap = tileTextures.normalMap;
   ceramic.roughnessMap = tileTextures.roughnessMap;
-  ceramic.normalScale.set(.34,.34);
+  ceramic.normalScale.set(.42,.42);
   const concrete = stone(ctx, 0xc6baaa, .75, 0, 'sandstone');
   concrete.side = THREE.DoubleSide;
   const trim = stone(ctx, 0xc9c1b3, .61, .11, 'masonry');
   const bronze = stone(ctx, 0x57483b, .32, .55, 'bronze');
+  const louvreBronze = stone(ctx, 0x44564f, .34, .62, 'bronze');
   const dark = stone(ctx, 0x2b2825, .88, 0, 'sandstone');
   dark.side = THREE.DoubleSide;
   const glass = ctx.registerNightGlow(pbrMat(ctx,{
-    color:0x33483d, roughness:.19, metalness:.13, clearcoat:.66, clearcoatRoughness:.15,
+    color:0x2e2b27, roughness:.19, metalness:.13, clearcoat:.66, clearcoatRoughness:.15,
     side:THREE.DoubleSide, transparent:true, opacity:.90, surface:'architecturalGlass',
     specializeSurface:true,
   }),0xffc376,.58,0);
   glass.depthWrite=false;
+  const louvreGlass = ctx.registerNightGlow(pbrMat(ctx, {
+    color: 0x173b37, roughness: .27, metalness: .18, clearcoat: .74, clearcoatRoughness: .14,
+    side: THREE.DoubleSide, transparent: true, opacity: .94, surface: 'architecturalGlass',
+    specializeSurface: true,
+  }), 0xffc97d, .42, .025);
+  louvreGlass.depthWrite = false;
 
-  buildPodium(ctx);
+  buildPodium(ctx, glass, bronze);
+  const tileSeam = stone(ctx, 0x6a5a4b, .68, .06, 'masonry');
   const prepared = SYDNEY_SHELLS.map((def)=>({
     def, halves:[fitHalf(def,-1),fitHalf(def,1)],
   }));
   for(const [index,{def,halves}] of prepared.entries()) {
     const movement: Point = [def.tip[0]*.18,.64+.043*index,(def.tip[1]-def.spring)*.17];
     makePanelRoof(ctx,ceramic,concrete,trim,def,halves,movement);
-    makeRibs(ctx,concrete,def,halves,movement);
-    makeOpening(ctx,def,halves,glass,bronze,dark,concrete);
+    makeRibs(ctx,concrete,tileSeam,def,halves,movement);
+    makeOpening(ctx,def,halves,glass,louvreGlass,bronze,louvreBronze,dark,concrete);
+    makeEntryDoorFrames(ctx,def,halves,bronze);
     makeSillEnclosures(ctx,dark,def,halves,movement);
     if (def.facade!=='foyer') {
-      makeSideShells(ctx,ceramic,concrete,prepared[index-1].def,def,movement,def.facade==='entry');
+      makeSideShells(ctx,ceramic,prepared[index-1].def,def,halves,movement,def.facade==='entry');
     }
     const feet=halves.flatMap((half)=>{
       const base=toWorld(def,half.spring.clone());

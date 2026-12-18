@@ -92,7 +92,7 @@ engine:
 - 祈谷坛三层台面按直径 90.3、79.3、68.2 米及总高 5.2 米取比例。钟楼的钟面中心按离地约 55 米定位，上方留出独立钟室。[北京市公园管理中心](https://gygl.beijing.gov.cn/mlgy/mlgy_gyjg01/201912/t20191211_1048233.html) · [英国议会钟塔资料](https://www.parliament.uk/globalassets/documents/commons-information-office/big-ben.pdf)
 - 八座更新建筑参考 [埃菲尔铁塔官方数据](https://www.toureiffel.paris/en/the-monument/key-figures)、[泰姬陵资料](https://whc.unesco.org/en/list/252)、[悉尼歌剧院球面壳体](https://www.sydneyoperahouse.com/our-story/the-spherical-solution)、[胡夫金字塔资料](https://egymonuments.gov.eg/monuments/the-great-pyramid/)、[斗兽场南侧遗址资料](https://colosseo.it/en/southern-ambulatories/)、[帕特农神庙保护委员会档案](https://www.ysma.gr/en/monuments/parthenon/)、[SOM 哈利法塔项目资料](https://www.som.com/projects/burj-khalifa/)和[帝国大厦官方建筑资料](https://www.esbnyc.com/about/architecture-design)。古迹按今日可辨认的外形重建，金字塔内部按剖面示意。
 - 天坛祈年殿和金阁寺参照[联合国教科文组织的祈年殿照片](https://whc.unesco.org/en/documents/209077)和[金阁寺各层的建筑资料](https://kinkakuji.org/en/golden-pavilion/)。
-- 悉尼歌剧院取 1973 年竣工外观，按保护管理计划图 1.2、1.7、1.8 校准两厅收拢轴线、Bennelong、台基和南阶。两厅各四个主壳轮廓，餐厅两个。侧壳、百叶、玻璃、托肘和放射肋独立表达。主壳以约 75 m 球面拟合，程序化 UV 表现 120 mm 瓷砖和近似砖盖拼接。主体轮廓依据施工与实景资料，逐壳坐标、幕墙分格和踏步级数仍有估算。悉尼单独启用近距避让与平移，六个导览点可直接观察关键细部。前后对照保存在本地。 [悉尼歌剧院史料](artifacts/landmarks/research/sydney-opera/README.md)
+- 悉尼歌剧院取 1973 年竣工外观，按保护管理计划图 1.2、1.7、1.8 校准两厅收拢轴线、Bennelong、台基和南阶。两厅各四个主壳轮廓，餐厅两个。主壳以约 75 m 球面拟合；程序化砖面按 120 mm 网格交替表现亮釉与哑光菱格，连续折板脊盖随壳脊收束。两厅中间百叶退入壳缘，以深青玻璃、青铜色竖片和露出的壳底分层；相邻侧壳抬檐收口并保持整片连续，不再叠放粗接缝条。南入口补出青铜门扇与拉手，阶下凹口以通高玻璃门厅封合，台基条窗带改用玻璃与竖梃，南阶前庭布置六座球形灯柱并在夜色中发光。逐壳坐标、幕墙分格、踏步级数、门扇及灯柱数量与间距仍为图纸或照片估算。悉尼单独启用近距避让与平移，六个导览点可直接观察关键细部，十二项专项测试覆盖几何、材质与交互结构。 [悉尼歌剧院史料](artifacts/landmarks/research/sydney-opera/README.md)
 
 - 比萨斜塔以加固后的钟楼为范围。按激光剖面校准逐层倾角，重建带进深的六层外廊、开敞钟室和首层入口。库库尔坎神庙按修复后地上遗址建模，四向踏步通向收分顶殿，北端保留带眼窝、牙列、舌石与羽领的蛇首。两栋共用现有材质与拆解，近景相机按各自外形限制穿模。构件证据、待核部位与浏览器复拍记录见 [世界建筑资料与复验](artifacts/landmarks/README.md)。
 - 白宫、巴西利亚大教堂和杰内大清真寺分别按官邸北南门廊与开放柱廊、16 根混凝土柱与内外玻璃、三塔东墙和西内院分件。白宫主楼使用 11 开间和 6-over-6 窗；杰内补出圆钝土锥、东墙与侧墙 toron。近景取景点对准窗洞、下沉暗廊和外伸棕榈木，不同年代的照片使用范围见 [世界建筑资料与复验](artifacts/landmarks/README.md)。
@@ -137,4 +137,4 @@ engine:
 
 - 新增中美 20 座地标依据公开尺寸和实景分件建模，建筑介绍附有各自的资料入口。每座设四个结构观察点，并支持分层拆解、三种显示模式和日照、黄昏、夜色三档光照。
 - 中美组近景修订覆盖传统屋面的檐脊与瓦垄交接、承启楼上层窗洞、现代建筑的幕墙与桁架、纪念建筑的石雕以及流水别墅的混凝土和熊溪。雕塑细节、幕墙逐片分格和局部地形采用几何近似。日照全景、反向、俯视和四组观察点原图保存在本地 `artifacts/landmarks/local/china-us-closeup/`。
-
+- 2026-12-18 现实细节轮为 46 栋各新增 14–23 项独立细节测试（共 805 项），按仓库实景与官方来源修正栏板/柱网、窗制、屋顶与塔冠、立面雕饰、门廊与基座等差异；逐栋修复记录与余项见 [现实建筑细节专项总表](artifacts/landmarks/FIDELITY-2026-12-18.md)。

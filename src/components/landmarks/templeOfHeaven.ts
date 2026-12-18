@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ArchitectureBuilderContext, ArchLayer } from './architectureBuilders';
-import { bar, box, bunch, cylinder, footprint, lathe, relief, sphere, stone } from './architecturalGeometry';
+import { bar, box, bunch, cylinder, frameWithHole, lathe, relief, sphere, stone } from './architecturalGeometry';
 
 const UNIT = 10.36 / 90.3;
 const TAU = Math.PI * 2;
@@ -8,7 +8,60 @@ const ALTAR_TOP = 5.2 * UNIT;
 const HALL_TOP = 36.8 * UNIT;
 const STAIRS = 8;
 const TREADS = 9;
+// 宝顶顶面至瓦面收口约 5 米，与实景中宝顶/上檐宽度约 0.2 的比例吻合；
+// 屋顶总高仍止于 36.8 m 的官方通高，因此把多出的高度从上层攒尖屋顶让给宝顶。
+const FINIAL_HEIGHT = .50;
+// 北京市文物局资料：祈谷坛“每层栏板数均为一百零八块”。八出陛把每层分成八段，
+// 108 = 4×14 + 4×13（正方向四段 14 块，斜向四段 13 块）。
+const RAIL_PANELS = 108;
+const BAYS_PER_SIDE = [14, 13, 14, 13, 14, 13, 14, 13];
+const POST_HEAD_MOTIFS = ['cloud', 'phoenix', 'dragon'];
+const DRAIN_HEAD_MOTIFS = ['cloud', 'phoenix', 'dragon'];
+const DANBI_MOTIFS = ['clouds', 'phoenixes', 'dragons'];
 type Batch = THREE.BufferGeometry[];
+
+// 栏板云纹：一个扁平的如意云头，用于望柱之间的透空与浅浮雕。
+function cloudPlan(): [number, number][] {
+  return [
+    [-1, -.2], [-.62, .34], [-.16, .26], [.08, .56], [.52, .42], [1, -.1],
+    [.56, -.36], [.1, -.44], [-.36, -.3], [-.72, -.42],
+  ];
+}
+
+function ellipsoid(
+  rx: number, ry: number, rz: number, x: number, y: number, z: number,
+  widthSegments = 6, heightSegments = 4,
+) {
+  return new THREE.SphereGeometry(1, widthSegments, heightSegments).scale(rx, ry, rz).translate(x, y, z);
+}
+
+// 望柱头三层各一套轮廓：下层朵云、中层凤首、上层盘龙，顶端高度逐层抬升。
+const POST_HEAD_PROFILES: [number, number][][] = [
+  [[.027, 0], [.031, .014], [.019, .034], [.014, .045], [.001, .052]],
+  [[.026, 0], [.029, .016], [.014, .042], [.019, .056], [.005, .082], [.001, .090]],
+  [[.026, 0], [.030, .018], [.024, .036], [.022, .054], [.012, .072], [.001, .096]],
+];
+
+// 望柱下排水嘴：下层朵云、中层凤首、上层螭首（龙头），三层轮廓各不相同。
+function drainHeadPlan(lip: number, tier: number): [number, number][] {
+  if (tier === 2) {
+    return [
+      [-lip, 0], [lip, 0], [lip * .94, lip * .86], [lip * .62, lip * 1.2],
+      [lip * .5, lip * 1.62], [lip * .2, lip * 1.25], [-lip * .08, lip * 1.72],
+      [-lip * .3, lip * 1.16], [-lip * .72, lip * 1.0], [-lip, lip * .5],
+    ];
+  }
+  if (tier === 1) {
+    return [
+      [-lip, 0], [lip, 0], [lip * .8, lip * .84], [lip * .32, lip * 1.16],
+      [lip * .08, lip * 1.62], [-lip * .28, lip * 1.2], [-lip * .84, lip * .92], [-lip, lip * .4],
+    ];
+  }
+  return [
+    [-lip, 0], [lip, 0], [lip * .9, lip * .96], [lip * .46, lip * 1.24],
+    [0, lip * 1.36], [-lip * .46, lip * 1.24], [-lip * .9, lip * .96],
+  ];
+}
 
 export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
   const marble = stone(ctx, 0xd0c4ac, .77, 0, 'masonry');
@@ -41,33 +94,36 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
       [r - .017, h], [.001, h],
     ], 0, base, 0, 192);
     add(`c01-platform-${i + 1}`, [plinth], marble, 'foundation', -.22 + i * .10);
-    if (i === 2) {
-      const south: [number, number][] = Array.from({ length: 65 }, (_, j) => {
-        const theta = Math.PI * j / 64;
-        return [(r - .08) * Math.cos(theta), (r - .08) * Math.sin(theta)];
-      });
-      add('c01-south-square-brick-paving', [footprint(south, top + .0005, .002)], brick, 'foundation', -.02);
-    }
+    // 乾隆朝坛面满铺金砖：三层各有一圈完整的砖环，不是只铺南半圈。
+    const pavingInner = i === 2 ? 1.60 : [79.3, 68.2][i] * UNIT / 2 + .012;
+    const pavingOuter = r - .058;
+    const brickRing = add(`c01-gold-brick-paving-${i + 1}`, [lathe([
+      [pavingInner, 0], [pavingOuter, 0], [pavingOuter, .0016], [pavingInner, .0016], [pavingInner, 0],
+    ], 0, top + .0008, 0, 160)], brick, 'foundation', -.02 + i * .10);
+    if (brickRing) brickRing.userData = {
+      fullCircle: true, innerRadius: pavingInner, outerRadius: pavingOuter, tier: i + 1,
+    };
 
     const posts: Batch = [];
     const rails: Batch = [];
     const drains: Batch = [];
+    const carvings: Batch = [];
     const railR = r - .06;
     for (let side = 0; side < STAIRS; side++) {
       const start = side * TAU / STAIRS + Math.asin(stairHalfWidth(side) / railR);
       const end = (side + 1) * TAU / STAIRS - Math.asin(stairHalfWidth(side + 1) / railR);
-      const bays = [6, 5, 4][i];
+      const bays = BAYS_PER_SIDE[side];
       const pitch = (end - start) / bays;
       for (let j = 0; j <= bays; j++) {
         const angle = start + j * pitch;
         const x = railR * Math.sin(angle);
         const z = railR * Math.cos(angle);
         posts.push(box(.047, .128, .046, 0, top + .064, railR).rotateY(angle));
-        posts.push(lathe([[.026, 0], [.030, .011], [.021, .028], [[.016, .013, .010][i], .038]],
-          x, top + .128, z, 10));
+        // 上层望柱盘龙、中层翔凤、下层朵云：三层望柱头用不同的曲线轮廓与高度区分。
+        posts.push(lathe(POST_HEAD_PROFILES[i], x, top + .128, z, 8));
         const lip = [.019, .022, .027][i];
         drains.push(box(.034, .028, .142, 0, top - .046, r + .023).rotateY(angle));
-        drains.push(relief([[-lip, 0], [lip, 0], [lip * .88, lip * 1.12], [0, lip * 1.45], [-lip * .74, lip]],
+        drains.push(relief(drainHeadPlan(lip, i),
           .033).translate(0, top - .058, r + .080).rotateY(angle));
         if (j === bays) continue;
         const mid = angle + pitch / 2;
@@ -77,9 +133,13 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
           box(span, .027, .039, 0, top + .014, chord).rotateY(mid),
           box(span - .018, .057, .026, 0, top + .055, chord).rotateY(mid),
           box(span, .023, .040, 0, top + .119, chord).rotateY(mid),
-          box(.023, .050, .027, -span * .37, top + .095, chord).rotateY(mid),
-          box(.023, .050, .027, span * .37, top + .095, chord).rotateY(mid),
         );
+        // 每块栏板的浅浮雕云头 + 寻杖下一朵透空云纹，均随柱网角度逐块旋转。
+        const reliefWidth = Math.min(span * .52, .13);
+        carvings.push(relief(cloudPlan().map(([x, y]) => [x * reliefWidth / 2, y * .021] as [number, number]), .004)
+          .translate(0, top + .056, chord + .012).rotateY(mid));
+        carvings.push(relief(cloudPlan().map(([x, y]) => [x * Math.min(span * .52, .10) / 2, y * .012] as [number, number]), .004)
+          .translate(0, top + .0955, chord + .004).rotateY(mid));
       }
 
       const yaw = side * TAU / STAIRS;
@@ -103,15 +163,69 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
         trim.push(bar([x, base + .105, outer], [x, top + .110, inner], .043, .035).rotateY(yaw));
         trim.push(box(.055, .13, .060, x, base + .065, outer).rotateY(yaw));
       }
+      const balusters: Batch = [];
+      for (const x of edges) {
+        for (const t of [.06, .50, .94]) {
+          const y = THREE.MathUtils.lerp(base + .025, top + .029, t);
+          const z = THREE.MathUtils.lerp(outer, inner, t);
+          balusters.push(box(.027, .066, .027, x, y + .033, z).rotateY(yaw));
+          balusters.push(lathe([[.017, 0], [.022, .011], [.015, .024], [.001, .036]], x, y + .066, z, 8).rotateY(yaw));
+        }
+      }
       add(`c03-treads-${i + 1}-${side}`, treads, marble, 'foundation', -.22 + i * .1);
       add(`c03-stair-rail-${i + 1}-${side}`, trim, waist, 'foundation', -.22 + i * .1);
-      if (central) add(`c03-danbi-${i + 1}-${side}`, [
-        bar([0, base + .016, outer], [0, top - .01, inner], .207, .034).rotateY(yaw),
-      ], waist, 'foundation', -.22 + i * .1);
+      const balusterMesh = add(`c03-stair-balusters-${i + 1}-${side}`, balusters, marble, 'foundation', -.22 + i * .1);
+      if (balusterMesh) balusterMesh.userData = { postCount: edges.length * 3, edges: edges.length };
+      if (central) {
+        add(`c03-danbi-${i + 1}-${side}`, [
+          bar([0, base + .016, outer], [0, top - .01, inner], .207, .034).rotateY(yaw),
+        ], waist, 'foundation', -.22 + i * .1);
+        // 丹陛石雕只设南北正中：上层双龙山海、中层双凤山海、下层祥云山海。
+        const ramp = (t: number, lateral: number, lift = .021): [number, number, number] => [
+          lateral,
+          THREE.MathUtils.lerp(base + .016, top - .01, t) + lift,
+          THREE.MathUtils.lerp(outer, inner, t),
+        ];
+        const carving: Batch = [];
+        if (i === 2) {
+          for (const sign of [-1, 1]) {
+            const body: [number, number][] = [
+              [.26, .052], [.33, .022], [.40, .054], [.47, .024], [.54, .05], [.61, .02], [.67, .042],
+            ];
+            for (let k = 0; k + 1 < body.length; k++) {
+              carving.push(bar(ramp(body[k][0], sign * body[k][1]), ramp(body[k + 1][0], sign * body[k + 1][1]), .0125, .011));
+            }
+            carving.push(sphere(.0125, sign * .052, ramp(.71, 0)[1], ramp(.71, 0)[2], 8, 6));
+            carving.push(bar(ramp(.71, sign * .052), ramp(.755, sign * .02), .006, .006));
+          }
+          carving.push(sphere(.010, 0, ramp(.50, 0)[1], ramp(.50, 0)[2], 8, 6));
+        } else if (i === 1) {
+          for (const sign of [-1, 1]) {
+          carving.push(ellipsoid(.0121, .0089, .0084, sign * .032, ramp(.46, 0)[1], ramp(.46, 0)[2], 6, 4));
+            carving.push(bar(ramp(.50, sign * .032), ramp(.62, sign * .06), .0085, .007));
+            carving.push(bar(ramp(.44, sign * .032), ramp(.48, sign * .065), .007, .006));
+            carving.push(bar(ramp(.44, sign * .032), ramp(.40, sign * .018), .006, .006));
+          }
+        } else {
+          for (const [t, off] of [[.34, -.04], [.50, .04], [.66, -.04]] as const) {
+            carving.push(ellipsoid(.0286, .00715, .0104, off, ramp(t, 0)[1], ramp(t, 0)[2], 6, 4));
+          }
+        }
+        const carvingMesh = add(`c03-danbi-carving-${i + 1}-${side}`, carving, marble, 'foundation', -.22 + i * .1);
+        if (carvingMesh) carvingMesh.userData = { motif: DANBI_MOTIFS[i], tier: i + 1, side };
+      }
     }
-    add(`c02-posts-${i + 1}`, posts, marble, 'foundation', -.22 + i * .1);
-    add(`c02-rails-${i + 1}`, rails, marble, 'foundation', -.22 + i * .1);
-    add(`c02-drains-${i + 1}`, drains, waist, 'foundation', -.22 + i * .1);
+    const postsMesh = add(`c02-posts-${i + 1}`, posts, marble, 'foundation', -.22 + i * .1);
+    if (postsMesh) postsMesh.userData = {
+      postCount: RAIL_PANELS + STAIRS, postHead: POST_HEAD_MOTIFS[i],
+      headHeight: POST_HEAD_PROFILES[i][POST_HEAD_PROFILES[i].length - 1][1],
+    };
+    const railsMesh = add(`c02-rails-${i + 1}`, rails, marble, 'foundation', -.22 + i * .1);
+    if (railsMesh) railsMesh.userData = { bayCount: RAIL_PANELS, baysPerSide: BAYS_PER_SIDE };
+    const drainsMesh = add(`c02-drains-${i + 1}`, drains, waist, 'foundation', -.22 + i * .1);
+    if (drainsMesh) drainsMesh.userData = { count: RAIL_PANELS + STAIRS, head: DRAIN_HEAD_MOTIFS[i] };
+    const carvingsMesh = add(`c02-balustrade-carvings-${i + 1}`, carvings, marble, 'foundation', -.22 + i * .1);
+    if (carvingsMesh) carvingsMesh.userData = { bayCount: RAIL_PANELS, panelReliefPerBay: 1, openworkPerBay: 1 };
   }
 
   const floor = ALTAR_TOP + .046;
@@ -134,13 +248,17 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
       columns.push(cylinder(ring.width * .94, ring.width, ring.h - .040, x, floor + .04, z, 20));
     }
     add(ring.key + '-column-bases', shoes, marble, 'structure', ring.lift);
-    add(ring.key + '-columns', columns, red, 'structure', ring.lift);
+    const columnMesh = add(ring.key + '-columns', columns, red, 'structure', ring.lift);
+    if (columnMesh) columnMesh.userData = {
+      columnCount: ring.count, ringRadius: ring.r, columnHeight: ring.h - .040,
+    };
   }
 
   const leaves: Batch = [];
   const frames: Batch = [];
   const muntins: Batch = [];
   const doorTrim: Batch = [];
+  const doorBays: number[] = [];
   const stageY = floor + .036;
   for (let i = 0; i < 12; i++) {
     const a = i * TAU / 12;
@@ -150,6 +268,7 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
     const width = .679;
     const leaf = width / 4;
     const door = i === 0 || i === 1 || i === 11 || i === 6;
+    if (door) doorBays.push(i);
     frames.push(rotated(width + .050, .035, .105, 0, stageY - .015, z));
     frames.push(rotated(width + .038, .044, .080, 0, stageY + .57, z));
     for (const x of [-width / 2, width / 2]) frames.push(rotated(.030, .576, .088, x, stageY + .275, z));
@@ -167,8 +286,10 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
       doorTrim.push(rotated(.013, .029, .008, x, stageY + .19, z + .029));
     }
   }
-  add('c08-leaf-and-sill-panels', leaves, red, 'facade', .35);
-  add('c08-door-frames-and-threshold', frames, red, 'facade', .35);
+  const leafMesh = add('c08-leaf-and-sill-panels', leaves, red, 'facade', .35);
+  if (leafMesh) leafMesh.userData = { bayCount: 12, leavesPerBay: 4, doorBays };
+  const frameMesh = add('c08-door-frames-and-threshold', frames, red, 'facade', .35);
+  if (frameMesh) frameMesh.userData = { bayCount: 12, doorBays };
   add('c08-recessed-lattice', muntins, darkWood, 'facade', .35);
   add('c08-door-fittings', doorTrim, goldPaint, 'facade', .35);
 
@@ -179,18 +300,18 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
     { inner: .48, outer: .93, y: 2.009 },
     { inner: .26, outer: .54, y: 2.843 },
   ];
-  for (const [i, ring] of ceilings.entries()) {
-    const ceiling = lathe([[ring.inner, 0], [ring.outer, 0], [ring.outer, .044], [ring.inner, .044], [ring.inner, 0]],
-      0, ring.y, 0, 48);
-    add(`c07-ceiling-annulus-${i + 1}`, [ceiling], darkWood, 'structure', .42 + .33 * i);
-  }
+  const ceilingAnnuli: Batch = ceilings.map((ring) => lathe([
+    [ring.inner, 0], [ring.outer, 0], [ring.outer, .044], [ring.inner, .044], [ring.inner, 0],
+  ], 0, ring.y, 0, 48));
+  add('c07-ceiling-annuli', ceilingAnnuli, darkWood, 'structure', .75);
   add('c07-recessed-central-ceiling', [lathe([
     [.26, 0], [.22, .045], [.19, .063], [.14, .083], [.10, .094], [.001, .095],
   ], 0, 2.843, 0, 48)], paintedBlue, 'structure', 1.08);
 
   const radius = [32.72 * UNIT / 2, 1.55, 1.20];
-  const roofTops = [2.021, 2.692, 3.925];
+  const roofTops = [2.021, 2.692, HALL_TOP - FINIAL_HEIGHT + .01];
   const beamR = [1.405, 1.14, .878];
+  const eaveFasciaGeos: Batch = [];
   for (let i = 0; i < 3; i++) {
     const eave = roofHeights[i];
     const r = radius[i];
@@ -210,8 +331,11 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
       const rim = j === 0 ? .003 : 0;
       roofProfile.push([THREE.MathUtils.lerp(r, topR, t) + rim, roofCurve(t) + rim]);
     }
-    const shell = add(`c09-roof-shell-${i + 1}`, [lathe(roofProfile, 0, eave, 0, 144)], blue, 'crown', lift);
-    if (shell) shell.receiveShadow = false;
+    const shell = add(`c09-roof-shell-${i + 1}`, [lathe(roofProfile, 0, eave, 0, 120)], blue, 'crown', lift);
+    if (shell) {
+      shell.receiveShadow = false;
+      shell.userData = { eaveY: eave, eaveRadius: r, crownRadius: topR, crownHeight };
+    }
     const tiles: Batch = [];
     const ends: Batch = [];
     const rafters: Batch = [];
@@ -226,19 +350,21 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
       };
       const samples = Array.from({ length: 13 }, (_, k) => point(k / 12));
       const line = new THREE.CatmullRomCurve3(samples);
-      tiles.push(new THREE.TubeGeometry(line, 12, .0044, 4));
+      tiles.push(new THREE.TubeGeometry(line, 10, .0044, 3));
       const tip = a + TAU / count / 2;
-      ends.push(cylinder(.0105, .0105, .014, 0, 0, 0, 8).rotateX(Math.PI / 2)
-        .translate(0, eave + .012, r).rotateY(a));
-      ends.push(relief([[-.008, 0], [.008, 0], [0, -.017]], .009)
-        .translate(0, eave + .009, r).rotateY(tip));
+      // 勾头与滴水推到翘檐最外缘，否则会被卷起的瓦口遮住。
+      ends.push(cylinder(.0115, .0115, .016, 0, 0, 0, 10).rotateX(Math.PI / 2)
+        .translate(0, eave + .008, r + .028).rotateY(a));
+      ends.push(relief([[-.009, 0], [.009, 0], [0, -.018]], .010)
+        .translate(0, eave + .002, r + .026).rotateY(tip));
     }
     const ribs = add(`c09-rounded-tile-courses-${i + 1}`, tiles, blue, 'crown', lift);
     if (ribs) {
       ribs.castShadow = false;
       ribs.receiveShadow = false;
     }
-    add(`c09-tile-ends-and-drips-${i + 1}`, ends, blue, 'crown', lift);
+    const tileEnds = add(`c09-tile-ends-and-drips-${i + 1}`, ends, blue, 'crown', lift);
+    if (tileEnds) tileEnds.userData = { tileCount: count, eaveRadius: r };
     const rafterCount = [96, 72, 60][i];
     for (let j = 0; j < rafterCount; j++) {
       const a = (j + .5) * TAU / rafterCount;
@@ -280,16 +406,26 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
     if (ridgeMesh) ridgeMesh.userData.ridgeCount = ridgeCount;
     const ornamentMesh = add(`c09-gilded-ridge-ends-${i + 1}`, ridgeOrnaments, gilding, 'crown', lift);
     if (ornamentMesh) ornamentMesh.userData.ridgeCount = ridgeCount;
-    add(`c10-eave-red-fascia-${i + 1}`, [lathe([
+    eaveFasciaGeos.push(lathe([
       [r - .049, -.07], [r - .030, -.061], [r - .028, -.026], [r - .050, -.024],
-    ], 0, eave, 0, 144)], red, 'facade', lift);
+    ], 0, eave, 0, 120));
     const paintedFascia: Batch = [];
-    const endsPerRing = Math.round(r * 66);
+    const endsPerRing = Math.round(r * 76);
+    const motifWidth = Math.min(.021, (TAU * (r - .03)) / endsPerRing * .66);
     for (let j = 0; j < endsPerRing; j++) {
       const a = TAU * j / endsPerRing;
-      paintedFascia.push(box(.011, .010, .004, 0, eave - .043, r - .027).rotateY(a));
+      // 檐口红板上的金线回纹：外方框套内方心，逐枚沿圆周排布。
+      paintedFascia.push(frameWithHole([
+        [-motifWidth / 2, -.0075], [motifWidth / 2, -.0075],
+        [motifWidth / 2, .0075], [-motifWidth / 2, .0075],
+      ], [
+        [-motifWidth * .26, -.0032], [motifWidth * .26, -.0032],
+        [motifWidth * .26, .0032], [-motifWidth * .26, .0032],
+      ], .004).translate(0, eave - .044, r - .030).rotateY(a));
+      paintedFascia.push(box(motifWidth * .26, .0024, .004, 0, eave - .044, r - .030).rotateY(a));
     }
-    add(`c10-eave-gilt-fascia-${i + 1}`, paintedFascia, goldPaint, 'facade', lift);
+    const giltFascia = add(`c10-eave-gilt-fascia-${i + 1}`, paintedFascia, goldPaint, 'facade', lift);
+    if (giltFascia) giltFascia.userData = { pattern: 'huiwen', motifCount: endsPerRing, motifWidth, eaveRadius: r };
 
     const beams: Batch = [];
     const brackets: Batch = [];
@@ -333,13 +469,14 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
     add(`c10-painted-panels-and-brackets-${i + 1}`, painted, paintedBlue, 'facade', lift - .08);
     add(`c10-painted-borders-${i + 1}`, border, goldPaint, 'facade', lift - .08);
   }
+  add('c10-eave-red-fascia', eaveFasciaGeos, red, 'facade', .85);
 
   // The plaque is mounted on standoffs under the south-facing upper eave.
-  const plaqueY = 2.774;
-  const plaqueZ = .982;
+  const plaqueY = 2.742;
+  const plaqueZ = 1.10;
   add('c11-plaque-mount', [
-    box(.052, .038, .104, -.096, plaqueY + .142, plaqueZ - .038),
-    box(.052, .038, .104, .096, plaqueY + .142, plaqueZ - .038),
+    box(.052, .038, .200, -.096, plaqueY + .142, plaqueZ - .086),
+    box(.052, .038, .200, .096, plaqueY + .142, plaqueZ - .086),
   ], darkWood, 'facade', 1.48);
   add('c11-gilt-plaque-frame', [
     box(.238, .314, .036, 0, plaqueY, plaqueZ),
@@ -352,7 +489,7 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
       [side * .111, plaqueY + .116, 1], [side * .111, plaqueY - .118, .82],
     ] as const) {
       plaqueCarving.push(
-        sphere(.020 * scale, x, y, plaqueZ + .024, 9, 6).scale(1.25, .72, .58),
+        ellipsoid(.025 * scale, .0144 * scale, .0116 * scale, x, y, plaqueZ + .024, 9, 6),
         bar([x - side * .014, y, plaqueZ + .018], [x - side * .044, y + .019, plaqueZ + .018],
           .007 * scale, .009 * scale),
         bar([x - side * .043, y + .018, plaqueZ + .018], [x - side * .053, y - .002, plaqueZ + .018],
@@ -361,6 +498,49 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
     }
   }
   add('c11-gilded-cloud-and-dragon-frame', plaqueCarving, gilding, 'facade', 1.48);
+  // 实景匾框是透雕云龙金边：外缘做莲瓣式起伏，两侧各一条盘龙，顶部是火焰宝珠匾额。
+  const frameScallops: Batch = [];
+  for (const side of [-1, 1]) {
+    for (let k = 0; k < 8; k++) {
+      const y = plaqueY - .141 + (k + .5) * .282 / 8;
+      frameScallops.push(ellipsoid(.00947, .0148, .00918, side * .132, y, plaqueZ + .006, 6, 4));
+    }
+  }
+  for (let k = 0; k < 6; k++) {
+    const x = -.109 + (k + .5) * .218 / 6;
+    frameScallops.push(ellipsoid(.0128, .00845, .00794, x, plaqueY + .160, plaqueZ + .006, 6, 4));
+    frameScallops.push(ellipsoid(.0128, .00845, .00794, x, plaqueY - .161, plaqueZ + .006, 6, 4));
+  }
+  const scallopMesh = add('c11-plaque-frame-scallops', frameScallops, gilding, 'facade', 1.48);
+  if (scallopMesh) scallopMesh.userData = { scallopCount: 28 };
+  const frameDragons: Batch = [];
+  for (const side of [-1, 1]) {
+    const xs = side * .121;
+    const serpent: [number, number][] = [
+      [-.098, -.006], [-.068, .006], [-.038, -.006], [-.008, .007],
+      [.022, -.006], [.052, .006], [.082, -.004], [.104, .004],
+    ];
+    for (let k = 0; k + 1 < serpent.length; k++) {
+      frameDragons.push(bar(
+        [xs + serpent[k][1], plaqueY + serpent[k][0], plaqueZ + .025],
+        [xs + serpent[k + 1][1], plaqueY + serpent[k + 1][0], plaqueZ + .025],
+        .010, .010,
+      ));
+    }
+    frameDragons.push(ellipsoid(.0154, .0126, .0098, xs + .003, plaqueY + .113, plaqueZ + .027, 6, 4));
+    frameDragons.push(bar([xs + .003, plaqueY + .120, plaqueZ + .027], [xs + .016, plaqueY + .134, plaqueZ + .027], .006, .006));
+  }
+  const dragonMesh = add('c11-plaque-frame-dragons', frameDragons, gilding, 'facade', 1.48);
+  if (dragonMesh) dragonMesh.userData = { dragonCount: 2 };
+  const crest: Batch = [ellipsoid(.023, .0164, .014, 0, plaqueY + .176, plaqueZ + .006, 8, 5)];
+  for (const side of [-1, 1]) {
+    crest.push(
+      bar([side * .014, plaqueY + .162, plaqueZ + .012], [side * .042, plaqueY + .181, plaqueZ + .012], .013, .013),
+      bar([side * .042, plaqueY + .181, plaqueZ + .012], [side * .070, plaqueY + .170, plaqueZ + .012], .011, .011),
+      sphere(.012, side * .076, plaqueY + .167, plaqueZ + .012, 8, 6),
+    );
+  }
+  add('c11-plaque-frame-crest', crest, gilding, 'facade', 1.48);
   add('c11-blue-plaque', [box(.177, .254, .026, 0, plaqueY, plaqueZ + .02)], paintedBlue, 'facade', 1.48);
   if (typeof document !== 'undefined') {
     const canvas = document.createElement('canvas');
@@ -384,18 +564,22 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
   }
 
   const base = roofTops[2] - .01;
-  add('c12-blue-finial-socket', [lathe([[.106, 0], [.101, .031], [.084, .064], [.055, .091]],
-    0, base, 0, 40)], blue, 'crown', 1.78);
+  add('c12-blue-finial-socket', [lathe([
+    [.156, 0], [.160, .018], [.152, .034], [.134, .044], [.131, .070],
+    [.140, .082], [.140, .100], [.128, .112], [.110, .120], [.104, .132], [.092, .138],
+  ], 0, base, 0, 40)], blue, 'crown', 1.78);
   const lotus: Batch = [
-    lathe([[.050, 0], [.056, .013], [.041, .028], [.038, .049], [.051, .061], [.036, .088]],
-      0, base + .084, 0, 36),
+    lathe([[.092, 0], [.101, .012], [.106, .026], [.100, .040], [.080, .050],
+      [.070, .062], [.076, .076], [.078, .090], [.093, .100], [.092, .114], [.065, .122]],
+      0, base + .136, 0, 36),
   ];
   for (let i = 0; i < 12; i++) {
-    lotus.push(sphere(.016, 0, base + .113, .037, 8, 6).scale(.74, 1, 1).rotateY(i * TAU / 12));
+    lotus.push(sphere(.018, 0, base + .190, .078, 8, 6).scale(.72, 1, 1).rotateY(i * TAU / 12));
   }
   add('c12-lotus-and-neck', lotus, gilding, 'crown', 1.78);
   add('c12-gilt-copper-bulb', [
-    lathe([[.037, 0], [.052, .026], [.066, .070], [.062, .101], [.043, .124], [.016, .135], [.001, .138]],
-      0, HALL_TOP - .138, 0, 48),
+    lathe([[.050, 0], [.068, .012], [.088, .032], [.101, .060], [.108, .092],
+      [.109, .122], [.103, .156], [.088, .188], [.066, .212], [.034, .226], [.001, .230]],
+      0, base + .270, 0, 48),
   ], gilding, 'crown', 1.78);
 }

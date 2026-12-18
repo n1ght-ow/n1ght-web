@@ -5,26 +5,171 @@ import { bar, box, bunch, cylinder, lathe, stone, type Plan, type Point } from '
 /**
  * 43. SOLOMON R. GUGGENHEIM MUSEUM · NEW YORK (古根海姆博物馆 · 第五大道)
  * Frank Lloyd Wright (1959) + Gwathmey Siegel & Associates Annex Tower (1992).
- * Official Guggenheim & NYC Landmarks Preservation Commission proportions:
- * - Main inverted-ziggurat spiral rotunda: 29.3 m (96 ft) tall to oculus crown,
- *   flaring outward continuously from ~24 m dia at ground to ~31 m dia at the 6th spiral turn
- * - Six continuous helical warm-ivory gunite concrete parapet bands with subtle horizontal expansion-joint
- *   reveals & top drip copings, separated by recessed continuous clerestory glazing ribbons articulated with
- *   36 fine vertical steel mullions & 12 heavy radial structural web piers
- * - 12-spoke glazed geometric dome skylight (oculus) with concentric tension rings & 24 outer radial muntins
- * - Fifth Avenue cantilevered oval entrance canopy with recessed circular soffit light well, circular
- *   terrazzo entry medallion & multi-bay bronze-framed lobby vestibule doors
- * - Smaller 4-story cylindrical Monitor rotunda with mullioned ribbon glazing & triangular rooftop skylight
- * - 10-story 1992 Gwathmey Siegel limestone rectangular annex tower (~42.5 m) with horizontal & vertical
- *   ashlar panel grid reveals, recessed top gallery ribbon window & side glass slots.
- * Scale: 10 m = 1.0 world unit (UNIT = 0.1).
- * Main rotunda = 2.93 u high, 1992 limestone annex tower = 4.25 u high.
+ * Sources checked against the Guggenheim's own architecture pages, the 2005 NPS
+ * nomination, the 1990 LPC designation report and the 2026 Wikimedia Commons
+ * reference photographs stored next to this round's audit:
+ * - Main spiral rotunda: 96 ft (29.3 m) to the oculus crown; five broad white gunite
+ *   parapet bands (5.2 helical turns) that flare continuously outwards (~24.4 m at the
+ *   foot to ~33.2 m at the sixth-level crown). Deep recessed ribbons of aluminum-framed
+ *   clerestory glazing separate the bands. 12 radial web walls (30° apart) rise through
+ *   the building to support the skylight.
+ * - Oculus skylight: spans 58 ft (17.7 m); 12 pie-slice sectors x 14 panes = 168 panes
+ *   plus one polygonal centre cap = 169 glass sections. Three small skylights sit in the
+ *   top parapet deck around the dome.
+ * - Monitor (small rotunda): exactly half the main rotunda — 48 ft across and 48 ft high;
+ *   two plain round lower stories, two cantilevered upper stories. The third-storey
+ *   windows have sagging semicircular (scallop) panes; between the 3rd/4th storeys sits a
+ *   broad square terrace rotated 45°. A hexagonal, dark lozenge-patterned saucer roof and
+ *   a lozenge stair shaft crown it.
+ * - Fifth Avenue front: entrance recessed under the low bridge with an aluminum-framed
+ *   glass wall and three sliding doors; recessed circular soffit downlights; the spaced
+ *   metal frieze letters "THE SOLOMON R GUGGENHEIM MUSEUM" along the bridge front; the
+ *   small red-square Wright / George N. Cohen builder plaque beside the doors; curved
+ *   entrance planters, and circular metal inlays set into the forecourt paving.
+ * - 1992 limestone annex tower: ten storeys, 135 ft (41.15 m) to the stone parapet plus a
+ *   roof screen to 42.5 m; a narrow north-south slab about 32 ft (9.75 m) across and
+ *   100 ft (30.5 m) long, clad in an 8 ft limestone grid. Four horizontal slit windows on
+ *   the west (Fifth Avenue) face; large multi-pane glass screens on the north/south
+ *   faces between the 8th and 10th floors.
+ * Scale: 10 m = 1.0 world unit (UNIT = 0.1). Main rotunda = 2.93 u, annex = 4.25 u.
  */
 const UNIT = 0.1;
 const ROTUNDA_H = 29.3 * UNIT; // 2.93
-const ANNEX_H = 42.5 * UNIT;   // 4.25
+const ANNEX_BODY_H = 135 * 0.3048 * UNIT; // 41.15 m = 4.115 u to the stone parapet
+const ANNEX_H = 42.5 * UNIT; // 4.25 u incl. roof screen
+const SPIRAL_TURNS = 5.2;
+const SPIRAL_BAND_H = 0.264; // white concrete band ~2.64 m; leaves ~0.9 m recessed glazing
+const SPIRAL_TOP = 2.34;
+const ROT_X = -0.68;
+const ROT_Z = 0.28;
+const MON_X = 1.66;
+const MON_Z = 0.18;
+const DOME_RADIUS = 29 * 0.3048 * UNIT; // 58 ft diameter = 17.68 m
+const MONITOR_RADIUS = 0.56; // lower round drum, r = 5.6 m
+const MONITOR_HEIGHT = 48 * 0.3048 * UNIT; // 48 ft = 14.63 m
+const MONITOR_ROOF_R = 0.8;
 
 type Batch = THREE.BufferGeometry[];
+
+/**
+ * Five-by-seven block alphabet, enough for the Fifth Avenue frieze
+ * "THE SOLOMON R GUGGENHEIM MUSEUM". Each "1" becomes a tiny applied metal block.
+ */
+const FONT: Record<string, string[]> = {
+  T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
+  H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
+  E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
+  S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
+  O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
+  L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
+  M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
+  N: ['10001', '11001', '10101', '10011', '10001', '10001', '10001'],
+  R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
+  G: ['01111', '10000', '10000', '10111', '10001', '10001', '01111'],
+  U: ['10001', '10001', '10001', '10001', '10001', '10001', '01110'],
+  I: ['11111', '00100', '00100', '00100', '00100', '00100', '11111'],
+};
+
+const FRIEZE_TEXT = 'THE SOLOMON R GUGGENHEIM MUSEUM';
+
+function letteringWidth(text: string, pixelW: number, tracking: number, wordGap: number) {
+  let width = 0;
+  for (const ch of text) {
+    if (ch === ' ') {
+      width += wordGap;
+      continue;
+    }
+    const rows = FONT[ch];
+    if (!rows) continue;
+    width += rows[0].length * pixelW + tracking;
+  }
+  return width - tracking;
+}
+
+function lettering(
+  text: string,
+  leftX: number,
+  bottomY: number,
+  z: number,
+  pixelW: number,
+  pixelH: number,
+  tracking: number,
+  wordGap: number,
+) {
+  const geos: Batch = [];
+  let cursor = leftX;
+  let glyphCount = 0;
+  for (const ch of text) {
+    if (ch === ' ') {
+      cursor += wordGap;
+      continue;
+    }
+    const rows = FONT[ch];
+    if (!rows) continue;
+    for (let r = 0; r < rows.length; r++) {
+      for (let c = 0; c < rows[r].length; c++) {
+        if (rows[r][c] !== '1') continue;
+        geos.push(
+          box(
+            pixelW,
+            pixelH,
+            0.006,
+            cursor + c * pixelW + pixelW / 2,
+            bottomY + (rows.length - 1 - r) * pixelH + pixelH / 2,
+            z,
+          ),
+        );
+      }
+    }
+    cursor += rows[0].length * pixelW + tracking;
+    glyphCount++;
+  }
+  return { geos, glyphCount, width: cursor - tracking - leftX };
+}
+
+/** A thin rectangular panel tangent to a circular wall (x/z plane, radial thickness). */
+function radialPanel(
+  cx: number,
+  cz: number,
+  radius: number,
+  angle: number,
+  width: number,
+  height: number,
+  depth: number,
+  centerY: number,
+) {
+  return new THREE.BoxGeometry(width, height, depth)
+    .rotateY(Math.PI / 2 - angle)
+    .translate(cx + Math.cos(angle) * radius, centerY, cz + Math.sin(angle) * radius);
+}
+
+/** Low curved parapet segments following a circular arc (used for the entrance planters). */
+function arcParapet(
+  cx: number,
+  cz: number,
+  radius: number,
+  from: number,
+  to: number,
+  baseY: number,
+  height: number,
+  thickness: number,
+  segments = 18,
+) {
+  const geos: Batch = [];
+  for (let i = 0; i < segments; i++) {
+    const a0 = from + ((to - from) * i) / segments;
+    const a1 = from + ((to - from) * (i + 1)) / segments;
+    geos.push(
+      bar(
+        [cx + Math.cos(a0) * radius, baseY + height / 2, cz + Math.sin(a0) * radius],
+        [cx + Math.cos(a1) * radius, baseY + height / 2, cz + Math.sin(a1) * radius],
+        thickness,
+        height,
+      ),
+    );
+  }
+  return geos;
+}
 
 function buildHelicalParapetBand(
   turns: number,
@@ -88,10 +233,14 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
   const warmAccent = stone(ctx, 0xe2d8c7, 0.64, 0.02, 'sandstone');
   const annexLimestone = stone(ctx, 0xd8cec0, 0.72, 0.02, 'sandstone');
   const sidewalkGranite = stone(ctx, 0x9c9892, 0.84, 0.03, 'masonry');
-  const terrazzoTrim = stone(ctx, 0xc8bead, 0.58, 0.04, 'marble');
   const darkMullion = stone(ctx, 0x2c3035, 0.42, 0.56, 'wroughtIron');
   const bronzeTrim = stone(ctx, 0x6b583d, 0.36, 0.68, 'bronze');
   const skylightGlass = stone(ctx, 0x4b6476, 0.13, 0.30, 'architecturalGlass');
+  const aluminiumTrim = stone(ctx, 0x9aa2a5, 0.38, 0.55, 'brushedMetal');
+  const letterMetal = stone(ctx, 0x6d7980, 0.34, 0.72, 'brushedMetal');
+  const roofDark = stone(ctx, 0x24272b, 0.58, 0.34, 'bronze');
+  const signatureRed = stone(ctx, 0xb6342f, 0.5, 0.04, 'lacquer');
+  const warmLamp = stone(ctx, 0xffdfa8, 0.5, 0.0, 'plaster');
 
   const add = (
     name: string,
@@ -100,98 +249,263 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
     layer: ArchLayer,
     explode: Point,
     appearance: 'stone' | 'recess' | 'glazing' | 'accent' | 'dark' = 'stone',
+    metadata?: Record<string, unknown>,
   ) => {
     const mesh = bunch(ctx, mat, geos, layer, explode, appearance);
-    if (mesh) mesh.name = `guggenheim-museum:${name}`;
+    if (mesh) {
+      mesh.name = `guggenheim-museum:${name}`;
+      if (metadata) Object.assign(mesh.userData, metadata);
+    }
     return mesh;
   };
 
-  const rotX = -0.68;
-  const rotZ = 0.28;
-  const monX = 1.66;
-  const monZ = 0.18;
-
-  // ── 1. Fifth Avenue Sidewalk Plinth, Curved Base Wall, Entry Canopy & Circular Terrazzo Medallion ──
-  const plazaGeos: Batch = [];
-  const terrazzoGeos: Batch = [];
-  const baseWallGeos: Batch = [];
-  const entryGlassGeos: Batch = [];
-  const entryTrimGeos: Batch = [];
-
-  plazaGeos.push(box(5.65, 0.08, 4.45, 0.15, 0.04, -0.25));
-  // Fifth Avenue sidewalk paving score lines & Wright's signature circular terrazzo entry medallions
-  for (let s = -4; s <= 4; s++) {
-    terrazzoGeos.push(box(0.018, 0.012, 0.62, 0.15 + s * 0.58, 0.082, 1.80));
-  }
-  terrazzoGeos.push(cylinder(0.42, 0.42, 0.014, 0.45, 0.08, 1.18, 28));
-  terrazzoGeos.push(cylinder(0.28, 0.28, 0.016, rotX, 0.08, 1.48, 24));
-
-  // Ground-floor recessed cylindrical drum under the overhanging spiral rotunda (0.08 -> 0.62)
-  baseWallGeos.push(cylinder(1.16, 1.18, 0.54, rotX, 0.08, rotZ, 48));
-  // Horizontal linking bridge pavilion between Main Rotunda and Monitor (2 stories: 0.08 -> 0.96)
-  baseWallGeos.push(box(2.15, 0.84, 1.18, 0.52, 0.50, 0.16));
-  // Iconic Fifth Avenue cantilevered white concrete oval entrance canopy + upper cornice brow + frieze rail
-  baseWallGeos.push(box(2.12, 0.12, 0.90, 0.45, 0.58, 0.88));
-  baseWallGeos.push(cylinder(0.45, 0.45, 0.12, -0.58, 0.52, 0.88, 24));
-  baseWallGeos.push(cylinder(0.45, 0.45, 0.12, 1.48, 0.52, 0.88, 24));
-  baseWallGeos.push(box(2.22, 0.10, 0.64, 0.45, 0.94, 0.72));
-  // Signature bronze lettered fascia trim & circular soffit oculus ring beneath the Fifth Ave canopy
-  entryTrimGeos.push(box(1.75, 0.032, 0.025, 0.45, 0.59, 1.335));
-  entryTrimGeos.push(cylinder(0.22, 0.22, 0.020, 0.45, 0.51, 1.02, 20));
-  // Curved Fifth Avenue low concrete planter/bench wall with bronze top edge rail
-  baseWallGeos.push(box(4.88, 0.17, 0.15, 0.15, 0.165, 1.72));
-  entryTrimGeos.push(box(4.90, 0.022, 0.165, 0.15, 0.258, 1.72));
-
-  // Recessed Fifth Avenue lobby glass vestibule doors & 2nd-floor bridge ribbon window with crisp mullions
-  entryGlassGeos.push(box(1.58, 0.44, 0.06, 0.45, 0.30, 0.76));
-  entryGlassGeos.push(box(1.46, 0.24, 0.06, 0.45, 0.76, 0.76));
-  for (let m = -4; m <= 4; m++) {
-    entryTrimGeos.push(box(0.018, 0.45, 0.08, 0.45 + m * 0.19, 0.30, 0.76));
-  }
-  entryTrimGeos.push(box(1.60, 0.022, 0.08, 0.45, 0.36, 0.76)); // Door transom bar
-  for (let m = -5; m <= 5; m++) {
-    entryTrimGeos.push(box(0.015, 0.25, 0.075, 0.45 + m * 0.14, 0.76, 0.76));
-  }
-
-  add('c01-fifth-avenue-plinth', plazaGeos, sidewalkGranite, 'foundation', [0, -0.45, 0]);
-  add('c01-terrazzo-sidewalk-medallions', terrazzoGeos, terrazzoTrim, 'foundation', [0, -0.42, 0.10]);
-  add('c02-base-drum-and-entry-canopy', baseWallGeos, wrightCream, 'foundation', [0, -0.20, 0.20]);
-  add('c02-entrance-vestibule-bronze-frames', entryTrimGeos, bronzeTrim, 'facade', [0, -0.14, 0.26], 'accent');
   ctx.registerNightGlow(skylightGlass, 0xffd28a, 1.05, 0.06);
-  add('c02-lobby-entrance-glazing', entryGlassGeos, skylightGlass, 'facade', [0, -0.15, 0.25], 'glazing');
+  ctx.registerNightGlow(warmLamp, 0xffd28a, 1.25, 0.10);
 
-  // ── 2. Iconic Inverted-Ziggurat Spiral Rotunda (29.3 m / 6 Helical Turns + Score Seams & Mullions) ──
+  // ── 1. Fifth Avenue Forecourt: plinth, circular metal inlays, base wall, bridge & entrance ──
+  const plazaGeos: Batch = [];
+  plazaGeos.push(box(5.65, 0.08, 5.65, 0.15, 0.04, -0.79)); // extends east to carry the 100 ft annex
+  add('c01-fifth-avenue-plinth', plazaGeos, sidewalkGranite, 'foundation', [0, -0.45, 0]);
+
+  // LPC / NPS: metal circles inset into the forecourt paving, echoing the interior floor.
+  const medallionGeos: Batch = [];
+  const medallions: Array<[number, number, number]> = [
+    [0.42, 1.38, 0.30],
+    [-1.12, 1.42, 0.23],
+    [1.95, 1.34, 0.23],
+  ];
+  for (const [mx, mz, mr] of medallions) {
+    for (const factor of [1, 0.72, 0.44]) {
+      const radius = mr * factor;
+      medallionGeos.push(
+        new THREE.RingGeometry(radius - 0.009, radius + 0.009, 40)
+          .rotateX(-Math.PI / 2)
+          .translate(mx, 0.083, mz),
+      );
+    }
+    medallionGeos.push(
+      new THREE.CircleGeometry(mr * 0.14, 16).rotateX(-Math.PI / 2).translate(mx, 0.084, mz),
+    );
+  }
+  add('c01-terrazzo-sidewalk-medallions', medallionGeos, bronzeTrim, 'foundation', [0, -0.42, 0.10], 'accent', {
+    medallionCount: medallions.length,
+    concentricRingsPerMedallion: 3,
+    inlay: 'metal circles set into Fifth Avenue forecourt paving',
+  });
+
+  const baseGeos: Batch = [];
+  // Recessed ground drum under the overhanging spiral bowl.
+  baseGeos.push(cylinder(1.16, 1.18, 0.54, ROT_X, 0.08, ROT_Z, 48));
+
+  // Fifth Avenue "bridge": low two-storey bar linking rotunda to monitor, with a deeply
+  // recessed portal (x 0.55 → 1.43).  Its front face sits at z = 0.75.
+  const bridgeFrontZ = 0.75;
+  const entryLeft = 0.55;
+  const entryRight = 1.43;
+  const bridgeRightEnd = 1.8;
+  baseGeos.push(box(entryLeft + 0.56, 0.84, 1.18, (entryLeft - 0.56) / 2, 0.5, 0.16)); // left wall
+  baseGeos.push(
+    box(bridgeRightEnd - entryRight, 0.84, 1.18, (bridgeRightEnd + entryRight) / 2, 0.5, 0.16),
+  ); // right pier
+  baseGeos.push(
+    box(bridgeRightEnd + 0.56, 0.36, 1.18, (bridgeRightEnd - 0.56) / 2, 0.74, 0.16),
+  ); // lintel
+  baseGeos.push(
+    box(bridgeRightEnd + 0.60, 0.035, 1.24, (bridgeRightEnd - 0.56) / 2, 0.9375, 0.16),
+  ); // thin drip coping
+  // Side reveals of the portal recess (depth = 0.26 u ≈ 2.6 m).
+  baseGeos.push(box(0.022, 0.48, 0.26, entryLeft, 0.32, 0.62));
+  baseGeos.push(box(0.022, 0.48, 0.26, entryRight, 0.32, 0.62));
+  // Low straight parapet/bench along the sidewalk (bronze top rail added below).
+  baseGeos.push(box(4.88, 0.17, 0.15, 0.15, 0.165, 1.72));
+
+  add('c02-base-drum-and-fifth-avenue-bridge', baseGeos, wrightCream, 'foundation', [0, -0.20, 0.20], 'stone', {
+    entranceRecessDepth: 0.26,
+    entranceBayWidth: entryRight - entryLeft,
+    bridgeFrontZ,
+    entrance: 'recessed below the Fifth Avenue bridge',
+  });
+
+  // Base drum ground-floor two-pane windows on the south-west curve (photo ref 133).
+  const baseWindowGeos: Batch = [];
+  const baseWindowFrameGeos: Batch = [];
+  const baseWindowAngles = [128, 150, 172, 194, 216].map((d) => (d * Math.PI) / 180);
+  for (const angle of baseWindowAngles) {
+    // The drum flares from r 1.16 to 1.18, so the glazing must sit outside that skin.
+    baseWindowGeos.push(radialPanel(ROT_X, ROT_Z, 1.187, angle, 0.29, 0.25, 0.014, 0.295));
+    baseWindowFrameGeos.push(radialPanel(ROT_X, ROT_Z, 1.196, angle, 0.012, 0.25, 0.012, 0.295));
+    baseWindowFrameGeos.push(radialPanel(ROT_X, ROT_Z, 1.196, angle, 0.29, 0.012, 0.012, 0.427));
+    baseWindowFrameGeos.push(radialPanel(ROT_X, ROT_Z, 1.196, angle, 0.29, 0.012, 0.012, 0.163));
+  }
+  add('c02-base-drum-two-pane-windows', baseWindowGeos, skylightGlass, 'facade', [0, -0.15, 0.25], 'glazing', {
+    count: baseWindowAngles.length,
+    panesPerWindow: 2,
+  });
+  add('c02-base-window-frames', baseWindowFrameGeos, aluminiumTrim, 'facade', [0, -0.15, 0.25], 'accent');
+
+  // Two curved white entrance planters flanking the walkway (photo ref 137).
+  const planterGeos: Batch = [];
+  planterGeos.push(...arcParapet(0.57, 1.20, 0.42, (100 * Math.PI) / 180, (260 * Math.PI) / 180, 0.08, 0.085, 0.05));
+  planterGeos.push(...arcParapet(1.41, 1.20, 0.42, (-80 * Math.PI) / 180, (80 * Math.PI) / 180, 0.08, 0.085, 0.05));
+  add('c02-curved-entrance-planters', planterGeos, wrightCream, 'foundation', [0, -0.16, 0.22], 'stone', {
+    planterCount: 2,
+    curved: true,
+  });
+
+  const handrailGeos: Batch = [];
+  handrailGeos.push(...arcParapet(0.57, 1.20, 0.42, (100 * Math.PI) / 180, (260 * Math.PI) / 180, 0.225, 0.012, 0.018));
+  handrailGeos.push(...arcParapet(1.41, 1.20, 0.42, (-80 * Math.PI) / 180, (80 * Math.PI) / 180, 0.225, 0.012, 0.018));
+  handrailGeos.push(box(4.90, 0.022, 0.165, 0.15, 0.258, 1.72));
+  add('c02-planter-bronze-handrails', handrailGeos, bronzeTrim, 'foundation', [0, -0.14, 0.22], 'accent', {
+    handrails: 2,
+  });
+
+  // Lobby glass wall, recessed 2.6 m, with four glazed door bays + mullions and transom.
+  const entryGlassGeos: Batch = [];
+  const entryFrameGeos: Batch = [];
+  const entryWidth = entryRight - entryLeft;
+  entryGlassGeos.push(
+    box(entryWidth, 0.48, 0.03, (entryLeft + entryRight) / 2, 0.32, bridgeFrontZ - 0.26),
+  );
+  const entryBays = 4;
+  for (let i = 0; i <= entryBays; i++) {
+    entryFrameGeos.push(
+      box(
+        0.018,
+        0.48,
+        0.06,
+        entryLeft + (entryWidth * i) / entryBays,
+        0.32,
+        bridgeFrontZ - 0.245,
+      ),
+    );
+  }
+  entryFrameGeos.push(box(entryWidth, 0.022, 0.065, (entryLeft + entryRight) / 2, 0.515, bridgeFrontZ - 0.245));
+  entryFrameGeos.push(box(entryWidth, 0.018, 0.065, (entryLeft + entryRight) / 2, 0.105, bridgeFrontZ - 0.245));
+  entryFrameGeos.push(box(entryWidth, 0.014, 0.06, (entryLeft + entryRight) / 2, 0.41, bridgeFrontZ - 0.24));
+  // Slim vertical door pulls at the meeting stiles of the four sliding door bays.
+  for (let i = 0; i < entryBays; i++) {
+    const center = entryLeft + (entryWidth * (i + 0.5)) / entryBays;
+    entryFrameGeos.push(box(0.012, 0.12, 0.014, center - 0.055, 0.24, bridgeFrontZ - 0.225));
+    entryFrameGeos.push(box(0.012, 0.12, 0.014, center + 0.055, 0.24, bridgeFrontZ - 0.225));
+  }
+  add('c02-lobby-entrance-glazing', entryGlassGeos, skylightGlass, 'facade', [0, -0.15, 0.25], 'glazing');
+  add('c02-entrance-vestibule-frames', entryFrameGeos, aluminiumTrim, 'facade', [0, -0.14, 0.26], 'accent');
+
+  // Warm recessed circular downlights in the portal soffit (visible in the 2022 photo).
+  const downlightGeos: Batch = [];
+  for (const lx of [entryLeft + 0.12, entryLeft + 0.34, entryLeft + 0.56, entryLeft + 0.78]) {
+    downlightGeos.push(cylinder(0.028, 0.028, 0.006, lx, 0.553, 0.62, 16));
+  }
+  add('c02-entry-soffit-downlights', downlightGeos, warmLamp, 'facade', [0, -0.08, 0.3], 'recess', {
+    downlightCount: 4,
+    recessedInSoffit: true,
+  });
+
+  // Widely spaced applied metal frieze letters: THE SOLOMON R GUGGENHEIM MUSEUM (27 glyphs).
+  // The bowl overlaps the left end of the bridge, so the full phrase is set on the visible
+  // right part of the fascia (in the real photo it spans the whole bridge front).
+  const friezePixelW = 0.0035;
+  const friezePixelH = 0.0048;
+  const friezeTracking = 0.017;
+  const friezeWordGap = 0.034;
+  const friezeWidth = letteringWidth(FRIEZE_TEXT, friezePixelW, friezeTracking, friezeWordGap);
+  const frieze = lettering(
+    FRIEZE_TEXT,
+    1.02 - friezeWidth / 2,
+    0.60,
+    bridgeFrontZ + 0.004,
+    friezePixelW,
+    friezePixelH,
+    friezeTracking,
+    friezeWordGap,
+  );
+  add('c02-fifth-avenue-frieze-lettering', frieze.geos, letterMetal, 'facade', [0, -0.14, 0.26], 'accent', {
+    text: FRIEZE_TEXT,
+    glyphCount: frieze.glyphCount,
+    appliedMetalLetters: true,
+  });
+
+  // Wright's red-square architect signature + builder credit plaque beside the doors.
+  const plaqueX = 1.61;
+  const plaqueY = 0.36;
+  const plaqueZ = bridgeFrontZ + 0.006;
+  const plaqueGeos: Batch = [box(0.22, 0.16, 0.008, plaqueX, plaqueY, plaqueZ)];
+  add('c02-wright-cohen-signature-plaque', plaqueGeos, wrightCream, 'facade', [0, -0.14, 0.26], 'accent', {
+    architect: 'Frank Lloyd Wright',
+    builder: 'George N. Cohen',
+    years: '1943 / 1959',
+    redSquareSignature: true,
+  });
+  const redSquareGeos: Batch = [box(0.044, 0.058, 0.008, plaqueX - 0.066, plaqueY + 0.012, plaqueZ + 0.006)];
+  add('c02-wright-red-square-signature', redSquareGeos, signatureRed, 'facade', [0, -0.14, 0.26], 'accent', {
+    wrightSignatureTile: true,
+  });
+  const inscriptionGeos: Batch = [];
+  inscriptionGeos.push(box(0.036, 0.005, 0.006, plaqueX - 0.07, plaqueY + 0.058, plaqueZ + 0.006));
+  inscriptionGeos.push(box(0.036, 0.005, 0.006, plaqueX - 0.07, plaqueY + 0.048, plaqueZ + 0.006));
+  inscriptionGeos.push(box(0.105, 0.011, 0.006, plaqueX + 0.044, plaqueY + 0.034, plaqueZ + 0.006));
+  inscriptionGeos.push(box(0.14, 0.008, 0.006, plaqueX + 0.03, plaqueY - 0.012, plaqueZ + 0.006));
+  add('c02-wright-cohen-signature-inscription', inscriptionGeos, darkMullion, 'facade', [0, -0.14, 0.26], 'dark', {
+    inscriptionLines: 4,
+    inscription: '1943 1959 ARCHITECT GEORGE N. COHEN BUILDER',
+  });
+
+  // ── 2. Inverted-Ziggurat Spiral Rotunda (29.3 m / 5 broad helical bands) ──
   const spiralWallGeos: Batch = [];
   const spiralSeamGeos: Batch = [];
   const clerestoryGlass: Batch = [];
   const structuralWebs: Batch = [];
 
   spiralWallGeos.push(
-    buildHelicalParapetBand(5.2, 54, 0.48, 2.34, 1.22, 1.58, 0.31, 0.18, rotX, rotZ),
+    buildHelicalParapetBand(
+      SPIRAL_TURNS,
+      54,
+      0.48,
+      SPIRAL_TOP,
+      1.22,
+      1.58,
+      SPIRAL_BAND_H,
+      0.18,
+      ROT_X,
+      ROT_Z,
+    ),
   );
-  // Crisp helical top drip-lip trim running smoothly along the entire 5.2-turn spiral crest!
+  // Crisp helical top drip-lip trim running along the whole spiral crest.
   spiralSeamGeos.push(
-    buildHelicalParapetBand(5.2, 54, 0.781, 2.641, 1.291, 1.651, 0.012, 0.024, rotX, rotZ, 0.002),
+    buildHelicalParapetBand(
+      SPIRAL_TURNS,
+      54,
+      0.48 + SPIRAL_BAND_H - 0.009,
+      SPIRAL_TOP + SPIRAL_BAND_H - 0.009,
+      1.22 + 0.068,
+      1.58 + 0.068,
+      0.012,
+      0.024,
+      ROT_X,
+      ROT_Z,
+      0.002,
+    ),
   );
-  // Subtle concrete expansion-joint vertical score lines spaced around the spiraling outer parapet skin
+  // Subtle concrete formwork / expansion joint score lines on the spiralling parapet skin.
   const scoreSteps = 48;
   for (let i = 0; i < scoreSteps; i++) {
     const t = (i + 0.5) / scoreSteps;
-    const angle = t * 5.2 * Math.PI * 2 + 0.45;
-    const y0 = THREE.MathUtils.lerp(0.48, 2.34, t);
+    const angle = t * SPIRAL_TURNS * Math.PI * 2 + 0.45;
+    const y0 = THREE.MathUtils.lerp(0.48, SPIRAL_TOP, t);
     const rBot = THREE.MathUtils.lerp(1.22, 1.58, t) + 0.0015;
     const rTop = rBot + 0.068;
     spiralSeamGeos.push(
       bar(
-        [rotX + Math.cos(angle) * rBot, y0, rotZ + Math.sin(angle) * rBot],
-        [rotX + Math.cos(angle) * rTop, y0 + 0.295, rotZ + Math.sin(angle) * rTop],
+        [ROT_X + Math.cos(angle) * rBot, y0, ROT_Z + Math.sin(angle) * rBot],
+        [ROT_X + Math.cos(angle) * rTop, y0 + SPIRAL_BAND_H - 0.012, ROT_Z + Math.sin(angle) * rTop],
         0.003,
         0.004,
       ),
     );
   }
 
-  // Crowning top horizontal 6th-level parapet drum (y = 2.34 -> 2.74, r = 1.58 -> 1.66) + crisp lip molding
+  // Crowning top horizontal parapet drum (y 2.34 → 2.74, r 1.58 → 1.66) + crisp lip molding.
   const topCapProfile: Plan[] = [
     [1.40, 2.34],
     [1.58, 2.34],
@@ -199,168 +513,492 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
     [1.44, 2.74],
     [1.40, 2.34],
   ];
-  spiralWallGeos.push(lathe(topCapProfile, rotX, 0, rotZ, 64));
-  spiralSeamGeos.push(cylinder(1.665, 1.665, 0.026, rotX, 2.725, rotZ, 64));
+  spiralWallGeos.push(lathe(topCapProfile, ROT_X, 0, ROT_Z, 64));
+  spiralSeamGeos.push(cylinder(1.665, 1.665, 0.026, ROT_X, 2.725, ROT_Z, 64));
 
-  // Recessed continuous glazed clerestory drum tucked inside the white concrete spiral bands
-  clerestoryGlass.push(cylinder(1.06, 1.40, 1.98, rotX, 0.54, rotZ, 48));
+  // Recessed continuous aluminum-glazed clerestory drum tucked inside the white bands.
+  clerestoryGlass.push(cylinder(1.06, 1.40, 1.98, ROT_X, 0.54, ROT_Z, 48));
 
-  // 12 heavy radial structural web piers + 36 fine intermediate vertical steel clerestory mullions!
+  // 12 heavy radial structural web walls (30° apart) + 36 fine intermediate steel mullions.
   for (let i = 0; i < 36; i++) {
     const a = (i / 36) * Math.PI * 2;
     const isMajorWeb = i % 3 === 0;
     const rB = 1.064;
     const rT = 1.404;
-    const pBot: Point = [rotX + Math.cos(a) * rB, 0.54, rotZ + Math.sin(a) * rB];
-    const pTop: Point = [rotX + Math.cos(a) * rT, 2.52, rotZ + Math.sin(a) * rT];
+    const pBot: Point = [ROT_X + Math.cos(a) * rB, 0.54, ROT_Z + Math.sin(a) * rB];
+    const pTop: Point = [ROT_X + Math.cos(a) * rT, 2.52, ROT_Z + Math.sin(a) * rT];
     structuralWebs.push(bar(pBot, pTop, isMajorWeb ? 0.021 : 0.008, isMajorWeb ? 0.018 : 0.011));
   }
 
-  // Sculpted cylindrical stairwell/elevator core drum tucked behind the main spiral with horizontal reveal bands
-  spiralWallGeos.push(cylinder(0.42, 0.42, 2.58, rotX - 0.92, 0.08, rotZ - 0.88, 28));
-  spiralSeamGeos.push(cylinder(0.435, 0.435, 0.032, rotX - 0.92, 2.64, rotZ - 0.88, 28));
+  // Cylindrical stair/elevator core tucked behind the main spiral with reveal bands.
+  spiralWallGeos.push(cylinder(0.42, 0.42, 2.58, ROT_X - 0.92, 0.08, ROT_Z - 0.88, 28));
+  spiralSeamGeos.push(cylinder(0.435, 0.435, 0.032, ROT_X - 0.92, 2.64, ROT_Z - 0.88, 28));
   for (const ry of [0.85, 1.45, 2.05]) {
-    spiralSeamGeos.push(cylinder(0.43, 0.43, 0.018, rotX - 0.92, ry, rotZ - 0.88, 28));
+    spiralSeamGeos.push(cylinder(0.43, 0.43, 0.018, ROT_X - 0.92, ry, ROT_Z - 0.88, 28));
   }
 
-  add('c03-inverted-ziggurat-spiral-rotunda', spiralWallGeos, wrightCream, 'structure', [-0.25, 0.35, 0.20]);
+  add('c03-inverted-ziggurat-spiral-rotunda', spiralWallGeos, wrightCream, 'structure', [-0.25, 0.35, 0.20], 'stone', {
+    turns: SPIRAL_TURNS,
+    visibleBands: 5,
+    bandHeight: SPIRAL_BAND_H,
+    turnRise: (SPIRAL_TOP - 0.48) / SPIRAL_TURNS,
+    bottomRadius: 1.22,
+    topRadius: 1.66,
+    flared: true,
+  });
   add('c03-spiral-expansion-joints', spiralSeamGeos, warmAccent, 'facade', [-0.25, 0.36, 0.20]);
-  add('c04-continuous-clerestory-ribbons', clerestoryGlass, skylightGlass, 'facade', [-0.25, 0.35, 0.20], 'glazing');
-  add('c04-radial-structural-webs', structuralWebs, darkMullion, 'structure', [-0.25, 0.38, 0.20], 'dark');
+  add('c04-continuous-clerestory-ribbons', clerestoryGlass, skylightGlass, 'facade', [-0.25, 0.35, 0.20], 'glazing', {
+    recessedBehindParapet: true,
+  });
+  add('c04-radial-structural-webs', structuralWebs, darkMullion, 'structure', [-0.25, 0.38, 0.20], 'dark', {
+    webWalls: 12,
+    webAngularSpacingDegrees: 30,
+    fineMullions: 36,
+  });
 
-  // ── 3. Twelve-Spoke Glazed Geometric Oculus Dome Skylight (reaches ROTUNDA_H = 2.93) ──
+  // ── 3. Top roof terrace, 58 ft twelve-sector oculus (169 glass panes) + 3 small skylights ──
+  const terraceTopY = 2.74;
+  const terraceGeos: Batch = [];
+  terraceGeos.push(
+    lathe(
+      [
+        [0.86, terraceTopY],
+        [1.44, terraceTopY],
+        [1.44, terraceTopY - 0.06],
+        [0.86, terraceTopY - 0.06],
+        [0.86, terraceTopY],
+      ],
+      ROT_X,
+      0,
+      ROT_Z,
+      64,
+    ),
+  );
+  add('c05-oculus-roof-terrace', terraceGeos, wrightCream, 'crown', [-0.25, 1.08, 0.20], 'stone', {
+    deckY: terraceTopY,
+    innerRadius: 0.86,
+    outerRadius: 1.44,
+    smallSkylights: 3,
+  });
+
+  const domeBaseY = terraceTopY;
+  const domePeakY = ROTUNDA_H;
+  const domeRise = domePeakY - domeBaseY;
+  const domeProfile: Plan[] = [
+    [DOME_RADIUS, 0],
+    [DOME_RADIUS * 0.86, domeRise * 0.26],
+    [DOME_RADIUS * 0.66, domeRise * 0.56],
+    [DOME_RADIUS * 0.42, domeRise * 0.79],
+    [DOME_RADIUS * 0.20, domeRise * 0.93],
+    [0.05, domeRise],
+  ];
+  const domeY = (radius: number) => {
+    for (let i = 0; i < domeProfile.length - 1; i++) {
+      const [r0, y0] = domeProfile[i];
+      const [r1, y1] = domeProfile[i + 1];
+      if (radius <= r0 && radius >= r1) {
+        const t = (radius - r0) / (r1 - r0);
+        return THREE.MathUtils.lerp(y0, y1, t);
+      }
+    }
+    return domeRise;
+  };
+
   const oculusGlassGeos: Batch = [];
   const oculusFrameGeos: Batch = [];
   const oculusMullionGeos: Batch = [];
-  const domeBaseY = 2.66;
-  const domePeakY = ROTUNDA_H;
+  oculusGlassGeos.push(lathe(domeProfile, ROT_X, domeBaseY, ROT_Z, 72));
+  // Base compression ring at the 58 ft opening.
+  oculusFrameGeos.push(
+    lathe(
+      [
+        [DOME_RADIUS - 0.018, 0.0],
+        [DOME_RADIUS + 0.036, 0.012],
+        [DOME_RADIUS + 0.036, 0.04],
+        [DOME_RADIUS - 0.012, 0.03],
+        [DOME_RADIUS - 0.018, 0.0],
+      ],
+      ROT_X,
+      domeBaseY,
+      ROT_Z,
+      72,
+    ),
+  );
 
-  const domeProfile: Plan[] = [
-    [1.36, 0.0],
-    [1.10, 0.14],
-    [0.65, 0.23],
-    [0.04, domePeakY - domeBaseY],
+  // 12 primary radial concrete ribs following the shallow dome.
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const onDome = ([r, y]: Plan): Point => [
+      ROT_X + Math.cos(a) * r,
+      domeBaseY + y + 0.004,
+      ROT_Z + Math.sin(a) * r,
+    ];
+    for (let j = 0; j < domeProfile.length - 1; j++) {
+      oculusFrameGeos.push(bar(onDome(domeProfile[j]), onDome(domeProfile[j + 1]), 0.02, 0.02));
+    }
+  }
+
+  // 12 sectors × 14 panes = 168 + one 12-gon centre cap = 169 (official Guggenheim skylight count).
+  const oculusRows = [
+    { rOuter: DOME_RADIUS, rInner: 0.69, panes: 4 },
+    { rOuter: 0.69, rInner: 0.5, panes: 4 },
+    { rOuter: 0.5, rInner: 0.3, panes: 3 },
+    { rOuter: 0.3, rInner: 0.1, panes: 3 },
   ];
-  oculusGlassGeos.push(lathe(domeProfile, rotX, domeBaseY, rotZ, 72));
-  oculusFrameGeos.push(lathe([[1.33, 0.012], [1.44, 0.08], [1.46, 0.08]], rotX, domeBaseY, rotZ, 72));
-
-  // 12 primary radial arched concrete ribs + 24 intermediate outer radial glass glazing muntins
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    const major = i % 2 === 0;
-    const onDome = ([r, y]: Plan): Point => [rotX + Math.cos(a) * r, domeBaseY + y + 0.005, rotZ + Math.sin(a) * r];
-    for (let j = 0; j < (major ? 3 : 2); j++) {
-      const member = bar(onDome(domeProfile[j]), onDome(domeProfile[j + 1]), major ? 0.020 : 0.008, major ? 0.020 : 0.008);
-      (major ? oculusFrameGeos : oculusMullionGeos).push(member);
+  for (const row of oculusRows) {
+    for (let sector = 0; sector < 12; sector++) {
+      for (let k = 1; k < row.panes; k++) {
+        const a = ((sector + k / row.panes) / 12) * Math.PI * 2;
+        const pOuter: Point = [
+          ROT_X + Math.cos(a) * row.rOuter,
+          domeBaseY + domeY(row.rOuter) + 0.006,
+          ROT_Z + Math.sin(a) * row.rOuter,
+        ];
+        const pInner: Point = [
+          ROT_X + Math.cos(a) * row.rInner,
+          domeBaseY + domeY(row.rInner) + 0.006,
+          ROT_Z + Math.sin(a) * row.rInner,
+        ];
+        oculusMullionGeos.push(bar(pOuter, pInner, 0.007, 0.009));
+      }
+    }
+    // concentric tension ring at the inner edge of each pane row
+    if (row.rInner > 0.11) {
+      const ringY = domeBaseY + domeY(row.rInner) + 0.005;
+      const segs = 36;
+      for (let s = 0; s < segs; s++) {
+        const a0 = (s / segs) * Math.PI * 2;
+        const a1 = ((s + 1) / segs) * Math.PI * 2;
+        oculusFrameGeos.push(
+          bar(
+            [ROT_X + Math.cos(a0) * row.rInner, ringY, ROT_Z + Math.sin(a0) * row.rInner],
+            [ROT_X + Math.cos(a1) * row.rInner, ringY, ROT_Z + Math.sin(a1) * row.rInner],
+            0.013,
+            0.013,
+          ),
+        );
+      }
     }
   }
-  // 3 concentric structural tension rings (outer ring, mid-span web ring, inner lantern ring)
-  for (const [ringR, ringY, w] of [
-    [1.10, domeBaseY + 0.145, 0.018],
-    [0.65, domeBaseY + 0.235, 0.017],
-    [0.24, domePeakY - 0.008, 0.016],
-  ] as const) {
-    for (let s = 0; s < 24; s++) {
-      const a0 = (s / 24) * Math.PI * 2;
-      const a1 = ((s + 1) / 24) * Math.PI * 2;
-      oculusFrameGeos.push(
-        bar(
-          [rotX + Math.cos(a0) * ringR, ringY, rotZ + Math.sin(a0) * ringR],
-          [rotX + Math.cos(a1) * ringR, ringY, rotZ + Math.sin(a1) * ringR],
-          w,
-          w,
-        ),
-      );
-    }
-  }
-
-  add('c05-oculus-dome-skylight', oculusGlassGeos, skylightGlass, 'crown', [-0.25, 1.10, 0.20], 'glazing');
-  add('c05-twelve-spoke-oculus-ribs', oculusFrameGeos, wrightCream, 'crown', [-0.25, 1.18, 0.20]);
-  add('c05-oculus-secondary-mullions', oculusMullionGeos, darkMullion, 'crown', [-0.25, 1.15, 0.20], 'dark');
-
-  // ── 4. Small Monitor Rotunda (North Administration / Thannhauser Wing, 4 levels + Triangular Skylight) ──
-  const monitorGeos: Batch = [];
-  const monitorGlass: Batch = [];
-  const monitorTrim: Batch = [];
-
-  monitorGeos.push(cylinder(0.68, 0.68, 0.56, monX, 0.08, monZ, 36));
-  for (let lv = 0; lv < 3; lv++) {
-    const y0 = 0.64 + lv * 0.34;
-    const r = 0.76 + lv * 0.04;
-    monitorGeos.push(cylinder(r, r + 0.02, 0.22, monX, y0, monZ, 36));
-    monitorGlass.push(cylinder(r - 0.04, r - 0.04, 0.12, monX, y0 + 0.22, monZ, 36));
-    // 18 crisp vertical dark steel mullions inside each Monitor ribbon window band
-    for (let m = 0; m < 18; m++) {
-      const a = (m / 18) * Math.PI * 2;
-      monitorTrim.push(
-        bar(
-          [monX + Math.cos(a) * (r - 0.032), y0 + 0.22, monZ + Math.sin(a) * (r - 0.032)],
-          [monX + Math.cos(a) * (r - 0.032), y0 + 0.34, monZ + Math.sin(a) * (r - 0.032)],
-          0.012,
-          0.014,
-        ),
-      );
-    }
-  }
-  monitorGeos.push(cylinder(0.88, 0.88, 0.14, monX, 1.66, monZ, 36));
-  // Wright's triangular/polygonal rooftop monitor skylight lantern crowning the small rotunda
-  monitorGlass.push(cylinder(0.46, 0.12, 0.16, monX, 1.80, monZ, 6));
-  for (let s = 0; s < 6; s++) {
-    const a = (s / 6) * Math.PI * 2;
-    monitorTrim.push(
+  // The one polygonal (12-sided) centre cap where the 12 slices meet.
+  oculusGlassGeos.push(cylinder(0.1, 0.1, 0.01, ROT_X, domePeakY - 0.01, ROT_Z, 12));
+  for (let s = 0; s < 12; s++) {
+    const a0 = (s / 12) * Math.PI * 2;
+    const a1 = ((s + 1) / 12) * Math.PI * 2;
+    oculusFrameGeos.push(
       bar(
-        [monX + Math.cos(a) * 0.47, 1.80, monZ + Math.sin(a) * 0.47],
-        [monX + Math.cos(a) * 0.12, 1.96, monZ + Math.sin(a) * 0.12],
-        0.018,
-        0.020,
+        [ROT_X + Math.cos(a0) * 0.1, domePeakY - 0.005, ROT_Z + Math.sin(a0) * 0.1],
+        [ROT_X + Math.cos(a1) * 0.1, domePeakY - 0.005, ROT_Z + Math.sin(a1) * 0.1],
+        0.011,
+        0.011,
       ),
     );
   }
 
-  add('c06-monitor-small-rotunda', monitorGeos, warmAccent, 'structure', [0.45, 0.28, 0.15]);
-  add('c06-monitor-ribbon-windows', monitorGlass, skylightGlass, 'facade', [0.45, 0.28, 0.15], 'glazing');
-  add('c06-monitor-window-mullions', monitorTrim, darkMullion, 'facade', [0.45, 0.30, 0.15], 'dark');
+  add('c05-oculus-dome-skylight', oculusGlassGeos, skylightGlass, 'crown', [-0.25, 1.10, 0.20], 'glazing', {
+    sectors: 12,
+    panesPerSector: 14,
+    paneRowsPerSector: oculusRows.map((row) => row.panes),
+    centralPolygonalCapSides: 12,
+    totalGlassPanes: 169,
+    spanMeters: 17.68,
+    spanFeet: 58,
+  });
+  add('c05-twelve-spoke-oculus-ribs', oculusFrameGeos, wrightCream, 'crown', [-0.25, 1.18, 0.20], 'stone', {
+    primaryRibs: 12,
+    ribAngularSpacingDegrees: 30,
+    centreCapSides: 12,
+  });
+  add('c05-oculus-secondary-mullions', oculusMullionGeos, darkMullion, 'crown', [-0.25, 1.15, 0.20], 'dark', {
+    sectors: 12,
+    panesPerSector: 14,
+    paneRowsPerSector: oculusRows.map((row) => row.panes),
+    totalGlassPanes: 169,
+  });
 
-  // ── 5. 1992 Gwathmey Siegel 10-Story Limestone Annex Tower (42.5 m backdrop slab with full grid) ──
+  // Three small skylights set into the parapet roof terrace around the dome (LPC).
+  const terraceSkylightGeos: Batch = [];
+  for (const deg of [90, 210, 330]) {
+    const a = (deg * Math.PI) / 180;
+    terraceSkylightGeos.push(radialPanel(ROT_X, ROT_Z, 1.16, a, 0.22, 0.012, 0.12, terraceTopY + 0.007));
+  }
+  add('c05-oculus-three-terrace-skylights', terraceSkylightGeos, skylightGlass, 'crown', [-0.25, 1.14, 0.20], 'glazing', {
+    count: 3,
+    placement: 'parapet roof terrace around the dome',
+  });
+
+  // ── 4. Monitor / small rotunda (48 ft across × 48 ft high; 4 storeys, two cantilevered) ──
+  const monitorGeos: Batch = [];
+  const monitorGlass: Batch = [];
+  const monitorTrim: Batch = [];
+  const monitorArcGeos: Batch = [];
+  const monitorSlabGeos: Batch = [];
+  const monitorRoofGeos: Batch = [];
+  const monitorSoffitGeos: Batch = [];
+  const monitorShaftGeos: Batch = [];
+
+  // Two plain round lower storeys.
+  monitorGeos.push(cylinder(MONITOR_RADIUS, MONITOR_RADIUS, 0.52, MON_X, 0.08, MON_Z, 40));
+  // Outward flare under the cantilevered third storey.
+  monitorGeos.push(cylinder(0.56, 0.66, 0.075, MON_X, 0.6, MON_Z, 40));
+  // Third storey: cantilevered glazed drum with sagging semicircular scallop panes.
+  monitorGlass.push(cylinder(0.65, 0.65, 0.19, MON_X, 0.675, MON_Z, 40));
+  monitorGeos.push(cylinder(0.66, 0.65, 0.04, MON_X, 0.865, MON_Z, 40));
+  const monitorArcRadius = 0.655;
+  const monitorArcBays = 16;
+  for (let bay = 0; bay < monitorArcBays; bay++) {
+    const a = ((bay + 0.5) / monitorArcBays) * Math.PI * 2;
+    const half = Math.sin(Math.PI / monitorArcBays) * monitorArcRadius;
+    const topY = 0.855;
+    let prev: Point | null = null;
+    for (let k = 0; k <= 10; k++) {
+      const s = -half + (2 * half * k) / 10;
+      const drop = Math.sqrt(Math.max(0, half * half - s * s));
+      const point: Point = [
+        MON_X + Math.cos(a) * monitorArcRadius - Math.sin(a) * s,
+        topY - drop,
+        MON_Z + Math.sin(a) * monitorArcRadius + Math.cos(a) * s,
+      ];
+      if (prev) monitorArcGeos.push(bar(prev, point, 0.008, 0.008));
+      prev = point;
+    }
+  }
+  for (let i = 0; i < monitorArcBays; i++) {
+    const a = (i / monitorArcBays) * Math.PI * 2;
+    monitorTrim.push(
+      bar(
+        [MON_X + Math.cos(a) * 0.653, 0.675, MON_Z + Math.sin(a) * 0.653],
+        [MON_X + Math.cos(a) * 0.653, 0.865, MON_Z + Math.sin(a) * 0.653],
+        0.009,
+        0.014,
+      ),
+    );
+  }
+
+  // Broad square terrace, rotated 45° (the angular slab in the 2022/2026 photos).
+  monitorSlabGeos.push(
+    new THREE.BoxGeometry(1.42, 0.085, 1.42).rotateY(Math.PI / 4).translate(MON_X, 0.9475, MON_Z),
+  );
+
+  // Fourth storey: ribbon windows, 24 mullions, upper fascia.
+  monitorGlass.push(cylinder(0.62, 0.62, 0.16, MON_X, 0.99, MON_Z, 40));
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    monitorTrim.push(
+      bar(
+        [MON_X + Math.cos(a) * 0.625, 0.99, MON_Z + Math.sin(a) * 0.625],
+        [MON_X + Math.cos(a) * 0.625, 1.15, MON_Z + Math.sin(a) * 0.625],
+        0.008,
+        0.012,
+      ),
+    );
+  }
+  monitorTrim.push(cylinder(0.632, 0.632, 0.012, MON_X, 1.068, MON_Z, 40));
+  monitorGeos.push(cylinder(0.62, 0.72, 0.1, MON_X, 1.15, MON_Z, 40));
+
+  // Hexagonal dark "saucer" roof with a lozenge (petal) pattern across its soffit.
+  monitorRoofGeos.push(cylinder(MONITOR_ROOF_R, 0.3, 0.12, MON_X, 1.25, MON_Z, 6));
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const eave: Point = [
+      MON_X + Math.cos(a) * MONITOR_ROOF_R,
+      1.25,
+      MON_Z + Math.sin(a) * MONITOR_ROOF_R,
+    ];
+    const peak: Point = [MON_X + Math.cos(a) * 0.3, 1.37, MON_Z + Math.sin(a) * 0.3];
+    monitorTrim.push(bar(eave, peak, 0.014, 0.014));
+  }
+  for (let i = 0; i < 24; i++) {
+    const a0 = ((i + 0.5) / 24) * Math.PI * 2;
+    const a1 = ((i + 1.5) / 24) * Math.PI * 2;
+    monitorSoffitGeos.push(
+      bar(
+        [MON_X + Math.cos(a0) * 0.42, 1.247, MON_Z + Math.sin(a0) * 0.42],
+        [MON_X + Math.cos(a1) * 0.76, 1.247, MON_Z + Math.sin(a1) * 0.76],
+        0.05,
+        0.008,
+      ),
+    );
+    monitorSoffitGeos.push(
+      bar(
+        [MON_X + Math.cos(a1) * 0.76, 1.247, MON_Z + Math.sin(a1) * 0.76],
+        [MON_X + Math.cos(a0) * 0.42, 1.247, MON_Z + Math.sin(a0) * 0.42],
+        0.012,
+        0.008,
+      ),
+    );
+  }
+
+  // Lozenge-shaped glazed stair shaft interrupting the roof, bringing the monitor to 48 ft.
+  monitorShaftGeos.push(cylinder(0.14, 0.14, MONITOR_HEIGHT - 1.37, MON_X, 1.37, MON_Z, 6));
+
+  add('c06-monitor-small-rotunda', monitorGeos, wrightCream, 'structure', [0.45, 0.28, 0.15], 'stone', {
+    diameterFeet: 48,
+    heightFeet: 48,
+    stories: 4,
+    lowerRoundStories: 2,
+    cantileveredUpperStories: 2,
+  });
+  add('c06-monitor-ribbon-windows', monitorGlass, skylightGlass, 'facade', [0.45, 0.28, 0.15], 'glazing');
+  add('c06-monitor-scalloped-semicircle-panes', monitorArcGeos, aluminiumTrim, 'facade', [0.45, 0.30, 0.15], 'accent', {
+    bays: monitorArcBays,
+    shape: 'sagging semicircular scallop panes',
+  });
+  add('c06-monitor-window-mullions', monitorTrim, aluminiumTrim, 'facade', [0.45, 0.30, 0.15], 'accent', {
+    thirdStoreyBays: monitorArcBays,
+    fourthStoreyMullions: 24,
+    roofHipRibs: 6,
+  });
+  add('c06-monitor-square-terrace', monitorSlabGeos, wrightCream, 'structure', [0.45, 0.32, 0.15], 'stone', {
+    sides: 4,
+    rotationDegrees: 45,
+  });
+  add('c06-monitor-hexagonal-saucer-roof', monitorRoofGeos, roofDark, 'crown', [0.45, 0.38, 0.15], 'dark', {
+    sides: 6,
+    lozengeSoffit: true,
+    eaveDiameterMeters: MONITOR_ROOF_R * 2 * 10,
+  });
+  add('c06-monitor-lozenge-soffit', monitorSoffitGeos, bronzeTrim, 'crown', [0.45, 0.38, 0.15], 'accent', {
+    lozengePetals: 24,
+  });
+  add('c06-monitor-roof-stair-shaft', monitorShaftGeos, skylightGlass, 'crown', [0.45, 0.42, 0.15], 'glazing', {
+    shape: 'lozenge',
+  });
+
+  // ── 5. 1992 Gwathmey Siegel 10-storey limestone annex tower (135 ft + roof screen = 42.5 m) ──
+  const annexWestX = 0.7;
+  const annexZ = -2.1;
+  const annexW = 0.98; // 32 ft across the Fifth Avenue (west) front
+  const annexD = 3.0; // 100 ft along the north-south axis
   const annexGeos: Batch = [];
   const annexGlassGeos: Batch = [];
+  const annexScreensGeos: Batch = [];
   const annexGridGeos: Batch = [];
   const annexTrimGeos: Batch = [];
+  const annexScreenTrimGeos: Batch = [];
+  const annexRoofScreenGeos: Batch = [];
 
-  const ax = 0.28;
-  const az = -1.62;
-  const aw = 3.55;
-  const ad = 1.02;
-  annexGeos.push(box(aw, ANNEX_H - 0.08, ad, ax, 0.08 + (ANNEX_H - 0.08) / 2, az));
-  // Recessed rooftop parapet coping rim & penthouse mechanical screen
-  annexGeos.push(box(aw + 0.05, 0.05, ad + 0.05, ax, ANNEX_H - 0.025, az));
-  annexTrimGeos.push(box(2.15, 0.16, 0.56, ax, ANNEX_H + 0.08, az));
+  annexGeos.push(
+    box(annexW, ANNEX_BODY_H - 0.08, annexD, annexWestX, 0.08 + (ANNEX_BODY_H - 0.08) / 2, annexZ),
+  );
+  // Flat stone coping and recessed roof mechanical screen (the 42.5 m datum).
+  annexGeos.push(box(annexW + 0.035, 0.027, annexD + 0.035, annexWestX, ANNEX_BODY_H + 0.0135, annexZ));
+  const annexScreenTop = ANNEX_H;
+  annexRoofScreenGeos.push(
+    box(
+      0.62,
+      annexScreenTop - (ANNEX_BODY_H + 0.027),
+      0.9,
+      annexWestX - 0.05,
+      (annexScreenTop + ANNEX_BODY_H + 0.027) / 2,
+      annexZ - 0.28,
+    ),
+  );
 
-  // Crisp horizontal AND vertical ashlar limestone panel reveal grid across all 10 stories!
-  for (let row = 1; row <= 10; row++) {
-    const fy = 0.08 + (row / 11) * (ANNEX_H - 0.16);
-    annexGridGeos.push(box(aw + 0.022, 0.020, ad + 0.022, ax, fy, az));
+  // 8 ft (2.44 m) limestone panel grid: 4 columns on the west face, 12 along the sides,
+  // 16 horizontal reveal courses.  Real modules are 8 ft squares with 2 ft/6 ft tartan joints.
+  const gridModule = 8 * 0.3048 * UNIT;
+  const annexCourses = Math.round((ANNEX_BODY_H - 0.08) / gridModule);
+  const frontColumns = Math.round(annexW / gridModule);
+  const sideColumns = Math.round(annexD / gridModule);
+  for (let row = 1; row <= annexCourses - 1; row++) {
+    const y = 0.08 + row * gridModule;
+    annexGridGeos.push(box(annexW + 0.02, 0.008, annexD + 0.02, annexWestX, y, annexZ));
   }
-  for (let col = -4; col <= 4; col++) {
-    const cx = ax + col * 0.38;
-    annexGridGeos.push(box(0.018, ANNEX_H - 0.12, ad + 0.022, cx, 0.08 + (ANNEX_H - 0.12) / 2, az));
+  for (let col = 1; col < frontColumns; col++) {
+    const x = annexWestX - annexW / 2 + col * (annexW / frontColumns);
+    annexGridGeos.push(box(0.008, ANNEX_BODY_H - 0.1, 0.014, x, 0.08 + (ANNEX_BODY_H - 0.08) / 2, annexZ + annexD / 2 + 0.006));
+    annexGridGeos.push(box(0.008, ANNEX_BODY_H - 0.1, 0.014, x, 0.08 + (ANNEX_BODY_H - 0.08) / 2, annexZ - annexD / 2 - 0.006));
   }
-
-  // Top gallery recessed ribbon window + tall East/West corner glazing slots with crisp mullions
-  annexGlassGeos.push(box(2.28, 0.28, 0.04, ax + 0.25, ANNEX_H - 0.42, az + ad / 2 + 0.01));
-  for (let m = -4; m <= 4; m++) {
-    annexTrimGeos.push(box(0.018, 0.29, 0.055, ax + 0.25 + m * 0.26, ANNEX_H - 0.42, az + ad / 2 + 0.015));
-  }
-  annexGlassGeos.push(box(0.04, ANNEX_H - 0.85, 0.46, ax + aw / 2 + 0.01, 0.48 + (ANNEX_H - 0.85) / 2, az));
-  annexGlassGeos.push(box(0.04, ANNEX_H - 0.85, 0.46, ax - aw / 2 - 0.01, 0.48 + (ANNEX_H - 0.85) / 2, az));
-  for (let row = 1; row <= 8; row++) {
-    const ty = 0.48 + (row / 9) * (ANNEX_H - 0.85);
-    annexTrimGeos.push(box(0.055, 0.022, 0.48, ax + aw / 2 + 0.015, ty, az));
-    annexTrimGeos.push(box(0.055, 0.022, 0.48, ax - aw / 2 - 0.015, ty, az));
+  for (let col = 1; col < sideColumns; col++) {
+    const z = annexZ - annexD / 2 + col * (annexD / sideColumns);
+    annexGridGeos.push(box(0.014, ANNEX_BODY_H - 0.1, 0.008, annexWestX + annexW / 2 + 0.006, 0.08 + (ANNEX_BODY_H - 0.08) / 2, z));
+    annexGridGeos.push(box(0.014, ANNEX_BODY_H - 0.1, 0.008, annexWestX - annexW / 2 - 0.006, 0.08 + (ANNEX_BODY_H - 0.08) / 2, z));
   }
 
-  add('c07-1992-limestone-annex-tower', annexGeos, annexLimestone, 'structure', [0, 0.55, -0.65]);
-  add('c07-annex-stone-grid-courses', annexGridGeos, warmAccent, 'facade', [0, 0.55, -0.65]);
-  add('c07-annex-window-mullions', annexTrimGeos, darkMullion, 'facade', [0, 0.58, -0.68], 'dark');
-  add('c07-annex-gallery-glazing', annexGlassGeos, skylightGlass, 'facade', [0, 0.58, -0.68], 'glazing');
+  // West (Fifth Avenue) face: four discreet horizontal slit windows high on the tower.
+  const slitCentersY = [3.02, 3.26, 3.5, 3.74];
+  const slitWidth = annexW * 0.42;
+  const slitX = annexWestX + annexW * 0.22;
+  for (const y of slitCentersY) {
+    annexGlassGeos.push(box(slitWidth, 0.055, 0.022, slitX, y, annexZ + annexD / 2 + 0.007));
+    for (let m = 1; m < 5; m++) {
+      annexTrimGeos.push(
+        box(0.012, 0.06, 0.03, slitX - slitWidth / 2 + (slitWidth * m) / 5, y, annexZ + annexD / 2 + 0.012),
+      );
+    }
+  }
+
+  // North / south faces: large multi-pane glass screens between the 8th and 10th floors.
+  const screenBottom = 2.45;
+  const screenHeight = 1.32;
+  const screenWidthZ = 0.95;
+  const screenCenterZ = annexZ + annexD / 2 - 0.08 - screenWidthZ / 2;
+  for (const side of [-1, 1]) {
+    const xSide = annexWestX + side * (annexW / 2 + 0.008);
+    annexScreensGeos.push(box(0.022, screenHeight, screenWidthZ, xSide, screenBottom + screenHeight / 2, screenCenterZ));
+    for (let c = 1; c < 5; c++) {
+      annexScreenTrimGeos.push(
+        box(
+          0.03,
+          screenHeight,
+          0.012,
+          xSide + side * 0.004,
+          screenBottom + screenHeight / 2,
+          screenCenterZ - screenWidthZ / 2 + (screenWidthZ * c) / 5,
+        ),
+      );
+    }
+    for (let r = 1; r < 8; r++) {
+      annexScreenTrimGeos.push(
+        box(
+          0.03,
+          0.012,
+          screenWidthZ,
+          xSide + side * 0.004,
+          screenBottom + (screenHeight * r) / 8,
+          screenCenterZ,
+        ),
+      );
+    }
+  }
+
+  add('c07-1992-limestone-annex-tower', annexGeos, annexLimestone, 'structure', [0, 0.55, -0.65], 'stone', {
+    year: 1992,
+    architect: 'Gwathmey Siegel & Associates',
+    stories: 10,
+    widthFeet: 32,
+    lengthFeet: 100,
+    bodyHeightFeet: 135,
+    bodyHeightMeters: 41.15,
+    totalHeightMeters: 42.5,
+  });
+  add('c07-annex-stone-grid-courses', annexGridGeos, warmAccent, 'facade', [0, 0.55, -0.65], 'stone', {
+    moduleFeet: 8,
+    frontColumns,
+    sideColumns,
+    panelCourses: annexCourses,
+  });
+  add('c07-annex-west-slit-windows', annexGlassGeos, skylightGlass, 'facade', [0, 0.58, -0.68], 'glazing', {
+    rows: slitCentersY.length,
+    mullionsPerWindow: 5,
+    elevation: 'upper west / Fifth Avenue face',
+  });
+  add('c07-annex-glass-screens', annexScreensGeos, skylightGlass, 'facade', [0, 0.58, -0.68], 'glazing', {
+    screens: 2,
+    columns: 5,
+    rows: 8,
+    floors: '8th–10th',
+    elevations: 'north and south faces',
+  });
+  add('c07-annex-roof-mechanical-screen', annexRoofScreenGeos, annexLimestone, 'structure', [0, 0.6, -0.7], 'stone', {
+    roofScreen: true,
+    totalHeightMeters: 42.5,
+  });
+  add('c07-annex-window-mullions', annexTrimGeos, aluminiumTrim, 'facade', [0, 0.58, -0.68], 'accent');
+  add('c07-annex-screen-mullions', annexScreenTrimGeos, aluminiumTrim, 'facade', [0, 0.58, -0.68], 'accent', {
+    verticalMullions: 4,
+    horizontalMullions: 7,
+    screens: 2,
+  });
 }

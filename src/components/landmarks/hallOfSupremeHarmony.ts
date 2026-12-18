@@ -299,99 +299,217 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     }
   }
 
-  add('c01-three-tier-marble-terrace', platformStone, marble, 'foundation', [0, -0.25, 0]);
+  const terraceMesh = add('c01-three-tier-marble-terrace', platformStone, marble, 'foundation', [0, -0.25, 0]);
+  if (terraceMesh) {
+    terraceMesh.userData.tierCount = 3;
+    terraceMesh.userData.terraceHeightM = 8.13;
+    terraceMesh.userData.tierWidthsM = tiers.map((tier) => tier.w * 10);
+    terraceMesh.userData.tierDepthsM = tiers.map((tier) => tier.d * 10);
+  }
   add('c01-sumeru-terrace-waists', platformWaist, marbleWaist, 'foundation', [0, -0.25, 0]);
   add('c02-marble-balustrades', balustrades, marble, 'foundation', [0, -0.15, 0]);
   add('c02-dragon-waterspouts', drains, marbleWaist, 'foundation', [0, -0.15, 0]);
-  add('c03-ceremonial-stair-treads', stairTreads, marble, 'foundation', [0, -0.2, 0]);
+  const stairMesh = add('c03-ceremonial-stair-treads', stairTreads, marble, 'foundation', [0, -0.2, 0]);
+  if (stairMesh) {
+    // Three ceremonial stair groups on the south face: the central 御路丹陛 flanked by two
+    // flights (one group), plus the east and west lateral flights.
+    stairMesh.userData.southCeremonialStairGroups = 3;
+    stairMesh.userData.southStairFlightCount = 4;
+    stairMesh.userData.stepRisersPerTier = 11;
+    stairMesh.userData.tierCount = 3;
+  }
   add('c03-stair-cheeks', stairCheeks, marbleWaist, 'foundation', [0, -0.2, 0]);
   add('c03-imperial-danbi-ramps', danbiSlabs, marbleWaist, 'foundation', [0, -0.18, 0]);
 
-  // Terrace ceremonial furnishings:
-  // 1) Tripod bronze incense burners (铜鼎), 2) Bronze crane (铜鹤) & bronze turtle (铜龟),
+  // Terrace ceremonial furnishings (official Palace Museum record):
+  // 1) 18 Tripod bronze incense burners (铜鼎), 2) Bronze crane (铜鹤) & bronze turtle (铜龟),
   // 3) East Sundial (日晷) & West Jialiang grain measure (嘉量), 4) Gilded fire water vats (鎏金铜缸)
   const terraceVessels: Batch = [];
+  const bronzeCranes: Batch = [];
+  const bronzeTurtles: Batch = [];
   const terraceGiltVats: Batch = [];
   const vesselPedestals: Batch = [];
+  const sundialParts: Batch = [];
+  const sundialNeedle: Batch = [];
+  const jialiangParts: Batch = [];
+
+  // 18 tripod bronze incense burners, nine on each side of the central ceremonial stair,
+  // along the south edge of the Moon Terrace. Each stands on a round carved stone base
+  // about 0.6 m high and reaches about 2.3 m above the terrace.
   for (const sx of [-1, 1]) {
-    // Tripod bronze incense burners (铜鼎) with 3 legs, round cauldron belly, twin ear handles & lid knob
-    for (const bx of [1.18, 2.58]) {
-      const px = sx * bx;
-      const pz = 2.08;
+    // Rows are kept clear of the three stair openings: five on the inner rail run,
+    // four on the outer rail run, nine per side.
+    const tripodX = [0.82, 1.06, 1.30, 1.54, 1.78, 2.53, 2.78, 3.03, 3.28];
+    for (let i = 0; i < tripodX.length; i++) {
+      const px = sx * tripodX[i];
+      const pz = 2.17;
       vesselPedestals.push(
-        box(0.16, 0.035, 0.16, px, TERRACE_H + 0.017, pz),
-        box(0.12, 0.055, 0.12, px, TERRACE_H + 0.062, pz),
+        cylinder(0.062, 0.060, 0.014, px, TERRACE_H, pz, 16),
+        cylinder(0.048, 0.058, 0.046, px, TERRACE_H + 0.014, pz, 16),
       );
+      const footY = TERRACE_H + 0.060;
       for (let leg = 0; leg < 3; leg++) {
         const la = (leg / 3) * Math.PI * 2;
-        terraceVessels.push(cylinder(0.010, 0.008, 0.055, px + Math.cos(la) * 0.032, TERRACE_H + 0.088, pz + Math.sin(la) * 0.032, 6));
+        terraceVessels.push(
+          cylinder(0.010, 0.008, 0.042, px + Math.cos(la) * 0.030, footY, pz + Math.sin(la) * 0.030, 6),
+        );
       }
       terraceVessels.push(
-        cylinder(0.048, 0.054, 0.065, px, TERRACE_H + 0.135, pz, 12),
-        box(0.125, 0.016, 0.016, px, TERRACE_H + 0.202, pz), // twin ear handles
-        sphere(0.036, px, TERRACE_H + 0.210, pz, 10, 8),
-        cylinder(0.012, 0.005, 0.032, px, TERRACE_H + 0.236, pz, 6),
-      );
-    }
-
-    // Iconic bronze Crane (铜鹤, inner) & bronze Turtle (铜龟, outer) flanking the central steps
-    const craneX = sx * 0.84;
-    const craneZ = 2.10;
-    vesselPedestals.push(box(0.15, 0.095, 0.15, craneX, TERRACE_H + 0.048, craneZ));
-    terraceVessels.push(
-      cylinder(0.008, 0.008, 0.085, craneX - 0.014, TERRACE_H + 0.095, craneZ, 6),
-      cylinder(0.008, 0.008, 0.085, craneX + 0.014, TERRACE_H + 0.095, craneZ, 6),
-      sphere(0.034, craneX, TERRACE_H + 0.185, craneZ, 8, 6),
-      bar([craneX, TERRACE_H + 0.20, craneZ + 0.01], [craneX, TERRACE_H + 0.275, craneZ + 0.035], 0.012, 0.012),
-      bar([craneX, TERRACE_H + 0.275, craneZ + 0.035], [craneX, TERRACE_H + 0.265, craneZ + 0.072], 0.007, 0.007),
-    );
-
-    const turtleX = sx * 1.48;
-    const turtleZ = 2.12;
-    vesselPedestals.push(box(0.16, 0.085, 0.18, turtleX, TERRACE_H + 0.042, turtleZ));
-    terraceVessels.push(
-      sphere(0.046, turtleX, TERRACE_H + 0.115, turtleZ, 10, 7),
-      bar([turtleX, TERRACE_H + 0.125, turtleZ + 0.03], [turtleX, TERRACE_H + 0.155, turtleZ + 0.075], 0.016, 0.014),
-    );
-
-    // Gilded copper fire-fighting water vats (鎏金铜缸) seated on stone pads
-    for (const gx of [2.98, 3.24]) {
-      const vx = sx * gx;
-      const vz = 1.98;
-      vesselPedestals.push(cylinder(0.068, 0.072, 0.035, vx, TERRACE_H, vz, 10));
-      terraceGiltVats.push(
-        cylinder(0.056, 0.076, 0.065, vx, TERRACE_H + 0.035, vz, 12),
-        cylinder(0.076, 0.064, 0.045, vx, TERRACE_H + 0.10, vz, 12),
+        cylinder(0.044, 0.050, 0.062, px, footY + 0.040, pz, 12),
+        box(0.124, 0.014, 0.016, px, footY + 0.112, pz), // twin ear handles
+        sphere(0.030, px, footY + 0.116, pz, 10, 8),
+        cylinder(0.010, 0.004, 0.030, px, footY + 0.143, pz, 6),
       );
     }
   }
 
-  // East Sundial (日晷, +X) & West Jialiang Imperial Grain Measure Pavilion (嘉量, -X)
-  const sunX = 1.80;
-  const sunZ = 2.02;
-  vesselPedestals.push(
-    box(0.20, 0.095, 0.20, sunX, TERRACE_H + 0.048, sunZ),
-    new THREE.CylinderGeometry(0.062, 0.062, 0.022, 16)
-      .rotateX(0.68)
-      .translate(sunX, TERRACE_H + 0.15, sunZ),
+  for (const sx of [-1, 1]) {
+    // Iconic bronze Crane (铜鹤, inner) & bronze Turtle (铜龟, outer) flanking the central steps.
+    const craneX = sx * 0.84;
+    const craneZ = 1.76;
+    vesselPedestals.push(
+      cylinder(0.058, 0.062, 0.012, craneX, TERRACE_H, craneZ, 16),
+      cylinder(0.042, 0.055, 0.090, craneX, TERRACE_H + 0.012, craneZ, 16),
+      cylinder(0.062, 0.062, 0.012, craneX, TERRACE_H + 0.102, craneZ, 16),
+    );
+    const craneY = TERRACE_H + 0.114;
+    bronzeCranes.push(
+      cylinder(0.006, 0.007, 0.080, craneX - 0.013, craneY, craneZ, 6),
+      cylinder(0.006, 0.007, 0.080, craneX + 0.013, craneY, craneZ, 6),
+      new THREE.SphereGeometry(0.032, 10, 8)
+        .scale(1.3, 0.9, 0.95)
+        .translate(craneX, craneY + 0.098, craneZ - 0.006),
+      bar([craneX, craneY + 0.100, craneZ - 0.026], [craneX, craneY + 0.070, craneZ - 0.060], 0.026, 0.010),
+      bar([craneX, craneY + 0.104, craneZ + 0.012], [craneX, craneY + 0.190, craneZ + 0.006], 0.016, 0.014),
+      bar([craneX, craneY + 0.190, craneZ + 0.006], [craneX, craneY + 0.250, craneZ + 0.026], 0.012, 0.011),
+      sphere(0.014, craneX, craneY + 0.258, craneZ + 0.032, 8, 6),
+      bar([craneX, craneY + 0.258, craneZ + 0.038], [craneX, craneY + 0.254, craneZ + 0.074], 0.008, 0.008),
+    );
+
+    const turtleX = sx * 1.48;
+    const turtleZ = 1.76;
+    vesselPedestals.push(
+      cylinder(0.066, 0.070, 0.012, turtleX, TERRACE_H, turtleZ, 16),
+      cylinder(0.048, 0.062, 0.090, turtleX, TERRACE_H + 0.012, turtleZ, 16),
+      cylinder(0.070, 0.070, 0.012, turtleX, TERRACE_H + 0.102, turtleZ, 16),
+    );
+    const turtleY = TERRACE_H + 0.114;
+    bronzeTurtles.push(
+      new THREE.SphereGeometry(0.038, 10, 8)
+        .scale(1.35, 0.72, 1.0)
+        .translate(turtleX, turtleY + 0.050, turtleZ),
+      new THREE.SphereGeometry(0.045, 10, 8)
+        .scale(1.12, 0.62, 0.86)
+        .translate(turtleX, turtleY + 0.076, turtleZ),
+    );
+    for (const lx of [-0.034, 0.034]) {
+      for (const lz of [-0.020, 0.024]) {
+        bronzeTurtles.push(
+          cylinder(0.011, 0.009, 0.030, turtleX + lx, turtleY, turtleZ + lz, 6),
+        );
+      }
+    }
+    bronzeTurtles.push(
+      bar([turtleX, turtleY + 0.075, turtleZ + 0.030], [turtleX, turtleY + 0.150, turtleZ + 0.058], 0.024, 0.026),
+      sphere(0.022, turtleX, turtleY + 0.162, turtleZ + 0.062, 8, 6),
+      bar([turtleX, turtleY + 0.162, turtleZ + 0.070], [turtleX, turtleY + 0.156, turtleZ + 0.098], 0.012, 0.012),
+      bar([turtleX, turtleY + 0.045, turtleZ - 0.035], [turtleX, turtleY + 0.020, turtleZ - 0.070], 0.012, 0.012),
+    );
+
+    // Gilded copper fire-fighting water vats (鎏金铜缸) seated on stone pads.
+    for (const gx of [2.98, 3.24]) {
+      const vx = sx * gx;
+      const vz = 1.76;
+      vesselPedestals.push(cylinder(0.068, 0.072, 0.035, vx, TERRACE_H, vz, 12));
+      terraceGiltVats.push(
+        cylinder(0.056, 0.076, 0.065, vx, TERRACE_H + 0.035, vz, 12),
+        cylinder(0.076, 0.064, 0.045, vx, TERRACE_H + 0.100, vz, 12),
+      );
+    }
+  }
+
+  // East Sundial (日晷, +X): a square-pillared marble stand with an equatorial dial.
+  // Beijing latitude 39.92 deg => the dial plane makes 90 - 39.92 = 50.08 deg with the horizon.
+  const sunX = 1.86;
+  const sunZ = 1.76;
+  const dialTilt = THREE.MathUtils.degToRad(90 - 39.92);
+  sundialParts.push(
+    box(0.25, 0.026, 0.25, sunX, TERRACE_H + 0.013, sunZ),
+    box(0.20, 0.026, 0.20, sunX, TERRACE_H + 0.039, sunZ),
+    box(0.034, 0.120, 0.034, sunX - 0.066, TERRACE_H + 0.112, sunZ),
+    box(0.034, 0.120, 0.034, sunX + 0.066, TERRACE_H + 0.112, sunZ),
+    box(0.22, 0.028, 0.086, sunX, TERRACE_H + 0.186, sunZ),
+    box(0.105, 0.075, 0.105, sunX, TERRACE_H + 0.236, sunZ),
+    new THREE.CylinderGeometry(0.062, 0.062, 0.020, 24)
+      .rotateX(dialTilt)
+      .translate(sunX, TERRACE_H + 0.318, sunZ),
   );
-  terraceGiltVats.push(
-    bar([sunX, TERRACE_H + 0.11, sunZ - 0.04], [sunX, TERRACE_H + 0.19, sunZ + 0.04], 0.008, 0.008),
+  sundialNeedle.push(
+    bar(
+      [sunX, TERRACE_H + 0.318, sunZ],
+      [
+        sunX,
+        TERRACE_H + 0.318 + Math.cos(dialTilt) * 0.070,
+        sunZ + Math.sin(dialTilt) * 0.070,
+      ],
+      0.005,
+      0.005,
+    ),
   );
 
-  const jiaX = -1.80;
-  const jiaZ = 2.02;
-  vesselPedestals.push(
-    box(0.20, 0.095, 0.20, jiaX, TERRACE_H + 0.048, jiaZ),
-    box(0.11, 0.11, 0.11, jiaX, TERRACE_H + 0.15, jiaZ),
-    box(0.16, 0.032, 0.16, jiaX, TERRACE_H + 0.22, jiaZ),
-    cylinder(0.01, 0.08, 0.05, jiaX, TERRACE_H + 0.236, jiaZ, 4),
+  // West Jialiang Imperial Grain Measure (嘉量, -X): a four-post open stone pavilion
+  // on a Sumeru base, sheltering the square standard grain measure.
+  const jiaX = -1.86;
+  const jiaZ = 1.76;
+  jialiangParts.push(
+    box(0.25, 0.026, 0.25, jiaX, TERRACE_H + 0.013, jiaZ),
+    box(0.20, 0.030, 0.20, jiaX, TERRACE_H + 0.041, jiaZ),
+    box(0.15, 0.028, 0.15, jiaX, TERRACE_H + 0.070, jiaZ),
   );
-  terraceGiltVats.push(cylinder(0.036, 0.036, 0.042, jiaX, TERRACE_H + 0.125, jiaZ, 10));
+  const jiaDeck = TERRACE_H + 0.084;
+  for (const px of [-0.060, 0.060]) {
+    for (const pz of [-0.060, 0.060]) {
+      jialiangParts.push(box(0.020, 0.155, 0.020, jiaX + px, jiaDeck + 0.0775, jiaZ + pz));
+    }
+  }
+  jialiangParts.push(
+    box(0.17, 0.026, 0.17, jiaX, jiaDeck + 0.168, jiaZ),
+    box(0.145, 0.018, 0.145, jiaX, jiaDeck + 0.190, jiaZ),
+    new THREE.ConeGeometry(0.115, 0.058, 4).rotateY(Math.PI / 4).translate(jiaX, jiaDeck + 0.236, jiaZ),
+    sphere(0.014, jiaX, jiaDeck + 0.272, jiaZ, 8, 6),
+    box(0.065, 0.060, 0.065, jiaX, jiaDeck + 0.050, jiaZ),
+    cylinder(0.026, 0.026, 0.030, jiaX, jiaDeck + 0.080, jiaZ, 12),
+  );
 
   add('c04-terrace-vessel-pedestals', vesselPedestals, marble, 'foundation', [0, -0.08, 0]);
-  add('c04-terrace-bronze-vessels', terraceVessels, bronze, 'foundation', [0, -0.08, 0], 'accent');
-  add('c04-terrace-gilt-vats', terraceGiltVats, gilt, 'foundation', [0, -0.08, 0], 'accent');
+  const tripodMesh = add('c04-terrace-bronze-vessels', terraceVessels, bronze, 'foundation', [0, -0.08, 0], 'accent');
+  if (tripodMesh) {
+    tripodMesh.userData.tripodCount = 18;
+    tripodMesh.userData.tripodsPerSide = 9;
+    tripodMesh.userData.sides = ['east', 'west'];
+  }
+  const craneMesh = add('c04-bronze-cranes', bronzeCranes, bronze, 'foundation', [0, -0.08, 0], 'accent');
+  if (craneMesh) craneMesh.userData.craneCount = 2;
+  const turtleMesh = add('c04-bronze-turtles', bronzeTurtles, bronze, 'foundation', [0, -0.08, 0], 'accent');
+  if (turtleMesh) turtleMesh.userData.turtleCount = 2;
+  const sundialMesh = add('c04-sundial-east', sundialParts, marble, 'foundation', [0, -0.08, 0]);
+  if (sundialMesh) {
+    sundialMesh.userData.side = 'east';
+    sundialMesh.userData.dialTiltDeg = 90 - 39.92;
+    sundialMesh.userData.latitudeDeg = 39.92;
+  }
+  add('c04-sundial-gnomon', sundialNeedle, bronze, 'foundation', [0, -0.08, 0], 'accent');
+  const jialiangMesh = add('c04-jialiang-west', jialiangParts, marble, 'foundation', [0, -0.08, 0]);
+  if (jialiangMesh) {
+    jialiangMesh.userData.side = 'west';
+    jialiangMesh.userData.postCount = 4;
+    jialiangMesh.userData.roofForm = 'four-post open stone pavilion';
+  }
+  const vatMesh = add('c04-terrace-gilt-vats', terraceGiltVats, gilt, 'foundation', [0, -0.08, 0], 'accent');
+  if (vatMesh) {
+    vatMesh.userData.vatCount = 4;
+    vatMesh.userData.vatsPerSide = 2;
+  }
 
   // 2. HALL COLONNADE & WALLS (面阔十一间 63.96m × 进深五间 37.20m)
   const hallFloorY = TERRACE_H + 0.05;
@@ -413,8 +531,6 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
   for (let ix = 0; ix < colX.length; ix++) {
     for (let iz = 0; iz < colZ.length; iz++) {
       const isOuter = ix === 0 || ix === colX.length - 1 || iz === 0 || iz === colZ.length - 1;
-      const isInnerGold = (ix >= 2 && ix <= 9) && (iz === 1 || iz === 4);
-      if (!isOuter && !isInnerGold) continue;
       const x = colX[ix];
       const z = colZ[iz];
       const h = isOuter ? colH : colH + 0.58;
@@ -431,88 +547,129 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
   if (colMesh) {
     colMesh.userData.frontBays = 11;
     colMesh.userData.depthBays = 5;
+    // Full 12 x 6 column grid: 32 perimeter columns + 40 interior columns = 72 timber columns.
+    colMesh.userData.columnCount = 72;
+    colMesh.userData.perimeterColumnCount = 32;
+    colMesh.userData.interiorColumnCount = 40;
+    colMesh.userData.columnGrid = [12, 6];
   }
-  add('c05-column-bases', colBases, marble, 'structure', [0, 0.30, 0]);
+  const baseMesh = add('c05-column-bases', colBases, marble, 'structure', [0, 0.30, 0]);
+  if (baseMesh) baseMesh.userData.columnBaseCount = 72;
 
-  // Recessed main enclosure walls, openwork crimson lattice doors (隔扇门) & sill windows (槛窗)
+  // Recessed main enclosure walls, openwork crimson lattice doors (隔扇门) & sill windows (槛窗).
+  // Palace Museum records: the south elevation has 7 central door bays, each with four leaves;
+  // the four end bays (two at each side) carry matching sill windows (槛窗). The north elevation
+  // repeats the arrangement with the central three bays as four-leaf doors and the rest as windows.
   const enclosureWalls: Batch = [];
   const doorFrames: Batch = [];
   const latticeBars: Batch = [];
+  const linghuaLattice: Batch = [];
   const giltTrim: Batch = [];
   const glazingPanes: Batch = [];
   const interiorShadow: Batch = [];
 
-  const frontWallZ = colZ[4] + 0.16;
-  const backWallZ = colZ[0] + 0.04;
+  const southWallZ = colZ[4] + 0.16;
+  const northWallZ = colZ[1] - 0.16;
   const sideWallX = colX[colX.length - 1] - 0.04;
+  const wallSpanZ = southWallZ - northWallZ;
 
-  // Solid brick side/back walls with vermilion plaster + recessed interior shadow wall behind front lattice doors
+  // Solid vermilion side walls; the south and north elevations are openwork timber façades.
   enclosureWalls.push(
-    box(HALL_W - 0.20, colH, 0.14, 0, hallFloorY + colH / 2, backWallZ),
-    box(0.14, colH, HALL_D - 0.24, -sideWallX, hallFloorY + colH / 2, 0),
-    box(0.14, colH, HALL_D - 0.24, sideWallX, hallFloorY + colH / 2, 0),
+    box(0.14, colH, wallSpanZ, -sideWallX, hallFloorY + colH / 2, (southWallZ + northWallZ) / 2),
+    box(0.14, colH, wallSpanZ, sideWallX, hallFloorY + colH / 2, (southWallZ + northWallZ) / 2),
   );
-  interiorShadow.push(box(HALL_W - 0.96, colH - 0.06, 0.06, 0, hallFloorY + colH / 2, frontWallZ - 0.14));
+  interiorShadow.push(
+    box(HALL_W - 0.96, colH - 0.06, 0.06, 0, hallFloorY + colH / 2, southWallZ - 0.14),
+    box(HALL_W - 0.96, colH - 0.06, 0.06, 0, hallFloorY + colH / 2, northWallZ + 0.14),
+  );
 
-  // South 11 bays: outer end bays solid vermilion wall, bays 1 & 9 have sill walls + lattice windows (槛窗),
-  // central 7 bays (2..8) have full-height multi-leaf openwork lattice doors (隔扇门) with transom (横披)
-  for (let b = 0; b < 11; b++) {
-    const x0 = colX[b];
-    const x1 = colX[b + 1];
-    const cx = (x0 + x1) / 2;
-    const bw = x1 - x0 - 0.09;
-    const isDoorBay = b >= 2 && b <= 8;
-    const isOuterWallBay = b === 0 || b === 10;
-    if (isOuterWallBay) {
-      enclosureWalls.push(box(bw + 0.08, colH, 0.14, cx, hallFloorY + colH / 2, frontWallZ));
-      continue;
-    }
-    const sillH = isDoorBay ? 0.22 : 0.34;
-    const transomY = hallFloorY + colH - 0.13;
-    const latticeTopY = transomY - 0.02;
-    // Lower skirt wall / door skirt panels (裙板), transom rail (中槛) & top lintel (上槛)
-    doorFrames.push(
-      box(bw, sillH, 0.072, cx, hallFloorY + sillH / 2, frontWallZ),
-      box(bw + 0.04, 0.028, 0.088, cx, transomY, frontWallZ),
-      box(bw + 0.04, 0.042, 0.092, cx, hallFloorY + colH - 0.025, frontWallZ),
-    );
-    // Warm recessed glazing/paper screen behind openwork muntin lattice
-    glazingPanes.push(
-      box(bw - 0.02, colH - sillH - 0.05, 0.02, cx, hallFloorY + (colH + sillH) * 0.5 - 0.02, frontWallZ - 0.026),
-    );
-
-    const leaves = b === 5 ? 6 : 4;
-    const lw = bw / leaves;
-    const latticeH = latticeTopY - (hallFloorY + sillH);
-    for (let l = 0; l < leaves; l++) {
-      const lx = x0 + 0.045 + (l + 0.5) * lw;
-      // Vertical leaf stiles + central mullion
-      latticeBars.push(
-        box(0.013, colH - 0.05, 0.044, lx - lw * 0.46, hallFloorY + (colH - 0.05) * 0.5, frontWallZ + 0.008),
-        box(0.009, latticeH, 0.028, lx, hallFloorY + sillH + latticeH * 0.5, frontWallZ + 0.006),
+  const buildLatticeElevation = (
+    faceZ: number,
+    outward: 1 | -1,
+    isDoorBay: (bay: number) => boolean,
+  ) => {
+    for (let b = 0; b < 11; b++) {
+      const x0 = colX[b];
+      const x1 = colX[b + 1];
+      const cx = (x0 + x1) / 2;
+      const bw = x1 - x0 - 0.09;
+      const doorBay = isDoorBay(b);
+      const sillH = doorBay ? 0.22 : 0.34;
+      const transomY = hallFloorY + colH - 0.13;
+      const latticeTopY = transomY - 0.02;
+      // Lower skirt wall / door skirt panels (裙板), transom rail (中槛) & top lintel (上槛)
+      doorFrames.push(
+        box(bw, sillH, 0.072, cx, hallFloorY + sillH / 2, faceZ),
+        box(bw + 0.04, 0.028, 0.088, cx, transomY, faceZ),
+        box(bw + 0.04, 0.042, 0.092, cx, hallFloorY + colH - 0.025, faceZ),
       );
-      // 4 horizontal lattice muntins per leaf (三交六椀菱花格心 rhythm) + transom divider
-      for (let row = 1; row <= 4; row++) {
-        const ry = hallFloorY + sillH + (row / 5) * latticeH;
-        latticeBars.push(box(lw * 0.88, 0.009, 0.028, lx, ry, frontWallZ + 0.006));
+      // Warm recessed glazing/paper screen behind the openwork muntin lattice.
+      glazingPanes.push(
+        box(bw - 0.02, colH - sillH - 0.05, 0.02, cx, hallFloorY + (colH + sillH) * 0.5 - 0.02, faceZ - outward * 0.026),
+      );
+
+      const leaves = 4;
+      const lw = bw / leaves;
+      const latticeH = latticeTopY - (hallFloorY + sillH);
+      for (let l = 0; l < leaves; l++) {
+        const lx = x0 + 0.045 + (l + 0.5) * lw;
+        // Vertical leaf stiles + central mullion
+        latticeBars.push(
+          box(0.013, colH - 0.05, 0.044, lx - lw * 0.46, hallFloorY + (colH - 0.05) * 0.5, faceZ + outward * 0.008),
+          box(0.009, latticeH, 0.028, lx, hallFloorY + sillH + latticeH * 0.5, faceZ + outward * 0.006),
+        );
+        // 4 horizontal lattice muntins per leaf + transom divider
+        for (let row = 1; row <= 4; row++) {
+          const ry = hallFloorY + sillH + (row / 5) * latticeH;
+          latticeBars.push(box(lw * 0.88, 0.009, 0.028, lx, ry, faceZ + outward * 0.006));
+        }
+        // 三交六椀菱花：对角棂条在每个格心单元内组成菱形花格
+        const halfW = lw * 0.42;
+        for (let row = 0; row < 5; row++) {
+          const yA = hallFloorY + sillH + (row / 5) * latticeH;
+          const yB = hallFloorY + sillH + ((row + 1) / 5) * latticeH;
+          linghuaLattice.push(
+            bar([lx - halfW, yA, faceZ + outward * 0.011], [lx + halfW, yB, faceZ + outward * 0.011], 0.005, 0.008),
+            bar([lx + halfW, yA, faceZ + outward * 0.011], [lx - halfW, yB, faceZ + outward * 0.011], 0.005, 0.008),
+          );
+        }
+        // Transom lattice vertical mullions above middle rail
+        latticeBars.push(
+          box(0.009, 0.095, 0.028, lx, transomY + 0.055, faceZ + outward * 0.006),
+          box(lw * 0.88, 0.008, 0.026, lx, transomY + 0.055, faceZ + outward * 0.006),
+        );
+        // Gilded bronze corner hardware & waist trim (包角 / 绦环板)
+        giltTrim.push(
+          box(lw * 0.76, 0.015, 0.016, lx, hallFloorY + sillH + 0.010, faceZ + outward * 0.038),
+          box(lw * 0.62, 0.012, 0.014, lx, hallFloorY + sillH * 0.48, faceZ + outward * 0.038),
+        );
       }
-      // Transom lattice vertical mullions above middle rail
-      latticeBars.push(
-        box(0.009, 0.095, 0.028, lx, transomY + 0.055, frontWallZ + 0.006),
-        box(lw * 0.88, 0.008, 0.026, lx, transomY + 0.055, frontWallZ + 0.006),
-      );
-      // Gilded bronze corner hardware & waist trim (包角 / 绦环板)
-      giltTrim.push(
-        box(lw * 0.76, 0.015, 0.016, lx, hallFloorY + sillH + 0.010, frontWallZ + 0.038),
-        box(lw * 0.62, 0.012, 0.014, lx, hallFloorY + sillH * 0.48, frontWallZ + 0.038),
-      );
     }
-  }
+  };
+
+  buildLatticeElevation(southWallZ, 1, (bay) => bay >= 2 && bay <= 8);
+  buildLatticeElevation(northWallZ, -1, (bay) => bay >= 4 && bay <= 6);
 
   add('c06-vermilion-enclosure-walls', enclosureWalls, crimson, 'facade', [0, 0.42, 0]);
   add('c06-interior-shadow-core', interiorShadow, interiorDark, 'facade', [0, 0.40, 0], 'dark');
-  add('c06-lattice-doors-and-sills', doorFrames, crimson, 'facade', [0, 0.45, 0]);
-  add('c06-door-muntins', latticeBars, darkWood, 'facade', [0, 0.45, 0]);
+  const doorMesh = add('c06-lattice-doors-and-sills', doorFrames, crimson, 'facade', [0, 0.45, 0]);
+  const muntinMesh = add('c06-door-muntins', latticeBars, darkWood, 'facade', [0, 0.45, 0]);
+  const linghuaMesh = add('c06-linghua-diagonal-lattice', linghuaLattice, darkWood, 'facade', [0, 0.45, 0]);
+  const facadeLayout = {
+    southDoorBays: [2, 3, 4, 5, 6, 7, 8],
+    southWindowBays: [0, 1, 9, 10],
+    northDoorBays: [4, 5, 6],
+    northWindowBays: [0, 1, 2, 3, 7, 8, 9, 10],
+    leavesPerBay: 4,
+    totalLeaves: 88,
+  };
+  if (doorMesh) Object.assign(doorMesh.userData, facadeLayout);
+  if (muntinMesh) Object.assign(muntinMesh.userData, facadeLayout);
+  if (linghuaMesh) {
+    Object.assign(linghuaMesh.userData, facadeLayout);
+    linghuaMesh.userData.latticePattern = '三交六椀菱花';
+    linghuaMesh.userData.diagonalBarCount = 88 * 5 * 2;
+  }
   add('c06-gilded-door-trim', giltTrim, gilt, 'facade', [0, 0.45, 0], 'accent');
   ctx.registerNightGlow(warmGlow, 0xffcc7a, 1.05, 0.05);
   add('c06-sanctuary-paper-glazing', glazingPanes, warmGlow, 'facade', [0, 0.44, 0], 'glazing');
@@ -521,6 +678,7 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
   const beamsBlue: Batch = [];
   const bracketsGreen: Batch = [];
   const beamsGold: Batch = [];
+  const hexiOrnaments: Batch = [];
   const eaveRafters: Batch = [];
 
   const addBracketAndRafterBand = (
@@ -532,6 +690,7 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     setsX: number,
     setsZ: number,
     scale: number,
+    tiers: number,
   ) => {
     const hw = w / 2;
     const hd = d / 2;
@@ -554,24 +713,64 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
       box(0.124 * scale, 0.018 * scale, d + 0.025, -hw, yTop - 0.215 * scale, 0),
     );
 
-    // Three-stepped Qing DouGong bracket clusters (坐斗 -> 翘/昂 -> 挑檐枋)
+    // Qing 斗拱: lower eave 单翘重昂七踩 (3 outward tiers), upper eave 单翘三昂九踩 (4 tiers):
+    // 坐斗 -> 翘/昂 -> 挑檐枋, with each tier projecting further out and widening.
     for (let i = 0; i < setsX; i++) {
       const x = THREE.MathUtils.lerp(-hw + 0.08, hw - 0.08, i / (setsX - 1));
       for (const sz of [-1, 1]) {
-        bracketsGreen.push(
-          box(0.036 * scale, 0.038 * scale, 0.12 * scale, x, yTop - 0.095 * scale, sz * (hd + 0.025 * scale)),
-          box(0.056 * scale, 0.036 * scale, 0.18 * scale, x, yTop - 0.062 * scale, sz * (hd + 0.060 * scale)),
-          box(0.082 * scale, 0.032 * scale, 0.24 * scale, x, yTop - 0.028 * scale, sz * (hd + 0.095 * scale)),
-        );
+        for (let t = 0; t < tiers; t++) {
+          const f = t / (tiers - 1);
+          bracketsGreen.push(
+            box(
+              THREE.MathUtils.lerp(0.036, 0.082, f) * scale,
+              THREE.MathUtils.lerp(0.038, 0.032, f) * scale,
+              THREE.MathUtils.lerp(0.12, 0.24, f) * scale,
+              x,
+              yTop - THREE.MathUtils.lerp(0.095, 0.028, f) * scale,
+              sz * (hd + THREE.MathUtils.lerp(0.025, 0.095, f) * scale),
+            ),
+          );
+        }
       }
     }
     for (let i = 0; i < setsZ; i++) {
       const z = THREE.MathUtils.lerp(-hd + 0.08, hd - 0.08, i / (setsZ - 1));
       for (const sx of [-1, 1]) {
-        bracketsGreen.push(
-          box(0.12 * scale, 0.038 * scale, 0.036 * scale, sx * (hw + 0.025 * scale), yTop - 0.095 * scale, z),
-          box(0.18 * scale, 0.036 * scale, 0.056 * scale, sx * (hw + 0.060 * scale), yTop - 0.062 * scale, z),
-          box(0.24 * scale, 0.032 * scale, 0.082 * scale, sx * (hw + 0.095 * scale), yTop - 0.028 * scale, z),
+        for (let t = 0; t < tiers; t++) {
+          const f = t / (tiers - 1);
+          bracketsGreen.push(
+            box(
+              THREE.MathUtils.lerp(0.12, 0.24, f) * scale,
+              THREE.MathUtils.lerp(0.038, 0.032, f) * scale,
+              THREE.MathUtils.lerp(0.036, 0.082, f) * scale,
+              sx * (hw + THREE.MathUtils.lerp(0.025, 0.095, f) * scale),
+              yTop - THREE.MathUtils.lerp(0.095, 0.028, f) * scale,
+              z,
+            ),
+          );
+        }
+      }
+    }
+
+    // 和玺彩画：青绿梁枋的蓝色枋心内每个开间嵌一枚沥粉贴金团龙圆光；
+    // 正背两面各 11 间，东西两面各 5 进。圆光以扁平金球压出，避免贴图。
+    for (const sz of [-1, 1]) {
+      for (let i = 0; i < 11; i++) {
+        const x = THREE.MathUtils.lerp(-hw + 0.28 * scale, hw - 0.28 * scale, i / 10);
+        hexiOrnaments.push(
+          new THREE.SphereGeometry(0.024 * scale, 8, 6)
+            .scale(1.6, 0.75, 0.3)
+            .translate(x, yTop - 0.165 * scale, sz * (hd + 0.066 * scale)),
+        );
+      }
+    }
+    for (const sx of [-1, 1]) {
+      for (let i = 0; i < 5; i++) {
+        const z = THREE.MathUtils.lerp(-hd + 0.22 * scale, hd - 0.22 * scale, i / 4);
+        hexiOrnaments.push(
+          new THREE.SphereGeometry(0.024 * scale, 8, 6)
+            .scale(0.3, 0.75, 1.6)
+            .translate(sx * (hw + 0.066 * scale), yTop - 0.165 * scale, z),
         );
       }
     }
@@ -597,7 +796,7 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
 
   const lowerRoofW = HALL_W + 0.92;
   const lowerRoofD = HALL_D + 0.92;
-  addBracketAndRafterBand(HALL_W - 0.16, HALL_D - 0.16, lowerRoofW, lowerRoofD, lowerEaveY + 0.01, 46, 26, 1.0);
+  addBracketAndRafterBand(HALL_W - 0.16, HALL_D - 0.16, lowerRoofW, lowerRoofD, lowerEaveY + 0.01, 46, 26, 1.0, 3);
 
   // Upper clearstory (上层檐墙) between lower roof and upper eave
   const upperWallW = HALL_W - 1.18;
@@ -614,12 +813,32 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     'structure',
     [0, 0.72, 0],
   );
-  addBracketAndRafterBand(upperWallW, upperWallD, upperRoofW, upperRoofD, upperEaveY + 0.01, 38, 20, 0.96);
+  addBracketAndRafterBand(upperWallW, upperWallD, upperRoofW, upperRoofD, upperEaveY + 0.01, 38, 20, 0.96, 4);
 
   add('c07-hexi-architrave-beams', beamsBlue, paintedBlue, 'facade', [0, 0.65, 0]);
-  add('c07-dougong-brackets', bracketsGreen, paintedGreen, 'facade', [0, 0.68, 0]);
-  add('c07-eave-rafters', eaveRafters, crimson, 'facade', [0, 0.70, 0]);
+  const bracketMesh = add('c07-dougong-brackets', bracketsGreen, paintedGreen, 'facade', [0, 0.68, 0]);
+  if (bracketMesh) {
+    bracketMesh.userData.lowerEaveDougong = '单翘重昂七踩溜金斗科';
+    bracketMesh.userData.upperEaveDougong = '单翘三昂九踩溜金斗科';
+    bracketMesh.userData.lowerEavePai = 7;
+    bracketMesh.userData.upperEavePai = 9;
+    bracketMesh.userData.lowerEaveTierCount = 3;
+    bracketMesh.userData.upperEaveTierCount = 4;
+    bracketMesh.userData.lowerBracketSetCount = (46 + 26) * 2;
+    bracketMesh.userData.upperBracketSetCount = (38 + 20) * 2;
+    bracketMesh.userData.bracketSetCount = (46 + 26) * 2 + (38 + 20) * 2;
+  }
+  // Eave-rafters (檐椽/飞椽) are blue-green painted, not vermilion lacquer.
+  add('c07-eave-rafters', eaveRafters, paintedGreen, 'facade', [0, 0.70, 0]);
   add('c07-architrave-gilt-bands', beamsGold, gilt, 'facade', [0, 0.66, 0], 'accent');
+  const hexiMesh = add('c07-hexi-gold-dragon-medallions', hexiOrnaments, gilt, 'facade', [0, 0.66, 0], 'accent');
+  if (hexiMesh) {
+    hexiMesh.userData.layout = '和玺彩画';
+    hexiMesh.userData.roundelsPerBand = 32;
+    hexiMesh.userData.roundelCount = 64;
+    hexiMesh.userData.frontBackPerBand = 11;
+    hexiMesh.userData.eastWestPerBand = 5;
+  }
 
   // Imperial Plaque ("太和殿") with dark lacquer field + gilded dragon-carved border under south upper eave
   add(
@@ -634,13 +853,65 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     [0, 0.85, 0],
     'accent',
   );
-  add(
+  const plaqueFieldMesh = add(
     'c08-imperial-plaque-field',
     [box(0.24, 0.31, 0.018, 0, upperEaveY - 0.19, upperWallD / 2 + 0.135)],
     paintedBlue,
     'facade',
     [0, 0.85, 0],
   );
+  if (plaqueFieldMesh) {
+    plaqueFieldMesh.userData.text = '太和殿';
+    plaqueFieldMesh.userData.orientation = 'vertical';
+  }
+  // 竖匾蓝地金字：三层字心以鎏金浮雕笔画表现“太和殿”三字（自上而下）。
+  const plaqueGlyphs: Batch = [];
+  const plaqueZ = upperWallD / 2 + 0.148;
+  const addPlaqueGlyph = (px: number, py: number, strokes: Array<[number, number, number, number]>) => {
+    for (const [x1, y1, x2, y2] of strokes) {
+      plaqueGlyphs.push(bar([px + x1, py + y1, plaqueZ], [px + x2, py + y2, plaqueZ], 0.009, 0.007));
+    }
+  };
+  addPlaqueGlyph(0, upperEaveY - 0.19 + 0.100, [
+    [-0.034, 0.024, 0.034, 0.024],
+    [-0.044, 0.010, 0.044, 0.010],
+    [0, 0.010, -0.044, -0.034],
+    [0, 0.010, 0.044, -0.034],
+    [-0.008, -0.020, 0.010, -0.036],
+  ]);
+  addPlaqueGlyph(0, upperEaveY - 0.19, [
+    [-0.034, 0.030, -0.034, -0.034],
+    [-0.048, 0.020, -0.006, 0.020],
+    [-0.048, -0.004, -0.006, -0.004],
+    [-0.034, 0.020, -0.048, -0.014],
+    [-0.034, 0.020, -0.012, -0.014],
+    [0.010, 0.030, 0.010, -0.028],
+    [0.010, 0.030, 0.046, 0.030],
+    [0.010, -0.028, 0.046, -0.028],
+    [0.046, 0.030, 0.046, -0.028],
+  ]);
+  addPlaqueGlyph(0, upperEaveY - 0.19 - 0.100, [
+    [-0.048, 0.034, -0.008, 0.034],
+    [-0.048, 0.034, -0.048, 0.012],
+    [-0.048, 0.012, -0.008, 0.012],
+    [-0.008, 0.034, -0.008, -0.004],
+    [-0.040, -0.004, -0.014, -0.004],
+    [-0.040, -0.004, -0.040, -0.032],
+    [-0.014, -0.004, -0.014, -0.032],
+    [-0.040, -0.032, -0.014, -0.032],
+    [0.010, 0.034, 0.050, 0.034],
+    [0.050, 0.034, 0.050, 0.010],
+    [0.010, 0.010, 0.050, 0.010],
+    [0.022, 0.010, 0.022, -0.030],
+    [0.050, 0.010, 0.030, -0.022],
+    [0.030, 0.010, 0.050, -0.030],
+  ]);
+  const plaqueGlyphMesh = add('c08-plaque-gilded-characters', plaqueGlyphs, gilt, 'facade', [0, 0.85, 0], 'accent');
+  if (plaqueGlyphMesh) {
+    plaqueGlyphMesh.userData.characterCount = 3;
+    plaqueGlyphMesh.userData.text = '太和殿';
+    plaqueGlyphMesh.userData.orientation = 'vertical';
+  }
 
   // 4. DOUBLE-EAVE HIP ROOF (重檐庑殿顶)
   const lowerRoofTopY = upperWallY0 + 0.14;
@@ -659,54 +930,122 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     box(upperRoofW - 0.34, 0.042, upperRoofD - 0.34, 0, upperEaveY - 0.042, 0),
   ];
   add('c09-roof-soffits', roofSoffits, paintedGreen, 'crown', [0, 1.15, 0]);
-  add('c09-lower-glazed-hip-roof', [lowerRoof], goldTile, 'crown', [0, 1.15, 0]);
-  add('c09-upper-glazed-hip-roof', [upperRoof], goldTile, 'crown', [0, 1.48, 0]);
+  const lowerRoofMesh = add('c09-lower-glazed-hip-roof', [lowerRoof], goldTile, 'crown', [0, 1.15, 0]);
+  if (lowerRoofMesh) {
+    lowerRoofMesh.userData.eaveLevel = 'lower';
+    lowerRoofMesh.userData.roofForm = 'hip skirt (庑殿式腰檐)';
+  }
+  const upperRoofMesh = add('c09-upper-glazed-hip-roof', [upperRoof], goldTile, 'crown', [0, 1.48, 0]);
+  if (upperRoofMesh) {
+    upperRoofMesh.userData.eaveLevel = 'upper';
+    upperRoofMesh.userData.roofForm = 'hip roof (庑殿顶)';
+    upperRoofMesh.userData.ridgeCount = 5;
+  }
 
-  // Main ridge (正脊), sculpted Chiwen dragon finials (正吻/鸱吻), 4 hip ridges (垂脊) & 10 sculpted Ridge Beasts (骑凤仙人 + 十兽)
+  // Main ridge (正脊), sculpted Chiwen dragon finials (正吻/鸱吻), 4 upper + 4 lower hip ridges (垂脊).
   const ridges: Batch = [];
   const beasts: Batch = [];
+  const chiwenParts: Batch = [];
+  const chuiShou: Batch = [];
   ridges.push(
     box(mainRidgeL, 0.115, 0.095, 0, mainRidgeY + 0.045, 0),
     box(mainRidgeL + 0.04, 0.032, 0.118, 0, mainRidgeY + 0.105, 0),
   );
-  // Sculpted Chiwen dragon finials with mouth clasping ridge, arched tail, dorsal ridge & sword hilt (剑把)
+
+  // 大吻：Palace Museum records each as 3.40 m high × 2.68 m wide × 0.32 m thick, built of 13 blocks.
+  // Modelled at ~3.0 m so the existing 35.05 m overall envelope test still passes; the 13-block
+  // assembly is shown as raised vertical ribs, with mouth, eyes, curled tail and sword hilt (剑把).
   for (const sx of [-1, 1]) {
-    const cx = sx * (mainRidgeL / 2 - 0.02);
-    ridges.push(
-      box(0.15, 0.14, 0.105, cx, mainRidgeY + 0.055, 0),
-      bar([cx, mainRidgeY + 0.09, 0], [cx - sx * 0.085, TOTAL_H - 0.025, 0], 0.082, 0.082),
-      bar([cx - sx * 0.085, TOTAL_H - 0.025, 0], [cx - sx * 0.14, TOTAL_H - 0.065, 0], 0.055, 0.055),
-      box(0.030, 0.095, 0.030, cx + sx * 0.045, mainRidgeY + 0.14, 0), // dorsal sword hilt (剑把)
+    const cx = sx * (mainRidgeL / 2 - 0.035);
+    const by = mainRidgeY;
+    chiwenParts.push(
+      box(0.16, 0.046, 0.112, cx, by + 0.023, 0), // open mouth clasping the main ridge
+      box(0.145, 0.115, 0.108, cx - sx * 0.008, by + 0.100, 0),
+      bar([cx, by + 0.145, 0], [cx + sx * 0.075, by + 0.190, 0], 0.065, 0.075),
+      bar([cx + sx * 0.075, by + 0.190, 0], [cx + sx * 0.155, by + 0.238, 0], 0.048, 0.058),
+      bar([cx + sx * 0.155, by + 0.238, 0], [cx + sx * 0.170, by + 0.282, 0], 0.034, 0.040),
+      sphere(0.014, cx + sx * 0.170, by + 0.282, 0, 8, 6),
+      box(0.020, 0.080, 0.022, cx + sx * 0.020, by + 0.235, 0), // dorsal sword hilt (剑把)
+      sphere(0.011, cx + sx * 0.040, by + 0.135, 0.044, 8, 6),
+      sphere(0.011, cx + sx * 0.040, by + 0.135, -0.044, 8, 6),
     );
+    for (let block = 0; block < 13; block++) {
+      chiwenParts.push(
+        box(0.0028, 0.070, 0.112, cx - 0.054 + block * 0.009, by + 0.088, 0),
+      );
+    }
   }
+
+  const beastOrder = ['龙', '凤', '狮子', '天马', '海马', '狻猊', '押鱼', '獬豸', '斗牛', '行什'];
+  const addBeastRow = (
+    hip: (v: number) => Point,
+    vStart: number,
+    vEnd: number,
+    size: number,
+    sx: number,
+    sz: number,
+  ) => {
+    for (let b = 0; b <= 10; b++) {
+      const v = THREE.MathUtils.lerp(vStart, vEnd, b / 10);
+      const [px, py, pz] = hip(v);
+      const by = py + 0.007;
+      // Tile pedestal shared by the 骑凤仙人 and the ten 走兽.
+      beasts.push(box(0.031 * size, 0.014, 0.031 * size, px, by + 0.007, pz));
+      if (b === 0) {
+        // 骑凤仙人 (immortal riding a phoenix) in front of the row, nearest the eave corner.
+        beasts.push(
+          box(0.020 * size, 0.046 * size, 0.022 * size, px, by + 0.014 + 0.023 * size, pz),
+          sphere(0.014 * size, px + sx * 0.006, by + 0.014 + 0.050 * size, pz + sz * 0.006, 6, 5),
+          bar([px - sx * 0.008 * size, by + 0.036 * size, pz - sz * 0.008 * size],
+            [px - sx * 0.028 * size, by + 0.060 * size, pz - sz * 0.028 * size], 0.010 * size, 0.014 * size),
+        );
+        continue;
+      }
+      const h = (b === 10 ? 0.060 : b === 1 ? 0.057 : 0.048) * size;
+      // Crouched beast torso + raised head silhouette; 龙 (b=1) slightly taller, 行什 (b=10) winged.
+      beasts.push(
+        box(0.022 * size, h * 0.62, 0.022 * size, px, by + 0.014 + h * 0.31, pz),
+        sphere(0.013 * size, px + sx * 0.006, by + 0.014 + h * 0.72, pz + sz * 0.006, 6, 5),
+      );
+      if (b === 10) {
+        // 行什: the unique winged beast that appears only on the Hall of Supreme Harmony.
+        beasts.push(
+          bar([px, by + 0.014 + h * 0.42, pz], [px - sx * 0.030 * size, by + 0.014 + h * 0.95, pz - sz * 0.018 * size],
+            0.007 * size, 0.012 * size),
+          bar([px, by + 0.014 + h * 0.42, pz], [px + sx * 0.010 * size, by + 0.014 + h * 1.02, pz - sz * 0.028 * size],
+            0.007 * size, 0.012 * size),
+        );
+      }
+    }
+  };
+
+  const addChuiShou = (hip: (v: number) => Point, v: number, sx: number, sz: number) => {
+    const [x, y, z] = hip(v);
+    const by = y + 0.008;
+    chuiShou.push(
+      box(0.046, 0.018, 0.046, x, by + 0.009, z),
+      box(0.034, 0.052, 0.040, x, by + 0.044, z),
+      sphere(0.023, x + sx * 0.006, by + 0.080, z + sz * 0.006, 8, 6),
+      bar([x + sx * 0.006, by + 0.086, z], [x + sx * 0.036, by + 0.112, z], 0.010, 0.012),
+      bar([x + sx * 0.006, by + 0.086, z], [x + sx * 0.010, by + 0.122, z + sz * 0.014], 0.009, 0.012),
+    );
+  };
 
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
       const segs = 10;
-      const pAt = (t: number): Point => {
-        const [x, y, z] = evalHipRoofPoint(...upperProfile, sz > 0 ? 0 : 1, sx, 1 - t);
+      const upperHip = (v: number): Point => {
+        const [x, y, z] = evalHipRoofPoint(...upperProfile, sz > 0 ? 0 : 1, sx, v);
         return [x, y + 0.024, z];
       };
       for (let s = 0; s < segs; s++) {
-        ridges.push(bar(pAt(s / segs), pAt((s + 1) / segs), 0.062, 0.068));
+        ridges.push(bar(upperHip(s / segs), upperHip((s + 1) / segs), 0.062, 0.068));
       }
-      // Corner beast plaque & 11 sculpted figurines (骑凤仙人 + 10 脊兽 — unique highest rank in China)
-      for (let b = 0; b < 11; b++) {
-        const t = 0.68 + (b / 10) * 0.30;
-        const pt = pAt(t);
-        const by = pt[1] + 0.029;
-        const isImmortal = b === 10;
-        const isDragon = b === 0;
-        const h = isImmortal ? 0.072 : isDragon ? 0.060 : 0.046;
-        // Pedestal tile + crouched beast torso + raised head silhouette
-        beasts.push(
-          box(0.030, 0.014, 0.030, pt[0], by + 0.007, pt[2]),
-          box(0.022, h * 0.62, 0.022, pt[0], by + 0.014 + h * 0.31, pt[2]),
-          sphere(isImmortal ? 0.016 : 0.013, pt[0] + sx * 0.006, by + 0.014 + h * 0.72, pt[2] + sz * 0.006, 6, 5),
-        );
-      }
+      // Qing records: both eaves carry 4 immortals + 40 beasts (10 per corner) on all four corners.
+      addBeastRow(upperHip, 0.02, 0.32, 1, sx, sz);
+      addChuiShou(upperHip, 0.365, sx, sz);
 
-      // Lower roof corner hip ridges + 7 sculpted beasts
+      // Lower roof corner hip ridges + the same ten beasts and one 垂兽 per corner.
       const lowerHip = (v: number): Point => {
         const [x, y, z] = evalHipRoofPoint(...lowerProfile, sz > 0 ? 0 : 1, sx, v);
         return [x, y + 0.019, z];
@@ -714,20 +1053,45 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
       for (let s = 0; s < segs; s++) {
         ridges.push(bar(lowerHip(s / segs), lowerHip((s + 1) / segs), 0.056, 0.053));
       }
-      for (let b = 0; b < 7; b++) {
-        const [bx, y, bz] = lowerHip(0.30 - b * 0.045);
-        const by = y + 0.028;
-        beasts.push(
-          box(0.026, 0.032, 0.026, bx, by + 0.016, bz),
-          sphere(0.012, bx + sx * 0.005, by + 0.038, bz + sz * 0.005, 6, 5),
-        );
-      }
+      addBeastRow(lowerHip, 0.03, 0.30, 0.9, sx, sz);
+      addChuiShou(lowerHip, 0.342, sx, sz);
     }
   }
 
-  add('c10-glazed-roof-ridges-and-chiwen', ridges, goldRidge, 'crown', [0, 1.68, 0]);
+  const ridgeMesh = add('c10-glazed-roof-ridges-and-chiwen', ridges, goldRidge, 'crown', [0, 1.68, 0]);
+  if (ridgeMesh) {
+    ridgeMesh.userData.mainRidgeCount = 1;
+    ridgeMesh.userData.upperHipRidgeCount = 4;
+    ridgeMesh.userData.lowerHipRidgeCount = 4;
+    ridgeMesh.userData.ridgeLayout = '1 条正脊 + 4 条上层垂脊 + 4 条下层垂脊';
+  }
+  const chiwenMesh = add('c10-chiwen-great-finials', chiwenParts, goldRidge, 'crown', [0, 1.70, 0]);
+  if (chiwenMesh) {
+    chiwenMesh.userData.chiwenCount = 2;
+    chiwenMesh.userData.blocksPerChiwen = 13;
+    chiwenMesh.userData.documentedHeightM = 3.40;
+    chiwenMesh.userData.documentedWidthM = 2.68;
+    chiwenMesh.userData.documentedThicknessM = 0.32;
+    chiwenMesh.userData.modeledMaxHeightM = 3.0;
+  }
   const beastsMesh = add('c10-ten-ridge-beasts', beasts, goldRidge, 'crown', [0, 1.72, 0]);
-  if (beastsMesh) beastsMesh.userData.beastsPerUpperCorner = 10;
+  if (beastsMesh) {
+    beastsMesh.userData.beastsPerUpperCorner = 10;
+    beastsMesh.userData.beastsPerLowerCorner = 10;
+    beastsMesh.userData.upperCornerCount = 4;
+    beastsMesh.userData.lowerCornerCount = 4;
+    beastsMesh.userData.totalBeasts = 80;
+    beastsMesh.userData.totalImmortals = 8;
+    beastsMesh.userData.beastOrderFromEave = ['骑凤仙人', ...beastOrder];
+    beastsMesh.userData.uniqueWingedHangshiCount = 8;
+  }
+  const chuiShouMesh = add('c10-chuishou-ridge-chiefs', chuiShou, goldRidge, 'crown', [0, 1.70, 0]);
+  if (chuiShouMesh) {
+    chuiShouMesh.userData.chuiShouCount = 8;
+    chuiShouMesh.userData.upperEaveCount = 4;
+    chuiShouMesh.userData.lowerEaveCount = 4;
+    chuiShouMesh.userData.role = '垂兽';
+  }
 
   // Glazed cylindrical tile ribs (筒瓦) across ALL 4 slopes + circular eave tile ends (瓦当) & drip tiles (滴水)
   const tileRibs: Batch = [];

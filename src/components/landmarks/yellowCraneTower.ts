@@ -5,19 +5,45 @@ import { bar, box, bunch, cylinder, lathe, sphere, stone, type Plan, type Point 
 /**
  * 31. YELLOW CRANE TOWER · MAIN TOWER (黄鹤楼主楼 · 武汉)
  * 1985 reconstructed main tower on Snake Hill (蛇山), designed by Xiang Xinran (向欣然)
- * referencing the Qing-dynasty Tongzhi-era silhouette:
- * - Total height: 51.4 m (5 stories + ~5.2 m gilded copper gourd finial 宝顶)
- * - Ground square podium footprint: ~30 m × 30 m on wider tiered white marble Sumeru terrace
- *   with carved Wangzhu balustrades, bronze Yellow Crane monument (归鹤) on south forecourt,
- *   openwork vermilion gallery balconies, marble column bases, multi-muntin lattice windows,
- *   "黄鹤楼" golden vertical plaque, multi-tier blue-green DouGong + projecting eave rafters,
- *   16 projecting axial gable wings (抱厦) with carved bargeboards/pendants (悬鱼),
- *   radial yellow glazed tile ribs, Wadang eave trim and upturned eaves.
- * Scale: 10 m = 1.0 world unit (UNIT = 0.1). Total height = 5.14 world units.
+ * referencing the Qing-dynasty Tongzhi-era silhouette.
+ *
+ * Reality-checked against the Wuhan municipal archive report (2026-08-26), the Hubei
+ * Department of Housing and Urban-Rural Development "数字黄鹤楼", the 黄鹤楼志
+ * engineering chapter, and the Huanghelou Park's own description of 《黄鹤归来》.
+ * - Total height 51.4 m (incl. 5.2 m gilded copper gourd finial); structure height 46.2 m.
+ * - Outer column grids: 30 m (ground), 22 m on floors 2-4 (the middle section does NOT
+ *   taper storey by storey), 18 m on floor 5. Gallery width 3 m / 3 m / 2 m / 2 m / 2 m.
+ * - Floor levels above the ground-floor datum: 0 / 12.3 / 19.4 / 26.0 / 32.6 m.
+ * - Every one of the 5 storeys has 12 upturned eave corners (翼角): 4 main hip corners
+ *   + 4 axial projecting gables (抱厦 / 骑楼) x 2 = 12. 5 x 12 = 60.
+ * - Every eave corner carries a glazed fish-tail (鱼尾), a carved dragon head (龙头)
+ *   and a hanging bronze wind bell (铜铃).
+ * - Four top-level plaques (黄鹤楼 / 楚天极目 / 南维高拱 / 北斗平临) and four ground-level
+ *   plaques (气吞云梦 / 帘卷乾坤 / 势连衡岳 / 云横九派), each 5.5 m x 2.7 m at the top.
+ * - Red spherical aviation obstruction light (0.8 m diameter) sits on the gourd finial.
+ * - 《黄鹤归来》 bronze group in front of the west stairs: two cranes standing on a
+ *   tortoise entwined by a snake (5.1 m high, Liu Zhengde & Li Zhengwen, 1985).
+ *
+ * Model convention: +Z is the principal (west) front; 10 m = 1.0 world unit (UNIT = 0.1).
+ * The 5.6 m marble terrace is included inside the 51.4 m envelope, keeping the legacy
+ * silhouette while the 5-floor datum is matched to the documented floor heights.
  */
 const UNIT = 0.1;
 const TOTAL_H = 51.4 * UNIT; // 5.14
 const PODIUM_H = 0.56;
+const FINIAL_BASE_Y = TOTAL_H - 0.52; // 46.2 m above the base = documented structure height
+
+/** Ground-floor-to-floor levels in metres above the 1F datum (黄鹤楼志). */
+const FLOOR_LEVELS_M = [0, 12.3, 19.4, 26.0, 32.6];
+/** Opposite outer column axes, metres (黄鹤楼志: 30 / 22 / 22 / 22 / 18). */
+const COLUMN_AXES_M = [30, 22, 22, 22, 18];
+/** Gallery depth at each storey, metres. */
+const GALLERY_DEPTHS_M = [3, 3, 2, 2, 2];
+
+// Side order used throughout the model: +Z (west/front), +X (north), -Z (east), -X (south).
+const TOP_INSCRIPTIONS = ['黄鹤楼', '北斗平临', '楚天极目', '南维高拱'];
+const GROUND_INSCRIPTIONS = ['气吞云梦', '云横九派', '帘卷乾坤', '势连衡岳'];
+const SIDE_NAMES = ['west', 'north', 'east', 'south'];
 
 type Batch = THREE.BufferGeometry[];
 
@@ -163,16 +189,22 @@ function projectingGableRoof(
 export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
   const marblePodium = stone(ctx, 0xe8e0d2, 0.56, 0.03, 'marble');
   const graniteBase = stone(ctx, 0xa8a096, 0.84, 0.02, 'masonry');
-  const vermilion = stone(ctx, 0xa12622, 0.52, 0.05, 'lacquer');
-  const creamWall = stone(ctx, 0xe6dac5, 0.78, 0.02, 'plaster');
-  const darkWood = stone(ctx, 0x452218, 0.68, 0.03, 'timber');
-  const dougongBlue = stone(ctx, 0x225654, 0.60, 0.06, 'lacquer');
-  const yellowTile = stone(ctx, 0xcd921d, 0.39, 0.04, 'glazedCeramic');
+  const vermilion = stone(ctx, 0x9a3b2b, 0.55, 0.04, 'lacquer');
+  const facadeRed = stone(ctx, 0x722f26, 0.68, 0.03, 'lacquer');
+  const darkWood = stone(ctx, 0x3d2219, 0.66, 0.03, 'timber');
+  const dougongBlue = stone(ctx, 0x22564f, 0.60, 0.05, 'lacquer');
+  const paintedJade = stone(ctx, 0xbecbb2, 0.62, 0.02, 'plaster');
+  const yellowTile = stone(ctx, 0xbd7d16, 0.38, 0.04, 'glazedCeramic');
   yellowTile.side = THREE.DoubleSide;
-  const ridgeGold = stone(ctx, 0xd89b24, 0.36, 0.06, 'glazedCeramic');
-  const gourdGold = stone(ctx, 0xf0c954, 0.20, 0.82, 'gildedMetal');
+  const ridgeGold = stone(ctx, 0xc49024, 0.36, 0.12, 'glazedCeramic');
+  const jadeGlaze = stone(ctx, 0x2d5b43, 0.34, 0.05, 'glazedCeramic');
+  const gourdGold = stone(ctx, 0xe6bd55, 0.20, 0.82, 'gildedMetal');
   const bronze = stone(ctx, 0x5c4f3b, 0.34, 0.78, 'bronze');
+  const plaqueLacquer = stone(ctx, 0x17150f, 0.44, 0.06, 'lacquer');
+  const beaconRed = stone(ctx, 0xd7291b, 0.30, 0.06, 'glazedCeramic');
   const darkWindow = stone(ctx, 0x3b2f24, 0.26, 0.14, 'architecturalGlass');
+  ctx.registerNightGlow(darkWindow, 0xffd28a, 1.05, 0.06);
+  ctx.registerNightGlow(beaconRed, 0xff2a14, 2.4, 0.6);
 
   const add = (
     name: string,
@@ -187,7 +219,7 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
     return mesh;
   };
 
-  // ── 1. Tiered White Marble Podium, Carved Balustrades, Steps & Forecourt Bronze Cranes ──
+  // ── 1. Tiered White Marble Podium, Carved Balustrades, Steps & Forecourt Sculpture ──
   const podiumGeos: Batch = [];
   const marbleGeos: Batch = [];
   const bronzeGeos: Batch = [];
@@ -254,29 +286,148 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
     }
   }
 
-  // Iconic bronze Yellow Crane sculpture ("归鹤") on south forecourt plinth
-  const cx = 0;
-  const cz = 2.02;
-  marbleGeos.push(
-    cylinder(0.18, 0.21, 0.12, cx, 0.24, cz, 12),
-    cylinder(0.14, 0.16, 0.08, cx, 0.36, cz, 12),
-  );
-  bronzeGeos.push(
-    sphere(0.055, cx, 0.47, cz, 8, 6),
-    bar([cx - 0.03, 0.50, cz], [cx - 0.14, 0.62, cz + 0.03], 0.020, 0.014),
-    bar([cx + 0.03, 0.50, cz], [cx + 0.14, 0.62, cz + 0.03], 0.020, 0.014),
-    bar([cx, 0.51, cz + 0.02], [cx, 0.66, cz + 0.06], 0.014, 0.014),
+  // ── "黄鹤归来" bronze group: two cranes on a tortoise entwined by a snake ──
+  // Official park text: west of the tower, in front of the main steps, on exposed
+  // rock; 5.1 m high, pure brass; tortoise + snake carry the two cranes.
+  const statueZ = 2.4;
+  const ellipsoid = (
+    rx: number,
+    ry: number,
+    rz: number,
+    x: number,
+    y: number,
+    z: number,
+    ws = 8,
+    hs = 6,
+  ) => new THREE.SphereGeometry(1, ws, hs).scale(rx, ry, rz).translate(x, y, z);
+
+  // Rock outcrop at the foot of the front steps (weathered granite, not marble).
+  podiumGeos.push(
+    ellipsoid(0.225, 0.075, 0.16, 0, 0.075, statueZ, 10, 6),
+    ellipsoid(0.16, 0.05, 0.12, 0.04, 0.12, statueZ + 0.01, 9, 5),
+    ellipsoid(0.13, 0.045, 0.10, -0.07, 0.115, statueZ - 0.02, 9, 5),
   );
 
-  add('c01-snake-hill-granite-base', podiumGeos, graniteBase, 'foundation', [0, -0.55, 0]);
+  const rockTop = 0.12;
+  // Tortoise (神龟): domed shell, head toward the stairs (+Z... toward the tower is -Z).
+  bronzeGeos.push(
+    ellipsoid(0.125, 0.07, 0.16, 0, rockTop + 0.075, statueZ - 0.01, 12, 8),
+    ellipsoid(0.04, 0.03, 0.05, 0, rockTop + 0.085, statueZ + 0.155, 8, 6),
+    bar([0, rockTop + 0.085, statueZ + 0.15], [0, rockTop + 0.078, statueZ + 0.2], 0.052, 0.042),
+  );
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      bronzeGeos.push(
+        ellipsoid(0.033, 0.026, 0.045, sx * 0.105, rockTop + 0.022, statueZ + sz * 0.095, 7, 5),
+      );
+    }
+  }
+  bronzeGeos.push(
+    ellipsoid(0.035, 0.028, 0.11, 0, rockTop + 0.03, statueZ - 0.165, 7, 5),
+  );
+  // Giant snake winding up the shell.
+  {
+    const snakePts: THREE.Vector3[] = [
+      new THREE.Vector3(-0.10, rockTop + 0.055, statueZ - 0.10),
+      new THREE.Vector3(-0.15, rockTop + 0.09, statueZ - 0.02),
+      new THREE.Vector3(-0.11, rockTop + 0.145, statueZ + 0.07),
+      new THREE.Vector3(-0.02, rockTop + 0.17, statueZ + 0.09),
+      new THREE.Vector3(0.07, rockTop + 0.19, statueZ + 0.02),
+      new THREE.Vector3(0.08, rockTop + 0.22, statueZ - 0.09),
+      new THREE.Vector3(0.03, rockTop + 0.245, statueZ - 0.13),
+    ];
+    const snakeCurve = new THREE.CatmullRomCurve3(snakePts);
+    bronzeGeos.push(new THREE.TubeGeometry(snakeCurve, 28, 0.014, 6, false));
+    bronzeGeos.push(ellipsoid(0.026, 0.018, 0.034, 0.015, rockTop + 0.26, statueZ - 0.14, 7, 5));
+  }
+  // Two long-legged cranes, the right-hand bird slightly taller, beaks turned outward.
+  const craneSpecs = [
+    { x: -0.052, headY: rockTop + 0.455, beak: -1 },
+    { x: 0.056, headY: rockTop + 0.5, beak: 1 },
+  ];
+  for (const crane of craneSpecs) {
+    const cx = crane.x;
+    const bodyY = rockTop + 0.245;
+    // legs
+    for (const lx of [-0.018, 0.018]) {
+      bronzeGeos.push(
+        cylinder(0.007, 0.009, 0.2, cx + lx, rockTop + 0.045, statueZ - 0.01, 6),
+        ellipsoid(0.022, 0.01, 0.03, cx + lx, rockTop + 0.04, statueZ, 6, 4),
+      );
+    }
+    // body + folded wings + tail feathers
+    bronzeGeos.push(
+      ellipsoid(0.052, 0.1, 0.078, cx, bodyY, statueZ - 0.005, 10, 7),
+      ellipsoid(0.026, 0.085, 0.065, cx + 0.036, bodyY - 0.005, statueZ - 0.03, 8, 6),
+      ellipsoid(0.026, 0.085, 0.065, cx - 0.036, bodyY - 0.005, statueZ - 0.03, 8, 6),
+    );
+    for (let f = 0; f < 3; f++) {
+      bronzeGeos.push(
+        bar(
+          [cx + (f - 1) * 0.024, bodyY - 0.04, statueZ - 0.055],
+          [cx + (f - 1) * 0.042, bodyY - 0.015, statueZ - 0.13],
+          0.018,
+          0.01,
+        ),
+      );
+    }
+    // neck: three rising segments then the head
+    const neck1: Point = [cx, bodyY + 0.075, statueZ + 0.01];
+    const neck2: Point = [cx, bodyY + 0.145, statueZ + 0.035];
+    const neck3: Point = [cx, crane.headY - 0.025, statueZ + 0.03];
+    bronzeGeos.push(
+      bar(neck1, neck2, 0.03, 0.03),
+      bar(neck2, neck3, 0.026, 0.027),
+      ellipsoid(0.026, 0.026, 0.036, cx, crane.headY, statueZ + 0.034, 8, 6),
+      bar(
+        [cx, crane.headY, statueZ + 0.052],
+        [cx + crane.beak * 0.014, crane.headY - 0.014, statueZ + 0.135],
+        0.017,
+        0.016,
+      ),
+    );
+    // wing feather lines
+    for (let w = 0; w < 3; w++) {
+      bronzeGeos.push(
+        bar(
+          [cx + 0.03, bodyY + 0.04 - w * 0.03, statueZ - 0.04],
+          [cx + 0.05, bodyY - 0.02 - w * 0.03, statueZ - 0.075],
+          0.008,
+          0.008,
+        ),
+      );
+    }
+  }
+
+  const podiumMesh = add('c01-snake-hill-granite-base', podiumGeos, graniteBase, 'foundation', [0, -0.55, 0]);
+  if (podiumMesh) {
+    podiumMesh.userData = {
+      terraceHeightM: 5.6,
+      stairFlights: 4,
+      baseWidthM: 45,
+      marbleTierCount: 2,
+    };
+  }
   add('c02-white-marble-podium-balustrade', marbleGeos, marblePodium, 'foundation', [0, -0.35, 0]);
-  add('c02-forecourt-bronze-crane', bronzeGeos, bronze, 'foundation', [0, -0.25, 0.25], 'accent');
+  const craneMesh = add('c02-forecourt-bronze-crane', bronzeGeos, bronze, 'foundation', [0, -0.25, 0.25], 'accent');
+  if (craneMesh) {
+    craneMesh.userData = {
+      title: '黄鹤归来',
+      craneCount: 2,
+      tortoiseCount: 1,
+      snakeCount: 1,
+      heightM: 5.1,
+      material: 'bronze',
+      positionNote: 'positive-Z (west) front of the steps on a rock outcrop',
+    };
+  }
 
   // ── 2. Five-Story Tower Body with Projecting Axial Pavilions (五层主楼 + 抱厦) ──
   const wallGeos: Batch = [];
   const colGeos: Batch = [];
   const colBaseGeos: Batch = [];
   const balconyGeos: Batch = [];
+  const railPatternGeos: Batch = [];
   const dougongGeos: Batch = [];
   const rafterGeos: Batch = [];
   const windowGeos: Batch = [];
@@ -284,24 +435,107 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
   const roofGeos: Batch = [];
   const tileRibGeos: Batch = [];
   const ridgeGeos: Batch = [];
-  const plaqueGeos: Batch = [];
+  const eaveTileEndGeos: Batch = [];
+  const friezeGeos: Batch = [];
+  const friezeBorderGeos: Batch = [];
+  const quetiGeos: Batch = [];
+  const gableWallGeos: Batch = [];
+  const pendantGeos: Batch = [];
+  const plaqueBoardGeos: Batch = [];
+  const plaqueFrameGeos: Batch = [];
 
+  // The documented storey heights and column grids. The middle three storeys are
+  // deliberately equal in width (22 m) — not a storey-by-storey taper.
   const stories = [
-    { y0: PODIUM_H, h: 0.78, coreW: 2.38, colW: 2.76, eaveW: 3.38, roofH: 0.30, hasGables: true },
-    { y0: PODIUM_H + 0.96, h: 0.66, coreW: 1.98, colW: 2.32, eaveW: 2.94, roofH: 0.28, hasGables: true },
-    { y0: PODIUM_H + 1.82, h: 0.58, coreW: 1.62, colW: 1.92, eaveW: 2.52, roofH: 0.26, hasGables: true },
-    { y0: PODIUM_H + 2.60, h: 0.52, coreW: 1.28, colW: 1.54, eaveW: 2.10, roofH: 0.24, hasGables: true },
-    { y0: PODIUM_H + 3.28, h: 0.44, coreW: 0.96, colW: 1.18, eaveW: 1.72, roofH: 0.52, hasGables: false },
+    { y0: PODIUM_H + FLOOR_LEVELS_M[0] * UNIT, h: 0.95, coreW: 2.4, colW: 3.0, eaveW: 3.6, roofH: 0.36 },
+    { y0: PODIUM_H + FLOOR_LEVELS_M[1] * UNIT, h: 0.51, coreW: 1.6, colW: 2.2, eaveW: 2.8, roofH: 0.28 },
+    { y0: PODIUM_H + FLOOR_LEVELS_M[2] * UNIT, h: 0.48, coreW: 1.8, colW: 2.2, eaveW: 2.8, roofH: 0.26 },
+    { y0: PODIUM_H + FLOOR_LEVELS_M[3] * UNIT, h: 0.46, coreW: 1.8, colW: 2.2, eaveW: 2.8, roofH: 0.28 },
+    { y0: PODIUM_H + FLOOR_LEVELS_M[4] * UNIT, h: 0.44, coreW: 1.4, colW: 1.8, eaveW: 2.4, roofH: 0.52 },
   ];
+  const cornerTipGeos: Batch[] = stories.map(() => []);
+  const eaveBellGeos: Batch[] = stories.map(() => []);
+  const cornerCounts = [0, 0, 0, 0, 0];
+  let gableRoofCount = 0;
+  let dougongClusterCount = 0;
+
+  /** A glazed fish-tail (鱼尾) on every eave corner, dragon head beneath, bell hanging below. */
+  const addCornerFinish = (tier: number, x: number, y: number, z: number) => {
+    const len = Math.hypot(x, z) || 1;
+    const dx = x / len;
+    const dz = z / len;
+    const tx = -dz;
+    const tz = dx;
+    const P = (out: number, up: number, lateral = 0): Point => [
+      x + dx * out + tx * lateral,
+      y + up,
+      z + dz * out + tz * lateral,
+    ];
+    const tips = cornerTipGeos[tier];
+    // Curved, three-segment fish tail rising from the corner beam.
+    tips.push(
+      bar(P(0.0, 0.012), P(0.045, 0.05), 0.04, 0.032),
+      bar(P(0.045, 0.05), P(0.078, 0.108), 0.034, 0.026),
+      bar(P(0.078, 0.108), P(0.06, 0.17), 0.025, 0.02),
+      sphere(0.014, ...P(0.06, 0.175), 6, 4),
+      // fish-tail fork
+      bar(P(0.076, 0.104), P(0.082, 0.158, 0.032), 0.015, 0.014),
+      bar(P(0.076, 0.104), P(0.082, 0.158, -0.032), 0.015, 0.014),
+      // carved dragon head below the corner
+      sphere(0.024, ...P(0.022, -0.02), 7, 5),
+      bar(P(0.034, -0.016), P(0.08, -0.004), 0.021, 0.021),
+      sphere(0.011, ...P(0.086, -0.002), 5, 4),
+    );
+    // Bronze wind bell under the flying eave.
+    const bx = x + dx * 0.04;
+    const bz = z + dz * 0.04;
+    const top = y - 0.012;
+    eaveBellGeos[tier].push(
+      bar([bx, top, bz], [bx, top - 0.035, bz], 0.006, 0.006),
+      cylinder(0.021, 0.01, 0.045, bx, top - 0.08, bz, 8),
+      sphere(0.009, bx, top - 0.094, bz, 6, 4),
+    );
+    cornerCounts[tier] += 1;
+  };
+
+  const plaqueEntries: Array<{
+    side: number;
+    ang: number;
+    x: number;
+    y: number;
+    z: number;
+    w: number;
+    h: number;
+    tier: number;
+    text: string;
+  }> = [];
 
   for (let si = 0; si < stories.length; si++) {
     const st = stories[si];
     const yTop = st.y0 + st.h;
+    const halfCol = st.colW / 2;
+    const isTop = si === stories.length - 1;
 
     wallGeos.push(box(st.coreW, st.h, st.coreW, 0, st.y0 + st.h / 2, 0));
 
-    const halfCol = st.colW / 2;
     const colsPerSide = Math.max(4, 7 - si);
+    const addQueti = (x: number, z: number, alongX: boolean) => {
+      const qy = yTop - 0.098;
+      for (const s of [-1, 1]) {
+        if (alongX) {
+          quetiGeos.push(
+            bar([x, qy, z], [x + s * 0.07, qy, z], 0.036, 0.026),
+            bar([x + s * 0.07, qy, z], [x + s * 0.075, qy + 0.045, z], 0.021, 0.024),
+          );
+        } else {
+          quetiGeos.push(
+            bar([x, qy, z], [x, qy, z + s * 0.07], 0.036, 0.026),
+            bar([x, qy, z + s * 0.07], [x, qy + 0.045, z + s * 0.075], 0.021, 0.024),
+          );
+        }
+      }
+    };
+
     for (let i = 0; i < colsPerSide; i++) {
       const u = (i / (colsPerSide - 1)) * 2 - 1;
       const pos = u * halfCol;
@@ -311,6 +545,8 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
         cylinder(0.044, 0.038, 0.030, pos, st.y0, halfCol, 8),
         cylinder(0.044, 0.038, 0.030, pos, st.y0, -halfCol, 8),
       );
+      addQueti(pos, halfCol, true);
+      addQueti(pos, -halfCol, true);
       if (i > 0 && i < colsPerSide - 1) {
         colGeos.push(cylinder(0.032, 0.029, st.h, halfCol, st.y0, pos, 8));
         colGeos.push(cylinder(0.032, 0.029, st.h, -halfCol, st.y0, pos, 8));
@@ -319,11 +555,16 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
           cylinder(0.044, 0.038, 0.030, -halfCol, st.y0, pos, 8),
         );
       }
+      // Also hang the Z-direction queti at the four corner posts (i = 0 and n-1),
+      // so the bracket crown is truly fourfold symmetric.
+      addQueti(halfCol, pos, false);
+      addQueti(-halfCol, pos, false);
     }
 
-    // Openwork vermilion balcony handrails with vertical balusters
+    // Projecting balcony deck + openwork vermilion handrails with vertical balusters
+    balconyGeos.push(box(st.colW + 0.16, 0.024, st.colW + 0.16, 0, st.y0 + 0.008, 0));
     const bR = halfCol + 0.05;
-    const pickets = Math.max(8, 16 - si * 2);
+    const pickets = Math.max(10, Math.round(st.colW * 5.3));
     for (const s of [-1, 1]) {
       balconyGeos.push(
         box(st.colW + 0.12, 0.024, 0.034, 0, st.y0 + 0.125, s * bR),
@@ -336,6 +577,23 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
         balconyGeos.push(
           box(0.014, 0.105, 0.014, off, st.y0 + 0.08, s * bR),
           box(0.014, 0.105, 0.014, s * bR, st.y0 + 0.08, off),
+        );
+      }
+      // 回纹 fret motif set into the upper rail band (four sides, every tier).
+      const fretY = st.y0 + 0.095;
+      const fretR = bR + 0.008;
+      const fretStep = (bR * 2) / pickets;
+      for (let p = 0; p < pickets; p++) {
+        const off = -bR + (p + 0.5) * fretStep;
+        const w = fretStep * 0.52;
+        railPatternGeos.push(
+          box(w, 0.008, 0.012, off, fretY + 0.022, s * fretR),
+          box(w, 0.008, 0.012, off, fretY - 0.022, s * fretR),
+          box(0.008, 0.052, 0.012, off - w / 2, fretY, s * fretR),
+          box(0.008, 0.052, 0.012, off + w / 2, fretY, s * fretR),
+          box(0.008, 0.05, 0.014, s * fretR, fretY, off),
+          box(0.008, 0.008, w, s * fretR, fretY + 0.022, off),
+          box(0.008, 0.008, w, s * fretR, fretY - 0.022, off),
         );
       }
     }
@@ -370,6 +628,7 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
     // Multi-tier blue-green DouGong bracket clusters + projecting under-eave rafters
     const dgR = halfCol + 0.04;
     const dgCount = Math.max(6, 12 - si * 2);
+    dougongClusterCount += dgCount * 4;
     for (const s of [-1, 1]) {
       dougongGeos.push(
         box(st.colW + 0.12, 0.068, 0.095, 0, yTop - 0.042, s * dgR),
@@ -382,26 +641,52 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
           box(0.115, 0.044, 0.048, s * (dgR + 0.04), yTop - 0.025, off),
         );
       }
-    }
-
-    // Iconic golden vertical "黄鹤楼" plaque centered on 3rd-story south/north eaves
-    if (si === 2) {
-      for (const s of [-1, 1]) {
-        plaqueGeos.push(box(0.18, 0.34, 0.04, 0, yTop - 0.14, s * (halfCol + 0.12)));
+      // Second, half-step tier of brackets gives the proper stacked bracket-set profile.
+      for (let b = 0; b < dgCount - 1; b++) {
+        const off = THREE.MathUtils.lerp(-halfCol + 0.08, halfCol - 0.08, (b + 0.5) / (dgCount - 1));
+        dougongGeos.push(
+          box(0.034, 0.03, 0.14, off, yTop - 0.07, s * (dgR + 0.02)),
+          box(0.14, 0.03, 0.034, s * (dgR + 0.02), yTop - 0.07, off),
+        );
       }
     }
 
+    // Painted frieze (彩画): jade panels framed by blue-green bands under every eave.
+    const bandY = yTop - 0.118;
+    const friezeR = halfCol + 0.03;
+    const panelGap = 0.025;
+    const panelW = (st.colW - 0.22 - panelGap * 2) / 3;
+    for (let side = 0; side < 4; side++) {
+      const ang = (side * Math.PI) / 2;
+      friezeBorderGeos.push(
+        box(st.colW - 0.06, 0.064, 0.016, 0, bandY, friezeR).rotateY(ang),
+        box(st.colW - 0.06, 0.012, 0.022, 0, bandY + 0.038, friezeR).rotateY(ang),
+        box(st.colW - 0.06, 0.012, 0.022, 0, bandY - 0.038, friezeR).rotateY(ang),
+      );
+      for (let p = -1; p <= 1; p++) {
+        friezeGeos.push(
+          box(panelW, 0.038, 0.024, p * (panelW + panelGap), bandY, friezeR + 0.005).rotateY(ang),
+        );
+        // little gilded cloud stud at the middle of each painted panel
+        plaqueFrameGeos.push(
+          box(panelW * 0.2, 0.012, 0.008, p * (panelW + panelGap), bandY, friezeR + 0.02).rotateY(ang),
+        );
+      }
+    }
+
+    // Plaques on the top-tier (楼匾) and ground-tier entrance pavilions only.
+    const addPlaqueForTier = si === 0 || si === 4;
+
     const eaveY0 = yTop + 0.02;
-    const isTop = si === stories.length - 1;
     const nextCoreW = isTop ? 0.08 : stories[si + 1].coreW + 0.06;
-    const eaveY1 = isTop ? TOTAL_H - 0.52 : eaveY0 + st.roofH;
+    const eaveY1 = isTop ? FINIAL_BASE_Y : eaveY0 + st.roofH;
     const sag = isTop ? 0.085 : 0.045;
-    const lift = isTop ? 0.15 : 0.125;
+    const lift = isTop ? 0.18 : 0.14;
 
     roofGeos.push(squareConcaveRoof(st.eaveW, nextCoreW, eaveY0, eaveY1, sag, lift));
 
-    // Radial golden roof tile ribs (筒瓦) & Wadang eave tile ends
-    const ribN = Math.max(8, 16 - si * 2);
+    // Radial golden roof tile ribs (筒瓦), green glazed eave tile ends (瓦当) and rafters
+    const ribN = Math.max(8, Math.round(st.eaveW * 4.7));
     for (let side = 0; side < 4; side++) {
       const roofPoint = (u: number, v: number, offset: number) => {
         const [x, y, z] = evalSquareRoofPt(st.eaveW, nextCoreW, eaveY0, eaveY1, sag, lift, side, u, v);
@@ -410,9 +695,9 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
       for (let r = 1; r < ribN; r++) {
         const u = (r / ribN) * 2 - 1;
         const course = Array.from({ length: 9 }, (_, i) => roofPoint(u, i * 0.12, 0.005));
-        tileRibGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(course), 18, 0.009, 5));
+        tileRibGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(course), 14, 0.009, 4));
         const eave = course[0];
-        ridgeGeos.push(box(0.018, 0.018, 0.018, eave.x, eave.y, eave.z));
+        eaveTileEndGeos.push(box(0.022, 0.022, 0.022, eave.x, eave.y, eave.z));
         const underEave = roofPoint(u, 0.008, -0.028);
         const underRoof = roofPoint(u, 0.26, -0.048);
         rafterGeos.push(bar(underEave.toArray(), underRoof.toArray(), 0.015, 0.019));
@@ -420,40 +705,102 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
 
       // Each facet owns its first corner, keeping the ridge on the curved hip.
       const hip = Array.from({ length: 13 }, (_, i) => roofPoint(-1, i / 12, 0.014));
-      ridgeGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hip), 24, 0.022, 7));
+      ridgeGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hip), 20, 0.022, 6));
       for (let b = 0; b < 4; b++) {
         const p = roofPoint(-1, 0.05 + b * 0.064, 0.035);
         ridgeGeos.push(box(0.021, 0.030, 0.021, p.x, p.y, p.z));
       }
+      // Main hip corner → fish-tail, dragon head, bronze bell.
+      const corner = evalSquareRoofPt(st.eaveW, nextCoreW, eaveY0, eaveY1, sag, lift, side, -1, 0);
+      addCornerFinish(si, corner[0], corner[1], corner[2]);
     }
 
-    // Projecting cross-axial gable wings (抱厦) + carved gable screens & Xuanyu pendants (悬鱼)
-    if (st.hasGables) {
-      const gableW = st.coreW * 0.46;
-      const gableD = 0.42 - si * 0.04;
-      const dist = st.colW / 2 + gableD * 0.34;
+    // Projecting cross-axial gable wings (抱厦) at every storey, all four sides.
+    {
+      const gableW = st.coreW * (isTop ? 0.5 : 0.48);
+      const gableD = 0.42 - si * 0.02 + (isTop ? 0.04 : 0);
+      const dist = halfCol + gableD * 0.34;
       for (let side = 0; side < 4; side++) {
         const ang = (side * Math.PI) / 2;
-        const gx = Math.sin(ang) * dist;
-        const gz = Math.cos(ang) * dist;
-        const gTopY = eaveY0 + st.roofH * 0.78;
-        roofGeos.push(projectingGableRoof(gableW, gableD, eaveY0 - 0.04, gTopY, gx, gz, ang));
+        const c = Math.cos(ang);
+        const s = Math.sin(ang);
+        const gX = Math.sin(ang) * dist;
+        const gZ = Math.cos(ang) * dist;
+        const gTopY = eaveY0 + st.roofH * (isTop ? 0.66 : 0.78);
+        const gY0 = eaveY0 - 0.04;
+        roofGeos.push(projectingGableRoof(gableW, gableD, gY0, gTopY, gX, gZ, ang));
+        gableRoofCount += 1;
 
+        // solid painted triangular gable (山花) with red bargeboards
+        const toWorld = (lx: number, ly: number, lz: number): Point => [
+          gX + lx * c + lz * s,
+          ly,
+          gZ - lx * s + lz * c,
+        ];
+        const faceZ = gableD * 0.78;
+        const halfBase = gableW * 0.42;
+        const triangle = new THREE.Shape();
+        triangle.moveTo(-halfBase, gY0 + 0.045);
+        triangle.lineTo(halfBase, gY0 + 0.045);
+        triangle.lineTo(0, gTopY - 0.02);
+        triangle.closePath();
+        const triGeo = new THREE.ShapeGeometry(triangle);
+        triGeo.translate(0, 0, faceZ);
+        triGeo.rotateY(ang);
+        triGeo.translate(gX, 0, gZ);
+        gableWallGeos.push(triGeo);
+        const bargeZ = gableD * 0.86;
+        const apex: Point = [gX + bargeZ * s, gTopY + 0.018, gZ + bargeZ * c];
+        for (const sg of [-1, 1]) {
+          const tip: Point = toWorld(sg * gableW * 0.54, gY0 + 0.1, bargeZ);
+          const mid: Point = toWorld(sg * gableW * 0.4, gY0 + 0.1 + (gTopY - gY0 - 0.1) * 0.5, bargeZ);
+          gableWallGeos.push(bar(apex, mid, 0.03, 0.036), bar(mid, tip, 0.028, 0.032));
+        }
+
+        // ridge beam
         const rIn: Point = [Math.sin(ang) * (dist - gableD * 0.5), gTopY, Math.cos(ang) * (dist - gableD * 0.5)];
         const rOut: Point = [Math.sin(ang) * (dist + gableD * 0.5), gTopY + 0.014, Math.cos(ang) * (dist + gableD * 0.5)];
         ridgeGeos.push(bar(rIn, rOut, 0.036, 0.042));
 
-        const frontTipX = Math.sin(ang) * (dist + gableD * 0.44);
-        const frontTipZ = Math.cos(ang) * (dist + gableD * 0.44);
-        plaqueGeos.push(box(0.032, 0.095, 0.032, frontTipX, gTopY - 0.055, frontTipZ));
-
-        const gScreenX = Math.sin(ang) * (dist + gableD * 0.48);
-        const gScreenZ = Math.cos(ang) * (dist + gableD * 0.48);
-        dougongGeos.push(
-          new THREE.BoxGeometry(gableW * 0.23, st.roofH * 0.14, 0.018)
-            .rotateY(ang)
-            .translate(gScreenX, eaveY0 + st.roofH * 0.34, gScreenZ),
+        // gold fish/teardrop pendant (悬鱼) under the gable apex
+        const frontTipX = Math.sin(ang) * (dist + gableD * 0.48);
+        const frontTipZ = Math.cos(ang) * (dist + gableD * 0.48);
+        pendantGeos.push(
+          lathe(
+            [[0.004, 0], [0.02, 0.018], [0.013, 0.042], [0.022, 0.062], [0.006, 0.084]],
+            frontTipX,
+            gTopY - 0.105,
+            frontTipZ,
+            6,
+          ),
         );
+
+        // outer gable corners (2 per gable) → fish tail, dragon head, bronze bell
+        for (const sx of [-1, 1]) {
+          const lx = sx * (gableW / 2) * 1.04;
+          const lz = gableD / 2;
+          addCornerFinish(si, gX + lx * c + lz * s, gY0 + 0.085, gZ - lx * s + lz * c);
+        }
+
+        // top-tier (楼匾) and ground-tier entrance plaques, 4 each
+        if (addPlaqueForTier) {
+          const w = isTop ? 0.55 : 0.5;
+          const h = w * (2.7 / 5.5);
+          const text = isTop ? TOP_INSCRIPTIONS[side] : GROUND_INSCRIPTIONS[side];
+          // the board must sit in front of the recessed 山花 face (at z = 0.78 * gableD)
+          const zLocal = dist + gableD * 0.8 + 0.02;
+          plaqueEntries.push({
+            side,
+            ang,
+            x: Math.sin(ang) * zLocal,
+            y: gTopY - h * 0.5 - 0.06,
+            z: Math.cos(ang) * zLocal,
+            w,
+            h,
+            tier: si + 1,
+            text,
+          });
+        }
       }
 
       if (si <= 1) {
@@ -463,10 +810,191 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
     }
   }
 
-  // ── 3. Gilded Copper Gourd Finial (鎏金铜葫芦宝顶, ~5.2 m to TOTAL_H = 5.14) ──
+  // All twelve upturned corners per storey must be accounted for (20 main + 40 gable).
+  const mainCornerTotal = 5 * 4;
+  const gableCornerTotal = gableRoofCount * 2;
+  if (mainCornerTotal + gableCornerTotal !== 60 || cornerCounts.some((n) => n !== 12)) {
+    throw new Error(`Yellow Crane Tower corner count drifted: ${JSON.stringify(cornerCounts)}`);
+  }
+
+  // shade the shallow recess behind the gallery with a dark red painted wall
+  add('c03-red-lacquer-facade-walls', wallGeos, facadeRed, 'facade', [0, 0.25, 0]);
+  const facadeColumnCount = colGeos.length;
+  const colMesh = add('c04-vermilion-gallery-columns', colGeos, vermilion, 'structure', [0, 0.38, 0]);
+  if (colMesh) {
+    colMesh.userData = {
+      facadeColumnCount,
+      tiers: stories.map((_, i) => ({
+        tier: i + 1,
+        colAxisWidthM: COLUMN_AXES_M[i],
+        galleryDepthM: GALLERY_DEPTHS_M[i],
+      })),
+      floorLevelsM: FLOOR_LEVELS_M,
+    };
+  }
+  add('c04-column-marble-bases', colBaseGeos, marblePodium, 'structure', [0, 0.34, 0]);
+  add('c04-perimeter-balconies', balconyGeos, vermilion, 'facade', [0, 0.42, 0]);
+  add('c04-carved-meander-balustrade-frets', railPatternGeos, vermilion, 'facade', [0, 0.42, 0]);
+  const dougongMesh = add(
+    'c05-painted-dougong-eaves',
+    dougongGeos,
+    dougongBlue,
+    'facade',
+    [0, 0.60, 0],
+    'accent',
+  );
+  if (dougongMesh) {
+    dougongMesh.userData = {
+      tiers: 5,
+      sidesPerTier: 4,
+      bracketClusterCount: dougongClusterCount,
+      bracketTiers: 2,
+    };
+  }
+  const quetiMesh = add('c05-carved-queti-column-brackets', quetiGeos, vermilion, 'facade', [0, 0.60, 0]);
+  if (quetiMesh) {
+    quetiMesh.userData = { columnHeadBracketCount: facadeColumnCount };
+  }
+  const friezeMesh = add('c05-painted-frieze-bands', friezeGeos, paintedJade, 'facade', [0, 0.58, 0]);
+  if (friezeMesh) {
+    friezeMesh.userData = { tierCount: 5, sidesPerTier: 4, panelsPerSide: 3, panelCount: 60 };
+  }
+  add('c05-painted-frieze-green-borders', friezeBorderGeos, dougongBlue, 'facade', [0, 0.58, 0], 'accent');
+  add('c05-gable-triangles-and-bargeboards', gableWallGeos, vermilion, 'facade', [0, 0.66, 0]);
+  add('c05-gilt-xuanyu-pendants', pendantGeos, gourdGold, 'facade', [0, 0.68, 0], 'accent');
+  add('c05-eave-rafters', rafterGeos, vermilion, 'facade', [0, 0.62, 0]);
+  add('c05-lattice-window-muntins', latticeGeos, darkWood, 'facade', [0, 0.30, 0]);
+  add('c05-lattice-gallery-windows', windowGeos, darkWindow, 'facade', [0, 0.28, 0], 'glazing');
+
+  // Plaques: lacquer boards + gilt frames (geometry exists in Node; lettering texture in browser).
+  for (const p of plaqueEntries) {
+    const localBox = (w: number, h: number, d: number, lx: number, ly: number, lz: number) =>
+      box(w, h, d, lx, ly, lz).rotateY(p.ang).translate(p.x, 0, p.z);
+    plaqueBoardGeos.push(localBox(p.w, p.h, 0.028, 0, p.y, 0));
+    // four gold frame members
+    const fw = 0.018;
+    plaqueFrameGeos.push(
+      localBox(p.w + 0.036, fw, 0.034, 0, p.y + p.h / 2 + fw / 2, 0),
+      localBox(p.w + 0.036, fw, 0.034, 0, p.y - p.h / 2 - fw / 2, 0),
+      localBox(fw, p.h + 0.01, 0.034, -(p.w / 2 + fw / 2), p.y, 0),
+      localBox(fw, p.h + 0.01, 0.034, p.w / 2 + fw / 2, p.y, 0),
+    );
+  }
+  const plaqueMesh = add(
+    'c10-eight-lacquer-imperial-plaques',
+    plaqueBoardGeos,
+    plaqueLacquer,
+    'facade',
+    [0, 0.68, 0],
+    'dark',
+  );
+  if (plaqueMesh) {
+    plaqueMesh.userData = {
+      plaqueCount: 8,
+      topPlaques: TOP_INSCRIPTIONS,
+      groundPlaques: GROUND_INSCRIPTIONS,
+      topTier: 5,
+      groundTier: 1,
+      sides: SIDE_NAMES,
+      topPlaqueSizeM: [5.5, 2.7],
+      inscriptionsAtTier3: false,
+    };
+  }
+  add('c10-gilt-plaque-frames', plaqueFrameGeos, gourdGold, 'facade', [0, 0.68, 0], 'accent');
+
+  // Browser-only raised gold lettering (a CanvasTexture; Node tests keep pure PBR geometry).
+  if (typeof document !== 'undefined') {
+    for (const p of plaqueEntries) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 384;
+      canvas.height = 192;
+      const ink = canvas.getContext('2d');
+      if (!ink) continue;
+      ink.clearRect(0, 0, canvas.width, canvas.height);
+      ink.fillStyle = '#e9c66c';
+      ink.textAlign = 'center';
+      ink.textBaseline = 'middle';
+      const chars = [...p.text];
+      ink.font = `bold ${chars.length === 3 ? 104 : 88}px KaiTi, STKaiti, SimSun, serif`;
+      const step = canvas.width / (chars.length + 1);
+      chars.forEach((ch, i) => ink.fillText(ch, step * (i + 1), canvas.height / 2));
+      ink.fillStyle = '#9e2b20';
+      ink.fillRect(18, 148, 20, 24);
+      const map = ctx.texture(new THREE.CanvasTexture(canvas));
+      map.colorSpace = THREE.SRGBColorSpace;
+      const letters = new THREE.MeshBasicMaterial({
+        map,
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+      });
+      const plate = ctx.addPart(ctx.geo(new THREE.PlaneGeometry(p.w * 0.88, p.h * 0.84)), ctx.mat(letters), {
+        pos: [p.x + Math.sin(p.ang) * 0.024, p.y, p.z + Math.cos(p.ang) * 0.024],
+        rot: [0, p.ang, 0],
+        layer: 'facade',
+        explode: [0, 0.68, 0],
+        maquetteRole: 'accent',
+      });
+      plate.name = `yellow-crane-tower:c10-plaque-lettering-${SIDE_NAMES[p.side]}-${p.tier}`;
+      plate.userData = { inscription: p.text, side: SIDE_NAMES[p.side], tier: p.tier };
+    }
+  }
+
+  const roofMesh = add('c06-flying-yellow-roofs', roofGeos, yellowTile, 'crown', [0, 1.05, 0]);
+  if (roofMesh) {
+    roofMesh.userData = {
+      tierCount: 5,
+      gableRoofCount,
+      gableRoofsPerTier: 4,
+      topRoof: '相轮攒尖顶 + 四面歇山骑楼',
+    };
+  }
+  add('c06-glazed-tile-ribs', tileRibGeos, yellowTile, 'crown', [0, 1.07, 0]);
+  const wadangMesh = add(
+    'c06-green-glazed-wadang-eave-ends',
+    eaveTileEndGeos,
+    jadeGlaze,
+    'crown',
+    [0, 1.07, 0],
+    'accent',
+  );
+  if (wadangMesh) {
+    wadangMesh.userData = { eaveTileEndCount: eaveTileEndGeos.length, glaze: 'jade green' };
+  }
+  add('c07-upturned-hip-and-gable-ridges', ridgeGeos, ridgeGold, 'crown', [0, 1.15, 0]);
+
+  for (let si = 0; si < stories.length; si++) {
+    const tipMesh = add(
+      `c09-golden-fishtail-corners-${si + 1}`,
+      cornerTipGeos[si],
+      ridgeGold,
+      'crown',
+      [0, 1.16, 0],
+      'accent',
+    );
+    if (tipMesh) {
+      tipMesh.userData = {
+        tier: si + 1,
+        upturnedCornerCount: cornerCounts[si],
+        fishtailCount: cornerCounts[si],
+        dragonHeadCount: cornerCounts[si],
+      };
+    }
+    const bellMesh = add(
+      `c09-bronze-eave-bells-${si + 1}`,
+      eaveBellGeos[si],
+      bronze,
+      'crown',
+      [0, 1.14, 0],
+      'accent',
+    );
+    if (bellMesh) {
+      bellMesh.userData = { tier: si + 1, bellCount: cornerCounts[si] };
+    }
+  }
+
+  // ── 3. Gilded Copper Gourd Finial (鎏金铜葫芦宝顶) with lotus-leaf base ──
   const finialGeos: Batch = [];
-  const finialBaseY = TOTAL_H - 0.52;
-  const finialH = TOTAL_H - finialBaseY;
   const finialProfile: Plan[] = [
     [0.15, 0.0],
     [0.18, 0.045],
@@ -474,29 +1002,53 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
     [0.145, 0.185],
     [0.062, 0.265],
     [0.102, 0.345],
-    [0.036, 0.435],
-    [0.008, finialH],
+    [0.036, 0.40],
+    [0.03, 0.44],
+    [0.017, 0.47],
   ];
-  finialGeos.push(lathe(finialProfile, 0, finialBaseY, 0, 22));
-  finialGeos.push(sphere(0.058, 0, finialBaseY + 0.34, 0, 12, 10));
+  finialGeos.push(lathe(finialProfile, 0, FINIAL_BASE_Y, 0, 22));
+  finialGeos.push(sphere(0.058, 0, FINIAL_BASE_Y + 0.34, 0, 12, 10));
+  // twelve lotus-leaf petals flaring at the base ("基座为荷叶边式样")
+  for (let p = 0; p < 12; p++) {
+    const a = (p / 12) * Math.PI * 2;
+    finialGeos.push(
+      new THREE.SphereGeometry(1, 7, 4)
+        .scale(0.042, 0.014, 0.022)
+        .rotateY(a)
+        .translate(Math.cos(a) * 0.158, FINIAL_BASE_Y + 0.012, -Math.sin(a) * 0.158),
+    );
+  }
   for (let p = 0; p < 8; p++) {
     const a = (p / 8) * Math.PI * 2;
-    finialGeos.push(sphere(0.028, Math.cos(a) * 0.145, finialBaseY + 0.05, Math.sin(a) * 0.145, 6, 5));
+    finialGeos.push(sphere(0.028, Math.cos(a) * 0.145, FINIAL_BASE_Y + 0.05, Math.sin(a) * 0.145, 6, 5));
+  }
+  const finialMesh = add(
+    'c08-gilded-copper-gourd-finial',
+    finialGeos,
+    gourdGold,
+    'crown',
+    [0, 1.65, 0],
+    'accent',
+  );
+  if (finialMesh) {
+    finialMesh.userData = {
+      finialHeightM: 5.2,
+      finialBaseY: FINIAL_BASE_Y,
+      lotusPetals: 12,
+      gilding: 'gilded copper double-gourd with lotus-leaf base',
+    };
   }
 
-  add('c03-five-story-plaster-walls', wallGeos, creamWall, 'facade', [0, 0.25, 0]);
-  add('c04-vermilion-gallery-columns', colGeos, vermilion, 'structure', [0, 0.38, 0]);
-  add('c04-column-marble-bases', colBaseGeos, marblePodium, 'structure', [0, 0.34, 0]);
-  add('c04-perimeter-balconies', balconyGeos, vermilion, 'facade', [0, 0.42, 0]);
-  add('c05-painted-dougong-eaves', dougongGeos, dougongBlue, 'facade', [0, 0.60, 0], 'accent');
-  add('c05-eave-rafters', rafterGeos, vermilion, 'facade', [0, 0.62, 0]);
-  add('c05-lattice-window-muntins', latticeGeos, darkWood, 'facade', [0, 0.30, 0]);
-  add('c05-golden-plaque-and-xuanyu', plaqueGeos, gourdGold, 'facade', [0, 0.68, 0], 'accent');
-  ctx.registerNightGlow(darkWindow, 0xffd28a, 1.05, 0.06);
-  add('c05-lattice-gallery-windows', windowGeos, darkWindow, 'facade', [0, 0.28, 0], 'glazing');
-
-  add('c06-flying-yellow-roofs', roofGeos, yellowTile, 'crown', [0, 1.05, 0]);
-  add('c06-glazed-tile-ribs', tileRibGeos, yellowTile, 'crown', [0, 1.07, 0]);
-  add('c07-upturned-hip-and-gable-ridges', ridgeGeos, ridgeGold, 'crown', [0, 1.15, 0]);
-  add('c08-gilded-copper-gourd-finial', finialGeos, gourdGold, 'crown', [0, 1.65, 0], 'accent');
+  // Red spherical aviation obstruction light, 0.8 m diameter, on the very tip.
+  const beacon = add(
+    'c11-red-aviation-obstruction-beacon',
+    [sphere(0.04, 0, TOTAL_H - 0.04, 0, 12, 8)],
+    beaconRed,
+    'crown',
+    [0, 1.65, 0],
+    'accent',
+  );
+  if (beacon) {
+    beacon.userData = { diameterM: 0.8, color: 'red aviation obstruction light', tier: 'finial tip' };
+  }
 }

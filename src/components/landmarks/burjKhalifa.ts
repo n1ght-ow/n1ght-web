@@ -42,6 +42,24 @@ const SECTIONS: Section[] = [
 const MECHANICAL: [number, number][] = [[.624, .705], [1.539, 1.616], [2.870, 2.950],
   [3.699, 3.775], [4.620, 4.699], [5.161, 5.235], [5.821, 5.897]];
 const AZIMUTH = -.092;
+// The pinnacle is a telescoping mast: five slightly tapered drums, each capped
+// by a projecting collar. The mast is the planned 2.1 m steel pipe with its
+// architectural cladding, far thinner than the last glass wing below.
+// Heights are local to the shaft base at 733.9 m.
+const SPIRE_BASE = 7.339;
+const SPIRE_SEGMENTS: [h0: number, h1: number, r0: number, r1: number][] = [
+  [0, .122, .0124, .0118],
+  [.126, .343, .0107, .0103],
+  [.348, .588, .0096, .0090],
+  [.597, .815, .0080, .0073],
+  [.819, .934, .0052, .0043],
+];
+const SPIRE_PROFILE: Plan[] = SPIRE_SEGMENTS.flatMap(([h0, h1, r0, r1]): Plan[] => [
+  [r0, h0], [r1, h1],
+]);
+const SPIRE_JOINTS: [h: number, radius: number][] = [
+  [.234, .0108], [.466, .0095], [.704, .0078], [.893, .0048],
+];
 
 function outline(lengths: readonly number[], root: number, angle = 0): Plan[] {
   return lengths.flatMap((length, wing) => {
@@ -68,7 +86,10 @@ export function buildBurjKhalifa(ctx: ArchitectureBuilderContext) {
   const stainless = stone(ctx, 0xbdcdd2, .30, .73, 'brushedMetal');
   const spandrel = stone(ctx, 0x849aa7, .29, .52, 'brushedMetal');
   const louver = stone(ctx, 0x48545a, .48, .62, 'wroughtIron');
-  const vision = [0x6792ab, 0x749bab].map(c => ctx.registerNightGlow(
+  // The six-storey-tall plant bands read as warm bronze-grey metal leaves in
+  // the daylight photographs, not as the black shadow of the deep joints.
+  const bandMetal = stone(ctx, 0x6e6459, .46, .50, 'wroughtIron');
+  const vision = [0x5e8399, 0x6c8fa2].map(c => ctx.registerNightGlow(
     stone(ctx, c, .13, .08, 'architecturalGlass'), 0xffd394, .39, .005));
   const add = (id: string, mat: THREE.Material, pieces: Geometry[], layer: Parameters<typeof bunch>[3],
     lift: Point, role: Parameters<typeof bunch>[5] = 'stone') => {
@@ -80,11 +101,15 @@ export function buildBurjKhalifa(ctx: ArchitectureBuilderContext) {
   add('c10-neutral-display-ground', stonework, [footprint(walk, 0, .014)], 'foundation', [0, -.2, 0]);
 
   type Skin = { backing: Geometry[]; panels: [Geometry[], Geometry[]]; fins: Geometry[]; belts: Geometry[];
-    louvres: Geometry[]; coping: Geometry[] };
-  const makeSkin = (): Skin => ({ backing: [], panels: [[], []], fins: [], belts: [], louvres: [], coping: [] });
+    finCaps: Geometry[]; louvres: Geometry[]; bandTrim: Geometry[]; coping: Geometry[] };
+  const makeSkin = (): Skin => ({ backing: [], panels: [[], []], fins: [], belts: [], finCaps: [],
+    louvres: [], bandTrim: [], coping: [] });
   const envelope = (skin: Skin, plan: Plan[], y0: number, y1: number, index: number, terrace: boolean) => {
     const h = y1 - y0;
     const steelStage = y0 >= 5.821;
+    const bands = MECHANICAL
+      .map(([bottom, top]) => [Math.max(y0, bottom), Math.min(y1, top)] as const)
+      .filter(([bottom, top]) => top - bottom > .0001);
     skin.backing.push(footprint(plan.map(([x, z]): Plan => [x * .986, z * .986]), y0, h));
     const levels = Math.ceil(h / (steelStage ? .049 : .039));
     for (const [i, [x0, z0]] of plan.entries()) {
@@ -103,7 +128,21 @@ export function buildBurjKhalifa(ctx: ArchitectureBuilderContext) {
         const t = (j + .5) / bays;
         const pieces = steelStage ? skin.belts : skin.panels[Math.floor((i + j + index) / 3) % 2];
         pieces.push(panel(pitch * .984, h, .0015, t, y0 + h / 2, .001));
-        skin.fins.push(panel(.0014, h + .0008, .0037, j / bays, y0 + h / 2, .0026));
+        // The bright fins are interrupted by every plant band, which is the
+        // wide metal leaf wrapping the wing at the photographs' dark belts.
+        // Splitting them keeps the band continuous instead of pin-striping it.
+        const finRun = (bottom: number, top: number) => {
+          const height = top - bottom;
+          skin.fins.push(panel(.0014, height, .0037, j / bays, (bottom + top) / 2, .0026));
+          // The stainless fins have a wider, rounded "bull-nose" outer bead.
+          skin.finCaps.push(panel(.0025, height, .0013, j / bays, (bottom + top) / 2, .0041));
+        };
+        let cursor = y0;
+        for (const [bottom, top] of bands) {
+          if (bottom > cursor) finRun(cursor, bottom);
+          cursor = Math.max(cursor, top);
+        }
+        if (cursor < y1) finRun(cursor, y1);
       }
       for (let row = 0; row < levels; row++) {
         const y = y0 + h * (row + .50) / levels;
@@ -113,11 +152,23 @@ export function buildBurjKhalifa(ctx: ArchitectureBuilderContext) {
         const a = Math.max(y0, bottom);
         const b = Math.min(y1, top);
         if (b - a <= .0001) continue;
-        skin.louvres.push(panel(len + .001, b - a, .0020, .5, (a + b) / 2, .002));
+        // The band is a projecting metal leaf: it stands well outboard of the
+        // fins, so light catches its sill and the glass below falls into shade.
+        skin.louvres.push(panel(len + .001, b - a, .0040, .5, (a + b) / 2, .0040));
         const count = Math.ceil((b - a) / .0085);
         for (let row = 0; row < count; row++) {
-          skin.louvres.push(panel(len + .001, .0019, .0034, .5, a + (row + .5) / count * (b - a), .003));
+          skin.louvres.push(panel(len + .001, .0019, .0026, .5, a + (row + .5) / count * (b - a), .0051));
         }
+        // Mechanical bands are panelled, not one uninterrupted slot: narrow
+        // vertical joints divide each flank of the band.
+        const joints = Math.max(2, Math.round(len / .024));
+        for (let j = 0; j < joints; j++) {
+          skin.louvres.push(panel(.0012, b - a, .0032, (j + .5) / joints, (a + b) / 2, .0054));
+        }
+        // Bright stainless cill and head trims close the top and bottom of
+        // the two-storey-tall metal band, as on the photographed elevation.
+        if (bottom >= y0 - .0001) skin.bandTrim.push(panel(len + .0017, .0024, .0052, .5, bottom + .0007, .0050));
+        if (top <= y1 + .0001) skin.bandTrim.push(panel(len + .0017, .0024, .0052, .5, top - .0007, .0050));
       }
       if (terrace) {
         skin.coping.push(panel(len + .0015, .0029, .0054, .5, y1 - .0007, .0017),
@@ -130,8 +181,10 @@ export function buildBurjKhalifa(ctx: ArchitectureBuilderContext) {
     add(id + '-backing', concrete, skin.backing, 'structure', lift);
     skin.panels.forEach((panels, i) => add(id + '-vision-' + i, vision[i], panels, 'facade', lift, 'glazing'));
     add(id + '-vertical-fins', stainless, skin.fins, 'facade', lift);
+    add(id + '-fin-tip-caps', stainless, skin.finCaps, 'facade', lift);
     add(id + '-spandrels', spandrel, skin.belts, 'facade', lift, 'dark');
-    add(id + '-louvred-plant-bands', louver, skin.louvres, 'facade', lift, 'dark');
+    add(id + '-louvred-plant-bands', bandMetal, skin.louvres, 'facade', lift, 'dark');
+    add(id + '-plant-band-stainless-trims', stainless, skin.bandTrim, 'facade', lift);
     add(id + '-terrace-edges', stainless, skin.coping, 'facade', lift);
   };
 
@@ -172,11 +225,14 @@ export function buildBurjKhalifa(ctx: ArchitectureBuilderContext) {
     const phase = Math.floor(i / 3);
     const root = Math.max(.027, .185 - .0212 * phase);
     const profile = outline([l0, l1, l2], root, angle);
-    envelope(clusters[phase], profile, y0, upper, i, false);
+    // The glass crown of the last tier terminates in the same stainless
+    // coping and short parapet posts visible at the base of the spire.
+    envelope(clusters[phase], profile, y0, upper, i, i === SECTIONS.length - 1);
   }
   clusters.forEach((skin, i) => finishSkin('c03-terraces-' + (i * 3 + 1), skin, [0, .39 + i * .145, 0]));
 
   const terraces: Geometry[] = [];
+  const terraceFascias: Geometry[] = [];
   for (const [i, [y, l0, l1, l2, angle]] of SECTIONS.entries()) {
     if (i === 0) continue;
     const [, prev0, prev1, prev2, prevAngle] = SECTIONS[i - 1];
@@ -184,6 +240,12 @@ export function buildBurjKhalifa(ctx: ArchitectureBuilderContext) {
     // A slab covers the previous footprint; the adjoining upper wall crosses it.
     const plan = outline([prev0, prev1, prev2], radius, prevAngle);
     terraces.push(footprint(plan, y - .0031, .0042));
+    // A slightly proud brushed-metal rim catches the sun along each exposed
+    // terrace edge, instead of leaving the slab as a plain white plate.
+    const cx = plan.reduce((sum, [x]) => sum + x, 0) / plan.length;
+    const cz = plan.reduce((sum, [, z]) => sum + z, 0) / plan.length;
+    const rim: Plan[] = plan.map(([x, z]) => [cx + (x - cx) * 1.008, cz + (z - cz) * 1.008]);
+    terraceFascias.push(footprint(rim, y - .0043, .0049));
     if (angle !== prevAngle) continue;
     for (const [j, length] of [l0, l1, l2].entries()) {
       const previous = [prev0, prev1, prev2][j];
@@ -199,6 +261,7 @@ export function buildBurjKhalifa(ctx: ArchitectureBuilderContext) {
     }
   }
   add('c03-twenty-six-setback-slabs-and-railings', pale, terraces, 'facade', [0, .98, 0]);
+  add('c03-setback-terrace-brushed-edge-fascias', stainless, terraceFascias, 'facade', [0, .98, 0]);
 
   const deckProfile = outline([.069, .092, .092], .056, Math.PI / 3);
   const glassDeck: Geometry[] = [];
@@ -207,9 +270,7 @@ export function buildBurjKhalifa(ctx: ArchitectureBuilderContext) {
     glassDeck.push(bar([p[0] * 1.019, 5.554, p[1] * 1.019], [q[0] * 1.019, 5.554, q[1] * 1.019], .005, .0032));
   }
   add('c09-level-148-observation-edge', vision[0], glassDeck, 'facade', [0, 1.34, 0], 'glazing');
-  const spire = lathe([[.0234, 0], [.0206, .122], [.0170, .126], [.0169, .343],
-    [.0138, .348], [.0133, .588], [.0118, .597], [.0107, .815], [.0075, .819], [.0064, .934]],
-  0, 7.339, 0, 24);
+  const spire = lathe(SPIRE_PROFILE, 0, SPIRE_BASE, 0, 24);
   const braces: Geometry[] = [];
   for (let i = 0; i < 3; i++) {
     const a = AZIMUTH + i * WING_ANGLE;
@@ -219,9 +280,31 @@ export function buildBurjKhalifa(ctx: ArchitectureBuilderContext) {
     }
   }
   add('c08-steel-crown-bracing', stainless, braces, 'structure', [0, 2.20, 0]);
+  // Twelve continuous panel ribs run over each drum of the spire. They follow
+  // the taper from drum to drum, giving the mast the ribbed silver silhouette
+  // of the reference photograph rather than a smooth conical needle.
+  const spireRibs: Geometry[] = [];
+  for (const [h0, h1, r0, r1] of SPIRE_SEGMENTS) {
+    for (let k = 0; k < 12; k++) {
+      const a = (k + .5) / 12 * TURN;
+      const sx = Math.sin(a), sz = Math.cos(a);
+      spireRibs.push(bar(
+        [sx * (r0 + .0008), SPIRE_BASE + h0 + .001, sz * (r0 + .0008)],
+        [sx * (r1 + .0008), SPIRE_BASE + h1 - .001, sz * (r1 + .0008)],
+        .0011, .0014,
+      ));
+    }
+  }
+  add('c08-spire-twelve-ribbed-drums', stainless, spireRibs, 'crown', [0, 2.44, 0]);
+  // Dark cladding joints at the mid-point of every drum read as the horizontal
+  // seam rings of the telescoping mast.
+  add('c08-spire-cladding-joint-bands', louver, SPIRE_JOINTS.map(([h, radius]) =>
+    cylinder(radius + .0008, radius + .0008, .0022, 0, SPIRE_BASE + h - .0011, 0, 24)),
+    'crown', [0, 2.44, 0], 'dark');
   add('c08-installed-pinnacle-and-collars', stainless, [spire,
-    cylinder(.0238, .0238, .005, 0, 7.460, 0, 24), cylinder(.0175, .0175, .004, 0, 7.683, 0, 24),
-    cylinder(.0144, .0144, .004, 0, 7.931, 0, 24)], 'crown', [0, 2.44, 0]);
+    cylinder(.0128, .0128, .005, 0, 7.460, 0, 24), cylinder(.0111, .0111, .004, 0, 7.683, 0, 24),
+    cylinder(.0098, .0098, .004, 0, 7.931, 0, 24), cylinder(.0081, .0081, .0035, 0, 8.154, 0, 24),
+    cylinder(.0056, .0056, .0035, 0, 8.270, 0, 24)], 'crown', [0, 2.44, 0]);
   const beacon = ctx.registerNightGlow(stone(ctx, 0xc76558, .27, .14), 0xff4334, 1.20, .10);
-  add('c09-top-service-cap-and-light', beacon, [cylinder(.0072, .0059, .007, 0, 8.273, 0, 12)], 'crown', [0, 2.44, 0], 'accent');
+  add('c09-top-service-cap-and-light', beacon, [cylinder(.0056, .0046, .007, 0, 8.273, 0, 12)], 'crown', [0, 2.44, 0], 'accent');
 }

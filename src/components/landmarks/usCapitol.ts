@@ -8,11 +8,20 @@ import { bar, box, bunch, cylinder, lathe, relief, shape, sphere, stone, type Pl
  * - Total North-South length: 751 ft 4 in (229.0 m)
  * - Maximum East-West width: 350 ft (106.7 m)
  * - Total height (East Front Plaza to top of Statue of Freedom): 288 ft (87.8 m)
- * - Cast-iron dome exterior diameter: 135 ft (41.1 m), 36 fluted peristyle columns with
+ * - Cast-iron dome exterior diameter: 135 ft 5 in (41.1 m), 36 fluted peristyle columns with
  *   balustraded deck, 36 attic console brackets & arched windows, 36 cupola ribs with bosses,
  *   12-column tholos lantern, 19.5 ft bronze Statue of Freedom (crested helmet, shield, sword)
- * - East Front (3 pedimented Corinthian porticos with sculpted tympanum bas-reliefs) &
- *   West Front (Olmsted marble terrace with arched loggia, balustrades, urns & sweeping stairs)
+ * - Dome glazing (AOC "Dome by the Numbers"): 108 windows = 36 peristyle + 36 second story
+ *   + 36 domed-cupola oculi, plus 12 windows in the tholos lantern.
+ * - East Front (3 pedimented Corinthian porticos: the central 160 ft colonnade has 24 columns
+ *   in the historic description, its pediment spans only the central 8 bays; the two wing
+ *   porticoes run the full 142 ft 8 in east fronts). Measured against the 2013 AOC east front
+ *   photograph the current front row shows ~16 (centre) and ~17 (each wing) engaged columns,
+ *   with the pediment occupying only the middle half of each colonnade and a rooftop
+ *   balustrade on either side. Basement windows of the East Front are round-arched.
+ * - Two small drum cupolas stand on the central-block roof either side of the dome, plus one
+ *   lantern cupola behind each wing pediment (visible in the same photograph).
+ * - West Front (Olmsted marble terrace with arched loggia, balustrades, urns & sweeping stairs)
  * - Alternating triangular & segmental window pediments with 3D sash muntin grids & dentil cornices.
  * Scale: 229.0 m = 10.0 world units (UNIT = 10 / 229 ≈ 0.043668).
  */
@@ -43,45 +52,78 @@ function addCorinthianColumn(
   );
 }
 
+// Round-headed opening: rectangle + semicircular head, bottom at y=0, extruded towards +z.
+// Used for the East Front's arched basement windows and the dome's three tiers of windows.
+function archedOpening(w: number, rectH: number, depth: number) {
+  const profile = new THREE.Shape();
+  profile.moveTo(-w / 2, 0);
+  profile.lineTo(w / 2, 0);
+  profile.lineTo(w / 2, rectH);
+  profile.absarc(0, rectH, w / 2, 0, Math.PI, false);
+  profile.lineTo(-w / 2, 0);
+  profile.closePath();
+  return new THREE.ExtrudeGeometry(profile, { depth, bevelEnabled: false, curveSegments: 5 });
+}
+
+// Arched opening laid on a facade that faces +z (dirZ=1) or -z (dirZ=-1).
+function pushArchedWindow(out: Batch, x: number, y0: number, w: number, rectH: number, zFace: number, dirZ: 1 | -1) {
+  const g = archedOpening(w, rectH, 0.020);
+  if (dirZ === 1) g.translate(x, y0, zFace + 0.004);
+  else g.rotateY(Math.PI).translate(-x, y0, zFace - 0.004);
+  out.push(g);
+}
+
+// Arched opening on the cylindrical dome tiers; `a` is the polar angle around Y.
+function pushRadialArchedWindow(out: Batch, a: number, radius: number, y0: number, w: number, rectH: number, depth = 0.020) {
+  out.push(archedOpening(w, rectH, depth).rotateY(Math.PI / 2 - a).translate(Math.cos(a) * radius, y0, Math.sin(a) * radius));
+}
+
 function addPedimentPortico(
   cx: number,
   yBase: number,
   yRoof: number,
   zFront: number,
   dirZ: 1 | -1,
-  width: number,
+  colonnadeWidth: number,
+  pedimentWidth: number,
   depth: number,
   colCount: number,
   pedimentRise: number,
   marbleOut: Batch,
   trimOut: Batch,
   stepsOut: Batch,
+  stepCount = 16,
 ) {
   const zBack = zFront - dirZ * depth;
   const colY0 = yBase + 0.28;
   const entablatureY = yRoof;
-  // Rusticated basement plinth under portico with recessed carriage arches
-  marbleOut.push(box(width, 0.28, depth, cx, yBase + 0.14, (zFront + zBack) / 2));
+  const colR = 0.030;
+  // Rusticated basement plinth under the portico
+  marbleOut.push(box(colonnadeWidth, 0.28, depth, cx, yBase + 0.14, (zFront + zBack) / 2));
 
-  // Front Corinthian colonnade + return columns
+  // Full-width front colonnade (the AOC east front actually carries ~16/17 columns across the
+  // whole block front, not just under the pediment) + deep return columns at both ends.
+  const frontSpan = colonnadeWidth - 0.20;
   for (let i = 0; i < colCount; i++) {
-    const x = cx - width / 2 + 0.10 + (i / (colCount - 1)) * (width - 0.20);
-    addCorinthianColumn(x, colY0, entablatureY - 0.11, zFront - dirZ * 0.08, 0.032, trimOut);
+    const x = cx - frontSpan / 2 + (i / (colCount - 1)) * frontSpan;
+    addCorinthianColumn(x, colY0, entablatureY - 0.11, zFront - dirZ * 0.08, colR, trimOut);
   }
   for (const sx of [-1, 1]) {
-    const rx = cx + sx * (width / 2 - 0.10);
-    addCorinthianColumn(rx, colY0, entablatureY - 0.11, zFront - dirZ * (depth * 0.52), 0.032, trimOut);
+    const rx = cx + sx * (colonnadeWidth / 2 - 0.10);
+    addCorinthianColumn(rx, colY0, entablatureY - 0.11, zFront - dirZ * (depth * 0.42), colR, trimOut);
+    addCorinthianColumn(rx, colY0, entablatureY - 0.11, zFront - dirZ * (depth * 0.82), colR, trimOut);
   }
-  // Stepped classical entablature (architrave + frieze + dentil cornice)
+  // Stepped classical entablature running the full colonnade width (architrave + frieze + dentil cornice)
   trimOut.push(
-    box(width + 0.06, 0.065, depth + 0.06, cx, entablatureY - 0.075, (zFront + zBack) / 2),
-    box(width + 0.12, 0.048, depth + 0.12, cx, entablatureY - 0.022, (zFront + zBack) / 2),
+    box(colonnadeWidth + 0.06, 0.065, depth + 0.06, cx, entablatureY - 0.075, (zFront + zBack) / 2),
+    box(colonnadeWidth + 0.12, 0.048, depth + 0.12, cx, entablatureY - 0.022, (zFront + zBack) / 2),
   );
 
-  // Recessed triangular tympanum + bold raking cornice + sculpted classical pediment relief figures
+  // Recessed triangular tympanum + bold raking cornice. Only the central part of the colonnade
+  // carries the pediment; the wings of the portico roof keep an open stone balustrade.
   const pedShape: Plan[] = [
-    [-width / 2 - 0.05, 0],
-    [width / 2 + 0.05, 0],
+    [-pedimentWidth / 2 - 0.05, 0],
+    [pedimentWidth / 2 + 0.05, 0],
     [0, pedimentRise],
   ];
   const zExtrudeStart = dirZ === 1 ? zBack : zFront;
@@ -89,15 +131,15 @@ function addPedimentPortico(
 
   const faceZ = zFront + dirZ * 0.04;
   trimOut.push(
-    bar([cx - width / 2 - 0.08, entablatureY + 0.01, faceZ], [cx, entablatureY + pedimentRise + 0.03, faceZ], 0.040, 0.048),
-    bar([cx + width / 2 + 0.08, entablatureY + 0.01, faceZ], [cx, entablatureY + pedimentRise + 0.03, faceZ], 0.040, 0.048),
-    box(width + 0.16, 0.034, 0.056, cx, entablatureY + 0.01, faceZ),
+    bar([cx - pedimentWidth / 2 - 0.08, entablatureY + 0.01, faceZ], [cx, entablatureY + pedimentRise + 0.03, faceZ], 0.040, 0.048),
+    bar([cx + pedimentWidth / 2 + 0.08, entablatureY + 0.01, faceZ], [cx, entablatureY + pedimentRise + 0.03, faceZ], 0.040, 0.048),
+    box(pedimentWidth + 0.16, 0.034, 0.056, cx, entablatureY + 0.01, faceZ),
   );
   // Sculpted neoclassical bas-relief figures arrayed across the pediment tympanum (tall central figure tapering toward corners)
-  const figCount = 7;
+  const figCount = 9;
   for (let f = 0; f < figCount; f++) {
     const u = (f / (figCount - 1)) * 2 - 1; // -1..1
-    const fx = cx + u * (width * 0.34);
+    const fx = cx + u * (pedimentWidth * 0.34);
     const maxH = (1 - Math.abs(u) * 0.78) * (pedimentRise * 0.70);
     const ry = entablatureY + 0.027;
     const rz = zFront + dirZ * 0.010;
@@ -113,18 +155,36 @@ function addPedimentPortico(
     );
   }
 
+  // Roof balustrade flanking the pediment (open baluster rails seen either side of every pediment)
+  for (const sx of [-1, 1]) {
+    const inner = pedimentWidth / 2 + 0.09;
+    const outer = colonnadeWidth / 2 + 0.02;
+    const len = outer - inner;
+    const bx = cx + sx * (inner + len / 2);
+    const balZ = zFront - dirZ * 0.10;
+    const balBase = entablatureY + 0.002;
+    trimOut.push(
+      box(len, 0.018, 0.038, bx, balBase + 0.012, balZ),
+      box(len, 0.018, 0.038, bx, balBase + 0.108, balZ),
+    );
+    for (let p = 0; p <= Math.max(2, Math.round(len / 0.055)); p++) {
+      const px = bx - len / 2 + (len * p) / Math.max(2, Math.round(len / 0.055));
+      trimOut.push(box(p === 0 || p === Math.max(2, Math.round(len / 0.055)) ? 0.040 : 0.016, 0.082, 0.026, px, balBase + 0.062, balZ));
+    }
+  }
+
   // Ceremonial front steps + cheek walls topped with classic stone sculpture pedestals
-  const stepCount = 10;
   const stairRun = 0.44;
+  const stairW = pedimentWidth * 0.84;
   for (let s = 0; s < stepCount; s++) {
     const sh = ((s + 1) / stepCount) * 0.28;
     const sz = zFront + dirZ * (stairRun - (s + 0.5) * (stairRun / stepCount));
-    stepsOut.push(box(width * 0.84, sh, stairRun / stepCount + 0.006, cx, yBase + sh / 2, sz));
+    stepsOut.push(box(stairW, sh, stairRun / stepCount + 0.006, cx, yBase + sh / 2, sz));
   }
   for (const sx of [-1, 1]) {
-    const px = cx + sx * (width * 0.45);
+    const px = cx + sx * (pedimentWidth * 0.45);
     stepsOut.push(
-      box(0.09, 0.30, stairRun + 0.08, px, yBase + 0.15, zFront + dirZ * (stairRun / 2)),
+      box(0.075, 0.30, stairRun + 0.08, px, yBase + 0.15, zFront + dirZ * (stairRun / 2)),
       box(0.14, 0.10, 0.14, px, yBase + 0.33, zFront + dirZ * (stairRun + 0.01)),
     );
   }
@@ -155,8 +215,8 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
 
   // 1. WEST FRONT OLMSTED MARBLE TERRACE (with arched retaining loggia, urns & stairs) & EAST PLAZA APRON
   const terraceBase: Batch = [
-    box(TOTAL_LEN + 0.7, PLAZA_Y, 2.35, 0, PLAZA_Y / 2, 1.05),
-    box(TOTAL_LEN + 0.5, PLAZA_Y, 2.55, 0, PLAZA_Y / 2, -1.18),
+    box(TOTAL_LEN, PLAZA_Y, 2.35, 0, PLAZA_Y / 2, 1.05),
+    box(TOTAL_LEN, PLAZA_Y, 2.55, 0, PLAZA_Y / 2, -1.18),
   ];
   const westStairs: Batch = [];
   const westArches: Batch = [];
@@ -190,34 +250,63 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
   }
   terraceBase.push(new THREE.ExtrudeGeometry(wall, { depth: 0.11, bevelEnabled: false }).translate(0, 0, -2.89));
   terraceBase.push(box(4.8, 0.042, 0.63, 0, PLAZA_Y - 0.021, -2.56));
+  // Olmsted terrace edge balustrade with urn piers (west front, outer segments either side of the stairs)
+  const westBalustrade: Batch = [];
+  for (const sx of [-1, 1]) {
+    const xa = sx * 1.00;
+    const xb = sx * 2.34;
+    const lbx = (xa + xb) / 2;
+    const llen = Math.abs(xb - xa);
+    westBalustrade.push(
+      box(llen, 0.020, 0.044, lbx, PLAZA_Y + 0.020, -2.43),
+      box(llen, 0.020, 0.044, lbx, PLAZA_Y + 0.112, -2.43),
+    );
+    for (let p = 1; p < 14; p++) {
+      westBalustrade.push(box(0.018, 0.070, 0.026, xa + ((xb - xa) * p) / 14, PLAZA_Y + 0.066, -2.43));
+    }
+    westBalustrade.push(
+      box(0.095, 0.17, 0.095, sx * 2.34, PLAZA_Y + 0.085, -2.43),
+      sphere(0.042, sx * 2.34, PLAZA_Y + 0.195, -2.43, 10, 8),
+    );
+  }
+  const westBalustradeMesh = add('c01-west-terrace-balustrade', westBalustrade, marble, 'foundation', [0, -0.25, 0]);
+  if (westBalustradeMesh) westBalustradeMesh.userData.balusterCount = 26;
+
   add('c01-terrace-and-plaza', terraceBase, graniteBase, 'foundation', [0, -0.35, 0]);
   add('c01-west-terrace-stairs', westStairs, marble, 'foundation', [0, -0.25, 0]);
-  add('c01-west-terrace-arches', westArches, recessDark, 'foundation', [0, -0.25, 0], 'dark');
+  const westArchesMesh = add('c01-west-terrace-arches', westArches, recessDark, 'foundation', [0, -0.25, 0], 'dark');
+  if (westArchesMesh) westArchesMesh.userData.archCount = 9;
 
   // 2. MAIN BUILDING MASSING: CENTRAL BLOCK + CONNECTING CORRIDORS + HOUSE & SENATE WINGS
+  // AOC: main (central) building 352 ft 4 in long, each extension 142 ft 8 in, corridors 44 ft.
+  // In the 10-unit model this puts the central block at ~46.9 % of the 229 m length (was 35.5 %).
   const corniceY = PLAZA_Y + 0.96;
-  const centralW = 3.55;
+  const centralW = 4.69;
   const centralD = 1.92;
-  const wingW = 2.30;
+  const wingW = 2.055;
   const wingD = 3.24;
-  const wingCenterX = TOTAL_LEN / 2 - wingW / 2; // 3.85
+  const connectorW = 0.60;
+  const connectorCenterX = centralW / 2 + connectorW / 2; // 2.645
+  const wingCenterX = TOTAL_LEN / 2 - wingW / 2; // 3.9725
 
   const mainMasonry: Batch = [
     box(centralW, corniceY - PLAZA_Y, centralD, 0, (PLAZA_Y + corniceY) / 2, 0),
-    box(1.10, corniceY - PLAZA_Y - 0.04, 1.38, -2.28, (PLAZA_Y + corniceY - 0.04) / 2, 0),
-    box(1.10, corniceY - PLAZA_Y - 0.04, 1.38, 2.28, (PLAZA_Y + corniceY - 0.04) / 2, 0),
+    box(connectorW, corniceY - PLAZA_Y - 0.04, 1.38, -connectorCenterX, (PLAZA_Y + corniceY - 0.04) / 2, 0),
+    box(connectorW, corniceY - PLAZA_Y - 0.04, 1.38, connectorCenterX, (PLAZA_Y + corniceY - 0.04) / 2, 0),
   ];
   const wingMasonry: Batch = [
     box(wingW, corniceY - PLAZA_Y, wingD, -wingCenterX, (PLAZA_Y + corniceY) / 2, 0),
     box(wingW, corniceY - PLAZA_Y, wingD, wingCenterX, (PLAZA_Y + corniceY) / 2, 0),
-    box(1.96, corniceY - PLAZA_Y, 0.44, 0, (PLAZA_Y + corniceY) / 2, -centralD / 2 - 0.22),
+    box(2.40, corniceY - PLAZA_Y, 0.44, 0, (PLAZA_Y + corniceY) / 2, -centralD / 2 - 0.22),
   ];
 
   // Detailed classical windows (3D sash muntin crossbars, alternating triangular & segmental pediments,
   // rusticated basement stringcourse & Corinthian pilasters)
   const windows: Batch = [];
+  const archedWindows: Batch = [];
   const trim: Batch = [];
-  const addWindowGrid = (x0: number, x1: number, zFace: number, dirZ: 1 | -1, cols: number) => {
+  let archedBasementCount = 0;
+  const addWindowGrid = (x0: number, x1: number, zFace: number, dirZ: 1 | -1, cols: number, archBase = false) => {
     // Rusticated ground-story belt stringcourse separating basement from Piano Nobile
     trim.push(box(Math.abs(x1 - x0) + 0.24, 0.024, 0.036, (x0 + x1) * 0.5, PLAZA_Y + 0.26, zFace + dirZ * 0.015));
 
@@ -228,7 +317,19 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
         [PLAZA_Y + 0.46, 0.22, 0.115, true], // Piano Nobile tall pedimented window
         [PLAZA_Y + 0.74, 0.13, 0.09, false],
       ];
-      for (const [wy, wh, ww, isPianoNobile] of levels) {
+      for (let li = 0; li < levels.length; li++) {
+        const [wy, wh, ww, isPianoNobile] = levels[li];
+        if (li === 0 && archBase) {
+          // East Front ground story of the 1850s extensions: round-arched basement windows.
+          pushArchedWindow(archedWindows, wx, PLAZA_Y + 0.052, 0.086, 0.082, zFace, dirZ);
+          archedBasementCount++;
+          trim.push(
+            box(ww + 0.05, 0.014, 0.040, wx, PLAZA_Y + 0.052, zFace + dirZ * 0.014),
+            box(0.011, 0.084, 0.026, wx - ww / 2 - 0.003, PLAZA_Y + 0.10, zFace + dirZ * 0.012),
+            box(0.011, 0.084, 0.026, wx + ww / 2 + 0.003, PLAZA_Y + 0.10, zFace + dirZ * 0.012),
+          );
+          continue;
+        }
         windows.push(box(ww, wh, 0.024, wx, wy, zFace + dirZ * 0.005));
         // Window frame jambs, sill, lintel + 3D sash muntin crossbars!
         trim.push(
@@ -263,14 +364,15 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
     }
   };
 
-  addWindowGrid(-1.60, -0.78, centralD / 2, 1, 5);
-  addWindowGrid(0.78, 1.60, centralD / 2, 1, 5);
-  addWindowGrid(-1.60, -1.08, -centralD / 2, -1, 3);
-  addWindowGrid(1.08, 1.60, -centralD / 2, -1, 3);
+  // Central block: five bays each side of the 160 ft east colonnade (now 4.55 u wide)
+  addWindowGrid(-2.16, -1.16, centralD / 2, 1, 5, true);
+  addWindowGrid(1.16, 2.16, centralD / 2, 1, 5, true);
+  addWindowGrid(-2.16, -1.16, -centralD / 2, -1, 5);
+  addWindowGrid(1.16, 2.16, -centralD / 2, -1, 5);
   for (const sx of [-1, 1]) {
-    addWindowGrid(sx * 1.92, sx * 2.62, 0.69, 1, 4);
-    addWindowGrid(sx * 1.92, sx * 2.62, -0.69, -1, 4);
-    addWindowGrid(sx * (wingCenterX - 0.92), sx * (wingCenterX + 0.92), wingD / 2, 1, 9);
+    addWindowGrid(sx * (connectorCenterX - connectorW / 2 + 0.07), sx * (connectorCenterX + connectorW / 2 - 0.05), 0.69, 1, 3, true);
+    addWindowGrid(sx * (connectorCenterX - connectorW / 2 + 0.07), sx * (connectorCenterX + connectorW / 2 - 0.05), -0.69, -1, 3);
+    addWindowGrid(sx * (wingCenterX - 0.92), sx * (wingCenterX + 0.92), wingD / 2, 1, 9, true);
     addWindowGrid(sx * (wingCenterX - 0.92), sx * (wingCenterX + 0.92), -wingD / 2, -1, 9);
   }
   for (const sx of [-1, 1]) {
@@ -297,44 +399,121 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
     box(wingW + 0.14, 0.08, wingD + 0.14, -wingCenterX, corniceY - 0.02, 0),
     box(wingW + 0.14, 0.08, wingD + 0.14, wingCenterX, corniceY - 0.02, 0),
   );
-  // Wing & central roofline balustrades with corner die-piers & top rail
-  for (const wxCenter of [-wingCenterX, wingCenterX]) {
-    for (const sz of [-1, 1]) {
-      trim.push(
-        box(wingW + 0.04, 0.022, 0.042, wxCenter, corniceY + 0.095, sz * (wingD / 2)),
-        box(wingW + 0.04, 0.022, 0.042, wxCenter, corniceY + 0.032, sz * (wingD / 2)),
-      );
-      for (let p = -4; p <= 4; p++) {
-        const px = wxCenter + (p / 4) * (wingW * 0.48);
-        trim.push(box(p % 2 === 0 ? 0.052 : 0.018, 0.078, 0.044, px, corniceY + 0.064, sz * (wingD / 2)));
-      }
+  // Wing, central-block and connecting-corridor roofline balustrades with corner die-piers & top rail
+  const addParapet = (px: number, width: number, pz: number) => {
+    trim.push(
+      box(width + 0.04, 0.022, 0.042, px, corniceY + 0.095, pz),
+      box(width + 0.04, 0.022, 0.042, px, corniceY + 0.032, pz),
+    );
+    for (let p = -4; p <= 4; p++) {
+      const bx = px + (p / 4) * (width * 0.48);
+      trim.push(box(p % 2 === 0 ? 0.052 : 0.018, 0.078, 0.044, bx, corniceY + 0.064, pz));
     }
+  };
+  for (const wxCenter of [-wingCenterX, wingCenterX]) {
+    for (const sz of [-1, 1]) addParapet(wxCenter, wingW, sz * (wingD / 2));
   }
+  for (const sz of [-1, 1]) addParapet(0, centralW, sz * (centralD / 2));
+
+  // Small round roof lanterns: two on the central block roof either side of the dome plus one
+  // behind each wing pediment (all four clearly visible in the 2013 east front photograph).
+  const centerCupola: Batch = [];
+  const wingCupola: Batch = [];
+  const cupolaWindows: Batch = [];
+  const addRoofCupola = (out: Batch, x: number, z: number, r: number, y0: number) => {
+    out.push(
+      cylinder(r, r, 0.070, x, y0, z, 16),
+      cylinder(r * 1.16, r * 1.16, 0.012, x, y0 + 0.070, z, 16),
+      cylinder(r * 0.96, r * 0.96, 0.026, x, y0 + 0.082, z, 16),
+      lathe(
+        [[r * 1.16, 0], [r * 1.02, 0.018], [r * 0.66, 0.040], [r * 0.28, 0.054], [0.006, 0.062]],
+        x,
+        y0 + 0.108,
+        z,
+        16,
+      ),
+      sphere(0.010, x, y0 + 0.178, z, 8, 6),
+    );
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+      cupolaWindows.push(
+        new THREE.BoxGeometry(0.034, 0.040, 0.012)
+          .rotateY(Math.PI / 2 - a)
+          .translate(x + Math.cos(a) * (r * 0.94), y0 + 0.036, z + Math.sin(a) * (r * 0.94)),
+      );
+    }
+  };
+  for (const sx of [-1, 1]) addRoofCupola(centerCupola, sx * 1.35, 0.12, 0.100, corniceY + 0.090);
+  for (const sx of [-1, 1]) addRoofCupola(wingCupola, sx * wingCenterX, 0.20, 0.092, corniceY + 0.120);
 
   // 3. EAST FRONT MONUMENTAL PORTICOS (Central + House + Senate) & WEST FRONT LOGGIA
-  const porticoMarble: Batch = [];
-  const porticoTrim: Batch = [];
-  const porticoSteps: Batch = [];
-  addPedimentPortico(0, PLAZA_Y, corniceY, centralD / 2 + 0.48, 1, 1.48, 0.48, 8, 0.34, porticoMarble, porticoTrim, porticoSteps);
-  addPedimentPortico(-wingCenterX, PLAZA_Y, corniceY, wingD / 2 + 0.46, 1, 1.42, 0.46, 8, 0.32, porticoMarble, porticoTrim, porticoSteps);
-  addPedimentPortico(wingCenterX, PLAZA_Y, corniceY, wingD / 2 + 0.46, 1, 1.42, 0.46, 8, 0.32, porticoMarble, porticoTrim, porticoSteps);
-  addPedimentPortico(0, PLAZA_Y, corniceY, -centralD / 2 - 0.68, -1, 1.38, 0.34, 6, 0.28, porticoMarble, porticoTrim, porticoSteps);
+  // Each portico is built as its own mesh trio so the column count, colonnade width and pediment
+  // width relationships stay inspectable (and so the east front reads as three separate orders).
+  const porticoes: Array<{
+    key: string;
+    cx: number;
+    zFront: number;
+    dirZ: 1 | -1;
+    colonnadeWidth: number;
+    pedimentWidth: number;
+    depth: number;
+    cols: number;
+    rise: number;
+    lift: Point;
+  }> = [
+    { key: 'east-center', cx: 0, zFront: centralD / 2 + 0.48, dirZ: 1, colonnadeWidth: 2.13, pedimentWidth: 1.065, depth: 0.48, cols: 16, rise: 0.34, lift: [0, 0.35, 0.32] },
+    { key: 'east-wing-north', cx: -wingCenterX, zFront: wingD / 2 + 0.46, dirZ: 1, colonnadeWidth: wingW - 0.14, pedimentWidth: 1.10, depth: 0.46, cols: 17, rise: 0.32, lift: [-0.35, 0.32, 0.32] },
+    { key: 'east-wing-south', cx: wingCenterX, zFront: wingD / 2 + 0.46, dirZ: 1, colonnadeWidth: wingW - 0.14, pedimentWidth: 1.10, depth: 0.46, cols: 17, rise: 0.32, lift: [0.35, 0.32, 0.32] },
+    { key: 'west-center', cx: 0, zFront: -centralD / 2 - 0.68, dirZ: -1, colonnadeWidth: 1.38, pedimentWidth: 1.10, depth: 0.34, cols: 6, rise: 0.28, lift: [0, 0.35, -0.32] },
+  ];
+  for (const p of porticoes) {
+    const pMarble: Batch = [];
+    const pTrim: Batch = [];
+    const pSteps: Batch = [];
+    addPedimentPortico(p.cx, PLAZA_Y, corniceY, p.zFront, p.dirZ, p.colonnadeWidth, p.pedimentWidth, p.depth, p.cols, p.rise, pMarble, pTrim, pSteps);
+    const bodyMesh = add(`c04-${p.key}-portico-body`, pMarble, marble, 'facade', p.lift);
+    const orderMesh = add(`c04-${p.key}-portico-order`, pTrim, marble, 'facade', p.lift);
+    const stepMesh = add(`c04-${p.key}-portico-steps`, pSteps, graniteBase, 'foundation', [p.lift[0], -0.10, p.lift[2]]);
+    if (orderMesh) {
+      orderMesh.userData.frontColumnCount = p.cols;
+      orderMesh.userData.colonnadeWidth = p.colonnadeWidth;
+      orderMesh.userData.pedimentWidth = p.pedimentWidth;
+      orderMesh.userData.cornerReturnColumns = 4;
+    }
+    if (bodyMesh) {
+      bodyMesh.userData.pedimented = true;
+      bodyMesh.userData.pedimentWidth = p.pedimentWidth;
+      bodyMesh.userData.colonnadeWidth = p.colonnadeWidth;
+    }
+    if (stepMesh) stepMesh.userData.stepCount = 16;
+  }
   for (const sx of [-1, 1]) {
     for (let i = 0; i < 8; i++) {
       const cx = sx * wingCenterX - 0.72 + (i / 7) * 1.44;
-      addCorinthianColumn(cx, PLAZA_Y + 0.28, corniceY - 0.10, -wingD / 2 - 0.18, 0.026, porticoTrim);
+      addCorinthianColumn(cx, PLAZA_Y + 0.28, corniceY - 0.10, -wingD / 2 - 0.18, 0.026, trim);
     }
-    porticoTrim.push(box(1.56, 0.11, 0.26, sx * wingCenterX, corniceY - 0.05, -wingD / 2 - 0.13));
+    trim.push(box(1.56, 0.11, 0.26, sx * wingCenterX, corniceY - 0.05, -wingD / 2 - 0.13));
   }
 
-  add('c02-central-block-sandstone', mainMasonry, sandstone, 'structure', [0, 0.25, 0]);
+  const centralMesh = add('c02-central-block-sandstone', mainMasonry, sandstone, 'structure', [0, 0.25, 0]);
+  if (centralMesh) {
+    centralMesh.userData.centralBlockWidth = centralW;
+    centralMesh.userData.connectorWidth = connectorW;
+    centralMesh.userData.wingWidth = wingW;
+    centralMesh.userData.totalLength = TOTAL_LEN;
+  }
   add('c03-house-senate-wings', wingMasonry, marble, 'structure', [0, 0.25, 0]);
-  add('c04-porticos-and-pediments', porticoMarble, marble, 'facade', [0, 0.35, 0.32]);
-  add('c04-portico-columns-and-cornices', porticoTrim, marble, 'facade', [0, 0.35, 0.32]);
-  add('c04-east-ceremonial-steps', porticoSteps, graniteBase, 'foundation', [0, -0.10, 0.25]);
   add('c05-facade-trim-and-pilasters', trim, marble, 'facade', [0, 0.30, 0]);
+  const archedMesh = add('c05-east-front-arched-basement-windows', archedWindows, glass, 'facade', [0, 0.30, 0], 'glazing');
+  if (archedMesh) archedMesh.userData.windowCount = archedBasementCount;
   add('c05-recessed-windows', windows, glass, 'facade', [0, 0.30, 0], 'glazing');
   add('c06-wing-roofs', roofs, roofSlate, 'crown', [0, 0.72, 0], 'dark');
+  const centerCupolaMesh = add('c06-central-roof-cupolas', centerCupola, marble, 'crown', [0, 0.86, 0]);
+  if (centerCupolaMesh) centerCupolaMesh.userData.cupolaCount = 2;
+  const wingCupolaMesh = add('c06-wing-roof-cupolas', wingCupola, marble, 'crown', [0, 0.86, 0]);
+  if (wingCupolaMesh) wingCupolaMesh.userData.cupolaCount = 2;
+  const cupolaWindowMesh = add('c06-roof-cupola-windows', cupolaWindows, glass, 'crown', [0, 0.86, 0], 'glazing');
+  if (cupolaWindowMesh) cupolaWindowMesh.userData.windowCount = 32;
 
   // 4. CAST-IRON CAPITOL DOME (Exterior Ø 41.1m -> R=0.897; total top at 4.054)
   const domeR = (41.1 * UNIT) / 2;
@@ -343,7 +522,10 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
 
   const drumParts: Batch = [];
   const domeCols: Batch = [];
-  const domeWindows: Batch = [];
+  const peristyleGlazing: Batch = [];
+  const atticGlazing: Batch = [];
+  const cupolaGlazing: Batch = [];
+  const tholosGlazing: Batch = [];
   const cupolaParts: Batch = [];
   const cupolaRibs: Batch = [];
   const tholosParts: Batch = [];
@@ -368,20 +550,22 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
     addCorinthianColumn(x, periY0, periY1, z, 0.025, domeCols);
     // Balustrade pier post perched atop peristyle cornice directly above each column
     drumParts.push(box(0.028, 0.068, 0.028, Math.cos(a) * (domeR * 0.995), periY1 + 0.11, Math.sin(a) * (domeR * 0.995)));
+    // Turned stone balusters between the pier posts (3 per bay => 108 balusters around the deck)
+    for (let b = 1; b < 4; b++) {
+      const ba = a + (b / 4) * (Math.PI * 2 / 36);
+      drumParts.push(box(0.013, 0.070, 0.013, Math.cos(ba) * (domeR * 1.004), periY1 + 0.085, Math.sin(ba) * (domeR * 1.004)));
+    }
 
     const wa = a + Math.PI / 36;
-    const wx = Math.cos(wa) * (domeR * 0.838);
-    const wz = Math.sin(wa) * (domeR * 0.838);
-    domeWindows.push(
-      new THREE.BoxGeometry(0.058, 0.34, 0.026).rotateY(-wa + Math.PI / 2).translate(wx, periY0 + 0.34, wz),
-    );
+    // 36 tall round-headed peristyle windows (AOC: 36 windows in the peristyle)
+    pushRadialArchedWindow(peristyleGlazing, wa, domeR * 0.833, periY0 + 0.105, 0.050, 0.270);
     drumParts.push(
-      new THREE.BoxGeometry(0.078, 0.020, 0.036).rotateY(-wa + Math.PI / 2).translate(wx, periY0 + 0.52, wz),
-      new THREE.BoxGeometry(0.072, 0.016, 0.034).rotateY(-wa + Math.PI / 2).translate(wx, periY0 + 0.16, wz),
+      new THREE.BoxGeometry(0.078, 0.018, 0.030).rotateY(-wa + Math.PI / 2).translate(Math.cos(wa) * domeR * 0.838, periY0 + 0.505, Math.sin(wa) * domeR * 0.838),
+      new THREE.BoxGeometry(0.080, 0.016, 0.036).rotateY(-wa + Math.PI / 2).translate(Math.cos(wa) * domeR * 0.838, periY0 + 0.096, Math.sin(wa) * domeR * 0.838),
     );
   }
 
-  // Attic Story (36 sculpted scrolled console brackets + arched attic windows + cornice ring)
+  // Attic Story (36 sculpted scrolled console brackets + round-headed attic windows + cornice ring)
   const atticY0 = periY1 + 0.10;
   const atticY1 = atticY0 + 0.34;
   drumParts.push(
@@ -397,11 +581,8 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
       sphere(0.018, Math.cos(a) * (domeR * 0.86), atticY0 + 0.26, Math.sin(a) * (domeR * 0.86), 6, 5),
     );
     const wa = a + Math.PI / 36;
-    domeWindows.push(
-      new THREE.BoxGeometry(0.048, 0.17, 0.024)
-        .rotateY(-wa + Math.PI / 2)
-        .translate(Math.cos(wa) * (domeR * 0.818), atticY0 + 0.16, Math.sin(wa) * (domeR * 0.818)),
-    );
+    // 36 "second story" (attic) windows, round-headed too (AOC: 36 windows in second story)
+    pushRadialArchedWindow(atticGlazing, wa, domeR * 0.812, atticY0 + 0.072, 0.042, 0.128);
   }
 
   // Ribbed Cast-Iron Cupola Shell + 36 prominent cast-iron ribs + horizontal coffer belt rings
@@ -427,6 +608,11 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
     cupolaRibs.push(cylinder(r, r, 0.018, 0, y, 0, 40));
   }
 
+  // 36 cast-iron ribs, with 36 round-headed cupola windows (oculi) in the bays between them
+  const ocT = 0.18;
+  const ocTheta = ocT * (Math.PI * 0.46);
+  const ocR = THREE.MathUtils.lerp(cupRTop, cupR0, Math.cos(ocTheta));
+  const ocY = cupY0 + cupH * Math.pow(Math.sin(ocTheta), 0.92);
   for (let i = 0; i < 36; i++) {
     const a = (i / 36) * Math.PI * 2;
     const ca = Math.cos(a);
@@ -442,9 +628,11 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
       };
       cupolaRibs.push(bar(pAt(t0), pAt(t1), 0.020, 0.024));
     }
+    const ocA = a + Math.PI / 36;
+    pushRadialArchedWindow(cupolaGlazing, ocA, ocR - 0.006, ocY - 0.040, 0.046, 0.034, 0.024);
   }
 
-  // Tholos Lantern (12 Corinthian columns + balustrade + cupola cap + inscribed globe + Statue of Freedom)
+  // Tholos Lantern (12 Corinthian columns + 12 windows + balustrade + cupola cap + Statue of Freedom)
   const tholosY0 = cupY0 + cupH - 0.02;
   const tholosH = 0.27;
   const tholosR = domeR * 0.23;
@@ -463,8 +651,10 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
     addCorinthianColumn(Math.cos(a) * (tholosR * 0.96), tholosY0 + 0.04, tholosY0 + tholosH + 0.03, Math.sin(a) * (tholosR * 0.96), 0.015, tholosParts);
+    // 12 separate lantern windows between the 12 tholos columns
+    const wa = a + Math.PI / 12;
+    pushRadialArchedWindow(tholosGlazing, wa, tholosR * 0.70, tholosY0 + 0.095, 0.034, 0.110, 0.016);
   }
-  domeWindows.push(cylinder(tholosR * 0.72, tholosR * 0.72, tholosH * 0.75, 0, tholosY0 + 0.07, 0, 20));
 
   // Statue of Freedom Pedestal & Sculpted Bronze Statue of Freedom (crested helmet, draped cloak, shield & sword)
   const statueH = 5.94 * UNIT;
@@ -484,14 +674,31 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
     cylinder(0.007, 0.024, statueH * 0.16, 0, statueBaseY + statueH * 0.84, 0, 8), // Crested eagle helmet reaching domeTopY
   ];
 
-  add('c07-dome-drum-and-attic', drumParts, domeIron, 'crown', [0, 1.05, 0]);
+  const drumMesh = add('c07-dome-drum-and-attic', drumParts, domeIron, 'crown', [0, 1.05, 0]);
+  if (drumMesh) drumMesh.userData.peristyleBalusterCount = 108;
   const periMesh = add('c07-dome-36-peristyle-columns', domeCols, domeIron, 'crown', [0, 1.10, 0]);
   if (periMesh) periMesh.userData.columnCount = 36;
-  add('c07-dome-glazing', domeWindows, glass, 'crown', [0, 1.12, 0], 'glazing');
+  const periWinMesh = add('c07-dome-peristyle-36-windows', peristyleGlazing, glass, 'crown', [0, 1.12, 0], 'glazing');
+  if (periWinMesh) {
+    periWinMesh.userData.windowCount = 36;
+    periWinMesh.userData.archTop = 36;
+  }
+  const atticWinMesh = add('c07-dome-attic-36-windows', atticGlazing, glass, 'crown', [0, 1.14, 0], 'glazing');
+  if (atticWinMesh) {
+    atticWinMesh.userData.windowCount = 36;
+    atticWinMesh.userData.archTop = 36;
+  }
   add('c08-cast-iron-cupola', cupolaParts, domeIron, 'crown', [0, 1.48, 0]);
+  const oculiMesh = add('c08-dome-cupola-36-oculi', cupolaGlazing, glass, 'crown', [0, 1.50, 0], 'glazing');
+  if (oculiMesh) {
+    oculiMesh.userData.windowCount = 36;
+    oculiMesh.userData.archTop = 36;
+  }
   const ribsMesh = add('c08-cupola-36-ribs', cupolaRibs, domeIron, 'crown', [0, 1.52, 0]);
   if (ribsMesh) ribsMesh.userData.ribCount = 36;
   const tholosMesh = add('c09-tholos-lantern-12-columns', tholosParts, domeIron, 'crown', [0, 1.85, 0]);
   if (tholosMesh) tholosMesh.userData.columnCount = 12;
+  const tholosWinMesh = add('c09-tholos-12-windows', tholosGlazing, glass, 'crown', [0, 1.87, 0], 'glazing');
+  if (tholosWinMesh) tholosWinMesh.userData.windowCount = 12;
   add('c10-statue-of-freedom', statueParts, bronze, 'crown', [0, 2.15, 0], 'accent');
 }

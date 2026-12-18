@@ -24,6 +24,18 @@ const CROWN_RADIUS = m(5.64);
 const LUNETTE_SPRING = .714;
 const BASEMENT_TOP = m(LEVELS[1][0]);
 
+// Four of the fifteen blind-arch bays are pierced by small arched windows.
+// Bay 0 is the portal; bays 3/12 hold tall windows and 6/10 the lower splayed
+// openings, following the 2024 exterior photographs. Azimuths are estimates.
+const BASE_WINDOWS: Record<number, {
+  kind: 'tall' | 'low'; halfWidth: number; sill: number; spring: number; rise: number;
+}> = {
+  3: { kind: 'tall', halfWidth: .044, sill: .50, spring: .675, rise: .058 },
+  12: { kind: 'tall', halfWidth: .044, sill: .50, spring: .675, rise: .058 },
+  6: { kind: 'low', halfWidth: .034, sill: .295, spring: .385, rise: .045 },
+  10: { kind: 'low', halfWidth: .034, sill: .295, spring: .385, rise: .045 },
+};
+
 function surveyFrame(height: number) {
   const index = LEVELS.findIndex((row) => m(row[0]) >= height);
   const right = index === -1 ? LEVELS.length - 1 : Math.max(1, index);
@@ -206,6 +218,7 @@ function railing(radius: number, y: number, height: number, posts: number) {
   for (let i = 0; i < posts; i++) {
     const [x, , z] = onCircle(radius, TAU * i / posts, y);
     parts.push(cylinder(.007, .006, height + .015, x, y, z, 8));
+    parts.push(sphere(.008, x, y + height + .021, z, 8, 6));
   }
   return parts;
 }
@@ -248,18 +261,22 @@ export function buildPisaTower(ctx: ArchitectureBuilderContext) {
   const bronze = stone(ctx, 0x54675b, .57, .62, 'bronze');
   const terra = stone(ctx, 0x8a5447, .67, 0, 'marble');
   const timber = stone(ctx, 0x5b4f3c, .87, 0, 'timber');
+  const pennant = stone(ctx, 0xa3282e, .88, 0, 'marble');
+  const recess = stone(ctx, 0x38342f, .96, 0, 'masonry');
 
   const frames = new Map<number, LeanFrame>();
   function mount(
     name: string, material: THREE.Material, pieces: THREE.BufferGeometry[],
-    layer: ArchLayer, lift = 0, transform = true,
+    layer: ArchLayer, lift = 0, transform = true, meta?: Record<string, unknown>,
   ) {
     const mesh = bunch(ctx, material, transform ? pieces.map((geometry) => lean(geometry, frames)) : pieces, layer, [0, lift, 0]);
     if (mesh) {
       mesh.name = name;
+      if (meta) Object.assign(mesh.userData, meta);
       // The shallow joints sit on the ashlar. Avoid shadow-map aliasing at subpixel depths.
       if (material === joint) mesh.castShadow = false;
     }
+    return mesh;
   }
 
   // The excavated catino and its threshold read as separate layers around the plinth.
@@ -280,6 +297,10 @@ export function buildPisaTower(ctx: ArchitectureBuilderContext) {
   ];
   const baseBands: THREE.BufferGeometry[] = [];
   const baseJoints: THREE.BufferGeometry[] = [];
+  const baseRosettes: THREE.BufferGeometry[] = [];
+  const baseRecess: THREE.BufferGeometry[] = [];
+  const baseWindowInfo: Array<{ kind: string; azimuth: number; sill: number; spring: number; rise: number }> = [];
+  const baseBandHeights = [.157, .364, .558, .748, .941, 1.129];
   const portalHalf = .112;
   const portalParts: THREE.BufferGeometry[] = [];
   const portalDetails: THREE.BufferGeometry[] = [];
@@ -290,6 +311,8 @@ export function buildPisaTower(ctx: ArchitectureBuilderContext) {
     const angle = PORTAL + i * baseAngle;
     const start = angle - baseAngle / 2;
     const end = angle + baseAngle / 2;
+    const win = i === 0 ? undefined : BASE_WINDOWS[i];
+    let opening: { left: number; right: number; sill: number; spring: number; top: number; rise: number } | undefined;
     if (i === 0) {
       baseWall.push(
         strip(.45, BASE_RADIUS, start, angle - portalHalf, -.055, BASEMENT_TOP, 8),
@@ -297,15 +320,60 @@ export function buildPisaTower(ctx: ArchitectureBuilderContext) {
         strip(.45, BASE_RADIUS, angle - portalHalf, angle + portalHalf,
           (u) => archTop(LUNETTE_SPRING, .116, u), BASEMENT_TOP, 18),
       );
+    } else if (win) {
+      const left = angle - win.halfWidth;
+      const right = angle + win.halfWidth;
+      const top = win.spring + win.rise;
+      opening = { left, right, sill: win.sill, spring: win.spring, top, rise: win.rise };
+      baseWall.push(
+        strip(.45, BASE_RADIUS, start, left, -.055, BASEMENT_TOP, 14),
+        strip(.45, BASE_RADIUS, right, end, -.055, BASEMENT_TOP, 14),
+        strip(.45, BASE_RADIUS, left, right, (u) => archTop(win.spring, win.rise, u), BASEMENT_TOP, 12),
+        strip(.45, BASE_RADIUS, left, right, -.055, win.sill, 8),
+      );
+      baseWindowInfo.push({ kind: win.kind, azimuth: angle, sill: win.sill, spring: win.spring, rise: win.rise });
+      baseTrim.push(
+        vaultBand(BASE_RADIUS + .001, angle, win.spring, win.halfWidth * BASE_RADIUS, win.rise, .009, .008),
+        strip(BASE_RADIUS - .034, BASE_RADIUS + .018, left - .012, right + .012, win.sill - .013, win.sill, 6),
+      );
+      // A dark inner lining makes the opening read as depth instead of a white blind niche.
+      baseRecess.push(strip(.456, .464, left, right, win.sill, top, 8, true));
     } else {
       baseWall.push(strip(.45, BASE_RADIUS, start, end, -.055, BASEMENT_TOP, 26));
     }
 
-    const between = i === 0 ? [[start, angle - portalHalf], [angle + portalHalf, end]] : [[start, end]];
-    for (const [left, right] of between) {
-      baseJoints.push(...stoneCourses(BASE_RADIUS + .0005, left, right, .01, 1.19, 4));
-      for (const y of [.157, .364, .558, .748, .941, 1.129]) {
-        baseBands.push(strip(BASE_RADIUS + .001, BASE_RADIUS + .003, left, right, y, y + .025, 10));
+    if (i === 0) {
+      for (const [left, right] of [[start, angle - portalHalf], [angle + portalHalf, end]]) {
+        baseJoints.push(...stoneCourses(BASE_RADIUS + .0005, left, right, .01, 1.19, 4));
+        for (const y of baseBandHeights) {
+          baseBands.push(strip(BASE_RADIUS + .001, BASE_RADIUS + .003, left, right, y, y + .025, 10));
+        }
+      }
+    } else if (opening) {
+      for (const [left, right] of [[start, opening.left], [opening.right, end]]) {
+        baseJoints.push(...stoneCourses(BASE_RADIUS + .0005, left, right, .01, 1.19, 4));
+        for (const y of baseBandHeights) {
+          baseBands.push(strip(BASE_RADIUS + .001, BASE_RADIUS + .003, left, right, y, y + .025, 10));
+        }
+      }
+      const courses = Math.round(1.19 / .077);
+      for (let c = 1; c < courses; c++) {
+        const jy = .01 + c * (1.19 / courses);
+        if (jy + .0015 < opening.sill || jy > opening.top) {
+          baseJoints.push(strip(BASE_RADIUS + .0005, BASE_RADIUS + .0018,
+            opening.left, opening.right, jy, jy + .0015, 6, true));
+        }
+      }
+      for (const y of baseBandHeights) {
+        if (y + .025 < opening.sill || y > opening.top) {
+          baseBands.push(strip(BASE_RADIUS + .001, BASE_RADIUS + .003,
+            opening.left, opening.right, y, y + .025, 6));
+        }
+      }
+    } else {
+      baseJoints.push(...stoneCourses(BASE_RADIUS + .0005, start, end, .01, 1.19, 4));
+      for (const y of baseBandHeights) {
+        baseBands.push(strip(BASE_RADIUS + .001, BASE_RADIUS + .003, start, end, y, y + .025, 10));
       }
     }
 
@@ -317,12 +385,26 @@ export function buildPisaTower(ctx: ArchitectureBuilderContext) {
     baseTrim.push(curvedRelief(panel, BASE_RADIUS + .003, angle, .013));
     baseBands.push(curvedRelief(diamond(.071, .935), BASE_RADIUS + .016, angle, .005));
     baseTrim.push(curvedRelief(diamond(.048, .935), BASE_RADIUS + .021, angle, .004));
+    // The carved rosette at the centre of the lozenge, read from the base bays
+    // in the 2024 photographs.
+    const rosette: Plan[] = [];
+    for (let k = 0; k < 16; k++) {
+      const t = TAU * k / 16;
+      const r = k % 2 === 0 ? .035 : .013;
+      rosette.push([r * Math.sin(t), .935 + r * Math.cos(t)]);
+    }
+    baseRosettes.push(curvedRelief(rosette, BASE_RADIUS + .026, angle, .006));
   }
-  mount('Order I / ashlar wall and entrance jambs', marble, baseWall, 'structure');
+  mount('Order I / ashlar wall and entrance jambs', marble, baseWall, 'structure', 0, true,
+    { archedWindows: baseWindowInfo });
   mount('Order I / engaged columns', trim, baseColumns, 'facade');
   mount('Order I / blind archivolts, lozenges and cornice', trim, baseTrim, 'facade');
   mount('Order I / bichrome marble bands', gray, baseBands, 'facade');
   mount('Order I / ashlar joints', joint, baseJoints, 'facade');
+  mount('Order I / lozenge rosettes', gray, baseRosettes, 'facade', 0, true,
+    { rosettes: BASE_COLUMNS, petals: 8 });
+  mount('Order I / window shadow recesses', recess, baseRecess, 'facade', 0, true,
+    { openings: baseWindowInfo.length });
 
   // The decorated portal is nested inside the wall opening. The narrow pass door
   // is ajar in the right leaf, with a visible jamb, threshold and dark return.
@@ -396,16 +478,47 @@ export function buildPisaTower(ctx: ArchitectureBuilderContext) {
     const wallJoints: THREE.BufferGeometry[] = [];
     const outer = LOGGIA_RADIUS + .035;
     const halfDoor = .076;
+    // Order III has one rectangular window barred with iron; the 2024 exterior
+    // photographs show it in the second open gallery above the base.
+    const barred = order === 3 ? {
+      azimuth: 1.72 + TAU,
+      halfWidth: .046,
+      bottom: y + .170,
+      top: y + .345,
+    } : null;
 
     const doorLeft = portalAngle - halfDoor;
     const doorRight = portalAngle + halfDoor;
     const doorSpring = y + .335;
-    wall.push(
-      strip(.47, wallR, doorRight, doorLeft + TAU, y, next - .005, 120),
-      strip(.47, wallR, doorLeft, doorRight, (u) => archTop(doorSpring, .048, u), next - .005, 12),
-      strip(.47, wallR, doorLeft, doorRight, y, y + .083, 6),
-    );
-    wallJoints.push(...stoneCourses(wallR + .0008, doorRight, doorLeft + TAU, y + .077, height - .175, 27));
+    if (barred) {
+      const wl = barred.azimuth - barred.halfWidth;
+      const wr = barred.azimuth + barred.halfWidth;
+      wall.push(
+        strip(.47, wallR, doorRight, wl, y, next - .005, 96),
+        strip(.47, wallR, wr, doorLeft + TAU, y, next - .005, 40),
+        strip(.47, wallR, wl, wr, y, barred.bottom, 8),
+        strip(.47, wallR, wl, wr, barred.top, next - .005, 8),
+        strip(.47, wallR, doorLeft, doorRight, (u) => archTop(doorSpring, .048, u), next - .005, 12),
+        strip(.47, wallR, doorLeft, doorRight, y, y + .083, 6),
+      );
+      wallJoints.push(
+        ...stoneCourses(wallR + .0008, doorRight, wl, y + .077, height - .175, 13),
+        ...stoneCourses(wallR + .0008, wr, doorLeft + TAU, y + .077, height - .175, 13),
+      );
+      archTrim.push(
+        strip(wallR - .006, wallR + .012, wl - .014, wr + .014, barred.top, barred.top + .016, 6),
+        strip(wallR - .006, wallR + .012, wl - .014, wr + .014, barred.bottom - .016, barred.bottom, 6),
+        strip(wallR - .004, wallR + .008, wl - .016, wl, barred.bottom - .016, barred.top + .016, 1),
+        strip(wallR - .004, wallR + .008, wr, wr + .016, barred.bottom - .016, barred.top + .016, 1),
+      );
+    } else {
+      wall.push(
+        strip(.47, wallR, doorRight, doorLeft + TAU, y, next - .005, 120),
+        strip(.47, wallR, doorLeft, doorRight, (u) => archTop(doorSpring, .048, u), next - .005, 12),
+        strip(.47, wallR, doorLeft, doorRight, y, y + .083, 6),
+      );
+      wallJoints.push(...stoneCourses(wallR + .0008, doorRight, doorLeft + TAU, y + .077, height - .175, 27));
+    }
     archTrim.push(
       vaultBand(wallR + .001, portalAngle, doorSpring, halfDoor * wallR, .048, .013, .018),
       strip(wallR - .039, wallR + .025, doorLeft, doorRight, y + .080, y + .092, 8),
@@ -427,7 +540,15 @@ export function buildPisaTower(ctx: ArchitectureBuilderContext) {
       );
     }
 
-    mount(`Order ${order} / stair drum and gallery opening`, core, wall, 'structure', lift);
+    mount(`Order ${order} / stair drum and gallery opening`, core, wall, 'structure', lift, true, {
+      doorAzimuth: portalAngle,
+      ...(barred ? {
+        barredWindow: {
+          azimuth: barred.azimuth - TAU, halfWidth: barred.halfWidth,
+          bottom: barred.bottom, top: barred.top,
+        },
+      } : {}),
+    });
     mount(`Order ${order} / walkway, cornice and gallery vault`, marble, [
       slab(outer + .018, .467, y - .025, .079),
       ring([[outer + .012, next - .075], [outer + .023, next - .059],
@@ -438,7 +559,43 @@ export function buildPisaTower(ctx: ArchitectureBuilderContext) {
     mount(`Order ${order} / 30 columns`, trim, columns, 'facade', lift);
     mount(`Order ${order} / 30 open arches and two-step archivolts`, trim, [...arcade, ...archTrim], 'facade', lift);
     mount(`Order ${order} / inner ashlar joints`, joint, wallJoints, 'facade', lift);
+
+    if (barred) {
+      const grille: THREE.BufferGeometry[] = [];
+      const grilleR = wallR - .042;
+      const verticalBars = 5;
+      for (let b = 0; b < verticalBars; b++) {
+        const a = barred.azimuth - barred.halfWidth
+          + (b + .5) * 2 * barred.halfWidth / verticalBars;
+        grille.push(box(.006, barred.top - barred.bottom, .011,
+          0, (barred.bottom + barred.top) / 2, grilleR).rotateY(a));
+      }
+      for (const fraction of [.34, .70]) {
+        grille.push(box(2 * barred.halfWidth * grilleR, .006, .011,
+          0, barred.bottom + (barred.top - barred.bottom) * fraction, grilleR).rotateY(barred.azimuth));
+      }
+      mount('Order III / barred window grille', iron, grille, 'facade', lift, true,
+        { verticalBars, horizontalBars: 2 });
+      mount('Order III / barred window recess', recess,
+        [strip(.47, .478, barred.azimuth - barred.halfWidth, barred.azimuth + barred.halfWidth,
+          barred.bottom, barred.top, 8, true)],
+        'facade', lift, true, { depth: 'recess' });
+    }
+
+    // The dentil course carried by the projecting cornice in the real loggias.
+    const dentils: THREE.BufferGeometry[] = [];
+    const dentilCount = 60;
+    for (let d = 0; d < dentilCount; d++) {
+      const a = TAU * d / dentilCount;
+      dentils.push(box(.030, .016, .020, 0, y - .036, outer + .022).rotateY(a));
+    }
+    mount(`Order ${order} / cornice dentils`, trim, dentils, 'facade', lift, true, { count: dentilCount });
   }
+
+  // Visitors' safety railing along the outer edge of the topmost open gallery.
+  mount('Order VII / visitor railing', iron,
+    railing(LOGGIA_RADIUS - .075, m(LEVELS[6][0]) + .058, .10, 60),
+    'facade', .30 + 5 * .28, true, { posts: 60 });
 
   const terraceY = m(LEVELS[7][0]);
   const crownY = m(LEVELS[8][0]);
@@ -450,6 +607,9 @@ export function buildPisaTower(ctx: ArchitectureBuilderContext) {
   const crownIron: THREE.BufferGeometry[] = [];
   const crownBronze: THREE.BufferGeometry[] = [];
   const crownTimber: THREE.BufferGeometry[] = [];
+  const crownShaft: THREE.BufferGeometry[] = [];
+  const crownFlag: THREE.BufferGeometry[] = [];
+  const crownFlagCross: THREE.BufferGeometry[] = [];
   for (let i = 0; i < BELFRY_COLUMNS; i++) {
     const angle = i * crownBay;
     const wide = i % 2 === 0;
@@ -522,6 +682,32 @@ export function buildPisaTower(ctx: ArchitectureBuilderContext) {
     crownTrim.push(box(.024, .045, .058, 0, top - .084, .739).rotateY(a));
     crownTrim.push(box(.015, .016, .023, 0, top - .033, .784).rotateY(a));
   }
+  // The Pisan red flag, its white cross and the weathervane on the open coping.
+  // They are drawn in local coordinates; the lean frame lowers the +X side, so
+  // the pole top (7.19) stays inside the 56 m survey envelope of the old model.
+  const flagAngle = .42;
+  const flagRadius = .70;
+  const flagTop = 7.181;
+  const flagX = flagRadius * Math.sin(flagAngle);
+  const flagZ = flagRadius * Math.cos(flagAngle);
+  const vaneAngle = 2.20;
+  const vaneTop = 7.168;
+  const vaneX = flagRadius * Math.sin(vaneAngle);
+  const vaneZ = flagRadius * Math.cos(vaneAngle);
+  crownShaft.push(
+    cylinder(.006, .0045, flagTop - top, flagX, top, flagZ, 8),
+    sphere(.008, flagX, flagTop + .003, flagZ, 8, 6),
+    cylinder(.005, .004, vaneTop - top, vaneX, top, vaneZ, 8),
+    sphere(.006, vaneX, vaneTop + .003, vaneZ, 8, 6),
+    box(.085, .005, .006, 0, vaneTop - .024, flagRadius).rotateY(vaneAngle),
+    box(.042, .032, .004, 0, vaneTop - .024, flagRadius).rotateY(vaneAngle),
+  );
+  const clothY = flagTop - .046;
+  crownFlag.push(box(.100, .075, .0025, .053, clothY, flagRadius + .014).rotateY(flagAngle));
+  crownFlagCross.push(
+    box(.016, .062, .0014, .053, clothY, flagRadius + .0155).rotateY(flagAngle),
+    box(.074, .016, .0014, .053, clothY, flagRadius + .0155).rotateY(flagAngle),
+  );
   const crownLift = 2.27;
   mount('Order VIII / terrace approach and bell floor', marble, [
     slab(1.061, .445, terraceY - .02, .068),
@@ -534,9 +720,16 @@ export function buildPisaTower(ctx: ArchitectureBuilderContext) {
     ...crownTrim, slab(.782, .614, top - .066, .066),
   ], 'crown', crownLift);
   mount('Order VIII / bichrome courses and voussoirs', gray, crownBands, 'crown', crownLift);
-  mount('Order VIII / bronze bells and clappers', bronze, crownBronze, 'crown', crownLift);
+  mount('Order VIII / bronze bells and clappers', bronze, crownBronze, 'crown', crownLift, true,
+    { bellCount: 7, hangingBells: 6, mainBell: 1 });
   mount('Order VIII / oak yokes', timber, crownTimber, 'crown', crownLift);
-  mount('Order VIII / iron railings and bell straps', iron, crownIron, 'crown', crownLift);
+  mount('Order VIII / iron railings and bell straps', iron, crownIron, 'crown', crownLift, true,
+    { finialPosts: 72 });
+  mount('Order VIII / flagpole and weathervane', iron, crownShaft, 'crown', crownLift, true,
+    { flagpole: true, weathervane: true });
+  mount('Order VIII / Pisan flag', pennant, crownFlag, 'crown', crownLift, true,
+    { field: 'red', cross: true });
+  mount('Order VIII / flag cross', trim, crownFlagCross, 'crown', crownLift, true, { arms: 2 });
 
   // Access from the perimeter down to the door is a cut in the retaining ring,
   // represented by the exposed threshold paving and three shallow bridging treads.
