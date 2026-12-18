@@ -263,6 +263,7 @@ export function buildTowerOfBuddhistIncense(ctx: ArchitectureBuilderContext) {
     outX: number,
     outZ: number,
     baseY: number = PLATFORM_H,
+    withSpouts = true,
   ) => {
     for (let k = 0; k <= count; k++) {
       const f = k / count;
@@ -271,9 +272,13 @@ export function buildTowerOfBuddhistIncense(ctx: ArchitectureBuilderContext) {
       trimGeos.push(
         box(0.052, paraH + 0.05, 0.052, px, baseY + paraH * 0.5 + 0.05, pz),
         sphere(0.028, px, baseY + paraH + 0.09, pz, 8, 6),
-        // Projecting stone drain spout (螭首)
-        box(outX ? 0.11 : 0.032, 0.028, outZ ? 0.11 : 0.032, px + outX * 0.075, baseY - 0.01, pz + outZ * 0.075),
       );
+      if (withSpouts) {
+        trimGeos.push(
+          // Projecting stone drain spout (螭首)
+          box(outX ? 0.11 : 0.032, 0.028, outZ ? 0.11 : 0.032, px + outX * 0.075, baseY - 0.01, pz + outZ * 0.075),
+        );
+      }
       if (k < count) {
         const nx = lerp(x0, x1, (k + 1) / count);
         const nz = lerp(z0, z1, (k + 1) / count);

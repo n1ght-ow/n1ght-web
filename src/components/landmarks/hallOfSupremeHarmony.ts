@@ -131,16 +131,16 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
 
   // Courtyard stone paving apron grounded at y=0 with subtle flagstone border strips
   const apronParts: Batch = [
-    box(9.6, 0.04, 7.6, 0, 0.02, 0.25),
-    box(1.60, 0.048, 2.20, 0, 0.024, 3.05), // Imperial ceremonial axis pathway (御道)
+    box(9.70, 0.04, 8.20, 0, 0.02, 0.25),
+    box(1.60, 0.048, 2.20, 0, 0.024, 3.15), // Imperial ceremonial axis pathway (御道)
   ];
   add('c01-courtyard-apron', apronParts, paving, 'foundation', [0, -0.35, 0]);
 
   // 1. THREE-TIER WHITE MARBLE SUMERU TERRACE (汉白玉三层须弥座台基, total 8.13 m)
   const tierH = TERRACE_H / 3;
   const tiers = [
-    { w: 8.40, d: 5.80, zOff: 0.28 },
-    { w: 7.72, d: 5.14, zOff: 0.20 },
+    { w: 8.56, d: 6.18, zOff: 0.20 },
+    { w: 7.80, d: 5.34, zOff: 0.16 },
     { w: 7.04, d: 4.50, zOff: 0.12 },
   ];
 
@@ -228,35 +228,42 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     addRailRun(hw, zOff + 0.34, hw, sz, 6, 1, 0);
 
     // Grand South Central Ceremonial Staircase (三出陛) + Flanking & Cardinal Stairs
-    const runLen = 0.56;
-    const zInner = zOff + d / 2 - 0.04;
-    const zOuter = zInner + runLen;
+    // Per-direction run lengths fit strictly inside each lower tier's apron (0.46 S / 0.38 N / 0.38 E&W)
+    // so upper stairs never overhang or collide with lower balustrades.
+    const southRunLen = i === 0 ? 0.42 : 0.35;
+    const northRunLen = i === 0 ? 0.36 : 0.29;
+    const sideRunLen = i === 0 ? 0.36 : 0.29;
+    const zInner = zOff + d / 2 - 0.01;
+    const zOuter = zInner + southRunLen;
+    const nIn = zOff - d / 2 + 0.01;
+    const nOut = nIn - northRunLen;
     const stepsPerTier = 11;
-    const stepD = runLen / stepsPerTier;
+    const southStepD = southRunLen / stepsPerTier;
+    const northStepD = northRunLen / stepsPerTier;
     for (let s = 0; s < stepsPerTier; s++) {
       const sh = ((s + 1) / stepsPerTier) * tierH;
-      const cz = zOuter - (s + 0.5) * stepD;
+      const cz = zOuter - (s + 0.5) * southStepD;
       stairTreads.push(
-        box(0.36, sh, stepD + 0.004, -0.46, y0 + sh / 2, cz),
-        box(0.36, sh, stepD + 0.004, 0.46, y0 + sh / 2, cz),
-        box(0.44, sh, stepD + 0.004, -2.17, y0 + sh / 2, cz),
-        box(0.44, sh, stepD + 0.004, 2.17, y0 + sh / 2, cz),
+        box(0.36, sh, southStepD + 0.004, -0.46, y0 + sh / 2, cz),
+        box(0.36, sh, southStepD + 0.004, 0.46, y0 + sh / 2, cz),
+        box(0.44, sh, southStepD + 0.004, -2.17, y0 + sh / 2, cz),
+        box(0.44, sh, southStepD + 0.004, 2.17, y0 + sh / 2, cz),
       );
-      const ncz = zOff - d / 2 + 0.04 - runLen + (s + 0.5) * stepD;
-      stairTreads.push(box(0.76, sh, stepD + 0.004, 0, y0 + sh / 2, ncz));
+      const ncz = nOut + (s + 0.5) * northStepD;
+      stairTreads.push(box(0.76, sh, northStepD + 0.004, 0, y0 + sh / 2, ncz));
     }
 
-    // Central carved cloud-and-dragon Danbi stone slab (御路丹陛) with framed border ribs & raised relief waves
+    // Central carved cloud-and-dragon Danbi stone slab (御路丹陛) seated cleanly over the terrace rim
     danbiSlabs.push(
-      bar([0, y0 + 0.025, zOuter], [0, y1 - 0.015, zInner], 0.44, 0.055),
-      bar([-0.19, y0 + 0.045, zOuter], [-0.19, y1 + 0.005, zInner], 0.034, 0.024),
-      bar([0.19, y0 + 0.045, zOuter], [0.19, y1 + 0.005, zInner], 0.034, 0.024),
+      bar([0, y0 + 0.032, zOuter + 0.015], [0, y1 + 0.012, zInner - 0.03], 0.44, 0.058),
+      bar([-0.19, y0 + 0.056, zOuter + 0.015], [-0.19, y1 + 0.036, zInner - 0.03], 0.034, 0.024),
+      bar([0.19, y0 + 0.056, zOuter + 0.015], [0.19, y1 + 0.036, zInner - 0.03], 0.034, 0.024),
     );
     // Raised sinuous dragon & sea-cliff relief medallions along the inclined Danbi ramp
     for (let dIdx = 0; dIdx < 5; dIdx++) {
       const t = (dIdx + 0.5) / 5;
-      const dz = THREE.MathUtils.lerp(zOuter - 0.04, zInner + 0.04, t);
-      const dy = THREE.MathUtils.lerp(y0 + 0.052, y1 + 0.012, t);
+      const dz = THREE.MathUtils.lerp(zOuter - 0.02, zInner + 0.01, t);
+      const dy = THREE.MathUtils.lerp(y0 + 0.064, y1 + 0.040, t);
       const waveX = Math.sin(dIdx * 1.45) * 0.065;
       danbiSlabs.push(
         box(0.14, 0.022, 0.042, waveX, dy, dz),
@@ -273,21 +280,20 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
       );
     }
     for (const cx of [-0.41, 0.41]) {
-      const nIn = zOff - d / 2 + 0.04;
-      const nOut = nIn - runLen;
       stairCheeks.push(
         bar([cx, y0 + 0.04, nOut], [cx, y1 + 0.04, nIn], 0.048, 0.078),
         bar([cx, y0 + 0.125, nOut], [cx, y1 + 0.125, nIn], 0.038, 0.034),
         box(0.06, 0.15, 0.06, cx, y0 + 0.075, nOut),
       );
     }
+    const sideStepD = sideRunLen / stepsPerTier;
     for (const side of [-1, 1]) {
-      const xInner = side * (w / 2 - 0.04);
-      const xOuter = xInner + side * runLen;
+      const xInner = side * (w / 2 - 0.01);
+      const xOuter = xInner + side * sideRunLen;
       for (let s = 0; s < stepsPerTier; s++) {
         const sh = ((s + 1) / stepsPerTier) * tierH;
-        const cx = xOuter - side * (s + 0.5) * stepD;
-        stairTreads.push(box(stepD + 0.004, sh, 0.58, cx, y0 + sh / 2, zOff));
+        const cx = xOuter - side * (s + 0.5) * sideStepD;
+        stairTreads.push(box(sideStepD + 0.004, sh, 0.58, cx, y0 + sh / 2, zOff));
       }
       for (const dz of [-0.31, 0.31]) {
         stairCheeks.push(

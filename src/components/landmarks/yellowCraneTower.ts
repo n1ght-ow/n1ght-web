@@ -224,7 +224,12 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
   const marbleGeos: Batch = [];
   const bronzeGeos: Batch = [];
 
-  podiumGeos.push(box(4.5, 0.24, 4.5, 0, 0.12, 0));
+  podiumGeos.push(
+    box(4.5, 0.24, 4.5, 0, 0.12, 0),
+    // Compact south forecourt granite apron clear of the south stairs (z=1.72..2.14)
+    box(1.96, 0.24, 0.56, 0, 0.12, 2.50),
+    box(2.04, 0.04, 0.60, 0, 0.24, 2.50),
+  );
   marbleGeos.push(
     box(3.56, 0.06, 3.56, 0, 0.27, 0),
     box(3.44, 0.18, 3.44, 0, 0.39, 0),
@@ -268,17 +273,17 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
     const sin = Math.sin(a);
     for (let st = 0; st < 8; st++) {
       const t = st / 8;
-      const dist = 1.72 + t * 0.52;
+      const dist = 1.72 + t * 0.40;
       const h = THREE.MathUtils.lerp(PODIUM_H, 0.08, t);
-      const stepW = side % 2 === 0 ? 0.96 : 0.085;
-      const stepD = side % 2 === 0 ? 0.085 : 0.96;
+      const stepW = side % 2 === 0 ? 0.96 : 0.075;
+      const stepD = side % 2 === 0 ? 0.075 : 0.96;
       podiumGeos.push(box(stepW, h, stepD, sin * dist, h / 2, cos * dist));
     }
     for (const sSide of [-0.52, 0.52]) {
       const x0 = sin * 1.72 + cos * sSide;
       const z0 = cos * 1.72 - sin * sSide;
-      const x1 = sin * 2.26 + cos * sSide;
-      const z1 = cos * 2.26 - sin * sSide;
+      const x1 = sin * 2.14 + cos * sSide;
+      const z1 = cos * 2.14 - sin * sSide;
       marbleGeos.push(
         bar([x0, PODIUM_H + 0.09, z0], [x1, 0.28, z1], 0.06, 0.14),
         box(0.075, 0.22, 0.075, x1, 0.28, z1),

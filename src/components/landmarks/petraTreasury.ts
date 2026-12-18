@@ -137,7 +137,7 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
   const door = rect(-2.55, 2.55, 2.55, 10.45);
   back.holes.push(shape(door));
   vest.push(new THREE.ExtrudeGeometry(back, { depth: 1.13, bevelEnabled: false }).translate(0, 0, -7.13),
-    box(24.9, 39.27, 7.28, 0, 19.77, -11.46));
+    box(24.9, 39.27, 5.80, 0, 19.77, -10.72));
   const openingTrim: Geometry[] = [];
   const openingRecess: Geometry[] = [relief(rect(-2.94, 2.94, 2.80, 10.74), .10).translate(0, 0, -7.78)];
   for (const sign of [-1, 1]) {

@@ -439,7 +439,9 @@ test('高台基：5.6 m 汉白玉台座、双层线脚、望柱栏杆与四向�
     const balustrade = named(model, 'c02-white-marble-podium-balustrade');
     const bb = bounds(balustrade);
     assert.ok(bb.max.y > 0.7, '望柱与栏板应高出平台');
-    assert.ok(bb.max.x > 2.2 && bb.max.z > 2.2, '栏杆应围绕整座石台');
+    // The compact foreground stairs end at 2.14 u; the rail itself still reaches
+    // 2.178 u on all four sides (4.36 m overall span), enclosing the 3.56 m marble terrace.
+    assert.ok(bb.max.x > 2.15 && bb.max.z > 2.15, '栏杆应围绕整座石台');
     const marble = standardMaterial(balustrade);
     assert.ok(Math.abs(marble.color.r - marble.color.g) < 0.1 && Math.abs(marble.color.g - marble.color.b) < 0.15);
     assert.ok(marble.roughness > 0.4, '汉白玉应为哑光石');

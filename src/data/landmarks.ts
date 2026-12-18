@@ -2498,8 +2498,8 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '七层阶梯式 Nirosta 不锈钢拱壳、放射三角窗与 56.4 米尖顶',
         detail: '最负盛名的七重阶梯式拱冠覆以闪耀的 Nirosta 不锈钢板，每层拱壳内嵌太阳放射状三角形采光窗，顶立秘密组装升起的 56.4 米不锈钢尖针。',
         markerPos: [0, 6.65, 0.36],
-        cameraPos: [2.45, 6.95, 3.25],
-        lookTarget: [0, 6.55, 0],
+        cameraPos: [3.15, 7.65, 4.15],
+        lookTarget: [0, 7.15, 0],
       },
       {
         id: 'chrysler-eagles',
@@ -2717,7 +2717,7 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '丹尼尔·切斯特·弗伦奇 5.8 米林肯大理石坐像',
         detail: '穿过东向宏阔开间可见静坐于中央圣殿高台上的林肯雕像，两侧以爱奥尼列柱分隔《葛底斯堡演说》与第二次就职演说铭文厅。',
         markerPos: [0, 1.52, -0.25],
-        cameraPos: [0.06, 1.54, 2.26],
+        cameraPos: [0.0, 1.52, 1.62],
         lookTarget: [0, 1.48, -0.35],
       },
       {
@@ -2967,8 +2967,8 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '四面铜钟盘、八角百叶钟亭、穹顶与金色风向标尖塔',
         detail: '1828 年由威廉·斯特里克兰重建的白色木构钟楼高 51.4 米，四面嵌铜边大钟，上方八角钟亭曾悬挂历史名钟自由钟。',
         markerPos: [0, 3.65, -0.78],
-        cameraPos: [2.85, 3.95, 2.65],
-        lookTarget: [0, 3.35, -0.80],
+        cameraPos: [3.25, 4.25, 3.15],
+        lookTarget: [0, 3.65, -0.80],
       },
       {
         id: 'inde-chestnut',
@@ -3034,8 +3034,8 @@ export const LANDMARKS: LandmarkItem[] = [
         partName: '417 米屋顶圆形钢构通信环与直抵 1,776 英尺的阶梯桅杆',
         detail: '屋顶平台高度 1,368 英尺致敬原世贸北塔，上方设标志性圆形金属通信环与 408 英尺钢构广播尖塔，将总高精准推至 1,776 英尺。',
         markerPos: [0, 8.45, 0],
-        cameraPos: [2.45, 8.55, 3.15],
-        lookTarget: [0, 8.25, 0],
+        cameraPos: [3.15, 8.85, 4.05],
+        lookTarget: [0, 8.45, 0],
       },
       {
         id: 'owtc-facets',

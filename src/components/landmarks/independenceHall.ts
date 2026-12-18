@@ -426,6 +426,7 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
 
   // ── 3. South Stair Tower, Monumental Palladian Window & 1828 Strickland Steeple (51.4 m / 5.14 u) ──
   const towerBrick: Batch = [];
+  const towerMarble: Batch = [];
   const steepleWhite: Batch = [];
   const towerUpperTrim: Batch = [];
   const belfryWhite: Batch = [];
@@ -447,9 +448,9 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
   towerBrick.push(box(towW, towerLowerH, 0.96, 0, mainBaseY + towerLowerH / 2, towZ));
   towerBrick.push(box(towerUpperW, towTopY - mainTopY, towerUpperD, 0, (mainTopY + towTopY) / 2, towZ));
   // Belt course & corner quoins wrapping the two lower brick storeys
-  mainMarble.push(box(towW + 0.055, 0.06, 1.02, 0, mainBaseY + 0.56, towZ));
+  towerMarble.push(box(towW + 0.055, 0.06, 1.02, 0, mainBaseY + 0.56, towZ));
   for (const sx of [-1, 1]) {
-    pushCornerQuoins(mainMarble, sx * (towW / 2 - 0.01), towZ - 0.47, mainBaseY + 0.10, towerLowerH - 0.20, 8);
+    pushCornerQuoins(towerMarble, sx * (towW / 2 - 0.01), towZ - 0.47, mainBaseY + 0.10, towerLowerH - 0.20, 8);
   }
   // Cornice at the main cornice line where the tower steps in, then the top cornice & openwork balustrade
   towerUpperTrim.push(box(towW + 0.10, 0.052, 1.02, 0, mainTopY + 0.026, towZ));
@@ -554,7 +555,7 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
       .translate(0, ocY, upperFaceZ - 0.040),
   );
   // Pedimented sash window (third storey)
-  pushGeorgianWindow(mainWindows, towerUpperTrim, mainMarble, 0, 1.94, upperFaceZ, -1, 0.19, 0.20);
+  pushGeorgianWindow(mainWindows, towerUpperTrim, towerMarble, 0, 1.94, upperFaceZ, -1, 0.19, 0.20);
   towerUpperTrim.push(box(0.43, 0.026, 0.085, 0, 2.050, upperFaceZ - 0.020));
   towerUpperTrim.push(
     relief(
@@ -570,6 +571,7 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
   // South stair-tower arched doorway below Palladian window
   mainWindows.push(box(0.28, 0.36, 0.05, 0, mainBaseY + 0.26, palZ));
   steepleWhite.push(box(0.38, 0.045, 0.08, 0, mainBaseY + 0.46, palZ - 0.012));
+  add('c05-stair-tower-marble-quoins', towerMarble, marbleBelt, 'facade', [0, 0.20, -0.35]);
 
   // STAGE 2: White wooden square clock stage (1828 William Strickland design, y = 2.24 -> 3.02)
   const clkY0 = towTopY + 0.06;

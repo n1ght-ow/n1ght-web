@@ -508,13 +508,13 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
   // Crowning top horizontal parapet drum (y 2.34 → 2.74, r 1.58 → 1.66) + crisp lip molding.
   const topCapProfile: Plan[] = [
     [1.40, 2.34],
-    [1.58, 2.34],
-    [1.66, 2.74],
+    [1.60, 2.34],
+    [1.675, 2.74],
     [1.44, 2.74],
     [1.40, 2.34],
   ];
   spiralWallGeos.push(lathe(topCapProfile, ROT_X, 0, ROT_Z, 64));
-  spiralSeamGeos.push(cylinder(1.665, 1.665, 0.026, ROT_X, 2.725, ROT_Z, 64));
+  spiralSeamGeos.push(cylinder(1.68, 1.68, 0.026, ROT_X, 2.725, ROT_Z, 64));
 
   // Recessed continuous aluminum-glazed clerestory drum tucked inside the white bands.
   clerestoryGlass.push(cylinder(1.06, 1.40, 1.98, ROT_X, 0.54, ROT_Z, 48));
