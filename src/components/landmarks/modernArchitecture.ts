@@ -5,12 +5,9 @@ import {
   box,
   bunch,
   cylinder,
-  footprint,
   frameWithHole,
-  loftPlans,
   pbrMat,
   rotate,
-  roundedRectPlan,
   stone,
   type Plan,
   type Point,
@@ -43,7 +40,7 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
 
   const base = 2.5 * EIFFEL_METERS;
   const straightEnd = 47 * EIFFEL_METERS;
-  const lowerSlope = 1 / Math.tan(THREE.MathUtils.degToRad(65 + 47 / 60 + 49 / 3600));
+  const lowerSlope = 1 / Math.tan(THREE.MathUtils.degToRad(65 + 48 / 60 + 49 / 3600));
   const baseCenter = 101.4 / 2 * EIFFEL_METERS;
   const upperJoin = 31.7 / 2 * EIFFEL_METERS;
   const upperLegHalfWidth = 10.41 / 2 * EIFFEL_METERS;
@@ -76,23 +73,37 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
   for (const [sx, sz, name] of towerCorners) {
       const cx = sx * baseCenter;
       const cz = sz * baseCenter;
-      const padWidth = (124.9 - 101.4) * EIFFEL_METERS;
-      const cap = roundedRectPlan(padWidth - .05, padWidth - .05, .027, 1);
-      const anchors = [loftPlans(roundedRectPlan(padWidth, padWidth, .035, 1),
-        cap, 0, base * .63).translate(cx, 0, cz),
-      footprint(cap, base * .63 - .002, .004).translate(cx, 0, cz)];
+      const masonryBlocks: THREE.BufferGeometry[] = [];
+      const anchorBolts: THREE.BufferGeometry[] = [];
       const shoes: THREE.BufferGeometry[] = [];
       for (const [ox, oz] of corners) {
         const x = cx + ox * legHalfWidth(base);
         const z = cz + oz * legHalfWidth(base);
-        anchors.push(box(.109, base * .38, .123, x, base * .81, z));
+        // One 5.00 m-square masonry pier per main chord (16 total): the top two
+        // 0.50 m courses step in to 4.00 m and 3.00 m square (A01 p.87 §2).
+        const course = .50 * EIFFEL_METERS;
+        masonryBlocks.push(
+          box(5.00 * EIFFEL_METERS, base - course * 2, 5.00 * EIFFEL_METERS, x, (base - course * 2) / 2, z),
+          box(4.00 * EIFFEL_METERS, course, 4.00 * EIFFEL_METERS, x, base - course * 1.5, z),
+          box(3.00 * EIFFEL_METERS, course, 3.00 * EIFFEL_METERS, x, base - course * .5, z),
+        );
+        // Two 7.80 m long, 0.10 m diameter anchor bolts are embedded at the
+        // centre of every pier (A01 p.87 §1).
+        for (const bx of [-.25, .25]) {
+          anchorBolts.push(cylinder(.05 * EIFFEL_METERS, .05 * EIFFEL_METERS,
+            7.80 * EIFFEL_METERS, x + bx * EIFFEL_METERS, 0, z, 6));
+        }
         shoes.push(box(.094, .014, .095, x, base + .006, z), box(.074, .027, .077, x, base + .020, z));
         for (const [ax, az] of corners) {
           shoes.push(cylinder(.006, .006, .01, x + ax * .035, base + .012, z + az * .035, 6));
         }
       }
-      namedBatch(`c01-${name}-masonry`, masonry, anchors, 'foundation', [sx * .10, -.18, sz * .10]);
-      namedBatch(`c01-${name}-bearing-shoes`, darkIron, shoes, 'foundation', [sx * .14, -.12, sz * .14]);
+      const masonryPart = namedBatch(`c01-${name}-masonry`, masonry, masonryBlocks, 'foundation', [sx * .10, -.18, sz * .10]);
+      if (masonryPart) masonryPart.userData = { masonryBlocks: 4, footprintMetres: 5.0 };
+      const anchorPart = namedBatch(`c01-${name}-anchor-bolts`, darkIron, anchorBolts, 'foundation', [sx * .14, -.12, sz * .14]);
+      if (anchorPart) anchorPart.userData = { anchorBolts: 8, lengthMetres: 7.8, diameterMetres: .1 };
+      const shoePart = namedBatch(`c01-${name}-bearing-shoes`, darkIron, shoes, 'foundation', [sx * .14, -.12, sz * .14]);
+      if (shoePart) shoePart.userData = { shoes: 4 };
 
       const chords: THREE.BufferGeometry[] = [];
       const lattice: THREE.BufferGeometry[] = [];
@@ -114,6 +125,25 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
           chords.push(bar(lower[k], upper[k], chordW * .60, chordW * 1.6));
           lattice.push(bar(lower[k], lower[next], 0.024));
           lattice.push(bar(lower[k], upper[next], 0.017), bar(lower[next], upper[k], 0.016));
+          // 实景里每个主 X 节间又由中横档分成两个半高 X 格（first-level-and-base /
+           // second-floor-2010）；旧模型每格只有一根空荡的大 X。中点落回主弦，
+           // 以浅色节点板收口，不再向内另行投放虚构的竖杆。
+          const midA: Point = [
+            (lower[k][0] + upper[k][0]) / 2,
+            (lower[k][1] + upper[k][1]) / 2,
+            (lower[k][2] + upper[k][2]) / 2,
+          ];
+          const midB: Point = [
+            (lower[next][0] + upper[next][0]) / 2,
+            (lower[next][1] + upper[next][1]) / 2,
+            (lower[next][2] + upper[next][2]) / 2,
+          ];
+          lattice.push(
+            bar(lower[k], midB, .011), bar(lower[next], midA, .011),
+            bar(midA, upper[next], .012), bar(midB, upper[k], .012),
+            bar(midA, midB, .013),
+            box(chordW * 1.24, .022, chordW * 1.24, midA[0], midA[1], midA[2]),
+          );
           const [x, y, z] = lower[k];
           splices.push(box(chordW * 1.32, .048, chordW * 1.32, x, y + .004, z));
           if (i < 5) {
@@ -179,78 +209,87 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
   if (stairTreads) stairTreads.userData = { lowerSteps: 327, upperSteps: 347 };
   namedBatch('c10-south-stair-rails-and-landings', darkIron, flights, 'structure', [-.39, .22, -.39]);
 
-  // The four 74 m arcs are ornamental. Their curved chords and webs stay
-  // separate from the lower legs and horizontal first-floor belt.
+  // Each of the four faces has two 74 m ornamental arcs: one in the outer leg
+  // plane and one in the inner leg plane (A01 p.80 §13 "deux sur chaque face").
   const archMain: THREE.BufferGeometry[] = [];
   const archWeb: THREE.BufferGeometry[] = [];
   const archTopY = FIRST_EIFFEL_DECK - .12;
   const archSpan = 37 * EIFFEL_METERS;
   const archSpringY = 4.5 * EIFFEL_METERS;
-  const archPlaneZ = (y: number) => legCenter(y) + legHalfWidth(y) * .83;
+  const archPlaneZ = (y: number, side = 1) => legCenter(y) + side * legHalfWidth(y) * .83;
   for (let dir = 0; dir < 4; dir++) {
     const angle = (dir * Math.PI) / 2;
-    // Follow the exact outer-plane offset of the pier faces at y ≈ 0.9..1.37.
-    const zAtY = archPlaneZ;
-    const archPt = (t: number, rOff = 0): Point => {
-      const theta = Math.PI * (1 - t); // 0 -> left (-x), 1 -> right (+x)
-      const x = Math.cos(theta) * (archSpan - rOff);
-      const y = archSpringY + Math.sin(theta) * (archSpan - rOff);
-      const [rx, rz] = rotate([x, zAtY(y)], angle);
-      return [rx, y, rz];
-    };
-    const steps = 28;
-    for (let i = 0; i < steps; i++) {
-      const t0 = i / steps;
-      const t1 = (i + 1) / steps;
-      const p0 = archPt(t0, 0);
-      const p1 = archPt(t1, 0);
-      const q0 = archPt(t0, -.077);
-      const q1 = archPt(t1, -.077);
-      archMain.push(bar(p0, p1, 0.032, 0.048));
-      archMain.push(bar(q0, q1, 0.024, 0.04));
-      archWeb.push(bar(p0, q1, 0.013, 0.024));
-      // Vertical spandrel struts tying the arch crown & haunches directly up into the 1st-floor girder (no floating gap!).
-      if (i >= 2 && i <= steps - 2 && i % 2 === 0) {
-        const theta = Math.PI * (1 - t0);
-        const x = Math.cos(theta) * (archSpan + 0.075);
-        const yBot = archSpringY + Math.sin(theta) * (archSpan + 0.075);
-        if (yBot < archTopY - 0.03) {
-          const [topX, topZ] = rotate([x, zAtY(archTopY)], angle);
-          archWeb.push(bar(q0, [topX, archTopY, topZ], 0.015, 0.026));
-          // Diagonal spandrel bracing to neighbor top node.
-          if (i < steps - 3) {
-            const thetaNext = Math.PI * (1 - (i + 2) / steps);
-            const xN = Math.cos(thetaNext) * (archSpan + 0.075);
-            const [topXN, topZN] = rotate([xN, zAtY(archTopY)], angle);
-            archWeb.push(bar(q0, [topXN, archTopY, topZN], 0.011, 0.018));
+    // One arc on the outer face plane, a mirrored arc on the inner face plane.
+    for (const side of [1, -1]) {
+      const zAtY = (y: number) => archPlaneZ(y, side);
+      const archPt = (t: number, rOff = 0): Point => {
+        const theta = Math.PI * (1 - t); // 0 -> left (-x), 1 -> right (+x)
+        const x = Math.cos(theta) * (archSpan - rOff);
+        const y = archSpringY + Math.sin(theta) * (archSpan - rOff);
+        const [rx, rz] = rotate([x, zAtY(y)], angle);
+        return [rx, y, rz];
+      };
+      const steps = 28;
+      for (let i = 0; i < steps; i++) {
+        const t0 = i / steps;
+        const t1 = (i + 1) / steps;
+        const p0 = archPt(t0, 0);
+        const p1 = archPt(t1, 0);
+        const q0 = archPt(t0, -.077);
+        const q1 = archPt(t1, -.077);
+        archMain.push(bar(p0, p1, 0.032, 0.048));
+        archMain.push(bar(q0, q1, 0.024, 0.04));
+        // 装饰带本身是连续扇形花纹格：用径向分隔条夹在双拱弦之间，
+        // 不再让连续折线腹杆切穿牛眼花饰（crop-2017-first-deck-arch）。
+        if (i % 2 === 0) archWeb.push(bar(p0, q0, 0.010, 0.018));
+        // Vertical spandrel struts tying the arch crown & haunches directly up into the 1st-floor girder (no floating gap!).
+        if (i >= 2 && i <= steps - 2 && i % 2 === 0) {
+          const theta = Math.PI * (1 - t0);
+          const x = Math.cos(theta) * (archSpan + 0.075);
+          const yBot = archSpringY + Math.sin(theta) * (archSpan + 0.075);
+          if (yBot < archTopY - 0.03) {
+            const [topX, topZ] = rotate([x, zAtY(archTopY)], angle);
+            archWeb.push(bar(q0, [topX, archTopY, topZ], 0.015, 0.026));
+            // Diagonal spandrel bracing to neighbor top node.
+            if (i < steps - 3) {
+              const thetaNext = Math.PI * (1 - (i + 2) / steps);
+              const xN = Math.cos(thetaNext) * (archSpan + 0.075);
+              const [topXN, topZN] = rotate([xN, zAtY(archTopY)], angle);
+              archWeb.push(bar(q0, [topXN, archTopY, topZN], 0.011, 0.018));
+              // 反向次斜杆与前一根构成完整 X，填满实景中第二层密格拱肩。
+              const pNext = archPt((i + 2) / steps, 0);
+              archWeb.push(bar(pNext, [topX, archTopY, topZ], 0.010, 0.017));
+            }
           }
         }
       }
-    }
-    for (const t of [0, 1]) {
-      const end = archPt(t, -.077);
-      const [x, z] = rotate([(t === 0 ? -1 : 1) * (legCenter(archSpringY) - legHalfWidth(archSpringY)), zAtY(archSpringY)], angle);
-      archMain.push(bar(end, [x, archSpringY, z], .042));
+      for (const t of [0, 1]) {
+        const end = archPt(t, -.077);
+        const [x, z] = rotate([(t === 0 ? -1 : 1) * (legCenter(archSpringY) - legHalfWidth(archSpringY)), zAtY(archSpringY)], angle);
+        archMain.push(bar(end, [x, archSpringY, z], .042));
+      }
     }
   }
   const archChords = namedBatch('c03-arch-chords', iron, archMain, 'facade', [0, .42, 0]);
-  if (archChords) archChords.userData = { arches: 4, spanMetres: 74, springMetres: 4.5 };
+  if (archChords) archChords.userData = { arches: 8, perFace: 2, planes: ['outer', 'inner'], spanMetres: 74, springMetres: 4.5 };
   namedBatch('c03-arch-webs-and-spandrels', latticeIron, archWeb, 'facade', [0, .42, 0]);
 
   // 实景（2017 年特罗卡德罗近照）上，拱背与一层檐壁之间还有一排沿弧线排列的
   // 圆形“牛眼”开口；旧模型只有竖向/斜向腹杆，没有这排可辨认的圆孔花饰。
   {
     const archOculi: THREE.BufferGeometry[] = [];
-    const oculiPerArch = 13;
+    const oculiPerArch = 14;
     for (let dir = 0; dir < 4; dir++) {
       const angle = (dir * Math.PI) / 2;
       for (let i = 0; i < oculiPerArch; i++) {
-        const theta = THREE.MathUtils.degToRad(20 + (140 * i) / (oculiPerArch - 1));
-        const radius = archSpan + .052;
+        // 圆环落入内外拱弦之间（中径 = archSpan - .077 / 2），每个径向格一枚；
+        // 旧位置在外弦之外悬空约 0.56 m。
+        const theta = Math.PI * (1 - (2 * i + 1) / (2 * oculiPerArch));
+        const radius = archSpan - .0385;
         const x = Math.cos(theta) * radius;
         const y = archSpringY + Math.sin(theta) * radius;
         archOculi.push(new THREE.TorusGeometry(.019, .0038, 6, 14)
-          .translate(x, y, archPlaneZ(y)).rotateY(angle));
+          .translate(x, y, archPlaneZ(y, 1)).rotateY(angle));
       }
     }
     const oculi = namedBatch('c03-arch-oculi', darkIron, archOculi, 'facade', [0, .42, 0]);
@@ -262,7 +301,7 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
   {
     const y1 = FIRST_EIFFEL_DECK;
     const size1 = 70.69 * EIFFEL_METERS;
-    const aperture = 33.8 * EIFFEL_METERS;
+    const aperture = 29.0 * EIFFEL_METERS;
     const ringSlab = (outerW: number, innerW: number, yBot: number, thickness: number) => {
       const ho = outerW / 2;
       const hi = innerW / 2;
@@ -357,7 +396,10 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
   // Both public decks are readable separately at the second floor.
   {
     const y2 = SECOND_EIFFEL_DECK;
-    const size2 = 40.96 * EIFFEL_METERS;
+    const size2 = 37.90 * EIFFEL_METERS;
+    const gallery2 = 36.80 * EIFFEL_METERS;
+    const galleryRail = gallery2 * .5 - .003;
+    const gallerySpan = gallery2 - .12 * EIFFEL_METERS;
     const struct2: THREE.BufferGeometry[] = [
       box(size2, .034, size2, 0, y2 - .017, 0),
       box(size2 * .82, .025, size2 * .82, 0, y2 - .102, 0),
@@ -369,39 +411,50 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
     const consoles2: THREE.BufferGeometry[] = [];
     const cornerFlare2: THREE.BufferGeometry[] = [];
     const balustradeX2: THREE.BufferGeometry[] = [];
+    const balustradeUpper2: THREE.BufferGeometry[] = [];
     for (let side = 0; side < 4; side++) {
       const a = (side * Math.PI) / 2;
       const bays = 10;
       for (let b = 0; b < bays; b++) {
         const x = ((b + 0.5 - bays / 2) * size2) / bays;
+        const braceX = ((b + 0.5 - bays / 2) * gallery2) / bays;
         glass2.push(box((size2 / bays) * .78, .114, .018, x * .82, y2 + .066, size2 * .369).rotateY(a));
-        detail2.push(box(.012, .058, .012, x, y2 + .029, size2 * .496).rotateY(a));
+        detail2.push(box(.012, .058, .012, x, y2 + .029, size2 * .5 - .006).rotateY(a));
         detail2.push(box(.011, .052, .011, x * .93, y2 + .191, size2 * .461).rotateY(a));
-        detail2.push(bar([x, y2 - .105, size2 * .400],
-          [x + size2 / (2 * bays), y2 - .033, size2 * .477], .011).rotateY(a));
+        detail2.push(bar([braceX, y2 - .105, size2 * .400],
+          [braceX + gallery2 / (2 * bays), y2 - .033, size2 * .477], .011).rotateY(a));
       }
-      detail2.push(box(size2 * .992, .013, .018, 0, y2 + .060, size2 * .496).rotateY(a));
+      detail2.push(box(size2 * .992, .013, .018, 0, y2 + .060, size2 * .5 - .009).rotateY(a));
       detail2.push(box(size2 * .922, .012, .018, 0, y2 + .217, size2 * .461).rotateY(a));
 
       // 二层平台下的深檐壁（2017/2025 实景）：外挑约 40.96 m，由上下压条、壁板与
       // 每面 16 个竖向托架组成；旧模型只有一块光板。
       frieze2.push(
         box(size2 * .988, .086, .012, 0, y2 - .069, size2 * .490).rotateY(a),
-        box(size2 * .998, .010, .026, 0, y2 - .115, size2 * .492).rotateY(a),
-        box(size2 * .998, .010, .026, 0, y2 - .021, size2 * .492).rotateY(a),
+        box(size2 * .998, .010, .026, 0, y2 - .115, size2 * .5 - .013).rotateY(a),
+        box(size2 * .998, .010, .026, 0, y2 - .021, size2 * .5 - .013).rotateY(a),
       );
       for (let c = 0; c < 16; c++) {
         const x = ((c + .5) / 16 - .5) * size2 * .985;
-        consoles2.push(box(.018, .086, .020, x, y2 - .069, size2 * .499).rotateY(a));
+        consoles2.push(box(.018, .086, .020, x, y2 - .069, size2 * .5 - .010).rotateY(a));
       }
       // 栏板下半段的 X 形格纹（2025 年实景近照清晰可见）。
       for (let b = 0; b < bays; b++) {
-        const x0 = ((b - bays / 2) * size2) / bays;
-        const x1 = ((b + 1 - bays / 2) * size2) / bays;
+        const x0 = ((b - bays / 2) * gallerySpan) / bays;
+        const x1 = ((b + 1 - bays / 2) * gallerySpan) / bays;
         balustradeX2.push(
-          bar([x0, y2 + .008, size2 * .492], [x1, y2 + .058, size2 * .492], .006),
-          bar([x1, y2 + .008, size2 * .492], [x0, y2 + .058, size2 * .492], .006),
+          bar([x0, y2 + .008, galleryRail], [x1, y2 + .058, galleryRail], .006).rotateY(a),
+          bar([x1, y2 + .008, galleryRail], [x0, y2 + .058, galleryRail], .006).rotateY(a),
         );
+        // X 格以上是密竖杆防护网直到顶扶手（second-floor-2010 / 2025-second-003）；
+        // 旧模型在 y2+.058 至顶部扶手之间完全空透，只悬着一根光扶手。
+        for (let r = 0; r < 6; r++) {
+          const px = ((b + (r + .5) / 6 - bays / 2) * gallery2) / bays;
+          balustradeUpper2.push(box(.0046, .153, .0046, px, y2 + .1365, galleryRail).rotateY(a));
+        }
+      }
+      for (const y of [y2 + .130, y2 + .175]) {
+        balustradeUpper2.push(box(size2 * .93, .005, .007, 0, y, galleryRail).rotateY(a));
       }
     }
     // 四角逐级内收的扇形贴角托架，把外挑檐壁过渡回塔身。
@@ -426,6 +479,8 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
     if (cornerPart) cornerPart.userData = { corners: 4, tiers: 5 };
     const balustradeXPart = namedBatch('c05-balustrade-x-lattice', latticeIron, balustradeX2, 'facade', [0, 1.05, 0]);
     if (balustradeXPart) balustradeXPart.userData = { sides: 4, baysPerSide: 10 };
+    const balustradeUpperPart = namedBatch('c05-balustrade-upper-balusters', latticeIron, balustradeUpper2, 'facade', [0, 1.05, 0]);
+    if (balustradeUpperPart) balustradeUpperPart.userData = { sides: 4, balustersPerSide: 60, midRailsPerSide: 2 };
   }
 
   // 二层正下方的“合拢带”：实景为上部 6 个粗大 X 面板，下面一条细密菱格带，
@@ -519,26 +574,28 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
     box(serviceSize - .055, .032, serviceSize - .069, 0, SERVICE_EIFFEL_DECK + .014, 0),
   ], 'facade', [0, 1.53, 0]);
 
-  const summitSize = 18.65 * EIFFEL_METERS;
+  const summitSize = 16.50 * EIFFEL_METERS;
+  const summitColumnHalf = 5.00 * EIFFEL_METERS; // four columns enclose a 10.00 m square
   const s = SUMMIT_EIFFEL_DECK;
+  const summitRailZ = summitSize * .5 - .0045; // keep guard rails inside the 16.50 m deck edge
   const summitIron: THREE.BufferGeometry[] = [
     box(summitSize, .030, summitSize, 0, s - .015, 0),
     box(summitSize, .021, summitSize, 0, s + .075, 0),
     box(.33, .039, .33, 0, s + .236, 0),
   ];
   for (const [x, z] of corners) {
-    summitIron.push(box(.017, .15, .019, x * .134, s + .154, z * .134));
+    summitIron.push(box(.017, .15, .019, x * summitColumnHalf, s + .154, z * summitColumnHalf));
   }
   const summitGlass: THREE.BufferGeometry[] = [];
   for (let side = 0; side < 4; side++) {
     const a = (side * Math.PI) / 2;
-    summitIron.push(box(summitSize, .007, .009, 0, s + .119, summitSize * .491).rotateY(a));
+    summitIron.push(box(summitSize, .007, .009, 0, s + .119, summitRailZ).rotateY(a));
     summitIron.push(box(.32, .010, .013, 0, s + .191, .16).rotateY(a));
     for (let i = -4; i <= 4; i++) {
       const x = i * .038;
       summitGlass.push(box(.034, .061, .009, x, s + .033, .172).rotateY(a));
       summitIron.push(box(.006, .073, .012, x + .018, s + .035, .172).rotateY(a));
-      summitIron.push(box(.005, .046, .007, x * 1.31, s + .097, summitSize * .491).rotateY(a));
+      summitIron.push(box(.005, .046, .007, x * 1.28, s + .097, summitRailZ).rotateY(a));
       if (Math.abs(i) < 4) {
         summitGlass.push(box(.032, .119, .009, x, s + .150, .135).rotateY(a));
         summitIron.push(box(.006, .124, .01, x + .016, s + .15, .136).rotateY(a));

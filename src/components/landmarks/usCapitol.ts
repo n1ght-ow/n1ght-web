@@ -93,6 +93,7 @@ function addPedimentPortico(
   trimOut: Batch,
   stepsOut: Batch,
   stepCount = 16,
+  coupledPairs = false,
 ) {
   const zBack = zFront - dirZ * depth;
   const colY0 = yBase + 0.28;
@@ -104,9 +105,20 @@ function addPedimentPortico(
   // Full-width front colonnade (the AOC east front actually carries ~16/17 columns across the
   // whole block front, not just under the pediment) + deep return columns at both ends.
   const frontSpan = colonnadeWidth - 0.20;
-  for (let i = 0; i < colCount; i++) {
-    const x = cx - frontSpan / 2 + (i / (colCount - 1)) * frontSpan;
-    addCorinthianColumn(x, colY0, entablatureY - 0.11, zFront - dirZ * 0.08, colR, trimOut);
+  if (coupledPairs) {
+    // West Front: Roose's Companion and Guide to Washington (1880s) describes the recessed
+    // central portico as a 100 ft colonnade of ten columns, "eight of which are coupled".
+    // Four doubled columns sit at the two ends + two inner bays, with two single columns between.
+    const coupledLayout = [0, 0.065, 0.19, 0.36, 0.425, 0.575, 0.64, 0.81, 0.935, 1];
+    for (let i = 0; i < coupledLayout.length; i++) {
+      const x = cx - frontSpan / 2 + coupledLayout[i] * frontSpan;
+      addCorinthianColumn(x, colY0, entablatureY - 0.11, zFront - dirZ * 0.08, colR, trimOut);
+    }
+  } else {
+    for (let i = 0; i < colCount; i++) {
+      const x = cx - frontSpan / 2 + (i / (colCount - 1)) * frontSpan;
+      addCorinthianColumn(x, colY0, entablatureY - 0.11, zFront - dirZ * 0.08, colR, trimOut);
+    }
   }
   for (const sx of [-1, 1]) {
     const rx = cx + sx * (colonnadeWidth / 2 - 0.10);
@@ -460,17 +472,18 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
     cols: number;
     rise: number;
     lift: Point;
+    coupledPairs?: boolean;
   }> = [
     { key: 'east-center', cx: 0, zFront: centralD / 2 + 0.48, dirZ: 1, colonnadeWidth: 2.13, pedimentWidth: 1.065, depth: 0.48, cols: 16, rise: 0.34, lift: [0, 0.35, 0.32] },
     { key: 'east-wing-north', cx: -wingCenterX, zFront: wingD / 2 + 0.46, dirZ: 1, colonnadeWidth: wingW - 0.14, pedimentWidth: 1.10, depth: 0.46, cols: 17, rise: 0.32, lift: [-0.35, 0.32, 0.32] },
     { key: 'east-wing-south', cx: wingCenterX, zFront: wingD / 2 + 0.46, dirZ: 1, colonnadeWidth: wingW - 0.14, pedimentWidth: 1.10, depth: 0.46, cols: 17, rise: 0.32, lift: [0.35, 0.32, 0.32] },
-    { key: 'west-center', cx: 0, zFront: -centralD / 2 - 0.68, dirZ: -1, colonnadeWidth: 1.38, pedimentWidth: 1.10, depth: 0.34, cols: 6, rise: 0.28, lift: [0, 0.35, -0.32] },
+    { key: 'west-center', cx: 0, zFront: -centralD / 2 - 0.68, dirZ: -1, colonnadeWidth: 1.38, pedimentWidth: 1.10, depth: 0.34, cols: 10, rise: 0.28, lift: [0, 0.35, -0.32], coupledPairs: true },
   ];
   for (const p of porticoes) {
     const pMarble: Batch = [];
     const pTrim: Batch = [];
     const pSteps: Batch = [];
-    addPedimentPortico(p.cx, PLAZA_Y, corniceY, p.zFront, p.dirZ, p.colonnadeWidth, p.pedimentWidth, p.depth, p.cols, p.rise, pMarble, pTrim, pSteps);
+    addPedimentPortico(p.cx, PLAZA_Y, corniceY, p.zFront, p.dirZ, p.colonnadeWidth, p.pedimentWidth, p.depth, p.cols, p.rise, pMarble, pTrim, pSteps, 16, p.coupledPairs === true);
     const bodyMesh = add(`c04-${p.key}-portico-body`, pMarble, marble, 'facade', p.lift);
     const orderMesh = add(`c04-${p.key}-portico-order`, pTrim, marble, 'facade', p.lift);
     const stepMesh = add(`c04-${p.key}-portico-steps`, pSteps, graniteBase, 'foundation', [p.lift[0], -0.10, p.lift[2]]);
@@ -479,6 +492,7 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
       orderMesh.userData.colonnadeWidth = p.colonnadeWidth;
       orderMesh.userData.pedimentWidth = p.pedimentWidth;
       orderMesh.userData.cornerReturnColumns = 4;
+      if (p.coupledPairs) orderMesh.userData.coupledPairCount = 4;
     }
     if (bodyMesh) {
       bodyMesh.userData.pedimented = true;
@@ -530,8 +544,12 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
   const cupolaRibs: Batch = [];
   const tholosParts: Batch = [];
 
+  // The drum rests on a stepped circular cast-iron plinth concentric with the peristyle.
+  // (East front / dome photographs show concentric rings around the drum, no square podium.)
+  // Outer radius stays inside the central-block depth (z ±0.96) so the ring never overhangs.
   drumParts.push(
-    box(domeR * 2.15, 0.16, domeR * 2.15, 0, domeBaseY + 0.08, 0),
+    cylinder(domeR * 1.055, domeR * 1.045, 0.09, 0, domeBaseY, 0, 48),
+    cylinder(domeR * 1.038, domeR * 1.024, 0.10, 0, domeBaseY + 0.06, 0, 48),
     cylinder(domeR * 1.05, domeR * 1.02, 0.14, 0, domeBaseY + 0.14, 0, 48),
   );
 
@@ -632,7 +650,8 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
     pushRadialArchedWindow(cupolaGlazing, ocA, ocR - 0.006, ocY - 0.040, 0.046, 0.034, 0.024);
   }
 
-  // Tholos Lantern (12 Corinthian columns + 12 windows + balustrade + cupola cap + Statue of Freedom)
+  // Tholos Lantern (12 Corinthian columns + 12 windows + balustrade) and the dark cast-iron
+  // crown above it (bell-shaped cap + acanthus pedestal + globe + Statue of Freedom).
   const tholosY0 = cupY0 + cupH - 0.02;
   const tholosH = 0.27;
   const tholosR = domeR * 0.23;
@@ -640,13 +659,6 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
     cylinder(tholosR * 1.22, tholosR * 1.15, 0.045, 0, tholosY0, 0, 24),
     cylinder(tholosR * 0.68, tholosR * 0.68, tholosH, 0, tholosY0 + 0.04, 0, 20),
     cylinder(tholosR * 1.14, tholosR * 1.18, 0.042, 0, tholosY0 + tholosH + 0.03, 0, 24),
-    lathe(
-      [[tholosR * 1.06, 0], [tholosR * 0.86, 0.06], [tholosR * 0.45, 0.11], [tholosR * 0.28, 0.14]],
-      0,
-      tholosY0 + tholosH + 0.07,
-      0,
-      24,
-    ),
   );
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
@@ -656,22 +668,99 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
     pushRadialArchedWindow(tholosGlazing, wa, tholosR * 0.70, tholosY0 + 0.095, 0.034, 0.110, 0.016);
   }
 
-  // Statue of Freedom Pedestal & Sculpted Bronze Statue of Freedom (crested helmet, draped cloak, shield & sword)
+  // The lantern's bell cap, ribs and pedestal are dark iron/bronze in the AOC dome photograph:
+  // the white Corinthian colonnade stops at the entablature, above which the silhouette turns
+  // dark. Cap runs y 3.632..3.727, a waisted pedestal 3.727..3.769 and the globe tops out at
+  // the statue's feet (statueBaseY = 3.7947) so the 5.94 m bronze figure is fully 5.94 m tall.
+  // (Keim's Illustrated Guide 1880s: "top of the lantern" + 19.5 ft statue = 288 ft.)
+  const lanternCapY = tholosY0 + tholosH + 0.042;
+  const lanternCrown: Batch = [];
+  const lanternCapProfile: Plan[] = [
+    [tholosR * 1.06, 0],
+    [tholosR * 0.86, 0.038],
+    [tholosR * 0.45, 0.070],
+    [tholosR * 0.30, 0.095],
+  ];
+  lanternCrown.push(lathe(lanternCapProfile, 0, lanternCapY, 0, 24));
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    for (let s = 0; s < lanternCapProfile.length - 1; s++) {
+      const [r0, h0] = lanternCapProfile[s];
+      const [r1, h1] = lanternCapProfile[s + 1];
+      lanternCrown.push(
+        bar(
+          [Math.cos(a) * (r0 + 0.003), lanternCapY + h0, Math.sin(a) * (r0 + 0.003)],
+          [Math.cos(a) * (r1 + 0.003), lanternCapY + h1, Math.sin(a) * (r1 + 0.003)],
+          0.007,
+          0.007,
+        ),
+      );
+    }
+  }
   const statueH = 5.94 * UNIT;
   const statueBaseY = domeTopY - statueH;
-  const pedStartY = tholosY0 + tholosH + 0.20;
-  tholosParts.push(
-    cylinder(0.072, 0.058, Math.max(0.08, statueBaseY - pedStartY), 0, pedStartY, 0, 16),
-    sphere(0.054, 0, statueBaseY - 0.02, 0, 12, 8),
+  const pedBottomY = lanternCapY + 0.095;
+  lanternCrown.push(
+    lathe(
+      [[0.080, 0], [0.074, 0.012], [0.050, 0.031], [0.038, 0.039], [0.016, 0.043]],
+      0,
+      pedBottomY - 0.001,
+      0,
+      16,
+    ),
   );
+  const globeR = Math.max(0.01, (statueBaseY - (pedBottomY + 0.030)) / 2);
+  const globeY = statueBaseY - globeR;
+  lanternCrown.push(
+    sphere(globeR, 0, globeY, 0, 14, 10),
+    new THREE.TorusGeometry(globeR + 0.0015, 0.0035, 5, 20)
+      .rotateX(Math.PI / 2)
+      .translate(0, globeY, 0),
+  );
+
+  // Sculpted bronze Statue of Freedom: draped robe, shoulders, arms, crested eagle helmet,
+  // sheathed sword in the right hand and the striped US shield on the left.
+  const sy = (v: number) => statueBaseY + statueH * v;
   const statueParts: Batch = [
-    cylinder(0.038, 0.025, statueH * 0.52, 0, statueBaseY, 0, 12), // Draped robes
-    cylinder(0.030, 0.022, statueH * 0.28, 0, statueBaseY + statueH * 0.50, 0, 12), // Torso
-    // Outstretched left shield & right resting sword
-    box(0.014, statueH * 0.26, 0.032, -0.036, statueBaseY + statueH * 0.34, 0.012),
-    bar([0.026, statueBaseY + statueH * 0.56, 0.01], [0.036, statueBaseY + 0.02, 0.02], 0.008, 0.008),
-    sphere(0.020, 0, statueBaseY + statueH * 0.82, 0, 10, 8), // Head
-    cylinder(0.007, 0.024, statueH * 0.16, 0, statueBaseY + statueH * 0.84, 0, 8), // Crested eagle helmet reaching domeTopY
+    // Full-length drapery: widest at the falling hem, columnar through the body, narrowing to
+    // the shoulders and neck. (No separate shoulder lathe: one continuous silhouette.)
+    lathe(
+      [
+        [0.030, 0], [0.045, 0.05], [0.047, 0.16], [0.043, 0.30], [0.038, 0.46],
+        [0.039, 0.58], [0.033, 0.70], [0.026, 0.78], [0.022, 0.80], [0.030, 0.818],
+        [0.024, 0.840], [0.012, 0.852],
+      ].map(([r, h]) => [r, h * statueH] as Plan),
+      0,
+      statueBaseY,
+      0,
+      14,
+    ),
+    sphere(0.0165, 0, sy(0.878), 0, 12, 9), // head
+    // Helmet dome + tapering eagle-feather crest (crest cylinder reaches exactly 1.0 H).
+    lathe(
+      [[0.0185, 0.865], [0.020, 0.895], [0.016, 0.915], [0.006, 0.928]].map(([r, h]) => [r, h * statueH] as Plan),
+      0,
+      statueBaseY,
+      0,
+      12,
+    ),
+    cylinder(0.010, 0.004, statueH * 0.07, 0, sy(0.93), -0.012, 8),
+    sphere(0.006, 0, sy(0.978), -0.018, 8, 6), // eagle head at the crest
+    // Arms hanging at the sides.
+    bar([-0.030, sy(0.805), 0.002], [-0.047, sy(0.56), 0.016], 0.015, 0.016),
+    bar([0.030, sy(0.805), 0.002], [0.047, sy(0.56), 0.016], 0.015, 0.016),
+    sphere(0.011, -0.048, sy(0.555), 0.017, 8, 6),
+    sphere(0.011, 0.048, sy(0.555), 0.017, 8, 6),
+    // US shield (flat disc with raised rim) on the left.
+    new THREE.CylinderGeometry(0.036, 0.036, 0.011, 16)
+      .rotateZ(Math.PI / 2)
+      .translate(-0.058, sy(0.47), 0.021),
+    new THREE.TorusGeometry(0.036, 0.004, 5, 18)
+      .rotateY(Math.PI / 2)
+      .translate(-0.064, sy(0.47), 0.021),
+    // Sheathed sword held upright/down in the right hand.
+    bar([0.047, sy(0.56), 0.018], [0.057, sy(0.06), 0.030], 0.008, 0.009),
+    bar([0.047, sy(0.56), 0.018], [0.040, sy(0.62), 0.014], 0.009, 0.010),
   ];
 
   const drumMesh = add('c07-dome-drum-and-attic', drumParts, domeIron, 'crown', [0, 1.05, 0]);
@@ -698,6 +787,8 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
   if (ribsMesh) ribsMesh.userData.ribCount = 36;
   const tholosMesh = add('c09-tholos-lantern-12-columns', tholosParts, domeIron, 'crown', [0, 1.85, 0]);
   if (tholosMesh) tholosMesh.userData.columnCount = 12;
+  const lanternCrownMesh = add('c09-lantern-cap-and-pedestal', lanternCrown, bronze, 'crown', [0, 1.98, 0], 'accent');
+  if (lanternCrownMesh) lanternCrownMesh.userData.lanternCapRibCount = 12;
   const tholosWinMesh = add('c09-tholos-12-windows', tholosGlazing, glass, 'crown', [0, 1.87, 0], 'glazing');
   if (tholosWinMesh) tholosWinMesh.userData.windowCount = 12;
   add('c10-statue-of-freedom', statueParts, bronze, 'crown', [0, 2.15, 0], 'accent');

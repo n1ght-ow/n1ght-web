@@ -274,27 +274,23 @@ test('Sydney highest shell reaches 65 metres above the harbour datum', (t) => {
     'the concert hall high shell is the highest point of the building');
 });
 
-test('Sydney concourse soffit carries 23 beams at 1.83 metre centres', (t) => {
+test('Sydney monumental stair is continuous with no concourse soffit', (t) => {
   const model = buildArchitectureModel('sydney-opera');
   t.after(() => model.dispose());
-  const soffit = mesh(model, 'podium:concourse-soffit');
-  const positions = soffit.geometry.getAttribute('position');
-  assert.equal(positions.count, 23 * 24, 'the bar batch holds 23 transverse folded-plate beams');
-  assert.equal(positions.count % 24, 0);
-  const xs = new Set<number>();
-  for (let i = 0; i < positions.count; i++) xs.add(Math.round(positions.getX(i) * 1e4) / 1e4);
-  const ordered = [...xs].sort((a, b) => a - b);
-  assert.equal(ordered.length, 46, 'every beam adds two x columns');
-  const centres: number[] = [];
-  for (let i = 0; i < ordered.length; i += 2) centres.push((ordered[i] + ordered[i + 1]) / 2);
-  for (let i = 1; i < centres.length; i++) {
-    assert.ok(Math.abs((centres[i] - centres[i - 1]) * 22 - 1.83) < .01,
-      'beam centres follow the documented 1.83 m rhythm');
+  for (const name of ['podium:concourse-soffit', 'podium:lower-entry-glazing',
+    'podium:lower-entry-frames', 'podium:lower-entry-recess', 'podium:concourse-edge-rails']) {
+    assert.equal(model.root.getObjectByName(name), undefined,
+      `${name} is not supported by the 2017 CMP evidence and must be removed`);
   }
-  const bounds = new THREE.Box3().setFromObject(soffit);
-  const landing = new THREE.Box3().setFromObject(mesh(model, 'podium:monumental-stair-treads'));
-  assert.ok(bounds.max.y < landing.max.y && bounds.min.y > landing.min.y,
-    'the folded soffit hangs under the stair landing');
+  const stairs = mesh(model, 'podium:monumental-stair-treads');
+  const ray = new THREE.Raycaster();
+  const bounds = new THREE.Box3().setFromObject(stairs);
+  for (const x of [bounds.min.x + .2, (bounds.min.x + bounds.max.x) / 2, bounds.max.x - .2]) {
+    for (const z of [bounds.min.z + .1, (bounds.min.z + bounds.max.z) / 2, bounds.max.z - .1]) {
+      ray.set(new THREE.Vector3(x, 1, z), new THREE.Vector3(0, -1, 0));
+      assert.ok(ray.intersectObject(stairs, false)[0], `the full-width flight has a gap at x=${x}, z=${z}`);
+    }
+  }
 });
 
 test('Sydney Bennelong restaurant is the low south-western two-shell pair', (t) => {
@@ -351,37 +347,30 @@ test('Sydney monumental stair has a full-width half-flight landing', (t) => {
     ray.set(new THREE.Vector3(x, 1, midZ), new THREE.Vector3(0, -1, 0));
     const hit = ray.intersectObject(stairs, false)[0];
     assert.ok(hit && Math.abs(hit.point.y - landingY) < .001,
-      'the landing is one continuous platform across the whole 100 m stair');
+      'the landing is one continuous platform across the whole 86 m stair');
   }
   assert.ok(landingY > bounds.min.y + .1 && landingY < bounds.max.y - .1,
     'the landing sits between the forecourt and the podium');
 });
 
-test('Sydney adds bronze handrails along the inner edges of the concourse opening', (t) => {
+test('Sydney monumental stair bronze rails stay only at its two outer edges', (t) => {
   const model = buildArchitectureModel('sydney-opera');
   t.after(() => model.dispose());
-  const inner = mesh(model, 'podium:concourse-edge-rails');
   const outer = mesh(model, 'podium:bronze-edge-rails');
-  assert.equal(inner.userData.railLines, 2);
-  assert.equal(inner.material, outer.material, 'inner rails use the same bronze as the outer handrails');
-  assert.equal((inner.material as THREE.MeshStandardMaterial).userData.pbrSurface, 'bronze');
-  assert.equal(inner.geometry.getAttribute('position').count, outer.geometry.getAttribute('position').count,
-    'the two inner lines mirror the two outer rail lines');
-  const bounds = new THREE.Box3().setFromObject(inner);
-  const outerBounds = new THREE.Box3().setFromObject(outer);
+  assert.equal(model.root.getObjectByName('podium:concourse-edge-rails'), undefined,
+    'the post-1973 cross rails were removed; no inner rails remain');
+  assert.equal((outer.material as THREE.MeshStandardMaterial).userData.pbrSurface, 'bronze');
   const stairs = new THREE.Box3().setFromObject(mesh(model, 'podium:monumental-stair-treads'));
-  const axis = (stairs.min.x + stairs.max.x) / 2;
-  assert.ok(bounds.min.x > outerBounds.min.x + .5 && bounds.max.x < outerBounds.max.x - .5,
-    'inner rails are separate from the outer stair edges');
-  assert.ok(Math.abs((bounds.min.x + bounds.max.x) / 2 - axis) < .002, 'inner rails mirror about the stair axis');
-  assert.ok(bounds.min.x < axis && bounds.max.x > axis);
-  assert.ok(Math.abs(bounds.min.z - outerBounds.min.z) < .001 && Math.abs(bounds.max.z - outerBounds.max.z) < .001,
-    'inner handrails follow the full height of the stair flights');
-  const minY = bounds.min.y;
-  const maxY = bounds.max.y;
-  assert.ok(maxY - minY > .3, 'inner rails climb from the forecourt to the podium top');
-  // The rails end above and below the stair profile, never floating off the treads.
-  assert.ok(minY > stairs.min.y && maxY < stairs.max.y + .08);
+  const positions = outer.geometry.getAttribute('position');
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i);
+    assert.ok(x < stairs.min.x + .3 || x > stairs.max.x - .3,
+      'bronze rails stay at the east and west edges, not across the full-width flight');
+  }
+  const bounds = new THREE.Box3().setFromObject(outer);
+  assert.ok(bounds.min.y < stairs.min.y + .05 && bounds.max.y > stairs.max.y - .08,
+    'outer rails climb from the forecourt to the podium top');
+  assert.ok(bounds.min.y >= stairs.min.y && bounds.max.y <= stairs.max.y);
 });
 
 test('Sydney podium builds up from harbour water to seawall, wall core and terrace deck', (t) => {

@@ -10,6 +10,17 @@ const front = Math.PI / 2;
 const center = -.45;
 const floor = .065;
 
+// A01 (Porto 2007) p.8: the roof slab top sits at 25.25 m and is 20 cm thick;
+// its central 3.1 m oculus is covered by a 4 cm spherical shell of 6.15 m inner radius.
+const roofTop = grade + 25.25 / 12;
+const roofThickness = .20 / 12;
+const oculusRadius = 3.1 / 2 / 12;
+const shellInner = 6.15 / 12;
+const shellThickness = .04 / 12;
+const shellCentreY = roofTop - Math.sqrt(shellInner ** 2 - oculusRadius ** 2);
+const shellTopY = shellCentreY + shellInner + shellThickness;
+const glazingTopT = .8318; // section t whose top edge meets roofTop (25.25 m)
+
 // Elevations and radii use 12 metres per model unit. Intermediate sections follow the reference silhouette.
 const section = [
   [0, 2.50, .079, .135], [.22, 2.20, .131, .139], [.54, 1.77, .175, .166],
@@ -50,7 +61,10 @@ function rib(angle: number) {
     const reach = interpolate(t, 2);
     const depth = interpolate(t, 3);
     for (const [r, side] of [[outer, -.52], [outer, .52], [outer - depth, 0]]) {
-      const [x, height, z] = position(r, slab + y, angle);
+      // The rib foot lands on the lower tension ring at pool level, ~0.28 m below
+      // the plaza; the lowest ring was previously left hovering above the ring.
+      const yFoot = index === 0 ? slab + y - .023 : slab + y;
+      const [x, height, z] = position(r, yFoot, angle);
       points.push(x - Math.sin(angle) * side * reach, height, z + Math.cos(angle) * side * reach);
     }
     if (index === sectionCount) continue;
@@ -134,8 +148,17 @@ export function buildBrasiliaCathedral(ctx: ArchitectureBuilderContext) {
     box(.25, .026, .19, center, .284, 2.46),
   ], 'structure', [.0, .26, 0]);
   add('c04-concealed-compression-ring', ringConcrete, [ring(.283, .362, slab + 1.663, .118)], 'structure', roofLift);
-  add('c08-top-oculus-rim-and-cover', concrete, [ring(.174, .638, slab + 1.998, .053)], 'crown', fittingLift);
-  add('c08-top-oculus-glazing', lightGlass[1], [cylinder(.177, .177, .022, center, slab + 2.023, 0, 40)], 'crown', fittingLift, 'glazing');
+  add('c08-top-oculus-rim-and-cover', concrete, [ring(oculusRadius, .638, roofTop - roofThickness, roofThickness)], 'crown', fittingLift);
+  const capProfile: Plan[] = [];
+  for (let i = 0; i <= 12; i++) {
+    const r = oculusRadius * i / 12;
+    capProfile.push([r, shellCentreY + Math.sqrt(shellInner ** 2 - r ** 2)]);
+  }
+  for (let i = 12; i >= 0; i--) {
+    const r = oculusRadius * i / 12;
+    capProfile.push([r, shellCentreY + Math.sqrt((shellInner + shellThickness) ** 2 - r ** 2)]);
+  }
+  add('c08-top-oculus-glazing', lightGlass[1], [lathe(capProfile, center, 0, 0, 48)], 'crown', fittingLift, 'glazing');
 
   // Above the circular roof slab the 16 rib gaps open out into V-shaped lantern windows.
   // They are clearly glazed in the photographs (dark blue/black panes behind the white tips).
@@ -143,18 +166,34 @@ export function buildBrasiliaCathedral(ctx: ArchitectureBuilderContext) {
   for (let bay = 0; bay < pillarCount; bay++) {
     const angle = front + bay * sector;
     crownWindowBays.push(gridSurface(8, 12, (u, v) => {
-      const t = THREE.MathUtils.lerp(.79, .94, v);
+      const t = THREE.MathUtils.lerp(glazingTopT, .94, v);
       const { x: height, y: outer } = curve.getPoint(t);
       const part = t * (section.length - 1);
       const index = Math.min(section.length - 2, Math.floor(part));
       const reach = THREE.MathUtils.lerp(section[index][2], section[index + 1][2], part - index);
       const halfWidth = Math.asin(Math.min(.98, .52 * reach / outer));
-      const a = angle + sector / 2 + (u - .5) * (sector - 2 * halfWidth);
+      // The photography shows a narrow inverted triangle (wide at the header,
+      // tapering to a point on the roof rim) rather than a full-width band.
+      const taper = THREE.MathUtils.lerp(.10, .40, v);
+      const a = angle + sector / 2 + (u - .5) * (sector - 2 * halfWidth) * taper;
       return position(outer - .048, slab + height + .006, a);
     }));
   }
   const crownWindowMesh = add('c08-crown-lancet-glazing', crownGlass, crownWindowBays, 'crown', fittingLift, 'glazing');
   if (crownWindowMesh) crownWindowMesh.userData.crownWindowCount = pillarCount;
+  const crownLintels: THREE.BufferGeometry[] = [];
+  for (let bay = 0; bay < pillarCount; bay++) {
+    const angle = front + bay * sector + sector / 2;
+    const t = .945;
+    const { x: height, y: outer } = curve.getPoint(t);
+    const part = t * (section.length - 1);
+    const index = Math.min(section.length - 2, Math.floor(part));
+    const reach = THREE.MathUtils.lerp(section[index][2], section[index + 1][2], part - index);
+    const halfWidth = Math.asin(Math.min(.98, .52 * reach / outer));
+    crownLintels.push(bar(position(outer - .018, slab + height, angle - halfWidth * .96),
+      position(outer - .018, slab + height, angle + halfWidth * .96), .016, .034));
+  }
+  add('c08-crown-lintels', concrete, crownLintels, 'crown', fittingLift);
 
   const pitch = 13;
   const heightBands = 23;
@@ -162,7 +201,7 @@ export function buildBrasiliaCathedral(ctx: ArchitectureBuilderContext) {
   const outerSkin: THREE.BufferGeometry[] = [];
   const steel: THREE.BufferGeometry[] = [];
   const panelPoint = (angle: number, u: number, v: number, offset: number) => {
-    const sectionT = v * .79;
+    const sectionT = v * glazingTopT;
     const {x: height, y: radius} = curve.getPoint(sectionT);
     const a = angle + THREE.MathUtils.lerp(.016, sector - .016, u);
     return position(radius - .050 + offset, slab + height + .006, a);
@@ -170,6 +209,17 @@ export function buildBrasiliaCathedral(ctx: ArchitectureBuilderContext) {
   for (let bay = 0; bay < pillarCount; bay++) {
     const angle = front + bay * sector;
     outerSkin.push(gridSurface(9, 24, (u, v) => panelPoint(angle, u, v, .012)));
+    // A dark metal sill shoe carries the bottom edge of the coloured glass.
+    // Every reference shows this continuous dark band (~0.4 m) above the plaza.
+    const sillBand = gridSurface(10, 2, (u, v) => {
+      const t = THREE.MathUtils.lerp(.0005, .023, v);
+      const { x: height, y: radius } = curve.getPoint(t);
+      const a = angle + THREE.MathUtils.lerp(.016, sector - .016, u);
+      return position(radius - .050 + .014, slab + height, a);
+    }, (u, v) => [u, v]);
+    // Match the indexed primitive layout of the steel bars so the batch stays indexed.
+    sillBand.deleteAttribute('pbrUv');
+    steel.push(sillBand);
     for (let row = 0; row < heightBands; row++) {
       for (let col = 0; col < pitch; col++) {
         const u = col / pitch;
@@ -192,12 +242,12 @@ export function buildBrasiliaCathedral(ctx: ArchitectureBuilderContext) {
   }
   add('c06-sash-and-secondary-steel-grid', metal, steel, 'facade', fittingLift, 'dark');
 
-  const crossHeight = 2.99;
-  const cross = [bar([center, slab + 2.05, 0], [center, slab + crossHeight, 0], .026, .023),
-    bar([center - .333, slab + 2.74, 0], [center + .333, slab + 2.74, 0], .022)];
+  const crossBase = shellTopY;
+  const cross = [bar([center, crossBase, 0], [center, crossBase + .94, 0], .026, .023),
+    bar([center - .333, crossBase + .69, 0], [center + .333, crossBase + .69, 0], .022)];
   for (let index = 0; index < 8; index++) {
     const a = (index + .5) / 8 * Math.PI * 2;
-    cross.push(bar([center, slab + 2.74, 0], [center + Math.cos(a) * .132, slab + 2.74 + Math.sin(a) * .132, 0], .009));
+    cross.push(bar([center, crossBase + .69, 0], [center + Math.cos(a) * .132, crossBase + .69 + Math.sin(a) * .132, 0], .009));
   }
   const crossMesh = add('c05-metal-cross-and-rays', pole, cross, 'crown', [0, 1.37, 0], 'accent');
   if (crossMesh) crossMesh.userData.rayCount = 8;
@@ -283,7 +333,7 @@ export function buildBrasiliaCathedral(ctx: ArchitectureBuilderContext) {
   const bapt = [lathe([[.51, grade], [.66, .339], [.756, .392], [.77, .438], [.734, .489],
     [.60, .537], [.37, .565], [.16, .582], [0, .585]], 0, 0, 0, 64)
     .scale(1.18, 1, .77).rotateY(.23).translate(baptX, 0, baptZ),
-  cylinder(.186, .186, .087, baptX + .69, grade + .0435, baptZ + .45, 32)];
+  lathe([[.186, 0], [.186, .087], [.145, .087], [.145, 0]], baptX + .69, grade, baptZ + .45, 40)];
   const baptisteryMesh = add('c10-baptistery-low-white-vault-and-rim', concrete, bapt, 'structure', annexLift);
   if (baptisteryMesh) baptisteryMesh.userData.ovalDome = true;
 

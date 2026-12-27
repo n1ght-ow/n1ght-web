@@ -320,10 +320,38 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
     };
   }
   const southColumns: THREE.BufferGeometry[] = [];
+  const baluster = [[.016, 0], [.017, .02], [.011, .049], [.015, .066], [.009, .094], [.014, .135]] satisfies Plan[];
+  const southColumnAngles: number[] = [];
   for (let index = 0; index < 6; index++) {
     const angle = (index / 5 - .5) * Math.PI * .90;
+    southColumnAngles.push(angle);
     const [x, z] = southArc(.96, angle);
-    southColumns.push(box(.18, .13, .16, x, terrace + .065, z), ...column(x, z, terrace + .13, 1.776, angle));
+    southColumns.push(box(.18, .13, .16, 0, 0, 0).rotateY(angle).translate(x, terrace + .065, z),
+      ...column(x, z, terrace + .13, 1.776, angle));
+  }
+  // White stone parapet on the south terrace between the six column pedestals.
+  // The 1948 Truman balcony is the dark iron rail above this; the terrace rail
+  // is the one visible at state-floor sill height behind the flower boxes.
+  const terraceBaluster = baluster.map(([radius, height]): Plan => [radius * .56, height * .54]);
+  const southTerraceBalustrade: THREE.BufferGeometry[] = [];
+  let terraceBalusterCount = 0;
+  for (let bay = 0; bay < 5; bay++) {
+    const start = southColumnAngles[bay] + .10;
+    const end = southColumnAngles[bay + 1] - .10;
+    const nodes = Array.from({ length: 7 }, (_, step) => start + (end - start) * step / 6);
+    for (let step = 0; step < 6; step++) {
+      const [ax, az] = southArc(.99, nodes[step]);
+      const [bx, bz] = southArc(.99, nodes[step + 1]);
+      southTerraceBalustrade.push(
+        bar([ax, terrace + .026, az], [bx, terrace + .026, bz], .018, .016),
+        bar([ax, terrace + .100, az], [bx, terrace + .100, bz], .016, .014),
+      );
+    }
+    for (let step = 0; step < 6; step++) {
+      const [bx, bz] = southArc(.99, nodes[step]);
+      southTerraceBalustrade.push(lathe(terraceBaluster, bx, terrace + .032, bz, 9));
+      terraceBalusterCount++;
+    }
   }
   const rail: THREE.BufferGeometry[] = [];
   const steps: THREE.BufferGeometry[] = [];
@@ -356,6 +384,16 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
   }
   add('c04-south-portico-masonry-and-arches', limestone, southStone, 'structure', southLift);
   add('c04-south-portico-dentil-course', trim, southDentils, 'facade', southLift);
+  const southTerraceBalustradeBatch = add('c04-south-terrace-stone-balustrade', trim,
+    southTerraceBalustrade, 'facade', southLift);
+  if (southTerraceBalustradeBatch) {
+    southTerraceBalustradeBatch.userData = {
+      bayCount: 5,
+      balusterCount: terraceBalusterCount,
+      level: 'terrace',
+      style: 'open stone balustrade between column pedestals',
+    };
+  }
   const southColumnBatch = add('c04-six-ionic-columns', trim, southColumns, 'structure', southLift);
   if (southColumnBatch) {
     southColumnBatch.userData.columnCount = 6;
@@ -431,7 +469,7 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
     for (let index = 1; index <= 10; index++) {
       const t = index / 11;
       northDentils.push(box(.014, .022, .025,
-        side * .86 * (1 - t), 1.963 + .352 * t, northEdge - .026).rotateZ(side * .665));
+        side * .86 * (1 - t), 1.963 + .352 * t, northEdge - .026));
     }
   }
   const northColumns: THREE.BufferGeometry[] = [];
@@ -440,9 +478,25 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
     northColumns.push(...column(x, -1.77, terrace, 1.830, Math.PI / 2));
     northTrim.push(box(.105, 1.31, .076, x, 1.175, -halfDepth - .026));
   }
-  for (let index = 0; index < 5; index++) {
-    const top = .343 + (index + 1) * .033;
-    northTrim.push(box(1.32, .035, .062, 0, top, northEdge - .255 + index * .055));
+  // The north entrance flight was five floating treads starting 0.2 above the
+  // carriage drive. Build a solid 17-riser stone stair that now lands on the
+  // drive and meets the north portico platform without a gap.
+  const northStairRisers = 17;
+  const northStairGround = .18;
+  const northStairTop = .5205;
+  const northStairFront = -2.85;
+  const northStairBack = -2.36;
+  const northStairRise = (northStairTop - northStairGround) / northStairRisers;
+  const northStairRun = (northStairBack - northStairFront) / northStairRisers;
+  for (let index = 0; index < northStairRisers; index++) {
+    const top = northStairGround + (index + 1) * northStairRise;
+    const front = northStairFront + index * northStairRun;
+    northTrim.push(box(1.32, top - .176, northStairBack - front, 0, (top + .176) / 2,
+      (northStairBack + front) / 2));
+  }
+  for (const side of [-1, 1]) {
+    northTrim.push(bar([side * .678, northStairGround + .008, northStairFront],
+      [side * .678, northStairTop + .004, northStairBack], .026, .050));
   }
   for (const x of [-.36, .36]) {
     northTrim.push(bar([x, 1.825, -1.62], [x, 1.649, -1.62], .010),
@@ -472,7 +526,16 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
   }
   porticoLamp.push(new THREE.ConeGeometry(.105, .085, 4).rotateY(Math.PI / 4).translate(0, 1.035, lampZ));
   porticoLampGlass.push(box(.112, .178, .112, 0, .930, lampZ));
-  add('c03-north-pediment-porte-cochere-and-steps', trim, northTrim, 'structure', northLift);
+  const northPorticoBatch = add('c03-north-pediment-porte-cochere-and-steps', trim, northTrim,
+    'structure', northLift);
+  if (northPorticoBatch) {
+    northPorticoBatch.userData.northEntranceStair = {
+      risers: northStairRisers,
+      topY: northStairTop,
+      groundY: northStairGround,
+      solid: true,
+    };
+  }
   add('c03-north-portico-dentil-course', trim, northDentils, 'facade', northLift);
   const northColumnBatch = add('c03-north-four-front-and-two-return-columns', trim, northColumns,
     'structure', northLift);
@@ -495,7 +558,6 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
   const balustrade: THREE.BufferGeometry[] = [];
   let balusterCount = 0;
   let pierCount = 0;
-  const baluster = [[.016, 0], [.017, .02], [.011, .049], [.015, .066], [.009, .094], [.014, .135]] satisfies Plan[];
   const railLine = (start: Plan, end: Plan, count: number) => {
     balustrade.push(bar([start[0], 1.933, start[1]], [end[0], 1.933, end[1]], .039, .070),
       bar([start[0], 2.103, start[1]], [end[0], 2.103, end[1]], .036, .078));
@@ -599,10 +661,20 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
     const length = 1.65;
     const depth = .72;
     const openZ = .51;
+    // The HABS / Rose Garden references show a solid attic parapet with raised
+    // pedestals over the bays, not a bare flat roof slab.
+    const parapetBase = .733;
     const roof = add('c10-open-colonnade-' + side + '-roof-floor', limestone, [
       box(length, .105, depth, x, .138, .20),
       box(length + .08, .074, depth + .08, x, .675, .20),
       box(length + .11, .042, .13, x, .712, openZ - .015),
+      box(length + .08, .048, .03, x, parapetBase + .024, .20 - (depth + .08) / 2 + .015),
+      box(length + .08, .048, .03, x, parapetBase + .024, .20 + (depth + .08) / 2 - .015),
+      box(.03, .048, depth + .08, x - (length + .08) / 2 + .015, parapetBase + .024, .20),
+      box(.03, .048, depth + .08, x + (length + .08) / 2 - .015, parapetBase + .024, .20),
+      ...Array.from({ length: 7 }, (_, index) => box(.068, .072, .085,
+        x + (index - 3) * (length - .17) / 6, parapetBase + .036,
+        .20 + (depth + .08) / 2 - .027)),
     ], 'structure', [side * .40, .18, 0]);
     const columns: THREE.BufferGeometry[] = [];
     for (let index = 0; index < 7; index++) {
@@ -619,7 +691,11 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
       openColumns.userData.axisX = x;
       openColumns.userData.bayPitch = (length - .17) / 6;
     }
-    if (roof) roof.userData.bayCount = 6;
+    if (roof) {
+      roof.userData.bayCount = 6;
+      roof.userData.parapet = 'solid attic with raised pedestals';
+      roof.userData.parapetPedestals = 7;
+    }
 
     const recess: THREE.BufferGeometry[] = [];
     const recessGlass: THREE.BufferGeometry[] = [];
@@ -630,7 +706,7 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
       const bayWidth = (length - .17) / 6 - .038;
       const sill = isDoor ? .135 : .315;
       const top = isDoor ? .585 : .575;
-      recess.push(box(bayWidth, top - .125, .095, cx, ((top + .125) / 2), -.055));
+      recess.push(box(bayWidth, .638 - .125, .095, cx, ((.638 + .125) / 2), -.055));
       recessGlass.push(box(bayWidth - .047, top - sill, .018, cx, (top + sill) / 2, -.107));
       recessTrim.push(box(.023, top - .122, .035, cx - bayWidth / 2 + .011, (top + .122) / 2, -.108),
         box(.023, top - .122, .035, cx + bayWidth / 2 - .011, (top + .122) / 2, -.108),

@@ -26,6 +26,19 @@ import { bar, box, bunch, cylinder, lathe, semicircularArch, sphere, stone, type
  */
 const OUTER_R = 3.65;
 const OUTER_H = 1.64;
+/** A03 p.173: ground wall thickness 1.5 m, fourth-storey ~0.9 m (1 u = 10 m). */
+const WALL_INNER_BOTTOM = 3.50;
+const WALL_INNER_TOP = 3.44;
+/** A03 p.173: ground-floor inner corridor clear width is 1.65 m (1 u = 10 m). */
+const GALLERY_INNER = WALL_INNER_BOTTOM - 0.165;
+/** The narrow gallery band that carries the stairs and the trigram partitions. */
+const GALLERY_PARTITION_OUTER = 3.505;
+const GALLERY_MID = (GALLERY_INNER + GALLERY_PARTITION_OUTER) / 2;
+/** A03 p.174: the whole fourth-ring compound (hall + curved front gallery + courtyard) is 33.83 m². */
+const HALL_PLAN_SCALE = Math.sqrt(33.83 / (0.94 * 0.74 * 100));
+/** South gate clear opening: 3.0 m wide, 4.6 m tall; the upper screen wall continues above it. */
+const SOUTH_GATE_HALF_WIDTH = 0.15;
+const SOUTH_GATE_HEAD_Y = 0.54;
 
 type Batch = THREE.BufferGeometry[];
 
@@ -67,6 +80,44 @@ function annularPitchedRoof(
     [rIn, yEaveIn - thick],
   ];
   return lathe(profile, 0, 0, 0, segments);
+}
+
+/** Open arc of the same battering annular wall, used where a doorway cuts the ring. */
+function annularArc(
+  rOutBot: number,
+  rOutTop: number,
+  rIn: number,
+  y0: number,
+  y1: number,
+  start: number,
+  sweep: number,
+  segments = 24,
+): THREE.BufferGeometry {
+  const profile: Plan[] = [
+    [rIn, y0],
+    [rOutBot, y0],
+    [rOutTop, y1],
+    [rIn, y1],
+    [rIn, y0],
+  ];
+  return new THREE.LatheGeometry(
+    profile.map(([r, y]) => new THREE.Vector2(r, y)),
+    segments,
+    start,
+    sweep,
+  );
+}
+
+/** Double-sided flat facet helper for the hip-and-gable ancestral hall roof. */
+function facetGeometry(tris: [Point, Point, Point][]): THREE.BufferGeometry {
+  const coords: number[] = [];
+  for (const [a, b, c] of tris) {
+    coords.push(...a, ...b, ...c, ...a, ...c, ...b);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(coords, 3));
+  geo.computeVertexNormals();
+  return geo;
 }
 
 /** Zero-based floor index: 2 = third storey (larger bedroom window), 3 = fourth storey (small defense window). */
@@ -122,9 +173,12 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
   );
 
   // Stepped river-cobble & cut-granite flood foundation ring (0.08 -> 0.28)
+  const southGateGap = SOUTH_GATE_HALF_WIDTH / 3.58;
+  // LatheGeometry measures phi from +Z, so this cut is centred on the south gate.
+  const southGateCutStart = southGateGap;
   cobbleGeos.push(
-    annularWall(OUTER_R + 0.08, OUTER_R + 0.05, OUTER_R - 0.56, 0.08, 0.18, 64),
-    annularWall(OUTER_R + 0.04, OUTER_R + 0.015, OUTER_R - 0.56, 0.18, 0.27, 64),
+    annularArc(OUTER_R + 0.08, OUTER_R + 0.05, OUTER_R - 0.56, 0.08, 0.18, southGateCutStart, Math.PI * 2 - 2 * southGateGap, 62),
+    annularArc(OUTER_R + 0.04, OUTER_R + 0.015, OUTER_R - 0.56, 0.18, 0.27, southGateCutStart, Math.PI * 2 - 2 * southGateGap, 62),
   );
   // Paved central ancestral courtyard dais
   cobbleGeos.push(cylinder(0.92, 0.90, 0.12, 0, 0.08, 0, 32));
@@ -156,13 +210,23 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
   const ridgeGeos: Batch = [];
 
   const wallRadius = (y: number) => THREE.MathUtils.lerp(OUTER_R, OUTER_R - 0.12, (y - 0.27) / (OUTER_H - 0.27));
+  const wallInnerRadius = (y: number) => {
+    const t = THREE.MathUtils.clamp((y - 0.27) / (OUTER_H - 0.27), 0, 1);
+    return THREE.MathUtils.lerp(WALL_INNER_BOTTOM, WALL_INNER_TOP, t);
+  };
   const windowY = (floor: number) => 0.24 + (floor + 0.45) * 0.34;
   const baysOuter = 72;
   const windowAngles = Array.from({ length: baysOuter / 2 }, (_, i) => i * 4 * Math.PI / baysOuter)
     .filter(a => Math.abs(Math.sin(a) - 1) > 0.05);
   const addEarthCourse = (y0: number, y1: number, segments: number, start = 0, sweep = Math.PI * 2) => {
     // Separate the perpendicular faces so shading is continuous across the stacked earth courses.
-    const section = [[3.36, y0], [wallRadius(y0), y0], [wallRadius(y1), y1], [3.36, y1], [3.36, y0]];
+    const section = [
+      [wallInnerRadius(y0), y0],
+      [wallRadius(y0), y0],
+      [wallRadius(y1), y1],
+      [wallInnerRadius(y1), y1],
+      [wallInnerRadius(y0), y0],
+    ];
     for (let j = 0; j < section.length - 1; j++) {
       const points = section.slice(j, j + 2).map(([r, y]) => new THREE.Vector2(r, y));
       earthGeos.push(new THREE.LatheGeometry(points, segments, start, sweep));
@@ -177,7 +241,13 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
     const opening = windowOpening(floor);
     const low = wy - opening.halfHeight;
     const high = wy + opening.halfHeight;
-    addEarthCourse(courseY, low, 144);
+    if (floor === 2) {
+      // Ground-floor south gate: a real opening through both the cobble plinth and the earth wall.
+      addEarthCourse(courseY, SOUTH_GATE_HEAD_Y, 140, southGateCutStart, Math.PI * 2 - 2 * southGateGap);
+      addEarthCourse(SOUTH_GATE_HEAD_Y, low, 144);
+    } else {
+      addEarthCourse(courseY, low, 144);
+    }
     const halfAngle = opening.halfWidth / wallRadius(wy);
     const angles = windowAngles.map(a => THREE.MathUtils.euclideanModulo(Math.PI / 2 - a, Math.PI * 2)).sort((a, b) => a - b);
     for (let i = 0; i < angles.length; i++) {
@@ -185,8 +255,8 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
       const next = (angles[i + 1] ?? angles[0] + Math.PI * 2) - halfAngle;
       addEarthCourse(low, high, Math.ceil((next - start) * 24), start, next - start);
       for (const edge of [angles[i] - halfAngle, angles[i] + halfAngle]) {
-        const radius = (wallRadius(wy) + 3.36) / 2;
-        earthGeos.push(new THREE.BoxGeometry(0.013, opening.halfHeight * 2, wallRadius(wy) - 3.36)
+        const radius = (wallRadius(wy) + wallInnerRadius(wy)) / 2;
+        earthGeos.push(new THREE.BoxGeometry(0.013, opening.halfHeight * 2, wallRadius(wy) - wallInnerRadius(wy))
           .translate(0, wy, radius).rotateY(edge));
       }
     }
@@ -199,15 +269,16 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
     earthGeos.push(annularWall(rBand, rBand, rBand - 0.009, h, h + 0.008, 144));
   }
 
-  // Interior 4-story open balustraded timber corridor galleries (3.00 .. 3.38)
+  // Interior 4-story open balustraded timber corridor galleries (3.335 .. wall inner face)
   for (let floor = 0; floor < 4; floor++) {
     const fy = 0.08 + floor * 0.37;
-    innerWoodGeos.push(annularWall(3.38, 3.38, 2.98, fy, fy + 0.044, 72));
+    // The gallery boards reach the new inner wall face (wall thickness 1.5 -> 0.9 m).
+    innerWoodGeos.push(annularWall(wallInnerRadius(fy + 0.044) + 0.012, wallInnerRadius(fy + 0.044) + 0.012, GALLERY_INNER, fy, fy + 0.044, 72));
     if (floor >= 1) {
       // Top & mid balustrade rails instead of a solid band
       innerWoodGeos.push(
-        annularWall(3.015, 3.015, 2.985, fy + 0.135, fy + 0.160, 72),
-        annularWall(3.012, 3.012, 2.988, fy + 0.068, fy + 0.086, 72),
+        annularWall(GALLERY_INNER + 0.015, GALLERY_INNER + 0.015, GALLERY_INNER - 0.015, fy + 0.135, fy + 0.160, 72),
+        annularWall(GALLERY_INNER + 0.012, GALLERY_INNER + 0.012, GALLERY_INNER - 0.012, fy + 0.068, fy + 0.086, 72),
       );
     }
   }
@@ -215,15 +286,18 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
   let exteriorWindowCount = 0;
   for (let i = 0; i < baysOuter; i++) {
     const a = (i / baysOuter) * Math.PI * 2;
-    const cx = Math.cos(a) * 3.005;
-    const cz = Math.sin(a) * 3.005;
+    // The four cardinal bays are doorways: the frame column sits at the bay edge so it does not
+    // block the south main gate or the two side gates. It stays in the same 5° bay bin.
+    const columnA = i % (baysOuter / 4) === 0 ? a + 0.041 : a;
+    const cx = Math.cos(columnA) * GALLERY_INNER;
+    const cz = Math.sin(columnA) * GALLERY_INNER;
     innerWoodGeos.push(cylinder(0.016, 0.015, OUTER_H - 0.12, cx, 0.08, cz, 6));
 
     // Vertical wooden balustrade pickets between columns on stories 2-4
     const aMid = ((i + 0.5) / baysOuter) * Math.PI * 2;
     for (let floor = 1; floor < 4; floor++) {
       const fy = 0.08 + floor * 0.37;
-      innerWoodGeos.push(box(0.010, 0.115, 0.010, Math.cos(aMid) * 3.00, fy + 0.10, Math.sin(aMid) * 3.00));
+      innerWoodGeos.push(box(0.010, 0.115, 0.010, Math.cos(aMid) * (GALLERY_INNER + 0.02), fy + 0.10, Math.sin(aMid) * (GALLERY_INNER + 0.02)));
     }
 
     // Exposed radial ceiling rafters (檐椽) & corbel beams projecting under BOTH outer and inner roof eaves!
@@ -275,8 +349,9 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
     if (i % 2 === 1) {
       for (let fIdx = 0; fIdx < 4; fIdx++) {
         const wy = 0.22 + fIdx * 0.37;
-        const wx = Math.cos(a) * 3.34;
-        const wz = Math.sin(a) * 3.34;
+        const courtyardFace = wallInnerRadius(wy) - 0.019;
+        const wx = Math.cos(a) * courtyardFace;
+        const wz = Math.sin(a) * courtyardFace;
         const rotY = -a + Math.PI / 2;
         courtyardWindowGeos.push(new THREE.BoxGeometry(0.12, 0.20, 0.028).rotateY(rotY).translate(wx, wy, wz));
         darkWoodDetailGeos.push(
@@ -295,7 +370,7 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
       const a0 = aStart - 0.07;
       const a1 = aStart + 0.07;
       stairGeos.push(
-        bar([Math.cos(a0) * 3.16, y0, Math.sin(a0) * 3.16], [Math.cos(a1) * 3.16, y1, Math.sin(a1) * 3.16], 0.09, 0.04),
+        bar([Math.cos(a0) * GALLERY_MID, y0, Math.sin(a0) * GALLERY_MID], [Math.cos(a1) * GALLERY_MID, y1, Math.sin(a1) * GALLERY_MID], 0.09, 0.04),
       );
     }
   }
@@ -344,7 +419,12 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
   };
 
   // Three-storey screen: y 0.10..1.32 (12.2 m), about three bays wide (≈9.2 m).
-  baokuangBrickGeos.push(gateBand(0.10, 1.32, 0.018, -0.127, 0.254, 0.015, 32));
+  // Leave the real door opening open in the brick frame too (photo 10 / E-gate-front-close).
+  baokuangBrickGeos.push(
+    gateBand(0.60, 1.32, 0.018, -0.127, 0.254, 0.015, 32),
+    gateBand(0.10, 0.60, 0.018, 0.052, 0.075, 0.015, 12),
+    gateBand(0.10, 0.60, 0.018, -0.127, 0.075, 0.015, 12),
+  );
   // Pink-white lime field: upper band + two side bands left open around the stone doorway.
   baokuangPlasterGeos.push(
     gateBand(0.60, 1.25, 0.028, -0.115, 0.230, 0.010, 32),
@@ -374,8 +454,9 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
   for (const sx of [-1, 1]) {
     const cx = sx * 0.292;
     coupletPaperGeos.push(box(0.070, 0.46, 0.014, cx, coupletY, coupletZ));
-    for (let k = 0; k < 6; k++) {
-      coupletInkGeos.push(box(0.036, 0.034, 0.008, cx, coupletY + 0.185 - k * 0.073, coupletZ + 0.010));
+    // A01 / A06: each couplet is seven characters (14 glyphs in total).
+    for (let k = 0; k < 7; k++) {
+      coupletInkGeos.push(box(0.036, 0.034, 0.008, cx, coupletY + 0.186 - k * 0.062, coupletZ + 0.010));
     }
   }
 
@@ -406,12 +487,21 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
     cylinder(0.065, 0.072, 0.18, 0.255, 0.08, 3.79, 10),
     box(0.76, 0.06, 0.26, 0, 0.11, 3.82),
     box(0.90, 0.045, 0.34, 0, 0.077, 3.85),
+    // Door reveal through the 1.5 m earth wall and the cobble plinth (photo 10).
+    box(0.028, 0.27, 0.21, -0.158, 0.405, 3.565),
+    box(0.028, 0.27, 0.21, 0.158, 0.405, 3.565),
+    box(0.028, 0.19, 0.64, -0.158, 0.175, 3.41),
+    box(0.028, 0.19, 0.64, 0.158, 0.175, 3.41),
+    box(0.30, 0.04, 0.23, 0, 0.56, 3.56),
   );
-  doorDarkGeos.push(
-    box(0.30, 0.46, 0.10, 0, 0.31, 3.65),
-    box(0.014, 0.455, 0.018, 0, 0.31, 3.706), // central leaf seam
-    box(0.30, 0.020, 0.018, 0, 0.500, 3.706), // upper door rail
-  );
+  // Two timber leaves swung inward (reference photo 10); the passage itself stays clear.
+  for (const sx of [-1, 1]) {
+    const hingeX = sx * SOUTH_GATE_HALF_WIDTH;
+    doorDarkGeos.push(
+      new THREE.BoxGeometry(0.135, 0.44, 0.022).translate(-sx * 0.0675, 0, 0).rotateY(-sx * 1.15).translate(hingeX, 0.30, 3.60),
+      new THREE.BoxGeometry(0.098, 0.020, 0.028).translate(-sx * 0.0675, 0.10, 0).rotateY(-sx * 1.15).translate(hingeX, 0.30, 3.60),
+    );
+  }
 
   // East & west small side gates ("南侧开大门，东西面各开一个小门" — 福建土楼博物馆).
   const sideGateStone: { east: Batch; west: Batch } = { east: [], west: [] };
@@ -462,10 +552,19 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
     roofOuterGeos.push(bar(pOut, pMid, 0.011, 0.011), bar(pMid, pIn, 0.011, 0.011));
   }
 
-  add('c02-outer-rammed-earth-wall', earthGeos, rammedEarth, 'structure', [0, 0.15, 0]);
+  const earthMesh = add('c02-outer-rammed-earth-wall', earthGeos, rammedEarth, 'structure', [0, 0.15, 0]);
+  if (earthMesh) {
+    earthMesh.userData.wallThicknessBottom = OUTER_R - WALL_INNER_BOTTOM;
+    earthMesh.userData.wallThicknessTop = OUTER_R - 0.12 - WALL_INNER_TOP;
+  }
   const portalMesh = add('c03-south-granite-portal', portalGeos, stoneFoundation, 'facade', [0, 0.12, 0.35]);
   if (portalMesh) portalMesh.userData.doorDrumPiers = 2;
-  add('c03-portal-door-recess', doorDarkGeos, darkTimber, 'facade', [0, 0.12, 0.38], 'dark');
+  const gateDoorMesh = add('c03-portal-door-recess', doorDarkGeos, darkTimber, 'facade', [0, 0.12, 0.38], 'dark');
+  if (gateDoorMesh) {
+    gateDoorMesh.userData.doorLeafCount = 2;
+    gateDoorMesh.userData.doorClearWidth = SOUTH_GATE_HALF_WIDTH * 2;
+    gateDoorMesh.userData.passageThroughWall = true;
+  }
   add('c03-south-gate-baokuang-frame', baokuangBrickGeos, brickRed, 'facade', [0, 0.15, 0.33]);
   add('c03-south-gate-baokuang-plaster', baokuangPlasterGeos, limeMortar, 'facade', [0, 0.15, 0.33]);
   add('c03-south-gate-plaque-frame', plaqueFrameGeos, brickRed, 'facade', [0, 0.16, 0.37], 'accent');
@@ -484,7 +583,11 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
     coupletPaperMesh.userData.leftText = '启后孙谋读与耕';
     coupletPaperMesh.userData.rightSide = 'east(+X)';
   }
-  add('c03-south-gate-couplet-ink', coupletInkGeos, darkTimber, 'facade', [0, 0.16, 0.39], 'dark');
+  const coupletInkMesh = add('c03-south-gate-couplet-ink', coupletInkGeos, darkTimber, 'facade', [0, 0.16, 0.39], 'dark');
+  if (coupletInkMesh) {
+    coupletInkMesh.userData.glyphCount = 14;
+    coupletInkMesh.userData.glyphsPerCouplet = 7;
+  }
   add('c03-south-gate-scroll-ornaments', scrollGeos, scrollRose, 'facade', [0, 0.16, 0.39]);
   add('c03-east-side-gate', sideGateStone.east, stoneFoundation, 'facade', [0.2, 0.12, 0]);
   add('c03-west-side-gate', sideGateStone.west, stoneFoundation, 'facade', [-0.2, 0.12, 0]);
@@ -497,6 +600,8 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
   if (galleryMesh) {
     galleryMesh.userData.outerBayCount = 72;
     galleryMesh.userData.galleryStoreys = 4;
+    galleryMesh.userData.galleryInnerRadius = GALLERY_INNER;
+    galleryMesh.userData.corridorClearWidthGroundM = 1.65;
   }
   add('c04-timber-rafters-and-window-frames', darkWoodDetailGeos, darkTimber, 'facade', [0, 0.35, 0]);
   const stairMesh = add('c04-four-symmetric-timber-staircases', stairGeos, darkTimber, 'facade', [0, 0.35, 0]);
@@ -524,16 +629,53 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
   const innerRingsLime: Batch = [];
   const innerRingDoorGeos: Batch = [];
 
+  // Four cardinal 穿堂门 are real openings through the brick rings, not painted dark panels.
+  const ringDoorCenters = [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
+  const ringDoorHalfWidth = 0.12;
+  const ringDoorTop = 0.42;
+  const cutRingWall = (
+    rOutBot: number,
+    rOutTop: number,
+    rIn: number,
+    y0: number,
+    y1: number,
+    segments: number,
+  ) => {
+    const midR = (rOutBot + rIn) / 2;
+    const halfAngle = Math.asin(ringDoorHalfWidth / midR);
+    const headerOut = rOutBot + ((rOutTop - rOutBot) * (ringDoorTop - y0)) / (y1 - y0);
+    for (let i = 0; i < ringDoorCenters.length; i++) {
+      const center = ringDoorCenters[i];
+      const next = ringDoorCenters[(i + 1) % ringDoorCenters.length] + (i === ringDoorCenters.length - 1 ? Math.PI * 2 : 0);
+      const start = center + halfAngle;
+      const end = next - halfAngle;
+      const arcSegs = Math.max(2, Math.round((segments * (end - start)) / (Math.PI * 2)));
+      innerRingsWall.push(annularArc(rOutBot, rOutTop, rIn, y0, y1, start, end - start, arcSegs));
+      // Header over the doorway itself, between the two full-height wall arcs.
+      innerRingsWall.push(annularArc(headerOut, rOutTop, rIn, ringDoorTop, y1, center - halfAngle, halfAngle * 2, 2));
+      // Brick jamb reveals close the cut ends of each arc and show the wall's real thickness.
+      for (const phiEdge of [center - halfAngle, center + halfAngle]) {
+        const edge = Math.PI / 2 - phiEdge; // lathe phi -> azimuth from +X
+        innerRingsWall.push(
+          new THREE.BoxGeometry(rOutBot - rIn + 0.02, y1 - y0, 0.02)
+            .translate(midR, (y0 + y1) / 2, 0)
+            .rotateY(-edge),
+        );
+      }
+    }
+  };
+
   const r2H = 0.82;
-  innerRingsWall.push(annularWall(2.44, 2.42, 2.12, 0.08, r2H, 48));
+  cutRingWall(2.44, 2.42, 2.12, 0.08, r2H, 48);
   innerRingsWood.push(
     annularWall(2.14, 2.14, 1.98, 0.44, 0.48, 48),
     annularWall(2.01, 2.01, 1.98, 0.56, 0.585, 48),
   );
   for (let i = 0; i < 40; i++) {
     const a = (i / 40) * Math.PI * 2;
+    const columnA = i % 10 === 0 ? a + 0.0716 : a; // move the axis column to the 穿堂门 edge
     innerRingsWood.push(
-      cylinder(0.015, 0.014, r2H - 0.08, Math.cos(a) * 2.00, 0.08, Math.sin(a) * 2.00, 6),
+      cylinder(0.015, 0.014, r2H - 0.08, Math.cos(columnA) * 2.00, 0.08, Math.sin(columnA) * 2.00, 6),
       bar(
         [Math.cos(a) * 2.52, r2H - 0.055, Math.sin(a) * 2.52],
         [Math.cos(a) * 1.92, r2H - 0.065, Math.sin(a) * 1.92],
@@ -562,10 +704,11 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
   innerRingsLime.push(annularWall(2.29, 2.27, 2.23, r2H + 0.21, r2H + 0.25, 48));
 
   const r3H = 0.46;
-  innerRingsWall.push(annularWall(1.60, 1.58, 1.32, 0.08, r3H, 40));
+  cutRingWall(1.60, 1.58, 1.32, 0.08, r3H, 40);
   for (let i = 0; i < 32; i++) {
     const a = (i / 32) * Math.PI * 2;
-    innerRingsWood.push(cylinder(0.013, 0.013, r3H - 0.08, Math.cos(a) * 1.24, 0.08, Math.sin(a) * 1.24, 6));
+    const columnA = i % 8 === 0 ? a + 0.0974 : a; // move the axis column to the 穿堂门 edge
+    innerRingsWood.push(cylinder(0.013, 0.013, r3H - 0.08, Math.cos(columnA) * 1.24, 0.08, Math.sin(columnA) * 1.24, 6));
     innerRingsRibs.push(
       bar(
         [Math.cos(a) * 1.68, r3H - 0.01, Math.sin(a) * 1.68],
@@ -603,12 +746,15 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
 
   // Four cardinal through-passage gateways (穿堂门洞) connecting the concentric courtyard rings
   const axialPassages: Batch = [];
-  for (const ang of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
-    for (const rRing of [2.28, 1.46]) {
+  for (const ang of ringDoorCenters) {
+    for (const [rIn, rOut] of [[2.12, 2.44], [1.32, 1.60]] as const) {
+      const midR = (rIn + rOut) / 2;
+      const depth = rOut - rIn + 0.05;
+      const orient = (geo: THREE.BufferGeometry) =>
+        geo.rotateY(Math.PI / 2 - ang).translate(Math.cos(ang) * midR, 0, Math.sin(ang) * midR);
       axialPassages.push(
-        new THREE.BoxGeometry(0.24, 0.34, 0.42)
-          .rotateY(ang)
-          .translate(Math.sin(ang) * rRing, 0.25, Math.cos(ang) * rRing),
+        orient(new THREE.BoxGeometry(0.28, 0.036, depth).translate(0, ringDoorTop + 0.016, 0)),
+        orient(new THREE.BoxGeometry(0.26, 0.018, depth - 0.04).translate(0, 0.085, 0)),
       );
     }
   }
@@ -634,8 +780,8 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
   const partitionGeos: Batch = [];
   for (let k = 0; k < 8; k++) {
     const a = Math.PI / 8 + (k * Math.PI) / 4;
-    const r0 = 2.99;
-    const r1 = 3.42;
+    const r0 = GALLERY_INNER;
+    const r1 = GALLERY_PARTITION_OUTER;
     const y0 = 0.08;
     const y1 = 0.45;
     const outer = new THREE.Shape();
@@ -644,7 +790,7 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
     outer.lineTo(r1, y1);
     outer.lineTo(r0, y1);
     outer.closePath();
-    const arch = semicircularArch(0.12, 0.17, y0 + 0.008, 3.16, 10);
+    const arch = semicircularArch(0.12, 0.17, y0 + 0.008, GALLERY_MID, 10);
     const hole = new THREE.Path();
     arch.forEach(([px, py], idx) => (idx === 0 ? hole.moveTo(px, py) : hole.lineTo(px, py)));
     hole.closePath();
@@ -731,19 +877,58 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
 
   // Authentic pitched tiled hip-gable roof with upturned Fujian swallowtail ridge tips (燕尾脊)
   const hallRidgeY = 0.96;
+  // 歇山顶 (A03 p.174; photo 07): a shorter upper gable roof over a four-sided hipped skirt,
+  // with vertical 山花 triangles above the east and west hip ends.
+  const roofR = hallRidgeY;
+  const roofS = 0.775;
+  const roofE = 0.665;
+  const roofHalfW = 0.61;
+  const gableHalfW = 0.44;
+  const shoulderZ = 0.5;
+  const eaveZ = 0.56;
+  const hallRoofTris: [Point, Point, Point][] = [];
+  for (const sz of [-1, 1]) {
+    hallRoofTris.push(
+      [[-gableHalfW, roofR, 0], [gableHalfW, roofR, 0], [gableHalfW, roofS, sz * shoulderZ]],
+      [[-gableHalfW, roofR, 0], [gableHalfW, roofS, sz * shoulderZ], [-gableHalfW, roofS, sz * shoulderZ]],
+      [[-gableHalfW, roofS, sz * shoulderZ], [gableHalfW, roofS, sz * shoulderZ], [roofHalfW, roofE, sz * eaveZ]],
+      [[-gableHalfW, roofS, sz * shoulderZ], [roofHalfW, roofE, sz * eaveZ], [-roofHalfW, roofE, sz * eaveZ]],
+    );
+  }
+  for (const sx of [-1, 1]) {
+    const gx = sx * gableHalfW;
+    hallRoofTris.push(
+      [[gx, roofR, 0], [gx, roofS, shoulderZ], [gx, roofS, -shoulderZ]],
+      [[gx, roofS, -shoulderZ], [gx, roofS, shoulderZ], [sx * roofHalfW, roofE, eaveZ]],
+      [[gx, roofS, -shoulderZ], [sx * roofHalfW, roofE, eaveZ], [sx * roofHalfW, roofE, -eaveZ]],
+    );
+  }
   hallRoofGeos.push(
-    new THREE.BoxGeometry(1.22, 0.048, 0.62).rotateX(0.36).translate(0, 0.78, 0.27),
-    new THREE.BoxGeometry(1.22, 0.048, 0.62).rotateX(-0.36).translate(0, 0.78, -0.27),
+    facetGeometry(hallRoofTris),
+    box(roofHalfW * 2, 0.024, 0.028, 0, roofE - 0.006, eaveZ - 0.012),
+    box(roofHalfW * 2, 0.024, 0.028, 0, roofE - 0.006, -eaveZ + 0.012),
+    box(0.028, 0.024, eaveZ * 2 - 0.024, roofHalfW - 0.012, roofE - 0.006, 0),
+    box(0.028, 0.024, eaveZ * 2 - 0.024, -roofHalfW + 0.012, roofE - 0.006, 0),
   );
   hallRidgeGeos.push(
-    box(1.24, 0.068, 0.075, 0, hallRidgeY - 0.04, 0),
+    box(0.90, 0.068, 0.075, 0, hallRidgeY - 0.04, 0),
     // Upturned swallowtail ridge horns at east & west ends
-    bar([-0.58, hallRidgeY - 0.03, 0], [-0.74, hallRidgeY + 0.09, 0], 0.042, 0.042),
-    bar([0.58, hallRidgeY - 0.03, 0], [0.74, hallRidgeY + 0.09, 0], 0.042, 0.042),
+    bar([-0.45, hallRidgeY - 0.03, 0], [-0.74, hallRidgeY + 0.09, 0], 0.042, 0.042),
+    bar([0.45, hallRidgeY - 0.03, 0], [0.74, hallRidgeY + 0.09, 0], 0.042, 0.042),
     sphere(0.038, 0, hallRidgeY + 0.02, 0, 8, 6), // central ridge pearl ornament
   );
 
-  add('c08-central-ancestral-hall', hallGeos, darkTimber, 'structure', [0, 0.55, 0]);
+  // A03 p.174: 第四环祖堂（厅堂 + 正面两侧弧形回廊 + 中天井）总占地 33.83 m²；
+  // 现主厅盒 9.4×7.4 m=69.56 m² 超总占地。整体平面绕圆心缩至 33.83 m²，y 不变（高度问题另见 :77 defer）。
+  for (const geos of [hallGeos, hallBrickGeos, hallPanelGeos, hallPlaqueFieldGeos, hallPlaqueCharGeos, hallCols, hallStoneBases, hallRoofGeos, hallRidgeGeos]) {
+    for (const geo of geos) geo.scale(HALL_PLAN_SCALE, 1, HALL_PLAN_SCALE);
+  }
+
+  const hallMainMesh = add('c08-central-ancestral-hall', hallGeos, darkTimber, 'structure', [0, 0.55, 0]);
+  if (hallMainMesh) {
+    hallMainMesh.userData.planScale = HALL_PLAN_SCALE;
+    hallMainMesh.userData.footprintM2 = 33.83;
+  }
   add('c08-ancestral-hall-brick-facade', hallBrickGeos, greyBrick, 'facade', [0, 0.55, 0]);
   add('c08-ancestral-hall-ceramic-panels', hallPanelGeos, limeMortar, 'facade', [0, 0.56, 0]);
   const hallPlaqueMesh = add('c08-ancestral-hall-plaque', hallPlaqueFieldGeos, limeMortar, 'facade', [0, 0.58, 0]);
@@ -773,7 +958,7 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
   };
   for (let i = 0; i < 36; i++) {
     const a = (i / 36) * Math.PI * 2;
-    addLantern(Math.cos(a) * 3.02, 1.49, Math.sin(a) * 3.02);
+    addLantern(Math.cos(a) * (GALLERY_INNER + 0.04), 1.49, Math.sin(a) * (GALLERY_INNER + 0.04));
     outerRingLanterns++;
   }
   for (let i = 0; i < 8; i++) {

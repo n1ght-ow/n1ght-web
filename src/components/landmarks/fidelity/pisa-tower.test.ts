@@ -50,7 +50,7 @@ function colorLum(mesh: THREE.Mesh) {
   return .2126 * c.r + .7152 * c.g + .0722 * c.b;
 }
 
-test('八层轮廓：六层 30 柱外廊、内收钟室；首层约 15.3 m、地上高约 56 m', () => {
+test('八层轮廓：六层 30 柱外廊、内收钟室；首层外径 15.08 m、地上高约 56 m', () => {
   const model = buildArchitectureModel('pisa-tower');
   for (let order = 2; order <= 7; order++) part(model, `Order ${order} / 30 columns`);
   part(model, 'Order VIII / twelve columns and open coping');
@@ -60,7 +60,7 @@ test('八层轮廓：六层 30 柱外廊、内收钟室；首层约 15.3 m、地
   assert.ok(heightM > 56.4 && heightM < 57.6, `overall height ${heightM.toFixed(2)} m`);
   const base = part(model, 'Order I / ashlar wall and entrance jambs');
   const baseDiameterM = (bboxOf(base).max.z - bboxOf(base).min.z) * UNIT;
-  assert.ok(Math.abs(baseDiameterM - 15.3) < .35, `base diameter ${baseDiameterM.toFixed(2)} m`);
+  assert.ok(Math.abs(baseDiameterM - 15.08) < .05, `base diameter ${baseDiameterM.toFixed(2)} m`);
   const crown = part(model, 'Order VIII / six bell arches and six high openings');
   const crownWidthM = (bboxOf(crown).max.z - bboxOf(crown).min.z) * UNIT;
   assert.ok(crownWidthM < baseDiameterM - 2.8, 'the belfry is recessed from the base');
@@ -333,7 +333,7 @@ test('顶层开敞外廊（Order VII）沿外柱列有 60 根立柱的参观者�
   assert.equal(rail.userData.posts, 60);
   const b = bboxOf(rail);
   const radius = (b.max.z - b.min.z) / 2;
-  assert.ok(Math.abs(radius - .91) < .03, `rail radius ${radius.toFixed(3)}`);
+  assert.ok(Math.abs(radius - .954) < .03, `rail radius ${radius.toFixed(3)}`);
   assert.ok(b.min.y > 4.94 && b.min.y < 4.98, 'rail starts at the Order VII floor');
   assert.ok(b.max.y < 5.26, 'rail rises about 1 m above the walkway');
   assert.ok((rail.material as THREE.MeshStandardMaterial).metalness > .2, 'wrought iron');

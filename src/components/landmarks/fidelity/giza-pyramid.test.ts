@@ -136,7 +136,7 @@ test('层高并不等分：底层石块 1.49 m 高，顶部第 201 层仅约 0.5
   assert.ok(topHeight > .5 && topHeight < .65, `顶层 ${topHeight.toFixed(2)} m`);
   assert.ok(bottomHeight / topHeight > 2.3, '底层与顶层层高比应大于 2.3');
   const summitTop = (bounds(meshNamed('c12-summit-platform-and-remnants')).max.y - DATUM) / UNIT;
-  assert.ok(summitTop > 137.5 && summitTop < 138.2, `顶部最高约 137.9 m，而不是原高 146.5 m`);
+  assert.ok(summitTop > 137.5 && summitTop < 138.2, `顶部最高约 137.9 m，而不是原高 146.71 m`);
 });
 
 test('顶部被截平为 11.9 × 11.7 m，顶层第 201 层外轮廓也收进该范围', () => {
@@ -156,8 +156,8 @@ test('201 层顶部不是水平整板：边框近水平，内部呈 LEGO 式高�
   const topMesh = meshNamed('c12-summit-platform-and-remnants');
   const levels = new Set(summit.map((p) => p.y.toFixed(4)));
   assert.ok(levels.size >= 12, `顶部可见标高只有 ${levels.size} 种，仍像平板`);
-  assert.ok(Number(topMesh.userData.summitInteriorBlocks) >= 14, '内部保留的 201 层石块不足');
-  assert.ok(Number(topMesh.userData.summitInteriorBlocks) <= 25);
+  assert.equal(Number(topMesh.userData.summitInteriorBlocks), 70,
+    '201 层外露面 86 石 = 16 边框 + 70 内部（A02/A03）');
   const summitY = courseTop(201);
   const aboveFrame = new Set(summit.filter((p) => p.y > summitY + .001).map((p) => p.y.toFixed(3)));
   assert.ok(aboveFrame.size >= 5, '边框以上的石块高度应逐块不同');
@@ -165,10 +165,10 @@ test('201 层顶部不是水平整板：边框近水平，内部呈 LEGO 式高�
   assert.ok(onFrame.length >= 40, '背衬石边框应形成近水平的基准面');
 });
 
-test('第 202 层残石散布在局部、块数 12+ 且高度不一（非规则方格）', () => {
+test('第 202 层残石散布在局部、块数恰为 18 且高度不一（非规则方格）', () => {
   const topMesh = meshNamed('c12-summit-platform-and-remnants');
   const remnants = Number(topMesh.userData.summitRemnants);
-  assert.ok(remnants >= 12 && remnants <= 18, `202 层残石 ${remnants} 块`);
+  assert.equal(remnants, 18, `202 层残石 ${remnants} 块（A02/A03 为 18 块）`);
   assert.equal(Number(topMesh.userData.remnantCourse), 202);
   const summit = vertices(topMesh);
   const summitY = courseTop(201);
@@ -333,4 +333,111 @@ test('四面都有逐层风化的出挑阴影带，且保持 201 层轮廓以下
     assert.ok(shelves.length > 2800, `第 ${side} 面缺少逐层风化构造`);
     assert.ok(Math.max(...shelves.map((p) => p.y)) < courseTop(201), '风化带不能高出截平顶');
   }
+});
+
+// Phase-1 claims: giza-pyramid:13, :24, :42.
+// Weld vertices by world position so merged Box/Extrude batches split back into
+// their real stones; counts below are taken from geometry, not only userData.
+function weldedParts(object: THREE.Object3D) {
+  const mesh = object as THREE.Mesh;
+  assert.ok(mesh instanceof THREE.Mesh && mesh.geometry, `${object.name} 应为网格`);
+  const position = mesh.geometry.getAttribute('position');
+  const index = mesh.geometry.index;
+  const n = position.count;
+  const parent = Array.from({ length: n }, (_, i) => i);
+  const find = (i: number): number => {
+    while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; }
+    return i;
+  };
+  const union = (a: number, b: number) => {
+    a = find(a); b = find(b); if (a !== b) parent[b] = a;
+  };
+  const world: THREE.Vector3[] = [];
+  for (let i = 0; i < n; i++) {
+    world.push(new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld));
+  }
+  const byKey = new Map<string, number>();
+  for (let i = 0; i < n; i++) {
+    const p = world[i];
+    const key = `${Math.round(p.x * 1e5)},${Math.round(p.y * 1e5)},${Math.round(p.z * 1e5)}`;
+    const other = byKey.get(key);
+    if (other === undefined) byKey.set(key, i); else union(i, other);
+  }
+  if (index) {
+    for (let t = 0; t < index.count; t += 3) {
+      union(index.getX(t), index.getX(t + 1));
+      union(index.getX(t + 1), index.getX(t + 2));
+    }
+  } else {
+    for (let t = 0; t + 2 < n; t += 3) { union(t, t + 1); union(t + 1, t + 2); }
+  }
+  const groups = new Map<number, THREE.Vector3[]>();
+  for (let i = 0; i < n; i++) {
+    const key = find(i);
+    let group = groups.get(key);
+    if (!group) { group = []; groups.set(key, group); }
+    group.push(world[i]);
+  }
+  return [...groups.values()].map((points) => ({
+    points,
+    minY: Math.min(...points.map((p) => p.y)),
+    maxY: Math.max(...points.map((p) => p.y)),
+  }));
+}
+
+test('外包石顶缘水平厚度均值达 1.80 m，落在 Petrie 71±5 in 的 ±0.13 m 带内', () => {
+  const parts = weldedParts(meshNamed('c03-casing-survivors'));
+  assert.equal(parts.length, 7, '北底现存外包石应为 7 块');
+  const topThickness = parts.map((part) => {
+    const topZ = part.points.filter((p) => Math.abs(p.y - part.maxY) < 1e-6).map((p) => p.z);
+    return (Math.max(...topZ) - Math.min(...topZ)) / UNIT;
+  });
+  const mean = topThickness.reduce((sum, value) => sum + value, 0) / topThickness.length;
+  assert.ok(Math.abs(mean - 1.80) <= .13,
+    `顶缘水平厚度均值 ${mean.toFixed(3)} m 应为 1.80±0.13 m（71±5 in，A01 §26）`);
+  const bottomThickness = parts.map((part) => {
+    const bottomZ = part.points.filter((p) => Math.abs(p.y - part.minY) < 1e-6).map((p) => p.z);
+    return (Math.max(...bottomZ) - Math.min(...bottomZ)) / UNIT;
+  });
+  const bottomMean = bottomThickness.reduce((sum, value) => sum + value, 0) / bottomThickness.length;
+  assert.ok(Math.abs(bottomMean - 108 * .0254) <= 8 * .0254,
+    `北底底厚均值 ${bottomMean.toFixed(3)} m 应为 108±8 in（2.743±0.203 m）`);
+});
+
+test('王后墓室中心线东 7.29 m、地面 21.21 m、山墙尖 27.43 m，屋脊在南北中面', () => {
+  const chamber = meshNamed('c07-queens-chamber');
+  const floor = meshNamed('c07-queens-chamber-floor');
+  const chamberBox = bounds(chamber);
+  const center = chamberBox.getCenter(new THREE.Vector3());
+  // 东向为 −X（existing north-entrance test）。
+  assert.ok(Math.abs(-center.x / UNIT - 7.29) <= .038, `中心线东偏 ${(-center.x / UNIT).toFixed(3)} m`);
+  assert.ok(Math.abs(center.z / UNIT) <= .05, `屋脊应在南北中面 z=0，实测 z=${(center.z / UNIT).toFixed(3)} m`);
+  assert.ok(Math.abs((bounds(floor).max.y - DATUM) / UNIT - 21.21) <= .02,
+    `地面 ${((bounds(floor).max.y - DATUM) / UNIT).toFixed(3)} m`);
+  assert.ok(Math.abs((chamberBox.max.y - DATUM) / UNIT - 27.43) <= .05,
+    `山墙尖 ${((chamberBox.max.y - DATUM) / UNIT).toFixed(3)} m`);
+  const floorBox = bounds(floor);
+  assert.ok(Math.abs((floorBox.max.x - floorBox.min.x) / UNIT - 5.75) <= .02, '东西净长 5.75 m（226.47 in long）');
+  assert.ok(Math.abs((floorBox.max.z - floorBox.min.z) / UNIT - 5.23) <= .02, '南北净宽 5.23 m（205.85 in wide）');
+  const top = vertices(chamber).filter((p) => p.y > chamberBox.max.y - 1e-4);
+  const topZ = top.reduce((sum, p) => sum + p.z, 0) / top.length;
+  assert.ok(Math.abs(topZ / UNIT) < .02, '最高处（屋脊）必须在南北中面 z=0');
+  // after 必须把 core 挖空：室内机位第一层命中应是新室壳，而不是 c02-stepped-core。
+  const eye = new THREE.Vector3(-.2648, .754, 0);
+  const target = new THREE.Vector3(-.1313, .82, 0);
+  const ray = new THREE.Raycaster(eye, target.clone().sub(eye).normalize());
+  const first = ray.intersectObject(model.root, true)[0];
+  assert.ok(first && first.object.name.startsWith(PREFIX + 'c07-queens-chamber'),
+    `室内视线先命中 ${first?.object.name ?? 'none'}，应由 c07 室壳挡住（core 需挖空）`);
+});
+
+test('顶层 201 层外露面 86 石、202 层残石 18 块', () => {
+  const topMesh = meshNamed('c12-summit-platform-and-remnants');
+  const parts = weldedParts(topMesh);
+  const summitY = courseTop(201);
+  const remnants = parts.filter((part) => part.minY > summitY - .005);
+  assert.equal(Number(topMesh.userData.summitRemnants), 18, '202 层残石 18 块');
+  assert.equal(Number(topMesh.userData.summitInteriorBlocks), 70, '201 层内部 70 块');
+  assert.equal(remnants.length, 18, `实际焊并残石 ${remnants.length} 块`);
+  assert.equal(parts.length - remnants.length, 86, '201 层顶面外露面 86 石（16 边框+70 内部）');
 });

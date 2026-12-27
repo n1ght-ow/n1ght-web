@@ -7,7 +7,7 @@ test('El Castillo exposes all 91 treads on each face and has a two-room temple',
   const model = buildArchitectureModel('chichen-itza');
   model.root.updateMatrixWorld(true);
   const parts = model.root.children;
-  const scale = new THREE.Vector3(1, 1, 50.5 / 55.5);
+  const scale = model.root.scale.clone();
   const stairs = parts.filter((part) => part.name.includes('stair treads') || part.name.includes('stone variations'));
   const stairStart = 3.43;
   const stairRun = (stairStart - 1.114) / 91;
@@ -47,9 +47,9 @@ test('El Castillo exposes all 91 treads on each face and has a two-room temple',
   const roof = model.root.getObjectByName('Temple / continuous flat roof and double cornice');
   assert.ok(roof);
   const roofSize = new THREE.Box3().setFromObject(roof).getSize(new THREE.Vector3());
-  const terraceWidth = Number(roof.userData.topTerraceWidth);
-  assert.ok(roofSize.x / terraceWidth > .67 && roofSize.x / terraceWidth < .75,
-    `temple roof ratio ${(roofSize.x / terraceWidth).toFixed(3)} should follow the aerial reference`);
+  const roofWidthM = roofSize.x * 55.5 / 6.5;
+  assert.ok(Math.abs(roofWidthM - 15.11) < .12,
+    `temple roof outer width ${roofWidthM.toFixed(2)} m should follow the CyArk width`);
   for (const name of [
     'North / serpent eye sockets, nostrils and tongues',
     'North / serpent feather collars and incised ribs',

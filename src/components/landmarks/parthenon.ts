@@ -158,9 +158,13 @@ export function buildParthenon(ctx: ArchitectureBuilderContext) {
     box(3.76, .19, 1.61, 0, roomFloor + .09, 22.2),
   ], light, 'foundation');
   const chamber: Batch[] = [[], []];
-  function wall(name: string, spans: number[], heights: number[], height: number, direction: number,
+  // All surviving marble wall courses of the cella, and all repaired courses,
+  // share material and explode semantics; keep them in two batches. This also
+  // frees the last mesh slots at the 160-mesh budget for the missing interior
+  // colonnade and the profiled raking cornice.
+  const cellaMasonry: Batch[] = [[], []];
+  function wall(spans: number[], heights: number[], height: number, direction: number,
     locate: Boundary, repairsFrom?: number) {
-    const blocks: Batch[] = [[], []];
     for (let course = 0; course < Math.max(...heights); course++) {
       const spansAtCourse = spans.map((s, i) => (
         i === 0 || i === spans.length - 1 ? s : s + (course % 2 ? .37 : 0)
@@ -171,22 +175,22 @@ export function buildParthenon(ctx: ArchitectureBuilderContext) {
         const middle = (spansAtCourse[i] + spansAtCourse[i + 1]) / 2;
         const [x, z] = locate(middle);
         const kind = repairsFrom !== undefined && course < 3 && middle > repairsFrom ? 1 : 0;
-        blocks[kind].push(box(length - .021, height - .015, 1.31, 0, 0, 0).rotateY(direction)
+        cellaMasonry[kind].push(box(length - .021, height - .015, 1.31, 0, 0, 0).rotateY(direction)
           .translate(x, roomFloor + (course + .5) * height, z));
       }
     }
-    add(`c05-${name}-wall`, blocks[0], marble, 'structure', .28);
-    add(`c05-${name}-reassembled-courses`, blocks[1], repairs, 'structure', .28);
   }
-  wall('north', [-23, -20, -16.5, -13, -9.5, -6, -2.5, 1, 4.5, 8, 11.5, 15, 18.5, 22],
+  wall([-23, -20, -16.5, -13, -9.5, -6, -2.5, 1, 4.5, 8, 11.5, 15, 18.5, 22],
     [3, 3, 2, 3, 2, 2, 2, 3, 5, 7, 11, 12, 13], .65, Math.PI / 2, (z) => [-10.0, z], -21);
-  wall('south', [-23, -19, -15, -11, -7, -3, 1, 5, 9, 12.5, 16, 19, 22],
+  wall([-23, -19, -15, -11, -7, -3, 1, 5, 9, 12.5, 16, 19, 22],
     [4, 3, 2, 1, 1, 1, 1, 2, 3, 6, 10, 12], .65, Math.PI / 2, (z) => [10.0, z], -22);
-  wall('east-jambs', [-10.65, -7, -4.1, -2.08, 2.08, 4.1, 7, 10.65],
+  wall([-10.65, -7, -4.1, -2.08, 2.08, 4.1, 7, 10.65],
     [5, 3, 3, 0, 3, 3, 5], .65, 0, (x) => [x, -22.65]);
-  wall('west-jambs', [-10.65, -7, -4, -1.88, 1.88, 4, 7, 10.65],
+  wall([-10.65, -7, -4, -1.88, 1.88, 4, 7, 10.65],
     [12, 12, 12, 0, 12, 12, 12], .65, 0, (x) => [x, 21.8]);
-  wall('cross', [-10, -6.7, -3.3, 0, 3.3, 6.7, 10], [2, 1, 1, 1, 1, 2], .55, 0, (x) => [x, 8.6]);
+  wall([-10, -6.7, -3.3, 0, 3.3, 6.7, 10], [2, 1, 1, 1, 1, 2], .55, 0, (x) => [x, 8.6]);
+  add('c05-cella-walls', cellaMasonry[0], marble, 'structure', .28);
+  add('c05-cella-reassembled-courses', cellaMasonry[1], repairs, 'structure', .28);
   // An anta (1.54 m wide) terminates each long cella wall and projects toward
   // both porches. Its 12 surviving courses match the west wall's top course.
   const antaHeight = 12 * .65;
@@ -198,16 +202,57 @@ export function buildParthenon(ctx: ArchitectureBuilderContext) {
     }
   }
   add('c05-antae-four-piers', antae, marble, 'structure', .28);
+  const piAxes: [number, number][] = [];
   for (const side of [-1, 1]) {
     for (const z of [-18.5, -15.5, -12.5, -9.5, -6.5, -3.5, -.5, 2.5, 5.5]) {
+      piAxes.push([side * 7.2, z]);
       chamber[0].push(box(1.34, .20, 1.34, side * 7.2, roomFloor + .10, z));
     }
   }
-  for (const x of [-4.32, -1.44, 1.44, 4.32]) chamber[0].push(box(1.34, .20, 1.34, x, roomFloor + .10, 5.5));
+  for (const x of [-4.32, -1.44, 1.44, 4.32]) {
+    piAxes.push([x, 5.5]);
+    chamber[0].push(box(1.34, .20, 1.34, x, roomFloor + .10, 5.5));
+  }
   // Back wall carries replacement blocks of the Ionic west frieze.
   for (let i = 0; i < 9; i++) chamber[1].push(box(2.22, .98, .41, (i - 4) * 2.25, roomFloor + 8.55, 22.68));
   chamber[1].push(box(20.64, .18, .54, 0, roomFloor + 7.98, 22.65));
-  add('c04-pi-footing-diagram', chamber[0], weathered, 'structure', .07);
+  add('c04-pi-footing-stones', chamber[0], weathered, 'structure', .07);
+
+  // The naos had a two-storey Π-shaped Doric colonnade: two rows along the
+  // long walls return across the west side. The 22 surviving footprint pads
+  // locate the lower tier; a more slender upper tier repeats those axes above
+  // a floor beam. Individual column counts are not recorded, so the standing
+  // two-level order is a schematic completion of the documented structure.
+  const piColumns: Batch = [];
+  const lowerShaftH = 4.9;
+  const lowerRadius = .50;
+  const fluteRadius = (radius: number, t: number, a: number) => radius * (
+    1 - .2 * t + .03 * Math.sin(Math.PI * t)
+    - .05 * (.5 - .5 * Math.cos(20 * a))
+  );
+  const innerShaft = (x: number, z: number, base: number, height: number, radius: number, drums: number) => {
+    const pitch = height / drums;
+    for (let d = 0; d < drums; d++) {
+      piColumns.push(gridSurface(1, 48, (u, v) => {
+        const a = -2 * Math.PI * v;
+        const t = (d + u) / drums;
+        const rr = fluteRadius(radius, t, a);
+        return [x + rr * Math.cos(a), base + (d + u) * pitch, z + rr * Math.sin(a)];
+      }));
+    }
+    const top = base + height;
+    piColumns.push(lathe([[.78 * radius, 0], [.82 * radius, .08 * radius],
+      [1.12 * radius, .28 * radius], [1.2 * radius, .34 * radius]], x, top, z, 32));
+    piColumns.push(box(2.1 * radius, .26 * radius, 2.1 * radius, x, top + .46 * radius, z));
+  };
+  for (const [x, z] of piAxes) {
+    const base = roomFloor + .20;
+    innerShaft(x, z, base, lowerShaftH, lowerRadius, 4);
+    const pedestalTop = base + lowerShaftH + .59 * lowerRadius + .30;
+    piColumns.push(box(.92, .30, .92, x, pedestalTop - .15, z));
+    innerShaft(x, z, pedestalTop, 3.9, .44, 3);
+  }
+  add('c04-pi-two-tier-colonnade', piColumns, marble, 'structure', .07);
   add('c07-west-ionic-frieze-backing', chamber[1], light, 'facade', .31);
 
   function entablature(name: string, axes: number[], project: Boundary, yaw: number, corniceLimit: number) {
@@ -250,6 +295,19 @@ export function buildParthenon(ctx: ArchitectureBuilderContext) {
         const edge = i === 3 ? -loss / 2 : loss / 2;
         cornice.push(lay(width + endExtension * .96 - .014 - loss, CORNICE - COLUMN - 2.63, 2.18,
           shift + edge, (CORNICE - COLUMN + 2.63) / 2, .06));
+        // Mutules hang under the surviving geison, one over every triglyph and
+        // metope. Each carries the canonical 3 x 6 guttae on its soffit.
+        const mutuleStops = [-width / 2, -width / 4, 0, width / 4];
+        if (i === axes.length - 1) mutuleStops.push(width / 2);
+        for (const stop of mutuleStops) {
+          cornice.push(lay(.40, .12, .66, stop, 2.57, .50));
+          for (let row = -1; row <= 1; row++) {
+            for (let peg = 0; peg < 6; peg++) {
+              cornice.push(lay(.058, .075, .058, stop + (peg - 2.5) * .062,
+                2.4725, .50 + row * .205));
+            }
+          }
+        }
       }
     }
     add(`c06-${name}-architrave`, block, marble, 'facade', .37);
@@ -265,9 +323,22 @@ export function buildParthenon(ctx: ArchitectureBuilderContext) {
   entablature('south-east', zs.slice(0, 4).map((z) => -z).reverse(), (z) => [HALF_X, -z], Math.PI / 2, 1);
   entablature('south-west', zs.slice(10).map((z) => -z).reverse(), (z) => [HALF_X, -z], Math.PI / 2, 0);
 
-  const span = HALF_X + 1.08;
+  const span = 14.25; // S08: each pediment base is 28.50 m (half-span), see parthenon:52
   const gableY = STYLOBATE + CORNICE + .05;
   const rake = (x: number) => gableY + PEDIMENT * (1 - Math.abs(x) / span);
+  // Raking geison: a main corona and a projecting drip, both cut to the slope.
+  // The 2026 restoration closed the west gable; on the east only the two
+  // corner runs survive and the central apex stays open.
+  const rakeGeison = (z: number, leftLimit: number, rightLimit: number): Batch => {
+    const out: Batch = [];
+    for (const [dir, limit] of [[-1, leftLimit], [1, rightLimit]] as const) {
+      const a: [number, number, number] = [dir * span, rake(span), z];
+      const b: [number, number, number] = [dir * limit, rake(limit), z];
+      out.push(bar([a[0], a[1] + .24, z], [b[0], b[1] + .24, z], .46, 1.52));
+      out.push(bar([a[0], a[1] - .06, z], [b[0], b[1] - .06, z], .15, 1.68));
+    }
+    return out;
+  };
   const westZ = HALF_Z + .36;
   const edges = [-span, -13.0, -10.1, -7.0, -4.35, -1.42, 1.03, 3.89, 6.54, 9.53, 12.14, span];
   const heights = [0, .07, .06, .17, .11, .08, .02, .09, .10, .20, .05, 0];
@@ -294,8 +365,7 @@ export function buildParthenon(ctx: ArchitectureBuilderContext) {
   }
   add('c08-west-tympanum-backing', [
     relief([[-span, gableY], [span, gableY], [0, rake(0)]], .89).translate(0, 0, westZ - .93),
-    bar([-span, gableY, westZ], [-9.6, rake(-9.6), westZ], .45, 1.35),
-    bar([span, gableY, westZ], [10.9, rake(10.9), westZ], .42, 1.30),
+    ...rakeGeison(westZ, 0, 0),
   ], light, 'crown', .54);
   const eastZ = -HALF_Z - .83;
   add('c08-east-fragmented-tympanum', [
@@ -310,4 +380,7 @@ export function buildParthenon(ctx: ArchitectureBuilderContext) {
     box(3.52, .09, .69, 6.43, gableY + .10, eastZ + .42),
     box(.62, .12, .73, -.62, gableY + .395, eastZ + .40),
   ], marble, 'crown', .54);
+  // Keep the restored/profiled raking geison in its own light-marble batch so
+  // the old fragmented-tympanum silhouette and its open apex are measurable.
+  add('c08-east-raking-geison', rakeGeison(eastZ + .51, 10.35, 10.55), light, 'crown', .54);
 }

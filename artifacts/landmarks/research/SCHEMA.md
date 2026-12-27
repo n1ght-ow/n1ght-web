@@ -1,6 +1,6 @@
 # 世界建筑资料字段
 
-每栋使用与 `src/data/landmarks.ts` 一致的地标 ID，目录内有 `README.md`、`components.csv`、`sources.csv` 和 `views.csv`。CSV 为 UTF-8。来源和视角 ID 在单栋内使用，构件 ID 包含地标 ID。
+每栋使用与 `src/data/landmarks.ts` 一致的地标 ID。旧研究卡片包含 `README.md`、`components.csv`、`sources.csv` 和 `views.csv`。缺少旧卡片时，按[逐栋核验说明](VERIFICATION-20261223-BRIEF.md)使用当期补充资料并记录缺口。CSV 为 UTF-8。来源和视角 ID 在单栋内使用，构件 ID 包含地标 ID。
 
 ## 建筑卡片
 
@@ -26,6 +26,8 @@ source_id,title,institution_author,url,published_date,accessed_date,page_figure,
 ```
 
 `view_level` 区分 `原页全文`、`原页图版`、`原页摘要`、`检索摘要` 和 `链接失效`。末项含上次访问未成功的入口，具体原因见 `reuse_notes`。按 `proves` 的限定使用来源。作品许可未确认时只链接原页。即使有公开图件，也需逐件查看署名、改编和再分发条款。
+
+每条主张选定直接支持该字段的原页全文或图版，主链接须与所引编号对应。摘要、失效链接和无法核对的定位只作检索线索。补充资料沿用编号时记录复读日期，网址变动须说明跳转或更换原因。来源有冲突时保留各自年代、起算面、单位和采用理由。新证据另建轮次，不改写历史核验。详见[建模与验收](../matrix/WORKFLOW.md)。
 
 ## 实景及图件
 

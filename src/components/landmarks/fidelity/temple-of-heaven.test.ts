@@ -311,13 +311,17 @@ test('“祈年殿”金匾有莲瓣波边、两侧透雕云龙与火焰宝珠�
     const dragons = named(model, 'c11-plaque-frame-dragons');
     const crest = named(model, 'c11-plaque-frame-crest');
     assert.equal(scallops.userData.scallopCount, 28);
-    assert.equal(dragons.userData.dragonCount, 2);
+    assert.equal(dragons.userData.dragonCount, 9);
+    assert.deepEqual(dragons.userData.dragonLayout, { top: 3, bottom: 2, left: 2, right: 2 });
     const fb = bounds(frame);
     const sb = bounds(scallops);
     assert.ok(sb.max.x - sb.min.x > fb.max.x - fb.min.x + .015, '莲瓣波边应超出平板金框');
     assert.ok(sb.max.y > fb.max.y && sb.min.y < fb.min.y, '波边应上下超出平板金框');
     assert.ok(Math.abs(sb.min.x + sb.max.x) < .01, '两侧莲瓣应左右对称');
     const db = bounds(dragons);
+    const midY = (fb.min.y + fb.max.y) / 2;
+    assert.ok(db.max.y > midY + .11, '上部应有三条龙');
+    assert.ok(db.min.y < midY - .11, '下部应有两条龙');
     assert.ok(db.min.x < -.12 && db.max.x > .12, '左右两条云龙应分别盘于匾框两侧');
     const cb = bounds(crest);
     assert.ok(cb.max.y > fb.max.y + .01, '火焰宝珠匾额应高出门楣金框');
@@ -326,13 +330,14 @@ test('“祈年殿”金匾有莲瓣波边、两侧透雕云龙与火焰宝珠�
   });
 });
 
-test('外檐十二开间、每间四扇隔扇，南面三间与北面正中设门', () => {
+test('外檐十二开间：南面居中三间五抹隔扇、其余九间三抹槛窗，北面正中不设门', () => {
   withModel((model) => {
     const leaves = named(model, 'c08-leaf-and-sill-panels');
     const frames = named(model, 'c08-door-frames-and-threshold');
     assert.equal(leaves.userData.bayCount, 12);
     assert.equal(leaves.userData.leavesPerBay, 4);
-    assert.deepEqual(leaves.userData.doorBays, [0, 1, 6, 11]);
+    assert.deepEqual(leaves.userData.doorBays, [0, 1, 11]);
+    assert.deepEqual(leaves.userData.windowBays, [2, 3, 4, 5, 6, 7, 8, 9, 10]);
     assert.equal(frames.userData.bayCount, 12);
     const b = bounds(frames);
     assert.ok(b.max.x - b.min.x > 2.5 && b.max.z - b.min.z > 2.5, '十二间应绕成完整圆周');

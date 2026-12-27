@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { buildArchitectureModel } from '../architectureBuilders';
+import { LANDMARKS } from '../../../data/landmarks';
 
 // 现实参照（均为实景照片）：
 // - research/cheong-wa-dae/references/holdout-cheong-wa-dae.jpg（2024-07-20，南偏西草坪）
@@ -153,20 +154,31 @@ test('主檐斗拱以浅色花岗岩为主，仅以绿蓝丹青勾边', () => {
   });
 });
 
-test('上层窗为暗铜菱形格栅窗并带横披，下层仍为退入的大片玻璃', () => {
+test('上下两层窗均为暗铜菱形格栅并带横披', () => {
   withModel((root) => {
-    const lattice = named(root, 'c09-upper-window-diamond-lattices');
+    const lattice = named(root, 'c09-window-diamond-lattices');
     const panes = named(root, 'c09-hall-recessed-panes');
     const mullions = named(root, 'c09-hall-bronze-mullions');
-    assert.ok((lattice.userData.latticeBarCount as number) > 300);
+    assert.equal(lattice.userData.latticeBarCount, 1080);
     assert.equal(lattice.userData.latticeFamily, 'diamond');
+    assert.equal(lattice.userData.coversUpperStorey, true);
+    assert.equal(lattice.userData.coversLowerStorey, true);
+    assert.equal(lattice.userData.storeysCovered, 2);
     assert.equal(
       material(lattice).color.getHexString(),
       material(mullions).color.getHexString(),
       'the lattice is bronze like the window frames',
     );
-    assert.ok(boxOf(lattice).min.y > 0.65 && boxOf(lattice).max.y < 1.02, 'lattice covers the upper storey only');
-    assert.ok(boxOf(lattice).max.z > boxOf(panes).max.z, 'lattice sits in front of the glass');
+    const latticeBox = boxOf(lattice);
+    assert.ok(latticeBox.min.y > 0.23 && latticeBox.min.y < 0.25, `lower lattice bottom ${latticeBox.min.y}`);
+    assert.ok(latticeBox.max.y > 0.99 && latticeBox.max.y < 1.02, `upper lattice top ${latticeBox.max.y}`);
+    assert.ok(latticeBox.max.z > boxOf(panes).max.z, 'lattice sits in front of the glass');
+    const latticePositions = lattice.geometry.attributes.position;
+    let lowerLatticeVertices = 0;
+    for (let i = 0; i < latticePositions.count; i++) {
+      if (latticePositions.getY(i) < 0.55) lowerLatticeVertices++;
+    }
+    assert.equal(lowerLatticeVertices, 8640, 'the lower storey has its own lattice geometry');
     const positions = panes.geometry.attributes.position;
     let lowRow = 0;
     let highRow = 0;
@@ -374,4 +386,41 @@ test('材质分色：钴蓝釉瓦、浅灰花岗岩与青铜窗框各司其职',
     assert.ok(material(bronze).metalness > 0.3);
     assert.ok(material(bronze).color.r > material(bronze).color.b);
   });
+});
+
+test('檐椽端盘与檐底椽垫为 GRC 装配，不是砂岩或抹灰', () => {
+  withModel((root) => {
+    for (const roof of ['c03-main-roof', 'c04-porch-roof', 'c06-sejong-wing-roof', 'c06-chungmu-wing-roof']) {
+      for (const part of ['soffit-and-ridge-bedding', 'rafter-end-discs']) {
+        const mat = material(named(root, `${roof}-${part}`));
+        assert.equal(mat.name, 'cheong-wa-dae-grc', `${roof}-${part}`);
+        assert.equal(mat.userData.pbrSurface, 'plaster');
+        assert.notEqual(mat.userData.pbrSurface, 'sandstone');
+        assert.notEqual(mat.userData.pbrSurface, 'timber');
+      }
+    }
+    const brackets = material(named(root, 'c08-main-eave-layered-brackets-and-rafter-heads'));
+    assert.equal(brackets.name, '', 'unconfirmed bracket bodies are not relabelled GRC');
+    assert.equal(brackets.userData.pbrSurface, 'sandstone');
+    assert.equal(material(named(root, 'c03-main-roof-gables')).userData.pbrSurface, 'timber');
+    assert.equal(material(named(root, 'c03-main-roof-painted-rafters')).userData.pbrSurface, 'lacquer');
+  });
+});
+
+test('全馆瓦片约数只作全馆四座屋顶合计，不分摊到主屋顶', () => {
+  const cwd = LANDMARKS.find((landmark) => landmark.id === 'cheong-wa-dae');
+  assert.ok(cwd);
+  const roof = cwd.hotspots.find((hotspot) => hotspot.id === 'cwd-roof');
+  assert.ok(roof);
+  const text = [
+    cwd.tagline, cwd.overview, roof.label, roof.detail,
+    ...cwd.specs.map((spec) => `${spec.label}: ${spec.value}`),
+  ].join(' | ');
+  assert.ok(text.includes('全馆'), 'the count is attributed to all roofs');
+  assert.ok(text.includes('分摊未载'), 'the missing per-roof split is stated');
+  assert.match(text, /15\s*万|十五万|150,000/, 'the ~150,000 total remains present');
+  assert.ok(!roof.label.includes('十五万片') && !roof.label.includes('15 万'),
+    'the main-roof hotspot must not carry the total');
+  assert.ok(!/主(馆)?屋顶[^。；|]{0,20}(十五万|15\s*万|150,000)/.test(text),
+    'no per-roof attribution');
 });

@@ -109,7 +109,7 @@ function rayFrom(mesh: THREE.Object3D, x: number, y: number, z: number, up: bool
   return raycaster.intersectObject(mesh, true);
 }
 
-test('CCTV loop tops out at 234 m on the tall tower and 210 m on the shorter tower', () => {
+test('CCTV loop tops out at 234 m on the tall tower and 194 m on the shorter tower', () => {
   const model = buildArchitectureModel('cctv-headquarters');
   try {
     const full = bounds(model.root);
@@ -118,8 +118,8 @@ test('CCTV loop tops out at 234 m on the tall tower and 210 m on the shorter tow
     const t1 = bounds(getMesh(model, 'c03-tower1-leaning-234m'));
     const t2 = bounds(getMesh(model, 'c04-tower2-leaning-210m'));
     assert.ok(Math.abs(t1.max.y * U - 234) < 2, `tower 1 should reach 234 m, got ${t1.max.y * U}`);
-    assert.ok(Math.abs(t2.max.y * U - 210) < 2, `tower 2 should reach 210 m, got ${t2.max.y * U}`);
-    assert.ok(Math.abs((t1.max.y - t2.max.y) * U - 24) < 3, 'the two tower roofs should differ by 24 m');
+    assert.ok(Math.abs(t2.max.y * U - 194) < 2, `tower 2 should reach 194 m, got ${t2.max.y * U}`);
+    assert.ok(Math.abs((t1.max.y - t2.max.y) * U - 40) < 3, 'the two tower roofs should differ by 40 m');
   } finally {
     model.dispose();
   }
@@ -224,11 +224,11 @@ test('CCTV viewing oculi are framed by raised steel rims inside the soffit', () 
   }
 });
 
-test('CCTV curtain walls subdivide the big diagrid bays into storey-by-storey glazing grids (51 and 44 floors)', () => {
+test('CCTV curtain walls subdivide the big diagrid bays into storey-by-storey glazing grids (52 and 44 floors)', () => {
   const model = buildArchitectureModel('cctv-headquarters');
   try {
     const expected: Array<[string, number]> = [
-      ['c03-tower1-glazing-grid', 51],
+      ['c03-tower1-glazing-grid', 52],
       ['c04-tower2-glazing-grid', 44],
     ];
     for (const [name, storeys] of expected) {

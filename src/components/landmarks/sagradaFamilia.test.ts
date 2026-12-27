@@ -87,3 +87,109 @@ test('Sagrada Familia Nativity portals expose carved archivolts, sculpture and c
     model.dispose();
   }
 });
+
+
+test('Sagrada Familia Passion pediment cross has three angels at its foot', () => {
+  const model = buildArchitectureModel('sagrada-familia');
+  try {
+    model.root.updateMatrixWorld(true);
+    const angels = model.root.getObjectByName('sagrada-familia:c04-pediment-cross-angels');
+    assert.ok(angels instanceof THREE.Mesh, 'missing the three angels at the foot of the pediment cross');
+    assert.equal(angels.userData.figureCount, 3);
+    const position = angels.geometry.getAttribute('position') as THREE.BufferAttribute;
+    let minY = Infinity, maxY = -Infinity, maxAbsZ = 0, maxX = -Infinity;
+    const bands = { left: 0, centre: 0, right: 0 };
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i) / METRE;
+      const y = position.getY(i) / METRE;
+      const z = position.getZ(i) / METRE;
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
+      maxAbsZ = Math.max(maxAbsZ, Math.abs(z));
+      maxX = Math.max(maxX, x);
+      if (z < -0.7) bands.left++;
+      else if (z > 0.7) bands.right++;
+      else if (Math.abs(z) < 0.55) bands.centre++;
+    }
+    assert.ok(minY > 33.9 && minY < 35.4, `angels stand on the gable, got min y ${minY}`);
+    assert.ok(maxY > 35.5 && maxY < 37.8, `angels stay below the top of the 7.5 m cross, got max y ${maxY}`);
+    assert.ok(maxAbsZ < 2.6 && maxX < -35.8, 'three angels cluster at the foot of the cross');
+    assert.ok(bands.left > 60 && bands.centre > 60 && bands.right > 60,
+      'three separately modelled angels left, centre and right of the cross foot');
+  } finally {
+    model.dispose();
+  }
+});
+
+test('Sagrada Familia Mary tower carries twelve wrought-iron stars spiralling up its shaft', () => {
+  const model = buildArchitectureModel('sagrada-familia');
+  try {
+    model.root.updateMatrixWorld(true);
+    const stars = model.root.getObjectByName('sagrada-familia:c08-mary-wrought-iron-stars');
+    assert.ok(stars instanceof THREE.Mesh, 'missing the twelve wrought-iron stars on the Marian shaft');
+    assert.equal(stars.userData.starCount, 12);
+    const position = stars.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const counts = new Array<number>(12).fill(0);
+    const heights = new Array<number>(12).fill(0);
+    let minY = Infinity, maxY = -Infinity;
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i) / METRE;
+      const y = position.getY(i) / METRE;
+      const z = position.getZ(i) / METRE;
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
+      const angle = Math.atan2(x, z + 23.5);
+      const sector = ((Math.round(angle / (Math.PI / 6)) % 12) + 12) % 12;
+      counts[sector]++;
+      heights[sector] += y;
+    }
+    assert.ok(minY > 114.5 && maxY < 129, `iron stars wrap the lower shaft, got y ${minY}..${maxY}`);
+    let previous = -Infinity;
+    for (let sector = 0; sector < 12; sector++) {
+      assert.ok(counts[sector] > 30, `iron star ${sector} has real geometry`);
+      const centre = heights[sector] / counts[sector];
+      assert.ok(centre > previous, 'iron stars ascend around the shaft');
+      previous = centre;
+    }
+  } finally {
+    model.dispose();
+  }
+});
+
+test('Sagrada Familia sacristy carries four 1.6 m glazed ceramic medallions on its dome', () => {
+  const model = buildArchitectureModel('sagrada-familia');
+  try {
+    model.root.updateMatrixWorld(true);
+    const medallions = model.root.getObjectByName('sagrada-familia:c11-sacristy-medallions');
+    assert.ok(medallions instanceof THREE.Mesh, 'missing four medallions on the sacristy dome');
+    assert.equal(medallions.userData.medallionCount, 4);
+    const position = medallions.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const counts = [0, 0, 0, 0];
+    const spans = Array.from({ length: 4 }, () => [[Infinity, -Infinity], [Infinity, -Infinity], [Infinity, -Infinity]]);
+    let minY = Infinity, maxY = -Infinity;
+    for (let i = 0; i < position.count; i++) {
+      const x = position.getX(i) / METRE + 25.2;
+      const y = position.getY(i) / METRE;
+      const z = position.getZ(i) / METRE + 30.65;
+      minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+      const angle = Math.atan2(x, z);
+      const sector = ((Math.round(angle / (Math.PI / 2)) % 4) + 4) % 4;
+      counts[sector]++;
+      const point = [x, y, z];
+      for (let axis = 0; axis < 3; axis++) {
+        spans[sector][axis][0] = Math.min(spans[sector][axis][0], point[axis]);
+        spans[sector][axis][1] = Math.max(spans[sector][axis][1], point[axis]);
+      }
+    }
+    assert.ok(minY > 35 && maxY < 38.2, `medallions sit on the upper dome, got y ${minY}..${maxY}`);
+    for (let sector = 0; sector < 4; sector++) {
+      assert.ok(counts[sector] > 30, `medallion ${sector} has real geometry`);
+      const largestSpan = Math.max(...spans[sector].map(([a, b]) => b - a));
+      assert.ok(largestSpan > 1.5 && largestSpan < 1.7, `medallion ${sector} is 1.6 m across, got ${largestSpan}`);
+    }
+    const material = medallions.material as THREE.MeshStandardMaterial;
+    assert.ok(material.roughness < 0.5, 'medallions use glazed ceramic');
+  } finally {
+    model.dispose();
+  }
+});

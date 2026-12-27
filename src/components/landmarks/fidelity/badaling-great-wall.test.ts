@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { buildArchitectureModel } from '../architectureBuilders';
+import { LANDMARKS } from '../../../data/landmarks';
 
 /**
  * 八达岭长城北七楼至北八楼（badaling-great-wall）现实细节专项测试。
@@ -16,7 +17,7 @@ import { buildArchitectureModel } from '../architectureBuilders';
  *   顶宽 4.5—5.8 m，收分梯形；外侧垛墙 1.7—2 m、垛口距约 1 m，内侧宇墙约 1 m；垛口上部瞭望孔、
  *   下部射孔；墙顶石阶；墙根水槽经宇墙出水孔引至 1 m 多长石槽吐水嘴。
  * - 八达岭长城志书：北八楼「楼内两层，有梯可上。一层迎敌面有 6 个箭窗，其数目之多居敌楼之首」，
- *   海拔 888.9 m，为北段最高敌楼（又名观日台）；一般敌楼两层、砖石结构，中间为空心。
+ *   海拔 888 m，为北段最高敌楼（又名观日台）；一般敌楼两层、砖石结构，中间为空心。
  *
  * 1 世界单位 = 135 m / 10 = 13.5 m（UNIT = 10 / 135）。
  */
@@ -76,7 +77,7 @@ test('现实尺度：北七楼—北八楼山脊连续城墙水平约 135 m，�
     const n7 = bbox(part(model, 'c05-north-7-tower-brick'));
     const n8 = bbox(part(model, 'c06-north-8-tower-brick'));
     assert.ok(n8.getCenter(new THREE.Vector3()).x - n7.getCenter(new THREE.Vector3()).x > 4, '北八楼应在北七楼东侧约 5.4 u');
-    assert.ok(n8.max.y > n7.max.y + 1.0, '北八楼是北段最高点（海拔 888.9 m），模型中也应明显高于北七楼');
+    assert.ok(n8.max.y > n7.max.y + 1.0, '北八楼是北段最高点（海拔 888 m），模型中也应明显高于北七楼');
   } finally {
     model.dispose();
   }
@@ -219,16 +220,19 @@ test('排水系统：13 处约 1.4 m 长花岗岩吐水嘴，内宇墙根部相�
   }
 });
 
-test('北八楼六箭窗迎敌面：主立面 6 孔箭窗，多于北七楼的 3 孔，数量居诸楼之首', () => {
+test('北八楼六箭窗迎敌面：主立面 6 孔箭窗，数量居诸楼之首；北七楼墙台不设券窗', () => {
   const model = buildArchitectureModel(ID);
   try {
     const n8 = part(model, 'c06-north-8-tower-brick');
-    const n7 = part(model, 'c05-north-7-tower-brick');
     assert.equal(n8.userData.frontEmbrasures, 6, '《八达岭长城》：「一层迎敌面有 6 个箭窗」');
-    assert.equal(n7.userData.frontEmbrasures, 3);
-    assert.ok((n8.userData.frontEmbrasures as number) > (n7.userData.frontEmbrasures as number));
     assert.ok((n8.userData.frontEmbrasures as number) > (n8.userData.sideEmbrasures as number), '六箭窗面应为该楼最多箭窗的一面');
     assert.ok((n8.userData.sideEmbrasures as number) === 3, '侧面各 3 孔，其中居中一孔为马道券门');
+    // A01 p.11：北七楼是墙台（wall-affiliated fortress），不是两层券窗砖楼；
+    // 改后不再有逐面券窗或券脸砖券，不能保留旧的 3 孔比较。
+    const n7 = part(model, 'c05-north-7-tower-brick');
+    assert.equal(n7.userData.frontEmbrasures ?? 0, 0, '北七楼墙台不应有 front 券窗');
+    assert.equal(n7.userData.sideEmbrasures ?? 0, 0, '北七楼墙台不应有 side 券窗');
+    assert.equal(n7.userData.archVoussoirs ?? 0, 0, '北七楼墙台不应有券脸砖券');
   } finally {
     model.dispose();
   }
@@ -378,6 +382,136 @@ test('北八楼为空心敌台：深色内膛完全缩在砖壳之内，为箭�
     const size = vb.getSize(new THREE.Vector3());
     assert.ok(size.x > 0.8 && size.z > 0.7 && size.y > 0.5, '内膛应有足够体量，而不是一张黑贴片');
     assert.ok(brightness(voidMesh) < 0.6);
+  } finally {
+    model.dispose();
+  }
+});
+
+test('年代与范围文案：1505 仅关城始建，现状注明 1984 年北六—北八 334 m、敌台 2 座', () => {
+  const landmark = LANDMARKS.find((item) => item.id === ID);
+  assert.ok(landmark);
+  assert.match(landmark.year, /1505/);
+  assert.match(landmark.year, /关城始建/);
+  const text = [landmark.overview, landmark.engineeringNote, ...landmark.specs.map((spec) => `${spec.label}: ${spec.value}`)].join(' | ');
+  assert.match(text, /1984/);
+  assert.match(text, /334/);
+  assert.match(text, /敌台 2 座/);
+  assert.ok(!/1505[^|]{0,10}(北七楼|北八楼)/.test(text), '1505 不能挂成北七、北八楼逐楼纪年');
+});
+
+test('北八楼海拔文案：用已核实的整米 888 m，不保留未核实的 888.9', () => {
+  const landmark = LANDMARKS.find((item) => item.id === ID);
+  assert.ok(landmark);
+  const text = [
+    landmark.height,
+    landmark.overview,
+    ...landmark.specs.map((spec) => `${spec.label}: ${spec.value}`),
+    ...landmark.hotspots.map((hotspot) => `${hotspot.label}: ${hotspot.partName} ${hotspot.detail}`),
+  ].join(' | ');
+  assert.match(text, /888\s*(米|m)/);
+  assert.ok(!text.includes('888.9'), '海拔小数 888.9 未在已读官方材料核实，文案应改整米 888');
+});
+
+test('墙顶脊砖压顶：c04 压顶用青砖，不保留花岗岩通长腰线', () => {
+  const model = buildArchitectureModel(ID);
+  try {
+    const copings = part(model, 'c04-stone-drainage-and-copings');
+    const brick = part(model, 'c02-curtain-wall-brick-upper');
+    assert.equal(colorOf(copings).getHexString(), colorOf(brick).getHexString(), '墙顶压顶应为与墙身同样的青砖');
+    const pos = copings.geometry.getAttribute('position');
+    assert.equal(pos.count, 40 * 24, '40 个非塔段各 1 条压顶，共 40 条；80 条无据通长腰线已删除');
+
+    const bp = brick.geometry.getAttribute('position');
+    const tops: Array<{ x: number; y: number }> = [];
+    for (let i = 0; i < 55; i++) {
+      const a = new THREE.Vector3().fromBufferAttribute(bp, i * 4 + 2);
+      const b = new THREE.Vector3().fromBufferAttribute(bp, i * 4 + 3);
+      tops.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+    }
+    const wallTopAt = (x: number) => {
+      const t = THREE.MathUtils.clamp((x - tops[0].x) / (tops[54].x - tops[0].x), 0, 1) * 54;
+      const i = Math.min(53, Math.floor(t));
+      const f = t - i;
+      return tops[i].y + (tops[i + 1].y - tops[i].y) * f;
+    };
+    for (let i = 0; i < pos.count; i += 24) {
+      let cx = 0;
+      let cy = 0;
+      for (let k = 0; k < 24; k++) {
+        cx += pos.getX(i + k);
+        cy += pos.getY(i + k);
+      }
+      cx /= 24;
+      cy /= 24;
+      const d = cy - wallTopAt(cx);
+      // 压顶条在法向偏移后，x 投影与环中心有 ~0.2 u 偏移，沿坡插值会让 d 在 0.037–0.141 u 间波动；
+      // 但仍高于墙顶（旧无据腰线 d≈−0.3）。只要在 0.02–0.16 即证其是墙顶压顶，非腰线。
+      assert.ok(d > 0.02 && d < 0.16, `压顶应位于各段墙顶之上，实测 d=${d.toFixed(3)} u`);
+    }
+  } finally {
+    model.dispose();
+  }
+});
+
+test('北七楼为墙台：台面与墙顶同高，不筑两层砖楼与券窗', () => {
+  const model = buildArchitectureModel(ID);
+  try {
+    const n7 = part(model, 'c05-north-7-tower-brick');
+    const brick = part(model, 'c02-curtain-wall-brick-upper');
+    const bp = brick.geometry.getAttribute('position');
+    const topA = new THREE.Vector3().fromBufferAttribute(bp, 12 * 4 + 2);
+    const topB = new THREE.Vector3().fromBufferAttribute(bp, 12 * 4 + 3);
+    const wallTopY = (topA.y + topB.y) / 2;
+
+    const bb = bbox(n7);
+    const center = bb.getCenter(new THREE.Vector3());
+    const ray = new THREE.Raycaster(new THREE.Vector3(center.x, 10, center.z), new THREE.Vector3(0, -1, 0));
+    const hit = ray.intersectObject(n7, false)[0];
+    assert.ok(hit, '北七楼墙台台面应在中心有可命中面');
+    assert.ok(
+      Math.abs(hit.point.y - wallTopY) <= 0.15,
+      `墙台台面应与邻墙墙顶（${wallTopY.toFixed(3)} u）同高，实测 ${hit.point.y.toFixed(3)} u`,
+    );
+    assert.ok(
+      bb.max.y - hit.point.y <= 0.18,
+      `墙台顶部只可有矮女墙/垛口，不得再有两层楼身（顶−台 ${(bb.max.y - hit.point.y).toFixed(3)} u）`,
+    );
+    assert.equal(n7.userData.wallPlatform, true);
+    assert.equal(n7.userData.pierOpeningSides, 4);
+    assert.equal(n7.userData.frontEmbrasures ?? 0, 0, '北七楼墙台不应有 front 券窗');
+    assert.equal(n7.userData.sideEmbrasures ?? 0, 0, '北七楼墙台不应有 side 券窗');
+    assert.equal(n7.userData.archVoussoirs ?? 0, 0, '北七楼墙台不应有券脸砖券');
+  } finally {
+    model.dispose();
+  }
+});
+
+test('北七楼墙台不设通高内膛：c05-north-7-tower-void 已移除', () => {
+  const model = buildArchitectureModel(ID);
+  try {
+    assert.ok(!model.root.getObjectByName(`${ID}:c05-north-7-tower-void`), '北七楼墙台不应再有通高内膛网格');
+    let voidNames = 0;
+    model.root.traverse((object) => {
+      if (/north-7/.test(object.name) && /void/.test(object.name)) voidNames++;
+    });
+    assert.equal(voidNames, 0, '北七楼不应再有通高内膛/梯口暗盒');
+  } finally {
+    model.dispose();
+  }
+});
+
+test('好汉碑不在北八楼旁：c07-hero-slope-stele 已从本轮北七—北八段移除', () => {
+  const model = buildArchitectureModel(ID);
+  try {
+    assert.ok(
+      !model.root.getObjectByName(`${ID}:c07-hero-slope-stele`),
+      '好汉碑在南四楼，不在北八楼旁；本轮北七—北八段不得留此碑',
+    );
+    let found = 0;
+    model.root.traverse((object) => {
+      if (/hero-slope-stele/.test(object.name)) found++;
+    });
+    assert.equal(found, 0);
   } finally {
     model.dispose();
   }

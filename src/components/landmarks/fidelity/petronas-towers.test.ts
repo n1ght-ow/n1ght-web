@@ -488,3 +488,63 @@ test('每级塔冠由外挑不锈钢檐带与金属坡帽收口，末级退至 4
     assert.ok(Math.abs(mastWidth / 2 - 3.83) < .15, '尖顶基座半径 3.8 m 应略收在冠座内');
   });
 });
+
+test('斜撑四根钢管直径均为 3½ ft（约 1.07 m），不再是 1.76→1.42 m 的粗管', () => {
+  withModel((model) => {
+    const struts = part(model, 'c08-four-inclined-tubes');
+    const points = vertices(struts);
+    const centroid = (list: Vec[]): Vec => ({
+      x: mean(list.map((p) => p.x)),
+      y: mean(list.map((p) => p.y)),
+      z: mean(list.map((p) => p.z)),
+    });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const quarter = points.filter((p) => p.x * sx > 0 && p.z * sz > 0);
+      const centre = centroid(quarter);
+      // The tubes are 18-gon cylinders with a single height segment. Find the
+      // end-cap centre vertices near the approximate principal axis, then
+      // measure every end-ring vertex's radial distance from that exact axis.
+      const approximate = principalAxis(quarter);
+      const offAxis = (p: Vec) => {
+        const dx = p.x - centre.x, dy = p.y - centre.y, dz = p.z - centre.z;
+        const t = dx * approximate.x + dy * approximate.y + dz * approximate.z;
+        return Math.sqrt(dx * dx + dy * dy + dz * dz - t * t);
+      };
+      const caps = quarter.filter((p) => toMetres(offAxis(p)) < .15);
+      const capMidY = mean(caps.map((p) => p.y));
+      const lowCap = centroid(caps.filter((p) => p.y < capMidY));
+      const highCap = centroid(caps.filter((p) => p.y >= capMidY));
+      const length = Math.hypot(highCap.x - lowCap.x, highCap.y - lowCap.y, highCap.z - lowCap.z);
+      const axis = {
+        x: (highCap.x - lowCap.x) / length,
+        y: (highCap.y - lowCap.y) / length,
+        z: (highCap.z - lowCap.z) / length,
+      };
+      const mid = {
+        x: (highCap.x + lowCap.x) / 2,
+        y: (highCap.y + lowCap.y) / 2,
+        z: (highCap.z + lowCap.z) / 2,
+      };
+      let low = 0, high = 0;
+      for (const p of quarter) {
+        const dx = p.x - mid.x, dy = p.y - mid.y, dz = p.z - mid.z;
+        const t = dx * axis.x + dy * axis.y + dz * axis.z;
+        const radial = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - t * t));
+        if (t < 0) low = Math.max(low, radial); else high = Math.max(high, radial);
+      }
+      assert.ok(Math.abs(toMetres(2 * low) - 1.0668) <= .02,
+        `${sx},${sz} 底端斜撑管径 ${toMetres(2 * low).toFixed(3)} m`);
+      assert.ok(Math.abs(toMetres(2 * high) - 1.0668) <= .02,
+        `${sx},${sz} 顶端斜撑管径 ${toMetres(2 * high).toFixed(3)} m`);
+    }
+  });
+});
+
+test('Suria 裙房总高约 33 m，不再止于 25.45 m', () => {
+  withModel((model) => {
+    const podium = part(model, 'c02-plaza-and-podium');
+    const top = toMetres(worldBox(podium).max.y);
+    assert.ok(Math.abs(top - 33) <= 2, `Suria 裙房总高应约 33 m（±2），实测 ${top.toFixed(2)} m`);
+    assert.ok(top > 30, '裙房应达到 S07 的 33 m 量级，而非旧 25.45 m');
+  });
+});

@@ -88,6 +88,47 @@ function facadeGlassEdges(
   return xs.size;
 }
 
+/** 合并几何按 xz 径向距离取最大半径（可只统计 y 范围内的顶点）。 */
+function maxXZRadius(obj: THREE.Mesh, cx: number, cz: number, yMax = Infinity): number {
+  const pos = obj.geometry.getAttribute('position');
+  let maxR = 0;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    if (y > yMax) continue;
+    maxR = Math.max(maxR, Math.hypot(pos.getX(i) - cx, pos.getZ(i) - cz));
+  }
+  return maxR;
+}
+
+/** 钟体上下界：上端取中轴附近顶点（钟顶环），下端排除吊梁顶点。 */
+function bellBodyYBounds(bell: THREE.Mesh, cz: number): { top: number; bottom: number } {
+  const pos = bell.geometry.getAttribute('position');
+  let top = -Infinity;
+  let bottom = Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    const r = Math.hypot(pos.getX(i), pos.getZ(i) - cz);
+    const y = pos.getY(i);
+    if (r < 0.035) top = Math.max(top, y);
+    if (y < 3.522) bottom = Math.min(bottom, y);
+  }
+  return { top, bottom };
+}
+
+/** 四个钟盘面各自的最大径向尺寸：按 N/S/E/W 盘面法向分开统计。 */
+function dialFaceRadii(obj: THREE.Mesh, cy: number, cz: number): Record<'N' | 'S' | 'E' | 'W', number> {
+  const pos = obj.geometry.getAttribute('position');
+  const max: Record<'N' | 'S' | 'E' | 'W', number> = { N: 0, S: 0, E: 0, W: 0 };
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const face = x > 0.35 ? 'E' : x < -0.35 ? 'W' : z > cz + 0.35 ? 'N' : 'S';
+    const r = face === 'E' || face === 'W' ? Math.hypot(z - cz, y - cy) : Math.hypot(x, y - cy);
+    max[face] = Math.max(max[face], r);
+  }
+  return max;
+}
+
 test('总体尺度：主楼 32.6 × 13.6 m（107 × 45 ft），最高点 51.4 m（168 ft 7¼ in）', () => {
   const model = buildArchitectureModel('independence-hall');
   try {
@@ -368,6 +409,92 @@ test('八角钟亭是 8 个圆拱开间（角部壁柱），铜钟坐在钟亭�
     const bellBox = bounds(bell);
     assert.ok(bellBox.min.x > bb.min.x && bellBox.max.x < bb.max.x, '钟应在八角亭内部');
     assert.ok(bellBox.min.y > bb.min.y && bellBox.max.y < bb.max.y, '钟应挂坐在钟亭内部');
+  } finally {
+    model.dispose();
+  }
+});
+
+test('钟亭百年钟（Centennial Bell）：1 座、直径 2.286 m、13,000 lb，保留 legacy 名称且 Liberty Bell 不在亭内', () => {
+  const model = buildArchitectureModel('independence-hall');
+  try {
+    const bell = mesh(model, 'c06-belfry-liberty-bell');
+    assert.equal(bell.userData.bellName, 'Centennial Bell (1876)');
+    assert.equal(bell.userData.weightLb, 13000);
+    assert.equal(bell.userData.libertyBell, false);
+    assert.equal(bell.userData.legacyMeshId, true);
+    assert.ok(
+      typeof bell.userData.diameterM === 'number' && Math.abs(bell.userData.diameterM - 2.286) < 1e-6,
+      'userData 应记录百年钟直径 2.286 m',
+    );
+
+    // 全模型只有一座钟体：唯一保留 legacy 名的 c06-belfry-liberty-bell；不得有 Liberty Bell 身份或第二座钟。
+    const bellMeshes: THREE.Mesh[] = [];
+    const libertyNamed: string[] = [];
+    let libertyIdentity = 0;
+    model.root.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      if (/bell/i.test(obj.name)) bellMeshes.push(obj);
+      if (/liberty/i.test(obj.name)) libertyNamed.push(obj.name);
+      if (obj.userData?.libertyBell === true || /liberty bell/i.test(String(obj.userData?.bellName ?? ''))) libertyIdentity++;
+    });
+    assert.equal(bellMeshes.length, 1, '钟亭内应只有 1 座钟体（Centennial Bell）');
+    assert.ok(bellMeshes[0] === bell, '唯一钟体应是 c06-belfry-liberty-bell（legacy 名保留）');
+    assert.equal(libertyNamed.length, 1, '只允许 legacy 网格名包含 liberty，不得新建 Liberty Bell 几何');
+    assert.equal(libertyNamed[0], 'independence-hall:c06-belfry-liberty-bell');
+    assert.equal(libertyIdentity, 0, '全模型不得把任何钟标记为 Liberty Bell');
+
+    // 从合并几何实测：剔除吊梁后钟身最大直径 2.286 m（7 ft 6 in），高度按比例约 2.143 m。
+    const radius = maxXZRadius(bell, 0, -0.8, 3.522);
+    const diameterM = radius * 2 * 10;
+    assert.ok(
+      Math.abs(diameterM - 2.286) <= 0.02,
+      `钟身直径应 2.286 m（NPS Fact Sheet 7 ft 6 in），实测 ${diameterM.toFixed(3)} m`,
+    );
+    const yb = bellBodyYBounds(bell, -0.8);
+    const heightM = (yb.top - yb.bottom) * 10;
+    assert.ok(
+      Math.abs(heightM - 2.143) <= 0.03,
+      `钟身高度应按比例约 2.143 m，实测 ${heightM.toFixed(3)} m`,
+    );
+    // 钟顶仍接吊梁底（3.55 - 0.048/2 = 3.526 u），缩径不得使钟悬空。
+    assert.ok(Math.abs(yb.top - 3.526) <= 0.006, `钟顶应接吊梁底 3.526 u，实测 ${yb.top.toFixed(3)} u`);
+  } finally {
+    model.dispose();
+  }
+});
+
+test('四面钟盘浅色盘面按 NPS 10 ft（3.048 m）建模，刻度指针不越出盘面', () => {
+  const model = buildArchitectureModel('independence-hall');
+  try {
+    const dials = mesh(model, 'c06-four-pale-clock-dials');
+    assert.equal(dials.userData.dialCount, 4);
+    assert.ok(
+      Math.abs(Number(dials.userData.radiusU) - 0.1524) < 1e-6,
+      `userData.radiusU 应 0.1524 u（10 ft 半径），实测 ${String(dials.userData.radiusU)}`,
+    );
+    const cy = 2.6612;
+    const cz = -0.8;
+    const radii = dialFaceRadii(dials, cy, cz);
+    for (const face of ['N', 'S', 'E', 'W'] as const) {
+      assert.ok(
+        Math.abs(radii[face] - 0.1524) <= 0.001,
+        `${face} 面盘面半径应 0.1524 u，实测 ${radii[face].toFixed(4)} u`,
+      );
+      const diameterM = radii[face] * 2 * 10;
+      assert.ok(
+        Math.abs(diameterM - 3.048) <= 0.03,
+        `${face} 面盘面直径应 3.048 m（10 ft），实测 ${diameterM.toFixed(3)} m`,
+      );
+    }
+    // 刻度、指针与轴同样按比例缩小，全部留在浅色盘面内（留 0.004 u 边缘）。
+    const ink = mesh(model, 'c06-clock-numerals-and-hands');
+    const inkRadii = dialFaceRadii(ink, cy, cz);
+    for (const face of ['N', 'S', 'E', 'W'] as const) {
+      assert.ok(
+        inkRadii[face] <= radii[face] - 0.004,
+        `${face} 面刻度/指针最大半径 ${inkRadii[face].toFixed(4)} u 应留在盘面 ${radii[face].toFixed(4)} u 内`,
+      );
+    }
   } finally {
     model.dispose();
   }

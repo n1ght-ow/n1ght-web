@@ -49,6 +49,9 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
   const whiteMarble = stone(ctx, 0xf0ece3, 0.44, 0.0, 'marble');
   const creamBrick = stone(ctx, 0xe4ded2, 0.76, 0.0, 'masonry');
   const darkBrick = stone(ctx, 0x48494d, 0.80, 0.0, 'masonry');
+  // Tower-shaft spandrels: LPC LP-0992 p.4 "alternating vertical stripes in gray and white brick".
+  // Stripe count/width and the gray value are visual estimates at this LOD; the white brick reuses creamBrick.
+  const grayBrick = stone(ctx, 0xa5a39d, 0.82, 0.0, 'masonry');
   const stainless = stone(ctx, 0xdce1e8, 0.18, 0.92, 'brushedMetal');
   const stainlessTrim = stone(ctx, 0xc4cbd4, 0.24, 0.86, 'brushedMetal');
   const glass = ctx.registerNightGlow(stone(ctx, 0x293440, 0.15, 0.14, 'architecturalGlass'), 0xffd68c, 1.15, 0.05);
@@ -129,8 +132,12 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
   const h4 = 17.0 * UNIT;
   const graniteH = h4 / 4; // exactly one story of the four-story base
 
-  const baseStone: Batch = [box(baseW, graniteH, baseD, 0, graniteH / 2, 0)];
-  const baseMarble: Batch = [box(baseW, h4 - graniteH, baseD, 0, (graniteH + h4) / 2, 0)];
+  // The four-storey wall is a 0.07 u (≈2.7 m) facade skin over an inset solid core:
+  // the two three-storey prosceniums and the 43rd Street door are genuinely cut through
+  // it, so the Nirosta screens and revolving doors sit back inside a real vestibule.
+  const facadeSkinT = 0.07;
+  const baseStone: Batch = [];
+  const baseMarble: Batch = [];
   const baseMetal: Batch = [];
   const baseGlass: Batch = [];
   const baseOfficeGlass: Batch = [];
@@ -143,6 +150,52 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
   const portalInner: Plan[] = [[-0.190, 0], [0.190, 0], [0.190, 0.175], [0, 0.300], [-0.190, 0.175]];
   let chevronScreenRibs = 0;
 
+  // Cut the entrance bays through the granite + Georgian marble skin. The wall polygon
+  // itself is notched (rather than relying on a decal/frame only): side walls and the
+  // soffit of each opening come from the extrusion depth of the skin.
+  const plainBand = (y0: number, y1: number): Plan[] => [
+    [-baseW / 2, y0], [baseW / 2, y0], [baseW / 2, y1], [-baseW / 2, y1],
+  ];
+  const portalBand = (y0: number, y1: number): Plan[] => {
+    const hw = portalInner[1][0];
+    const shoulder = portalInner[2][1];
+    const apex = portalInner[3][1];
+    const p: Plan[] = [[-baseW / 2, y0], [-hw, y0]];
+    if (y1 <= shoulder) {
+      p.push([-hw, y1], [hw, y1], [hw, y0]);
+    } else {
+      p.push([-hw, shoulder], [0, apex], [hw, shoulder], [hw, y0]);
+    }
+    p.push([baseW / 2, y0], [baseW / 2, y1], [-baseW / 2, y1]);
+    return p;
+  };
+  // 43rd Street side entrance (one storey): same notch logic, its own narrower pentagon.
+  const sideHalfW = 0.074;
+  const sideShoulder = 0.070;
+  const sideApex = 0.086;
+  const sideBand: Plan[] = [
+    [-baseW / 2, 0], [-sideHalfW, 0], [-sideHalfW, sideShoulder], [0, sideApex],
+    [sideHalfW, sideShoulder], [sideHalfW, 0], [baseW / 2, 0],
+    [baseW / 2, graniteH], [-baseW / 2, graniteH],
+  ];
+  const addFacadeSkin = (plan: Plan[], out: Batch, rotY: number) => {
+    out.push(
+      new THREE.ExtrudeGeometry(shape(plan), { depth: facadeSkinT, bevelEnabled: false })
+        .translate(0, 0, baseD / 2 - facadeSkinT)
+        .rotateY(rotY),
+    );
+  };
+  for (let face = 0; face < 4; face++) {
+    const rotY = FACE_ROTATIONS[face];
+    const granitePlan = face === 2 ? sideBand : face < 2 ? portalBand(0, graniteH) : plainBand(0, graniteH);
+    const marblePlan = face < 2 ? portalBand(graniteH, h4) : plainBand(graniteH, h4);
+    addFacadeSkin(granitePlan, baseStone, rotY);
+    addFacadeSkin(marblePlan, baseMarble, rotY);
+  }
+  // Core set 0.07 u behind the skin: only visible inside the carved entrance bays.
+  baseStone.push(box(baseW - facadeSkinT * 2, graniteH, baseD - facadeSkinT * 2, 0, graniteH / 2, 0));
+  baseMarble.push(box(baseW - facadeSkinT * 2, h4 - graniteH, baseD - facadeSkinT * 2, 0, (graniteH + h4) / 2, 0));
+
   for (const rotY of [0, Math.PI / 2]) {
     // Shastone granite enframement with a genuine opening cut for the glass screen.
     baseStone.push(
@@ -150,10 +203,11 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
         .translate(0, 0, baseD / 2 - 0.005)
         .rotateY(rotY),
     );
-    // Patterned metal-and-glass screen set within the proscenium.
-    baseGlass.push(relief(portalInner, 0.012).translate(0, 0, baseD / 2 + 0.003).rotateY(rotY));
+    // Patterned metal-and-glass screen set at the back of the recessed vestibule.
+    const recessBackZ = baseD / 2 - facadeSkinT + 0.004;
+    baseGlass.push(relief(portalInner, 0.012).translate(0, 0, recessBackZ).rotateY(rotY));
 
-    const screenZ = baseD / 2 + 0.020;
+    const screenZ = recessBackZ + 0.018;
     // Nested Art Deco chevrons across the fanlight.
     for (let k = 0; k < 4; k++) {
       const yS = 0.188 - k * 0.026;
@@ -242,7 +296,9 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
     frameWithHole(sideOuter, sideInner, 0.026).translate(0, 0, baseD / 2 - 0.004).rotateY(sideRot),
     box(0.008, 0.062, 0.020, 0, 0.040, baseD / 2 + 0.016).rotateY(sideRot),
   );
-  baseGlass.push(relief(sideInner, 0.010).translate(0, 0, baseD / 2 + 0.003).rotateY(sideRot));
+  baseGlass.push(
+    relief(sideInner, 0.010).translate(0, 0, baseD / 2 - facadeSkinT + 0.002).rotateY(sideRot),
+  );
 
   const graniteMesh = add('c01-granite-street-base', baseStone, darkGranite, 'foundation', [0, -0.22, 0], 'dark');
   if (graniteMesh) {
@@ -305,6 +361,7 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
 
   const brickLower: Batch = [];
   const brickShaft: Batch = [];
+  const setbackLedgers: Batch = [];
 
   // --- 4th to 16th floor setback: white brick + white marble basket-weave bands ---
   const w16 = baseW * 0.94;
@@ -442,6 +499,14 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
   // --- 24th–27th floor: horizontal bands & grey/black zigzag brick motifs ---
   const w31 = 36.5 * UNIT;
   brickLower.push(box(w31, h31 - h24, w31, 0, (h24 + h31) / 2, 0));
+  // Projecting stone water-tables close the 4th, 16th and 31st-floor steps. The 24th and
+  // 61st steps already had copings; these three ended as raw box edges. Sizes are
+  // estimated belt-course proportions from the reference photographs, not surveyed.
+  setbackLedgers.push(
+    box(baseW + 0.045, 0.022, baseD + 0.045, 0, h4 - 0.011, 0),
+    box(w16 + 0.040, 0.022, w16 + 0.040, 0, h16 + 0.011, 0),
+    box(w31 + 0.036, 0.020, w31 + 0.036, 0, h31 - 0.010, 0),
+  );
   const glassPodium: Batch = [];
   const spandrelPodium: Batch = [];
   const mullionPodium: Batch = [];
@@ -563,6 +628,7 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
 
   const shaftGlass: Batch = [];
   const shaftSpandrel: Batch = [];
+  const shaftSpandrelLight: Batch = [];
   const shaftMullion: Batch = [];
   const shaftPiers: Batch = [];
   const shaftCornerBands: Batch = [];
@@ -578,7 +644,15 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
         const wy = shaftY0 + (r + 0.5) * shaftRowH;
         shaftGlass.push(box(0.106, shaftRowH * 0.60, 0.016, cx, wy, hd + 0.002).rotateY(rotY));
         shaftMullion.push(box(0.007, shaftRowH * 0.64, 0.022, cx, wy, hd + 0.004).rotateY(rotY));
-        shaftSpandrel.push(box(0.115, shaftRowH * 0.22, 0.012, cx, wy - shaftRowH * 0.36, hd + 0.003).rotateY(rotY));
+        // LPC p.4: spandrels carry alternating vertical stripes in gray and white brick.
+        // Each 0.115 u bay is split into three equal white–gray–white stripes over the same footprint.
+        const stripeW = 0.115 / 3;
+        for (const stripe of [-1, 0, 1]) {
+          const out = stripe === 0 ? shaftSpandrel : shaftSpandrelLight;
+          out.push(
+            box(stripeW, shaftRowH * 0.22, 0.012, cx + stripe * stripeW, wy - shaftRowH * 0.36, hd + 0.003).rotateY(rotY),
+          );
+        }
       }
       // Continuous white marble pier on either side of every window strip.
       for (const px of [cx - 0.064, cx + 0.064]) {
@@ -645,6 +719,10 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
       pattern: 'white brick with white marble basket-weave bands',
     });
   }
+  const ledgerMesh = add('c02-setback-cornice-ledges', setbackLedgers, whiteMarble, 'structure', [0, 0.25, 0]);
+  if (ledgerMesh) {
+    Object.assign(ledgerMesh.userData, { ledgerLevelsMetres: [17, 64, 123], estimated: true });
+  }
   const midWindowMesh = add('c04-mid-setback-window-strips', glassMid, glass, 'facade', [0, 0.55, 0], 'glazing');
   if (midWindowMesh) {
     Object.assign(midWindowMesh.userData, { windowStripsPerFace: 3, rows: 7 });
@@ -689,7 +767,17 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
   if (shaftGlassMesh) {
     Object.assign(shaftGlassMesh.userData, { windowStripsPerFace: 3, rows: shaftRows });
   }
-  add('c03-shaft-spandrel-panels', shaftSpandrel, darkBrick, 'facade', [0, 0.58, 0], 'dark');
+  const shaftSpandrelMesh = add('c03-shaft-spandrel-panels', shaftSpandrel, grayBrick, 'facade', [0, 0.58, 0], 'dark');
+  const shaftSpandrelLightMesh = add('c03-shaft-spandrel-panels-light', shaftSpandrelLight, creamBrick, 'facade', [0, 0.58, 0]);
+  for (const mesh of [shaftSpandrelMesh, shaftSpandrelLightMesh]) {
+    if (mesh) {
+      Object.assign(mesh.userData, {
+        stripesPerBay: 3,
+        stripeOrder: ['white', 'gray', 'white'],
+        pattern: 'alternating gray and white brick vertical stripes',
+      });
+    }
+  }
   add('c03-shaft-window-mullions', shaftMullion, stainlessTrim, 'facade', [0, 0.58, 0], 'accent');
   const shaftPierMesh = add('c03-shaft-marble-piers', shaftPiers, whiteMarble, 'facade', [0, 0.58, 0], 'accent');
   if (shaftPierMesh) {
@@ -760,9 +848,9 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
 
       for (let w = 0; w < winCount; w++) {
         const theta = ((w + 0.5) / winCount) * Math.PI;
-        const rIn = 0.52;
-        const rOut = 0.88;
-        const dTheta = (Math.PI / winCount) * 0.34;
+        const rIn = 0.44;
+        const rOut = 0.94;
+        const dTheta = (Math.PI / winCount) * 0.40;
         const pL: Point = [Math.cos(theta - dTheta) * halfSpan * rIn, y0 + Math.sin(theta - dTheta) * tierH * rIn, halfSpan + 0.014];
         const pR: Point = [Math.cos(theta + dTheta) * halfSpan * rIn, y0 + Math.sin(theta + dTheta) * tierH * rIn, halfSpan + 0.014];
         const pTip: Point = [Math.cos(theta) * halfSpan * rOut, y0 + Math.sin(theta) * tierH * rOut, halfSpan + 0.014];
@@ -775,15 +863,21 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
         crownWindows.push(
           relief(triPts, 0.006).translate(0, y0, halfSpan + 0.003).rotateY(rotY),
         );
-        // Crisp Art Deco triangular stainless frame + central radiating sunburst rib!
+        // Crisp Art Deco triangular stainless frame.
         crownRibs.push(
           bar(pL, pTip, 0.006, 0.008).rotateY(rotY),
           bar(pR, pTip, 0.006, 0.008).rotateY(rotY),
           bar(pL, pR, 0.006, 0.008).rotateY(rotY),
         );
-        const r0: Point = [Math.cos(theta - dTheta * 1.2) * halfSpan * 0.42, y0 + Math.sin(theta - dTheta * 1.2) * tierH * 0.42, halfSpan + 0.012];
-        const r1: Point = [Math.cos(theta - dTheta * 1.2) * halfSpan * 0.98, y0 + Math.sin(theta - dTheta * 1.2) * tierH * 0.98, halfSpan + 0.012];
-        crownRibs.push(bar(r0, r1, 0.007, 0.009).rotateY(rotY));
+      }
+      // The real crown is a sunburst fan: radial stainless ribs spring from the arch
+      // centre and run all the way to the rim on every triangle-sector boundary. Before
+      // this fix they began mid-face (r=0.42) and read as detached sticks across the windows.
+      for (let k = 0; k <= winCount; k++) {
+        const a = (k / winCount) * Math.PI;
+        const r0: Point = [Math.cos(a) * halfSpan * 0.055, y0 + Math.sin(a) * tierH * 0.055, halfSpan + 0.011];
+        const r1: Point = [Math.cos(a) * halfSpan * 0.995, y0 + Math.sin(a) * tierH * 0.995, halfSpan + 0.011];
+        crownRibs.push(bar(r0, r1, 0.006, 0.009).rotateY(rotY));
       }
     }
   }

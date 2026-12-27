@@ -21,9 +21,11 @@ import {
 const FACINGS = [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
 
 const CASTILLO_WIDTH = 6.5;
-// Marquina's plan has a slightly shorter north–south axis. INAH reports
-// the longer side as the approximately 55.5 m reference dimension.
-const CASTILLO_DEPTH_RATIO = 50.5 / 55.5;
+const CASTILLO_METRES_PER_UNIT = 55.5 / CASTILLO_WIDTH;
+// The current INAH, ISPRS and UNESCO descriptions give an approximately
+// 55.5 m square outline. An older Marquina-derived 55.5 x 50.5 m citation is
+// contradictory and has no axis assignment; use the current near-square
+// outline instead of reproducing that unresolved short axis.
 const STAIR_CLEAR_WIDTH = 1.42;
 const RAIL_CENTRE = .76;
 const CASTILLO_DATUM = .085;
@@ -34,9 +36,14 @@ const STAIR_START = 3.43;
 const STAIR_END = 1.114;
 const TOP_TERRACE_RADIUS = 1.115;
 const ARCHIVE_PANEL_COUNTS = [4, 4, 4, 3, 3, 3, 2, 2, 1];
-// The east-west temple front measures about 0.65 of the top terrace in the
-// restored aerial reference, while the old model roof occupied 0.80.
 const TEMPLE_PLAN_SCALE = .9;
+// CyArk's point cloud gives the temple's outer width as 15.11 m (UNESCO
+// volume, printed p.99, "el templo a lo ancho"). That is one horizontal
+// silhouette measurement, not a licence to enlarge the doors, columns or
+// depth: apply only to the east-west outer envelope of the roof.
+const TEMPLE_ROOF_RAW_WIDTH = 1.79;
+const TEMPLE_ROOF_X_SCALE = (15.11 / CASTILLO_METRES_PER_UNIT)
+  / (TEMPLE_ROOF_RAW_WIDTH * TEMPLE_PLAN_SCALE);
 // The restored west and north terraces in the 2023 aerial show a sunken
 // rectangular relief field enclosed by a pale stone frame on each tablero.
 // The earlier model mounted a single detached T-shaped slab per bay.
@@ -51,20 +58,31 @@ const TABLERO_SEAT = .006;
 // model left half of every bay as bare wall and made the panels look sparse.
 const TABLERO_WIDTH_FRACTION = .80;
 const FRIEZE_PANEL_COUNT = 4;
+// The north/west friezes are four broad sunken panels spanning almost the
+// whole face, separated by narrow upright joints (Schwen north elevation).
+const FRIEZE_BAY_SPACING = .366;
+const FRIEZE_HALF_WIDTH = .156;
+const FRIEZE_HALF_HEIGHT = .046;
 const RESTORED_SIDES = 2;
-// North doorway: twenty feet (about 6.1 m) between the jambs, divided into
-// three equal bays by the two serpent columns (Holmes, Archaeological Studies).
-const NORTH_DOOR = .82;
+// North doorway: twenty feet (6.096 m) between the jambs, divided into three
+// near-equal bays by the two serpent columns (Holmes, Archaeological Studies).
+// The jamb boxes overlap the nominal opening by .058 units, so .8513 leaves 6.096 m.
+const NORTH_DOOR = .8513;
+// The east, south and west single doors are 4 ft 6 in (1.37 m) wide
+// (A03 pp.124/126). Their heights conflict (6 ft 6 in vs 7 ft 6 in vs
+// Plate XIV 8 ft), so the lintel stays at its original height.
+// The same jamb trim leaves (.2363 - .058) * .9 * 8.538 = 1.37 m.
+const SIDE_DOOR = .2363;
 const SERPENT_COLUMN = .147;
 
 function stairZ(heightFraction: number) {
   return THREE.MathUtils.lerp(STAIR_START, STAIR_END, heightFraction);
 }
 
-function castilloPlan(radius: number, notchBack: number) {
+function castilloFaceEdge(radius: number, notchBack: number): Plan[] {
   const corner = .086;
   const halfCut = STAIR_CLEAR_WIDTH / 2 - .025;
-  const edge: Plan[] = [
+  return [
     [-radius + corner, radius], [-halfCut, radius], [-halfCut, notchBack],
     [halfCut, notchBack], [halfCut, radius], [radius - corner, radius],
     ...[1,2,3].map((i): Plan => [
@@ -72,7 +90,31 @@ function castilloPlan(radius: number, notchBack: number) {
       radius - corner + corner * Math.cos(i * Math.PI / 8),
     ]),
   ];
+}
+
+function castilloPlan(radius: number, notchBack: number) {
+  const edge = castilloFaceEdge(radius, notchBack);
   return FACINGS.flatMap((a) => edge.map((point) => rotate(point, a))).reverse();
+}
+
+// One closed, star-shaped sector per facing. The four sectors tile the whole
+// tier plan, so north/west (restored limestone) and south/east (weathered)
+// share exactly the same outer profile as castilloPlan.
+function castilloSectorPlans(radius: number, notchBack: number) {
+  const edge = castilloFaceEdge(radius, notchBack);
+  return FACINGS.map((a, side) => {
+    const own = edge.map((point) => rotate(point, a));
+    const previous = rotate(edge[edge.length - 1], FACINGS[(side + 3) % 4]);
+    const following = rotate(edge[0], FACINGS[(side + 1) % 4]);
+    const plan: Plan[] = [previous, ...own, following, [0, 0]];
+    let area = 0;
+    for (let i = 0; i < plan.length; i++) {
+      const [x0, z0] = plan[i];
+      const [x1, z1] = plan[(i + 1) % plan.length];
+      area += x0 * z1 - x1 * z0;
+    }
+    return area < 0 ? plan.reverse() : plan;
+  });
 }
 
 export function keepCastilloCameraOutside(position: THREE.Vector3) {
@@ -81,7 +123,7 @@ export function keepCastilloCameraOutside(position: THREE.Vector3) {
   const extent = pyramid
     ? stairZ(THREE.MathUtils.clamp((position.y - CASTILLO_DATUM) / CASTILLO_RISE, 0, 1)) + .18
     : 1.13;
-  const depth = extent * CASTILLO_DEPTH_RATIO;
+  const depth = extent;
   if (Math.abs(position.x) >= extent || Math.abs(position.z) >= depth) return false;
   if (!pyramid && position.y > CASTILLO_TOP - .07) {
     position.y = CASTILLO_TOP + .17;
@@ -139,7 +181,6 @@ function serpentCheek(x: number, sign: number, z: number) {
 }
 
 export function buildChichenItza(ctx: ArchitectureBuilderContext) {
-  ctx.root.scale.z = CASTILLO_DEPTH_RATIO;
   const limestone = stone(ctx, 0x87867b, .92, 0, 'masonry');
   const paleStone = stone(ctx, 0xa3a194, .91, 0, 'masonry');
   const weathered = stone(ctx, 0x727166, .97, 0, 'masonry');
@@ -168,9 +209,11 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
     const faceBottom = THREE.MathUtils.lerp(CASTILLO_WIDTH / 2, TOP_TERRACE_RADIUS, bottomFraction) + (tier ? -.087 : 0);
     const faceTop = THREE.MathUtils.lerp(CASTILLO_WIDTH / 2, TOP_TERRACE_RADIUS, topFraction);
     const slope = (faceTop - faceBottom) / (h - .018);
-    const bottom = castilloPlan(faceBottom, Math.min(faceBottom - .04, stairZ(bottomFraction) - .135));
-    const top = castilloPlan(faceTop, Math.min(faceTop - .04, stairZ(topFraction) - .135));
-    const notch = Math.min(faceTop - .04, stairZ(topFraction) - .135);
+    const bottomNotch = Math.min(faceBottom - .04, stairZ(bottomFraction) - .135);
+    const topNotch = Math.min(faceTop - .04, stairZ(topFraction) - .135);
+    const bottom = castilloPlan(faceBottom, bottomNotch);
+    const top = castilloPlan(faceTop, topNotch);
+    const notch = topNotch;
     const trimTop = castilloPlan(faceTop + .019, notch);
     const trimBottom = castilloPlan(faceTop + .036, notch);
     const move: Point = [0, .15 + tier * .18, 0];
@@ -181,6 +224,20 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
       loftPlans(bottom, top, y0, y1 - .018),
       footprint(top, y1 - .018, .018),
     ], 'structure', move);
+    // The 2023 aerial and the unrestored side elevation show that only the
+    // north and west battered walls were relined in clean limestone; the
+    // south and east walls are still rough, dark rubble masonry. A thin
+    // weathered skin covers those two faces without changing the primary
+    // plan or the existing measurement-based tier geometry.
+    const skinBottom = castilloSectorPlans(faceBottom + .0035, bottomNotch);
+    const skinTop = castilloSectorPlans(faceTop + .0035, topNotch);
+    const weatheredSkin = [2, 3].map((facing) =>
+      loftPlans(skinBottom[facing], skinTop[facing], y0, y1 - .018));
+    const weatheredBodyMesh = mount(
+      `Terrace ${tier + 1} / weathered south-east masonry facing`,
+      weathered, weatheredSkin, 'structure', move,
+    );
+    if (weatheredBodyMesh) weatheredBodyMesh.userData.weatheredFaces = ['south', 'east'];
     mount(`Terrace ${tier + 1} / projecting upper course`, paleStone, [
       loftPlans(trimBottom, trimTop, y1 - .041, y1),
     ], 'facade', move);
@@ -214,8 +271,13 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
         for (let panel = 0; panel < count; panel++) {
           const x = sign * (left + width * (panel + .50));
           const anchorZ = wallZ(rowY) - TABLERO_SEAT;
+          // Tilting a vertical relief by the wall pitch shortens its vertical
+          // extent by cos(pitch) and leaves the same mismatch in its bearing
+          // plane. Divide Y by cos(pitch) first, so the panel lies parallel to
+          // the batter with its intended vertical height and a constant seat.
           const place = (geometry: THREE.BufferGeometry) =>
-            geometry.rotateX(pitch).translate(x, rowY, anchorZ).rotateY(angle);
+            geometry.scale(1, 1 / Math.cos(pitch), 1).rotateX(pitch)
+              .translate(x, rowY, anchorZ).rotateY(angle);
           if (restored) {
             const w = width * TABLERO_WIDTH_FRACTION;
             const outer: Plan[] = [
@@ -268,7 +330,9 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
       mesh.userData.tableroReliefDepth = TABLERO_FIELD_DEPTH + .006;
       mesh.userData.tableroWidthFraction = TABLERO_WIDTH_FRACTION;
     }
-    mount(`Terrace ${tier + 1} / weathered panel courses`, weathered, residualPanels, 'facade', move);
+    // Surviving tablero patches on the unrestored south/east faces still read
+    // as lighter surviving facings against the darker rubble wall.
+    mount(`Terrace ${tier + 1} / weathered panel courses`, limestone, residualPanels, 'facade', move);
   }
 
   for (const [side, a] of FACINGS.entries()) {
@@ -364,6 +428,13 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
       }
     }
   }
+  // A04 (1839-41) gives each stair-foot serpent head a length of 3 m. The
+  // assembled head groups span 4.372 m in z (3.287..3.799); compress only z
+  // about the north stair foot (z=3.43) so the pair stays seated on the alfarda.
+  const stairHeadZScale = 3.0 / 4.372;
+  for (const piece of [...headStone, ...carving, ...serpentInlay, ...serpentCrest]) {
+    piece.translate(0, 0, -STAIR_START).scale(1, 1, stairHeadZScale).translate(0, 0, STAIR_START);
+  }
   mount('North / two feathered serpent heads and open jaws', paleStone, headStone, 'facade', [0,.26,1.02]);
   mount('North / serpent cheeks, eyes and feather relief', limestone, carving, 'facade', [0,.26,1.02]);
   mount('North / serpent eye sockets, nostrils and tongues', serpentShadow, serpentInlay, 'facade', [0,.26,1.02], 'recess');
@@ -379,7 +450,7 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
   // Four outer accesses. The north portico is wider and opens toward a recessed
   // partition with its own passage. Side/rear doors open into the inner room.
   for (const [side, a] of FACINGS.entries()) {
-    const door = side === 0 ? NORTH_DOOR : .209;
+    const door = side === 0 ? NORTH_DOOR : SIDE_DOOR;
     const jamb = (1.60 - door) / 2;
     const lintelY = side === 0 ? ty + .300 : ty + .235;
     for (const sign of [-1,1]) {
@@ -400,7 +471,7 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
     templeMesh.userData.planScale = TEMPLE_PLAN_SCALE;
     templeMesh.userData.topTerraceWidth = TOP_TERRACE_RADIUS * 2;
     templeMesh.userData.northDoorWidth = NORTH_DOOR;
-    templeMesh.userData.outerDoorWidths = [NORTH_DOOR, .209, .209, .209];
+    templeMesh.userData.outerDoorWidths = [NORTH_DOOR, SIDE_DOOR, SIDE_DOOR, SIDE_DOOR];
     templeMesh.userData.serpentColumnCount = 2;
     templeMesh.userData.serpentColumnCentres = [-SERPENT_COLUMN, SERPENT_COLUMN];
   }
@@ -408,15 +479,39 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
   mount('Temple / interior floor', interior,
     scaleTemplePlan([box(1.46, .026, 1.46, 0, ty + .013, 0)]), 'crown', templeLift);
 
+  // Large ashlar courses are still legible on the lower temple walls in the
+  // north-west high-resolution view: two/three shallow joints flank each
+  // doorway and one continuous course runs above the lintel. Use thin recessed
+  // shadow lines (kept well clear of every doorway ray) instead of the old
+  // monolithic wall.
+  const wallCourses: THREE.BufferGeometry[] = [];
+  for (const [side, a] of FACINGS.entries()) {
+    const door = side === 0 ? NORTH_DOOR : SIDE_DOOR;
+    const jamb = (1.60 - door) / 2;
+    const lintelY = side === 0 ? ty + .300 : ty + .235;
+    for (const sign of [-1, 1]) {
+      const centreX = sign * (door / 2 + jamb / 2);
+      for (const offset of [.070, .136, .202]) {
+        wallCourses.push(box(jamb - .028, .006, .014, centreX, ty + offset, .785).rotateY(a));
+      }
+    }
+    const courseY = ty + ((lintelY - ty + .031) + .420) / 2;
+    wallCourses.push(box(1.60, .006, .014, 0, courseY, .785).rotateY(a));
+  }
+  mount('Temple / ashlar wall course joints', weathered,
+    scaleTemplePlan(wallCourses), 'crown', templeLift);
+
   const templeRoof = mount('Temple / continuous flat roof and double cornice', paleStone, [
     box(1.72, .038, 1.72, 0, ty + .366, 0),
     box(1.66, .047, 1.66, 0, ty + .411, 0),
     box(1.79, .038, 1.79, 0, top - .107, 0),
     box(1.72, .087, 1.72, 0, top - .0435, 0),
-  ].map((geometry) => geometry.scale(TEMPLE_PLAN_SCALE, 1, TEMPLE_PLAN_SCALE)), 'crown', templeLift);
+  ].map((geometry) => geometry.scale(TEMPLE_PLAN_SCALE, 1, TEMPLE_PLAN_SCALE)
+    .scale(TEMPLE_ROOF_X_SCALE, 1, 1)), 'crown', templeLift);
   if (templeRoof) {
     templeRoof.userData.topTerraceWidth = TOP_TERRACE_RADIUS * 2;
     templeRoof.userData.planScale = TEMPLE_PLAN_SCALE;
+    templeRoof.userData.outerWidthM = 15.11;
   }
   mount('Temple / upper stone frieze', limestone, [
     box(1.62, .150, 1.62, 0, ty + .501, 0),
@@ -426,11 +521,11 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
   // that the old model kept as two thin interrupted lines without any field.
   const friezeFrames: THREE.BufferGeometry[] = [];
   const friezeFields: THREE.BufferGeometry[] = [];
-  for (const a of FACINGS) {
+  for (const [side, a] of FACINGS.entries()) {
     for (let panel = 0; panel < FRIEZE_PANEL_COUNT; panel++) {
-      const x = (panel - (FRIEZE_PANEL_COUNT - 1) / 2) * .324;
-      const halfW = .132;
-      const halfH = .039;
+      const x = (panel - (FRIEZE_PANEL_COUNT - 1) / 2) * FRIEZE_BAY_SPACING;
+      const halfW = FRIEZE_HALF_WIDTH;
+      const halfH = FRIEZE_HALF_HEIGHT;
       const borderX = .015;
       const borderY = .012;
       const outer: Plan[] = [[-halfW, -halfH], [halfW, -halfH], [halfW, halfH], [-halfW, halfH]];
@@ -439,6 +534,10 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
         [halfW - borderX, halfH - borderY], [-halfW + borderX, halfH - borderY],
       ];
       friezeFrames.push(frameWithHole(outer, inner, .016).translate(x, ty + .505, .812).rotateY(a));
+      // North outer west bay: the carved facing has fallen away inside a
+      // surviving frame. Leave the field and tablet out so the rubble infill
+      // below is seen in a real recess instead of behind a carved panel.
+      if (side === 0 && panel === FRIEZE_PANEL_COUNT - 1) continue;
       friezeFields.push(box((halfW - borderX + .004) * 2, (halfH - borderY + .004) * 2, .008,
         x, ty + .505, .816).rotateY(a));
       friezeFields.push(box((halfW - borderX) * .92, (halfH - borderY) * .60, .005,
@@ -462,13 +561,13 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
   // The rightmost north frieze panel has lost its facing; the exposed core is
   // a patch of small rubble blocks rather than an intact carved field.
   const friezeCores: THREE.BufferGeometry[] = [];
-  const coreX = (FRIEZE_PANEL_COUNT - 1) / 2 * .324;
+  const coreX = (FRIEZE_PANEL_COUNT - 1) / 2 * FRIEZE_BAY_SPACING;
   for (let row = 0; row < 3; row++) {
     for (let col = 0; col < 5; col++) {
       const jitter = variation(row * 13 + col * 7) * .006;
-      friezeCores.push(box(.038, .014, .010 + jitter,
-        coreX + (col - 2) * .041, ty + .505 + (row - 1) * .0175,
-        .8215 + jitter * .3));
+      friezeCores.push(box(.052, .019, .006 + jitter * .5,
+        coreX + (col - 2) * .056, ty + .505 + (row - 1) * .0225,
+        .813 + jitter * .3));
     }
   }
   const coreMesh = mount('Temple / north frieze lost facing and rubble core', limestone,
@@ -497,7 +596,7 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
 
   // 0.70 m shaft diameter, about 2.50 m of surviving column. The missing
   // heads are omitted from the portico; they are distinct from the stair sculptures.
-  const columnRadius = CASTILLO_WIDTH / 55.5 * .35;
+  const columnRadius = CASTILLO_WIDTH / 55.5 * .35 / TEMPLE_PLAN_SCALE;
   const shaftHeight = CASTILLO_WIDTH / 55.5 * 2.50;
   const pairedPosts: THREE.BufferGeometry[] = [];
   for (const x of [-SERPENT_COLUMN, SERPENT_COLUMN]) {
@@ -520,7 +619,8 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
     scaleTemplePlan(pairedPosts), 'crown', templeLift);
   if (columnMesh) {
     columnMesh.userData.serpentColumns = 2;
-    columnMesh.userData.shaftDiameterM = columnRadius * 2 * 55.5 / CASTILLO_WIDTH;
+    columnMesh.userData.shaftDiameterM = columnRadius * TEMPLE_PLAN_SCALE * 2
+      * CASTILLO_METRES_PER_UNIT;
     columnMesh.userData.shaftHeightM = shaftHeight * 55.5 / CASTILLO_WIDTH;
     columnMesh.userData.shaftCentres = [-SERPENT_COLUMN, SERPENT_COLUMN];
   }
@@ -535,7 +635,7 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
       trim.push(box(.326, .017, .024, sign * .42, ty + .443, .815).rotateY(a));
       trim.push(box(.29, .015, .019, sign * .42, ty + .563, .817).rotateY(a));
     }
-    const opening = side === 0 ? NORTH_DOOR : .225;
+    const opening = side === 0 ? NORTH_DOOR : SIDE_DOOR;
     lintels.push(box(opening, .031, .035, 0, ty + (side === 0 ? .315 : .251), .794).rotateY(a));
   }
   mount('Temple / worn frieze courses and lintel edges', weathered,

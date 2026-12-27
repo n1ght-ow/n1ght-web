@@ -27,7 +27,7 @@ test('Potala keeps white windows high, raised gold pavilions and a terraced rock
     assert.ok(whiteWindows.geometry.getAttribute('position').count > 85000,
       'the rear elevation needs a dense but regular window rhythm');
 
-    assert.equal(pavilionBodies.userData.pavilionCount, 5);
+    assert.equal(pavilionBodies.userData.pavilionCount, 7);
     assert.ok(pavilionBodies.geometry.getAttribute('position').count >= 120);
     const bodyBounds = new THREE.Box3().setFromObject(pavilionBodies);
     assert.ok(bodyBounds.max.y - bodyBounds.min.y > .38,

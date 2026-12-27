@@ -32,8 +32,19 @@ export function buildEmpireState(ctx: ArchitectureBuilderContext) {
   const elevations = [0, 23, 80, 95, 113, 266, 300, 316, 320.04].map((height) => height * UNIT);
   const widths = [WIDTH, .944, .907, .877, .820, .744, .640, .550];
   const lengths = [LENGTH, 2.16, 1.95, 1.72, 1.316, 1.15, .936, .811];
-  const eastBays = [9, 9, 9, 7, 7, 6, 6, 5];
-  const broadGroups = [[6, 7, 6], [5, 7, 5], [4, 5, 4], [3, 5, 3], [3, 3, 3], [3, 3, 3], [2, 3, 2], [1, 3, 1]];
+  // LPC LP-2000 p.16: the north/south faces are 15 bays from the 6th to the
+  // 21st floor, 11 bays up to the 30th, then three groups of three bays; the
+  // east/west faces run 9 / 7 / 6 / 5 bays to the same setbacks. On the street
+  // fronts p.15 records three sections of 6-7-6 bays separated by two entrance
+  // bays, i.e. 21 bays in total.
+  const eastBays = [9, 9, 9, 7, 7, 6, 5, 5];
+  // LPC LP-2000 p.16: on the north/south elevations all nine bays continue to
+  // the mooring mast, as three sections of three; above 81st the outer wing
+  // sections are only recessed, not removed. East/west single-strip
+  // exceptions (p.17): outer 1 bay 6-25, outer 4 bays 21-25, outer 1 bay
+  // 72-81, outer 2 bays 81-84; every other east/west window strip is paired.
+  const eastSingles = [0, 1, 4, 0, 0, 1, 2, 0];
+  const broadGroups = [[6, 1, 7, 1, 6], [5, 5, 5], [3, 5, 3], [3, 5, 3], [3, 3, 3], [3, 3, 3], [3, 3, 3], [3, 3, 3]];
   const speedLines: Batch = [];
   const stripCaps: Batch = [];
   for (let i = 0; i < floors.length - 1; i++) {
@@ -99,7 +110,7 @@ export function buildEmpireState(ctx: ArchitectureBuilderContext) {
       if (base) {
         const exclusions: Array<[number, number]> = side === 0
           ? [[-.16, .16]]
-          : side === 2 ? [] : [[-.62, -.40], [.40, .62]];
+          : side === 2 ? [] : [[-.53, -.38], [.38, .53]];
         let from = -span / 2 + .012;
         const runs: Array<[number, number]> = [];
         for (const [g0, g1] of exclusions) {
@@ -121,7 +132,7 @@ export function buildEmpireState(ctx: ArchitectureBuilderContext) {
         const line = balconies && !raised ? -.064 : 0;
         const entranceEast = base && side === 0 && Math.abs(v - 4) < 2;
         const serviceWest = base && side === 2 && v === 2;
-        const streetEntry = base && long && [5, 13].includes(v);
+        const streetEntry = base && long && (v === 6 || v === 14);
         const gap = cuts.has(v) ? pitch * .33 : pitch * .18;
         const pierOffset = x - pitch / 2;
         if (!entranceEast || v === 3) {
@@ -134,7 +145,23 @@ export function buildEmpireState(ctx: ArchitectureBuilderContext) {
           frames.push(local(.008, .060, .024, x - pitch * .39, .053, .013));
         }
         if (entranceEast || streetEntry) continue;
-        const openings = base || (v + side) % 3 !== 1 ? 2 : 1;
+        // Window-strip rhythm from LPC LP-2000 pp.16-17. Above the 30th floor
+        // the long faces read as paired / triple / paired wings around three
+        // central paired strips; elsewhere the short faces carry paired strips
+        // except for the tier-specific single-strip edges recorded above.
+        let openings: number;
+        if (base) openings = 2;
+        else if (!long) {
+          const edgeSingles = eastSingles[i] ?? 0;
+          openings = v < edgeSingles || v >= count - edgeSingles ? 1 : 2;
+        } else if (i >= 4) {
+          const gi = groupOfBay[v];
+          if (gi === 1) openings = 2;
+          else {
+            const start = gi === 0 ? 0 : count - groups[groups.length - 1];
+            openings = v - start === 1 ? 3 : 2;
+          }
+        } else openings = (v + side) % 3 !== 1 ? 2 : 1;
         const usable = pitch * (long ? .66 : .70);
         // The three central window strips of the north and south faces end at
         // the 85th floor in larger, elaborate modernistic metal plates
@@ -250,25 +277,71 @@ export function buildEmpireState(ctx: ArchitectureBuilderContext) {
   add('c11-entrance-carved-frieze', frieze, pale, 'facade', .15);
   add('c11-stylized-stone-eagles', eagles, pale, 'facade', .15);
 
+  // The 33rd/34th Street entrance bays are less elaborate versions of the
+  // Fifth Avenue portal: doors at street level, three vertical window strips
+  // through the next three storeys and a three-window attic storey, all in a
+  // wide stone surround (LPC LP-2000 p.15). They occupy the 6th and 14th of
+  // the 21 street bays (6 + entrance + 7 + entrance + 6).
+  const sideEntryBay = 4 * (LENGTH / 21);
+  const baseStorey = (23 * UNIT - .083) / 4;
+  const baseFloorCentre = (row: number) => .083 + (row + .5) * baseStorey;
+  const streetGlazing: Batch = [];
+  const streetFrames: Batch = [];
+  const streetSpandrels: Batch = [];
+  const streetSurrounds: Batch = [];
   // The north entrance projects, while the south vestibules sit behind the plane.
   for (const [name, yaw, reveal] of [['south', Math.PI / 2, -.056], ['north', -Math.PI / 2, .024]] as const) {
     const doors: Batch = [];
     const recess: Batch = [];
     const awnings: Batch = [];
     const front = WIDTH / 2;
-    for (const x of [-.504, .503]) {
+    for (const x of [-sideEntryBay, sideEntryBay]) {
       doors.push(cylinder(.040, .040, .062, x, .016, front + reveal - .025, 24));
       for (const sign of [-1, 1]) {
         recess.push(box(.020, .137, Math.abs(reveal) + .066, x + sign * .049, .081, front - .017));
       }
       awnings.push(box(.140, .015, .108, x, .099, front + .019));
       awnings.push(box(.151, .008, .113, x, .108, front + .023));
-      doors.push(box(.082, .159, .009, x, .195, front + reveal - .013));
+      // A transom closes the entrance head below the window strips.
+      doors.push(box(.082, .036, .009, x, .065, front + reveal - .013));
+      for (const dx of [-.030, 0, .030]) {
+        for (let row = 0; row < 3; row++) {
+          streetGlazing.push(box(.0165, baseStorey * .71, .009, x + dx,
+            baseFloorCentre(row) + baseStorey * .03, front + reveal - .013).rotateY(yaw));
+          streetSpandrels.push(box(.0165, baseStorey * .24, .016, x + dx,
+            baseFloorCentre(row) - baseStorey * .37, front + reveal - .010).rotateY(yaw));
+        }
+        for (const sign of [-1, 1]) {
+          streetFrames.push(box(.0038, 3 * baseStorey - .012, .013, x + dx + sign * .0083,
+            .083 + 1.5 * baseStorey, front + reveal - .010).rotateY(yaw));
+        }
+        streetGlazing.push(box(.0165, baseStorey * .32, .009, x + dx,
+          baseFloorCentre(3) + baseStorey * .03, front + reveal - .013).rotateY(yaw));
+        for (const sign of [-1, 1]) {
+          streetFrames.push(box(.0026, baseStorey * .42, .013, x + dx + sign * .0083,
+            baseFloorCentre(3) + baseStorey * .03, front + reveal - .009).rotateY(yaw));
+        }
+        for (const dy of [-.0165, .0165]) {
+          streetFrames.push(box(.0195, .0026, .013, x + dx,
+            baseFloorCentre(3) + baseStorey * .03 + dy, front + reveal - .009).rotateY(yaw));
+        }
+      }
+      // Wide limestone surround: jambs plus the band between the strips and attic.
+      for (const sign of [-1, 1]) {
+        streetSurrounds.push(box(.010, 23 * UNIT - .101, .020, x + sign * .046,
+          .083 + (23 * UNIT - .101) / 2, front + reveal - .003).rotateY(yaw));
+      }
+      streetSurrounds.push(box((LENGTH / 21) * .84, .012, .022, x, .083 + 3 * baseStorey + .004,
+        front + reveal - .002).rotateY(yaw));
     }
     add(`c03-${name}-vestibule-returns`, recess.map((g) => g.rotateY(yaw)), pale, 'facade', .15);
     add(`c03-${name}-glass-and-doors`, doors.map((g) => g.rotateY(yaw)), windowGlass[0], 'facade', .15);
     add(`c03-${name}-canopies`, awnings.map((g) => g.rotateY(yaw)), metal, 'facade', .15);
   }
+  add('c03-street-entrance-upper-glazing', streetGlazing, windowGlass[0], 'facade', .15);
+  add('c03-street-entrance-window-frames', streetFrames, metal, 'facade', .15);
+  add('c03-street-entrance-window-spandrels', streetSpandrels, darkMetal, 'facade', .15);
+  add('c03-street-entrance-stone-surrounds', streetSurrounds, pale, 'facade', .15);
 
   if (typeof document !== 'undefined') {
     const canvas = document.createElement('canvas');
@@ -353,6 +426,41 @@ export function buildEmpireState(ctx: ArchitectureBuilderContext) {
     shell.computeVertexNormals();
     crownPanels.push(shell.rotateY(yaw).translate(0, coneBase, 0));
   }
+  // The mast top has three separate sections (LPC LP-2000 p.17): the enclosed
+  // 102nd-floor observation level, a smaller cylinder wrapped by an open-air
+  // observation gallery, and the eight-opening truncated cone. The gallery
+  // floor and balustrade bridge the ring band to the cone, and a metal washer
+  // closes the cone crown around the broadcast mast.
+  const galleryFloorY = REFERENCE_MAST + .070;
+  const galleryDeckTop = galleryFloorY + .006;
+  const galleryTopY = coneBase;
+  const coneTopY = coneBase + .071;
+  const galleryDeck: Batch = [lathe([
+    [.086, galleryFloorY], [.134, galleryFloorY], [.134, galleryDeckTop],
+    [.086, galleryDeckTop], [.086, galleryFloorY],
+  ], 0, 0, 0, 40)];
+  const galleryRailing: Batch = [];
+  for (let i = 0; i < 24; i++) {
+    const a = i * TAU / 24;
+    galleryRailing.push(box(.0032, .016, .0032,
+      Math.cos(a) * .127, galleryDeckTop + .008, Math.sin(a) * .127));
+  }
+  for (const y of [galleryDeckTop + .004, galleryDeckTop + .012]) {
+    galleryRailing.push(lathe([
+      [.124, y], [.130, y], [.130, y + .004], [.124, y + .004], [.124, y],
+    ], 0, 0, 0, 40));
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (i + .5) * TAU / 8;
+    galleryRailing.push(box(.004, galleryTopY - galleryDeckTop, .004,
+      Math.cos(a) * .112, (galleryDeckTop + galleryTopY) / 2, Math.sin(a) * .112));
+  }
+  const antennaCollar: Batch = [
+    lathe([[.044, coneTopY - .004], [.094, coneTopY - .004],
+      [.094, coneTopY + .001], [.044, coneTopY + .001], [.044, coneTopY - .004]], 0, 0, 0, 40),
+    lathe([[.058, coneTopY + .001], [.058, coneTopY + .008],
+      [.048, coneTopY + .008], [.048, coneTopY + .001], [.058, coneTopY + .001]], 0, 0, 0, 40),
+  ];
   add('c09-mast-four-step-base-and-core', mast, metal, 'crown', 2.42);
   add('c09-mast-base-metal-banding', mastBands, darkMetal, 'crown', 2.42);
   const wingMesh = add('c09-mast-12-overlapping-wings', wings, metal, 'crown', 2.42);
@@ -360,6 +468,9 @@ export function buildEmpireState(ctx: ArchitectureBuilderContext) {
   add('c09-mast-glazing-and-102nd-deck', glazing, windowGlass[1], 'crown', 2.42);
   const coneMesh = add('c09-mooring-cone-eight-openings', crownPanels, metal, 'crown', 2.42);
   if (coneMesh) coneMesh.userData = { circularOpenings: 8 };
+  add('c09-mast-open-gallery-deck', galleryDeck, pale, 'crown', 2.42);
+  add('c09-mast-open-gallery-railing', galleryRailing, metal, 'crown', 2.42);
+  add('c09-mast-cone-antenna-collar', antennaCollar, metal, 'crown', 2.42);
 
   const antenna: Batch = [];
   const antennas = [antennaBase, 7.34, 7.57, 7.84, 8.07, 8.209];

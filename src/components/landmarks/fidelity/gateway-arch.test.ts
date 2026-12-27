@@ -279,7 +279,7 @@ test('拱顶接闪：6 根 1/2 in × 20 in 避雷针直接接地到基岩 + 仅 
     assert.ok(Math.abs(toMetres(rodBox.max.y) - (192.02 + 0.508)) < 0.35);
 
     // 旧的双红色航标球（c07-apex-aviation-beacons）已删除，只保留 NPS 记载的 1 盏航空障碍灯。
-    assert.equal(model.root.getObjectByName(PREFIX + 'c07-apex-aviation-beacons'), undefined);
+    assert.ok(model.root.getObjectByName(PREFIX + 'c07-apex-aviation-beacons') === undefined, '旧的双红色航标球应保持移除');
     const light = part(model, 'c07-aircraft-obstruction-light');
     assert.equal(light.userData.lightCount, 1);
     const lightMat = standardMaterial(light);
@@ -366,23 +366,32 @@ test('2018 西入口：半圆形下沉庭院、20 扇弧形玻璃 + 21 根竖梃
   });
 });
 
-test('南北拱脚内各一处下沉入口：每腿 5 级、两侧扶手、暗色门洞通地下访客中心', () => {
+test('南北拱脚内各一处下沉入口：绕拱脚两翼花岗岩坡道、两侧座墙与棕色栏杆，暗色门洞通地下访客中心', () => {
   withModel((model) => {
-    const steps = part(model, 'c01-leg-entrance-steps');
-    assert.equal(steps.userData.entranceCount, 2);
-    assert.equal(steps.userData.stepsPerEntrance, 5);
-    assert.equal(trianglesOf(steps), 2 * 5 * 12);
-    const box = bounds(steps);
-    assert.ok(box.min.x < -2.4 && box.max.x > 2.4, '两处入口分列南北拱腿内侧');
-    assert.ok(Math.abs(box.min.x + box.max.x) < 0.01);
-    assert.ok(box.max.y < 0.1, '入口台阶必须低于 0.10 的中央铺面');
-
+    assert.ok(model.root.getObjectByName(PREFIX + 'c01-leg-entrance-steps') === undefined, '旧的 5 级直线下沉槽应移除');
+    const ramps = part(model, 'c01-leg-entrance-ramps');
+    assert.equal(ramps.userData.entranceCount, 2);
+    assert.equal(ramps.userData.rampsPerEntrance, 2);
+    const rampsBox = bounds(ramps);
+    assert.ok(rampsBox.min.x < -2.3 && rampsBox.max.x > 2.3, '两处入口坡道分列南北拱腿内侧');
+    assert.ok(Math.abs(rampsBox.min.x + rampsBox.max.x) < 0.01);
+    assert.ok(rampsBox.max.y <= 0.1001 && rampsBox.min.y >= -1e-6, '坡道高口接广场、低口落在地面');
+    const seats = part(model, 'c01-leg-entrance-seatwall-steps');
+    assert.equal(seats.userData.entranceCount, 2);
+    assert.ok(bounds(seats).max.y <= 0.1001, '阶梯坐墙不超过广场铺面');
+    assert.equal(standardMaterial(ramps).userData.pbrSurface, 'masonry');
+    assert.ok(standardMaterial(ramps) !== standardMaterial(seats), '两腿入口花岗岩坡道必须不同于坐墙混凝土材质');
+    assert.ok(standardMaterial(ramps).color.b > standardMaterial(ramps).color.r, '坡道应为参考照的冷灰色花岗岩');
+    const walls = part(model, 'c01-leg-entrance-retaining-walls');
+    assert.equal(walls.userData.wallRuns, 8, '斜墙沿每腿两翼两侧设置');
     const rails = part(model, 'c01-leg-entrance-handrails');
-    assert.equal(rails.userData.railCount, 4);
+    assert.equal(rails.userData.railCount, 8);
+    assert.equal(rails.userData.railsPerEntrance, 4);
     assert.equal(rails.userData.entranceCount, 2);
+    assert.equal(standardMaterial(rails).userData.pbrSurface, 'wroughtIron');
     const portals = part(model, 'c01-leg-entrance-portals');
     assert.equal(portals.userData.portalCount, 2);
-    assert.ok(bounds(portals).max.y < 0.11, '门洞必须藏在下沉槽的挡墙之下');
+    assert.ok(bounds(portals).max.y < 0.11, '门洞仍在下沉入口内');
     assert.ok(standardMaterial(portals).color.r < 0.2, '门洞应为暗色');
   });
 });

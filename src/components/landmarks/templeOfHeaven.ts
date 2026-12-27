@@ -7,14 +7,23 @@ const TAU = Math.PI * 2;
 const ALTAR_TOP = 5.2 * UNIT;
 const HALL_TOP = 36.8 * UNIT;
 const STAIRS = 8;
-const TREADS = 9;
+// 《钦定大清会典》卷七十一：「上成、二成各九级，三成十级」。
+// 三成即最下一层坛台（i=0），上两层各九级。研究包 README 的「每处九级」
+// 与这条一手会典文冲突，本轮按会典分列并在 audit 中记录。
+const TREADS_BY_TIER = [10, 9, 9];
 // 宝顶顶面至瓦面收口约 5 米，与实景中宝顶/上檐宽度约 0.2 的比例吻合；
 // 屋顶总高仍止于 36.8 m 的官方通高，因此把多出的高度从上层攒尖屋顶让给宝顶。
 const FINIAL_HEIGHT = .50;
 // 北京市文物局资料：祈谷坛“每层栏板数均为一百零八块”。八出陛把每层分成八段，
 // 108 = 4×14 + 4×13（正方向四段 14 块，斜向四段 13 块）。
 const RAIL_PANELS = 108;
-const BAYS_PER_SIDE = [14, 13, 14, 13, 14, 13, 14, 13];
+// 八出陛的真实平面方位（A01 刊印页60；A02 卷58）：南北两面各三出、东西两面各一出。
+// 开口按方位角升序编号，0=南中、4=北中；±22.5° 的侧陛角距与 5/22 分段是估算。
+const STAIR_AZIMUTH_DEG = [0, 22.5, 90, 157.5, 180, 202.5, 270, 337.5];
+const STAIR_AZIMUTH = STAIR_AZIMUTH_DEG.map((degrees) => degrees * Math.PI / 180);
+const STAIR_HALF_WIDTH = [.40, .29, .29, .29, .40, .29, .29, .29];
+// gap i = 开口 i → i+1 之间的栏板数；四个短段 5、四个长段 22，合 108 块/层。
+const GAP_BAYS = [5, 22, 22, 5, 5, 22, 22, 5];
 const POST_HEAD_MOTIFS = ['cloud', 'phoenix', 'dragon'];
 const DRAIN_HEAD_MOTIFS = ['cloud', 'phoenix', 'dragon'];
 const DANBI_MOTIFS = ['clouds', 'phoenixes', 'dragons'];
@@ -82,7 +91,6 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
   };
   add('paving-apron', [cylinder(5.58, 5.58, .042, 0, -.042, 0, 128)], paving, 'foundation');
 
-  const stairHalfWidth = (side: number) => side % 4 === 0 ? .40 : .29;
   for (const [i, diameter] of [90.3, 79.3, 68.2].entries()) {
     const r = diameter * UNIT / 2;
     const h = ALTAR_TOP / 3;
@@ -109,10 +117,13 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
     const drains: Batch = [];
     const carvings: Batch = [];
     const railR = r - .06;
-    for (let side = 0; side < STAIRS; side++) {
-      const start = side * TAU / STAIRS + Math.asin(stairHalfWidth(side) / railR);
-      const end = (side + 1) * TAU / STAIRS - Math.asin(stairHalfWidth(side + 1) / railR);
-      const bays = BAYS_PER_SIDE[side];
+    // 栏板/望柱按「开口 i → 开口 i+1」的 8 个 gap 铺开；对角方向因此没有陛口。
+    for (let gap = 0; gap < STAIRS; gap++) {
+      const start = STAIR_AZIMUTH[gap] + Math.asin(STAIR_HALF_WIDTH[gap] / railR);
+      const end = STAIR_AZIMUTH[(gap + 1) % STAIRS]
+        + (gap === STAIRS - 1 ? TAU : 0)
+        - Math.asin(STAIR_HALF_WIDTH[(gap + 1) % STAIRS] / railR);
+      const bays = GAP_BAYS[gap];
       const pitch = (end - start) / bays;
       for (let j = 0; j <= bays; j++) {
         const angle = start + j * pitch;
@@ -141,18 +152,21 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
         carvings.push(relief(cloudPlan().map(([x, y]) => [x * Math.min(span * .52, .10) / 2, y * .012] as [number, number]), .004)
           .translate(0, top + .0955, chord + .004).rotateY(mid));
       }
+    }
 
-      const yaw = side * TAU / STAIRS;
-      const central = side % 4 === 0;
-      const halfWidth = stairHalfWidth(side);
+    for (let side = 0; side < STAIRS; side++) {
+      const yaw = STAIR_AZIMUTH[side];
+      const central = side === 0 || side === 4;
+      const halfWidth = STAIR_HALF_WIDTH[side];
       const outer = r + .355;
       const inner = r - .035;
-      const stride = (outer - inner) / TREADS;
+      const treadsInTier = TREADS_BY_TIER[i];
+      const stride = (outer - inner) / treadsInTier;
       const treads: Batch = [];
       const steps = central ? [[-.25, .24], [.25, .24]] : [[0, .52]];
       for (const [x, width] of steps) {
-        for (let k = 0; k < TREADS; k++) {
-          const height = (k + 1) * h / TREADS;
+        for (let k = 0; k < treadsInTier; k++) {
+          const height = (k + 1) * h / treadsInTier;
           treads.push(box(width, height, stride + .002, x, base + height / 2, outer - (k + .5) * stride).rotateY(yaw));
         }
       }
@@ -172,7 +186,10 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
           balusters.push(lathe([[.017, 0], [.022, .011], [.015, .024], [.001, .036]], x, y + .066, z, 8).rotateY(yaw));
         }
       }
-      add(`c03-treads-${i + 1}-${side}`, treads, marble, 'foundation', -.22 + i * .1);
+      const treadMesh = add(`c03-treads-${i + 1}-${side}`, treads, marble, 'foundation', -.22 + i * .1);
+      if (treadMesh) treadMesh.userData = {
+        treads: treadsInTier, flights: steps.length, azimuthDeg: STAIR_AZIMUTH_DEG[side],
+      };
       add(`c03-stair-rail-${i + 1}-${side}`, trim, waist, 'foundation', -.22 + i * .1);
       const balusterMesh = add(`c03-stair-balusters-${i + 1}-${side}`, balusters, marble, 'foundation', -.22 + i * .1);
       if (balusterMesh) balusterMesh.userData = { postCount: edges.length * 3, edges: edges.length };
@@ -221,7 +238,9 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
       headHeight: POST_HEAD_PROFILES[i][POST_HEAD_PROFILES[i].length - 1][1],
     };
     const railsMesh = add(`c02-rails-${i + 1}`, rails, marble, 'foundation', -.22 + i * .1);
-    if (railsMesh) railsMesh.userData = { bayCount: RAIL_PANELS, baysPerSide: BAYS_PER_SIDE };
+    if (railsMesh) railsMesh.userData = {
+      bayCount: RAIL_PANELS, baysPerSide: GAP_BAYS, openingAzimuthDeg: STAIR_AZIMUTH_DEG,
+    };
     const drainsMesh = add(`c02-drains-${i + 1}`, drains, waist, 'foundation', -.22 + i * .1);
     if (drainsMesh) drainsMesh.userData = { count: RAIL_PANELS + STAIRS, head: DRAIN_HEAD_MOTIFS[i] };
     const carvingsMesh = add(`c02-balustrade-carvings-${i + 1}`, carvings, marble, 'foundation', -.22 + i * .1);
@@ -259,6 +278,8 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
   const muntins: Batch = [];
   const doorTrim: Batch = [];
   const doorBays: number[] = [];
+  let doorLeafCount = 0;
+  let windowSillCount = 0;
   const stageY = floor + .036;
   for (let i = 0; i < 12; i++) {
     const a = i * TAU / 12;
@@ -267,29 +288,45 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
     const z = 1.275;
     const width = .679;
     const leaf = width / 4;
-    const door = i === 0 || i === 1 || i === 11 || i === 6;
+    const door = i === 0 || i === 1 || i === 11;
     if (door) doorBays.push(i);
     frames.push(rotated(width + .050, .035, .105, 0, stageY - .015, z));
     frames.push(rotated(width + .038, .044, .080, 0, stageY + .57, z));
     for (const x of [-width / 2, width / 2]) frames.push(rotated(.030, .576, .088, x, stageY + .275, z));
-    if (!door) leaves.push(rotated(width, .267, .068, 0, stageY + .124, z));
+    if (!door) {
+      leaves.push(rotated(width, .267, .068, 0, stageY + .124, z));
+      windowSillCount++;
+    }
     for (let j = 0; j < 4; j++) {
       const x = (j - 1.5) * leaf;
-      // The three ceremonial bays are shown with an open central pair.
-      if ((i === 0 || i === 1 || i === 11) && (j === 1 || j === 2)) continue;
-      if (door) leaves.push(rotated(leaf - .01, .247, .053, x, stageY + .124, z));
+      if (door) {
+        leaves.push(rotated(leaf - .01, .247, .053, x, stageY + .124, z));
+        doorLeafCount++;
+      }
       frames.push(rotated(.014, .301, .046, x - leaf * .43, stageY + .410, z),
         rotated(.014, .301, .046, x + leaf * .43, stageY + .410, z),
         rotated(leaf - .005, .026, .053, x, stageY + .259, z));
       for (const offset of [-.035, 0, .035]) muntins.push(rotated(.006, .274, .025, x + offset, stageY + .412, z));
       for (let row = 0; row < 5; row++) muntins.push(rotated(leaf * .79, .006, .025, x, stageY + .292 + row * .055, z));
       doorTrim.push(rotated(.013, .029, .008, x, stageY + .19, z + .029));
+      // 实景隔扇/槛窗的金边：southeast-hall-crop 与 south-2014 中每扇
+      // 格心外缘都是连续金线，当前棂格只有暗木条、外框纯红。补在红
+      // 竖梃/下枋正面的贴金线（同 goldPaint、同 facade lift，不新增 mesh）。
+      doorTrim.push(
+        rotated(.005, .301, .008, x - leaf * .43, stageY + .410, z + .027),
+        rotated(.005, .301, .008, x + leaf * .43, stageY + .410, z + .027),
+        rotated(leaf - .022, .006, .008, x, stageY + .259, z + .027),
+        rotated(leaf - .022, .006, .008, x, stageY + .554, z + .027),
+      );
     }
   }
+  const windowBays = Array.from({ length: 12 }, (_, i) => i).filter(i => !doorBays.includes(i));
   const leafMesh = add('c08-leaf-and-sill-panels', leaves, red, 'facade', .35);
-  if (leafMesh) leafMesh.userData = { bayCount: 12, leavesPerBay: 4, doorBays };
+  if (leafMesh) leafMesh.userData = {
+    bayCount: 12, leavesPerBay: 4, doorBays, windowBays, doorLeafCount, windowSillCount,
+  };
   const frameMesh = add('c08-door-frames-and-threshold', frames, red, 'facade', .35);
-  if (frameMesh) frameMesh.userData = { bayCount: 12, doorBays };
+  if (frameMesh) frameMesh.userData = { bayCount: 12, doorBays, windowBays };
   add('c08-recessed-lattice', muntins, darkWood, 'facade', .35);
   add('c08-door-fittings', doorTrim, goldPaint, 'facade', .35);
 
@@ -308,6 +345,8 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
     [.26, 0], [.22, .045], [.19, .063], [.14, .083], [.10, .094], [.001, .095],
   ], 0, 2.843, 0, 48)], paintedBlue, 'structure', 1.08);
 
+  // 重檐收分：下檐 32.72 m、中檐 27.0 m、上檐 20.9 m（旧值经像素复核
+  // 与 south-hall-crop / southeast-hall-crop 一致，本轮保留不动）。
   const radius = [32.72 * UNIT / 2, 1.55, 1.20];
   const roofTops = [2.021, 2.692, HALL_TOP - FINIAL_HEIGHT + .01];
   const beamR = [1.405, 1.14, .878];
@@ -375,9 +414,18 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
         [outer * Math.sin(a), eave - .074, outer * Math.cos(a)],
         .0065, .0095,
       ));
+      // holdout-roof-detail 与实景：红回纹檐板下整圈是蓝绿色圆形椽头。
+      // 与既有椽一一对应（96/72/60），端面朝外、落在檐板下沿；并入同一
+      // 椽 batch（同 green 材质、同 facade/lift），不新增 mesh。
+      rafters.push(new THREE.CylinderGeometry(.0105, .0105, .014, 8)
+        .rotateX(Math.PI / 2)
+        .translate(0, eave - .081, r - .042)
+        .rotateY(a));
     }
     const eaveRafters = add(`c10-painted-soffit-rafters-${i + 1}`, rafters, green, 'facade', lift - .04);
-    if (eaveRafters) eaveRafters.userData.rafterCount = rafterCount;
+    if (eaveRafters) eaveRafters.userData = {
+      rafterCount, rafterHeadCount: rafterCount, rafterHeadRadius: .0105,
+    };
     const ridgeCount = 12;
     for (let j = 0; j < ridgeCount; j++) {
       const a = j * TAU / ridgeCount;
@@ -463,14 +511,16 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
         border.push(box(.025, .009, .016, 0, y, out + .037).rotateY(a));
       }
     }
-    add(`c07-timber-ring-beams-${i + 1}`, beams, red, 'facade', lift - .12);
+    // 红檐板随本层木构一起拆解：直接并入同层红梁 batch，避免原先
+    // 三层共用一个 lift=.85 的合并 mesh 与金回纹（.59/1.03/1.47）
+    // 在拆解模式下脱开；同时少一个 mesh（160→159）。
+    beams.push(...eaveFasciaGeos.slice(i, i + 1));
+    add(`c07-timber-ring-beams-${i + 1}`, beams, red, 'facade', lift);
     const bracketSets = add(`c10-bracket-blocks-and-arms-${i + 1}`, brackets, green, 'facade', lift - .08);
     if (bracketSets) bracketSets.userData.bracketSets = groups;
     add(`c10-painted-panels-and-brackets-${i + 1}`, painted, paintedBlue, 'facade', lift - .08);
     add(`c10-painted-borders-${i + 1}`, border, goldPaint, 'facade', lift - .08);
   }
-  add('c10-eave-red-fascia', eaveFasciaGeos, red, 'facade', .85);
-
   // The plaque is mounted on standoffs under the south-facing upper eave.
   const plaqueY = 2.742;
   const plaqueZ = 1.10;
@@ -514,24 +564,50 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
   const scallopMesh = add('c11-plaque-frame-scallops', frameScallops, gilding, 'facade', 1.48);
   if (scallopMesh) scallopMesh.userData = { scallopCount: 28 };
   const frameDragons: Batch = [];
-  for (const side of [-1, 1]) {
-    const xs = side * .121;
-    const serpent: [number, number][] = [
-      [-.098, -.006], [-.068, .006], [-.038, -.006], [-.008, .007],
-      [.022, -.006], [.052, .006], [.082, -.004], [.104, .004],
-    ];
+  const serpent: [number, number][] = [
+    [-.098, -.006], [-.068, .006], [-.038, -.006], [-.008, .007],
+    [.022, -.006], [.052, .006], [.082, -.004], [.104, .004],
+  ];
+  // 透雕九龙华带金匾（S09/A05）：上三、下二、两侧各二。
+  const dragonLayout = { top: 0, bottom: 0, left: 0, right: 0 };
+  const addDragon = (cx: number, cy: number, scale: number, horizontal: boolean) => {
+    const z = plaqueZ + .025 + (horizontal ? .009 : 0);
+    const point = (k: number): [number, number, number] => {
+      const [up, across] = serpent[k];
+      return horizontal
+        ? [cx + up * scale, cy + across * scale, z]
+        : [cx + across * scale, cy + up * scale, z];
+    };
     for (let k = 0; k + 1 < serpent.length; k++) {
-      frameDragons.push(bar(
-        [xs + serpent[k][1], plaqueY + serpent[k][0], plaqueZ + .025],
-        [xs + serpent[k + 1][1], plaqueY + serpent[k + 1][0], plaqueZ + .025],
-        .010, .010,
-      ));
+      frameDragons.push(bar(point(k), point(k + 1), .010 * scale, .010 * scale));
     }
-    frameDragons.push(ellipsoid(.0154, .0126, .0098, xs + .003, plaqueY + .113, plaqueZ + .027, 6, 4));
-    frameDragons.push(bar([xs + .003, plaqueY + .120, plaqueZ + .027], [xs + .016, plaqueY + .134, plaqueZ + .027], .006, .006));
+    const headX = horizontal ? cx + .113 * scale : cx + .003 * scale;
+    const headY = horizontal ? cy + .003 * scale : cy + .113 * scale;
+    frameDragons.push(ellipsoid(
+      .0154 * scale, .0126 * scale, .0098 * scale, headX, headY, z + .002, 6, 4,
+    ));
+    frameDragons.push(bar(
+      [headX, headY, z + .002],
+      [headX + (horizontal ? .013 * scale : 0), headY + (horizontal ? 0 : .013 * scale), z + .002],
+      .006 * scale, .006 * scale,
+    ));
+  };
+  for (const side of [-1, 1]) {
+    addDragon(side * .121, plaqueY + .054, .50, false);
+    addDragon(side * .121, plaqueY - .056, .50, false);
+    if (side < 0) dragonLayout.left += 2;
+    else dragonLayout.right += 2;
+  }
+  for (const x of [-.06, 0, .06]) {
+    addDragon(x, plaqueY + .138, .20, true);
+    dragonLayout.top++;
+  }
+  for (const x of [-.046, .046]) {
+    addDragon(x, plaqueY - .140, .20, true);
+    dragonLayout.bottom++;
   }
   const dragonMesh = add('c11-plaque-frame-dragons', frameDragons, gilding, 'facade', 1.48);
-  if (dragonMesh) dragonMesh.userData = { dragonCount: 2 };
+  if (dragonMesh) dragonMesh.userData = { dragonCount: 9, dragonLayout };
   const crest: Batch = [ellipsoid(.023, .0164, .014, 0, plaqueY + .176, plaqueZ + .006, 8, 5)];
   for (const side of [-1, 1]) {
     crest.push(

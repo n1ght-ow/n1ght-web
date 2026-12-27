@@ -160,21 +160,68 @@ test('核心烟囱是 18 层错缝粗凿砂岩，石带逐层挑出且为全屋�
   });
 });
 
-test('四根渐变混凝土托臂从岩床托起居室，顶部入梁长度远大于岩石落脚长度', () => {
+test('主层岩基四个支座由三根渐变混凝土托臂和一根西端砌石墩组成，均顶住板底并落脚入岩', () => {
   withModel((model) => {
-    const bolsters = named(model, 'c08-four-tapered-concrete-bolsters');
-    assert.equal(bolsters.userData.bolsterCount, 4);
-    const xs = bolsters.userData.bolsterXs as number[];
-    assert.equal(xs.length, 4);
-    assert.ok(Math.abs(xs[1] - xs[0] - 0.5) < 0.001 && Math.abs(xs[3] - xs[2] - 0.5) < 0.001, '四根托臂按 12 ft 开间等距布置');
-    const verts = worldVertices(bolsters);
-    const top = verts.filter((v) => v.y > 1.30);
-    const foot = verts.filter((v) => v.y > 0.76 && v.y < 0.9);
-    const topLength = Math.max(...top.map((v) => v.z)) - Math.min(...top.map((v) => v.z));
-    const footLength = Math.max(...foot.map((v) => v.z)) - Math.min(...foot.map((v) => v.z));
-    assert.ok(topLength > footLength * 2.5, `托臂顶部 Z 向 ${topLength.toFixed(2)} 应远宽于脚部 ${footLength.toFixed(2)}`);
-    assert.ok(bounds(bolsters).min.y > 0.75 && bounds(bolsters).max.y < 1.4, '托臂应在岩床与一层底板之间');
-    assert.equal(bolsters.userData.material, 'reinforced concrete');
+    const concrete = named(model, 'c08-three-concrete-bolsters');
+    const masonry = named(model, 'c08-west-masonry-pier');
+
+    // 真实材质绑定（不只看 userData）：混凝土 #e5c99d / roughness 0.65，砌石 #8f7d67 / roughness 0.90。
+    const concreteMat = concrete.material as THREE.MeshStandardMaterial;
+    const masonryMat = masonry.material as THREE.MeshStandardMaterial;
+    assert.equal(concreteMat.color.getHexString(), 'e5c99d');
+    assert.ok(concreteMat.roughness >= 0.55 && concreteMat.roughness <= 0.78, '混凝土托臂应为浅赭粉刷面');
+    assert.equal(masonryMat.color.getHexString(), '8f7d67');
+    assert.ok(masonryMat.roughness >= 0.85, '西端砌石墩应为粗糙砂岩面料');
+
+    // 按真实世界顶点的 x 分簇：混凝土网格 3 簇，砌石网格 1 簇；四支座保持 0.5u 中心距与 0.36u 净距。
+    const clusterBounds = (mesh: THREE.Mesh) => {
+      const xs = [...new Set(worldVertices(mesh).map((v) => Number(v.x.toFixed(3))))].sort((a, b) => a - b);
+      const groups: number[][] = [];
+      for (const x of xs) {
+        const last = groups[groups.length - 1];
+        if (!last || x - last[last.length - 1] > 0.2) groups.push([x]);
+        else last.push(x);
+      }
+      return groups.map((g) => ({ min: g[0], max: g[g.length - 1], center: (g[0] + g[g.length - 1]) / 2 }));
+    };
+    const concreteClusters = clusterBounds(concrete);
+    const masonryClusters = clusterBounds(masonry);
+    assert.equal(concreteClusters.length, 3, '混凝土托臂应为 3 个独立 x 簇');
+    assert.equal(masonryClusters.length, 1, '砌石墩应为 1 个独立 x 簇');
+    assert.ok(Math.abs(masonryClusters[0].center + 0.72) < 0.005, `西端砌石墩应在 x=-0.72，实际 ${masonryClusters[0].center}`);
+    [-0.22, 0.28, 0.78].forEach((x, i) => {
+      assert.ok(Math.abs(concreteClusters[i].center - x) < 0.005, `第 ${i + 1} 根混凝土托臂应在 x≈${x}`);
+    });
+    const allClusters = [...concreteClusters, ...masonryClusters].sort((a, b) => a.center - b.center);
+    assert.equal(allClusters.length, 4, '主层岩基支座共 4 个');
+    for (let i = 1; i < allClusters.length; i++) {
+      assert.ok(Math.abs(allClusters[i].center - allClusters[i - 1].center - 0.5) < 0.005, '四支座保持 0.5u 中心距');
+      assert.ok(Math.abs(allClusters[i].min - allClusters[i - 1].max - 0.36) < 0.005, `相邻支座净距应保持 0.36u，实际 ${(allClusters[i].min - allClusters[i - 1].max).toFixed(3)}`);
+    }
+
+    // 每簇：顶 y=1.36 贴板底、脚 y=0.80 入岩；顶部入梁长于脚部（保留原渐变关系）。
+    const cliff = named(model, 'c01-pottsville-bedrock-cliff');
+    const raycaster = new THREE.Raycaster();
+    const checkSupport = (mesh: THREE.Mesh, centers: number[]) => {
+      for (const x of centers) {
+        const near = worldVertices(mesh).filter((v) => Math.abs(v.x - x) < 0.08);
+        const minY = Math.min(...near.map((v) => v.y));
+        const maxY = Math.max(...near.map((v) => v.y));
+        assert.ok(Math.abs(minY - 0.80) < 0.005, `x≈${x} 支座脚应在 y≈0.80`);
+        assert.ok(Math.abs(maxY - 1.36) < 0.005, `x≈${x} 支座顶应与板底 y=1.36 接触`);
+        const top = near.filter((v) => v.y > 1.30);
+        const foot = near.filter((v) => v.y > 0.76 && v.y < 0.9);
+        const topLength = Math.max(...top.map((v) => v.z)) - Math.min(...top.map((v) => v.z));
+        const footLength = Math.max(...foot.map((v) => v.z)) - Math.min(...foot.map((v) => v.z));
+        assert.ok(topLength > footLength * 2.5, `x≈${x} 顶部入梁应明显长于脚部`);
+        raycaster.set(new THREE.Vector3(x, 1.2, 0.51), new THREE.Vector3(0, -1, 0));
+        const rockHit = raycaster.intersectObject(cliff, false)[0];
+        assert.ok(rockHit, `x≈${x} 脚部下方应有天然岩床`);
+        assert.ok(rockHit.point.y > minY && rockHit.point.y < maxY, `x≈${x} 脚部应埋入岩面 y=${rockHit.point.y.toFixed(3)}`);
+      }
+    };
+    checkSupport(concrete, concreteClusters.map((c) => c.center));
+    checkSupport(masonry, masonryClusters.map((c) => c.center));
   });
 });
 

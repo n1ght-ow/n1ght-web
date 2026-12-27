@@ -1,0 +1,60 @@
+请在 Windows 桌面版 DSH 中担任 C:\Users\qsr\night-web 的集成负责人，实际升级 #landmarks 世界建筑展区的三维建筑细节。用 2026-12-23 逐栋核验资料和之后可追溯的新证据，按新版工作流完成逐栋建模、实景对照、独立复核和验收。默认覆盖 LANDMARKS 中全部 46 栋。每批最多两栋并行，按实测内存动态降载。先说明首批建筑、模型路由、内存基线、预览地址和分工，然后开始执行。全程中文，保留用户已有改动，禁止擅自暂存、提交、推送或发布。
+
+一、核对模型和任务范围
+
+1. 先读 AGENTS.md、DESIGN.md、artifacts/landmarks/matrix/WORKFLOW.md、同目录 SUBAGENT-BRIEF.md、LANDMARKS-OPTIMIZATION-PROMPT.md 的证据、逐栋重点、工程与回归要求，以及 artifacts/landmarks/research/UPGRADE-AI-PROMPT-20261224.md。以当前脚本的实际字段、校验条件和新版闭环为准。检查 git status、现有变更、未完成轮次和本地档案，保护原始文件。对 chichen-review-20261224 的暂停记录只作历史参考，轮到 chichen-itza 时从现状新开轮次重拍。
+2. 用 list_subagent_models 逐级核验当前桌面会话的提供方、模型和推理档位。项目历史分工表 VERIFICATION-20261223-ASSIGNMENTS.csv 记录的 Command Code DeepSeek High 配置是 provider=magpie、model=commandcode-plan/deepseek/deepseek-v4.1-flash、reasoning_effort=high。每次调用 subagent 都显式传入这三个字段。若当前提供方名称变化，只有能核实为同一 Command Code 路由、同一模型和 high 档时才使用当前实际标识。禁止默认模型、自动降档、换服务商或让子代理再派生代理。若路由不可用，先做只读盘点，列出可用路由和缺失条件，停止派发与改码，等待我确认。不得自行改桌面配置。
+3. 用 src/data/landmarks.ts 的 LANDMARKS 与 src/components/landmarks/architectureBuilders.ts 的 buildArchitectureModel(id) 核对 46 个 ID、实际 builder、共享依赖和相关测试。先处理 temple-of-heaven 与 sydney-opera，再让 shanghai-tower 与另一栋独立建筑配对，随后按目录顺序补齐。优先配对文件互不重叠的建筑。已有验收记录须核对证据、依赖和现状，保留准确细节，避免重复加件。每批建立明确的 ID 清单，所有脚本都传目标 ID，只有最终全馆回归按全量执行。
+4. 按工作区约定确认外网与子进程继承 HTTP_PROXY、HTTPS_PROXY，使用 http://127.0.0.1:7897，本地地址保持直连。复用已经运行的本项目 Vite，确认 http://127.0.0.1:3000/#landmarks 能正常进入并绘制。若未运行，先核实端口归属，按项目脚本 npm run dev 启动并保持运行。端口变化时将实际根地址传给拍摄工具的 --url，核对所有脚本的实际访问地址。检查 Node、Python、Pillow、Playwright、Chrome、依赖和可用磁盘空间。修改前备份含未提交改动的必要源码、配置与锁文件，记录源码版本、设备、浏览器和预览地址。备份放本地归档，排除依赖目录、构建产物、旧截图和凭据。
+
+二、控制内存、任务并发和上下文
+
+1. 主代理统一调度。启动前实测 Windows 物理内存总量与可用量、系统已提交内存和提交上限、DSH 与本轮任务进程的私有内存、浏览器及 GPU 内存。用 Windows 性能计数器或等价系统指标记录基线。物理余量与提交余量分别检查。只跟踪本轮创建的进程和任务，不结束用户应用、DSH、既有浏览器或既有预览。监测记录写入本地文件，聊天只报峰值和异常。
+2. 首先用一个轻量子代理试跑第一栋的证据核对，测量新增内存和回落情况。只有余量允许才启动第二栋。全程最多两个活跃子代理，包含建模者和独立复核者。并行仅限逐栋研究、差异判断、编写局部补丁和分组审图。浏览器拍摄、图像合成、运行测试、构建和生产浏览器回归共用一个执行名额，一次只运行一个重任务。重任务运行时不启动新的子代理或并行读图。先释放上一个任务的浏览器、页面、图像和子进程，再启动下一项。保持一个开发预览，生产验证按需短时启动一个静态服务。
+3. 采用以下保守调度阈值，按实际峰值上调预留量。物理预留取 4 GiB 与总物理内存 25% 的较大值。提交预留取 4 GiB 与提交上限 20% 的较大值。分别用当前余量减去预计新增峰值的 1.5 倍，两个结果都高于对应预留才准入。没有峰值记录时只做单任务试跑，先测轻量操作，再测单栋代表性重场景。每次派发、拍摄、测试前后检查，重任务期间用轻量监测每 5 秒采样一次并记录峰值。监测必须能触发限流，禁止只记录不处理。能读取 GPU 指标时同时检查显存增长和上下文丢失。
+4. 任一余量低于预留、连续增长未回落或出现浏览器崩溃、WebGL 上下文丢失、内存分配失败时，立即停止新增派发和读图，保存已完成清单及版本。优先在当前小批次边界安全结束本轮重任务，必要时仅停止自己启动的重任务。释放资源后复测，稳定后以单代理、单任务、较小批次继续。连续两次同类失败先查泄漏、重复进程、图像缓存、日志和上下文增长，避免盲目重试。若无法安全继续，记录 in-loop、阻塞原因和恢复点，明确报告未验收项。用户明确暂停时才写 paused。
+5. 每名子代理只接收本栋 ID、轮次、文件权限、相关证据行和当前阶段，按需读取本地文件。禁止把整库、整份 CSV、全量日志、截图目录、图片二进制或 base64 塞进对话。大型资料按页、行号和构件分段读取，完整日志落盘，工具输出只取必要摘要与失败位置。每个子代理每次回传不超过 500 个汉字，包含阶段、证据行号、产物路径、风险和下一步。主代理维护磁盘清单，避免反复向会话复制历史。长任务分阶段交接，已结束的子代理不保持空转。
+6. 全尺寸原图留在磁盘。逐张解码、逐组检查、用后关闭。对话每次最多查看一张局部图或一张小型联系图，优先按需裁出可辨认的构件。原图、三联图和逐机位记录逐项核查，避免将整套图反复上传。合成时只加载当前所需图像，及时关闭，禁止全馆拼成一张大图。检查现有 sheets.py 的峰值，必要时按组流式生成等价本地排版。保留完整机位覆盖和原始图像精度。
+
+三、按新证据逐栋决策
+
+1. 先看 artifacts/landmarks/research/ 下的 VERIFICATION-20261223-INDEX.md、VERIFICATION-20261223-BRIEF.md、VERIFICATION-20261223-VALIDATION.md 和 SCHEMA.md。再按 ID 读取本栋 VERIFICATION-20261223.md、verification-20261223.csv、sources-20261223.csv，按需回查 README.md、components.csv、sources.csv、views.csv、原页图版及更新的本地证据。核验索引覆盖 46 栋、2350 条，优先处理 165 条修正，并逐条判定补齐、新增、冲突与已有一致项。以实际台账为准，禁止将统计数字当施工尺寸。
+2. 每栋先明确目标年代、范围、正面与各轴方向、起算面、起止点、单位和坐标变换。对照真实 builder 和变换后的几何，量出实际数量、尺寸、位置、间距、开口、厚度、承托、遮挡和材质分区。先检查现有模型是否已兑现新证据。按台账行号和指纹关联构件、原始来源编号、链接、页码或图号、查看程度、复读日期、实景视向和许可。
+3. 必须复核原页是否直接支持对应字段，核对来源编号、主链接、年代和基准。用同名点配准实景与模型，透视量测优先选同平面至少三个可辨点并用独立视角复查。记录尺度、取点、遮挡、畸变、方法、误差和容差。已证实数量的容差为零。局部可见数量不得推成全栋数量。估算标清误差，只实施其能支持的轮廓或相对关系。冲突逐条记录选用口径和理由，涉及旧断言时先找独立复核者确认。摘要、错链、未确认或缺少对应原图时填 defer、reason、needed，说明具体缺哪张图或哪个方向，继续完成其他有效修正。保留历史核验记录和指纹，遵守脚本对直接来源的限制。
+4. 决策使用 keep、change、defer。逐项核实修正、冲突、来源违规项和全部实际改动。已确认应改的错误必须落实，禁止用 remaining 掩盖。不要为凑数量添加装饰。每个 change 在动模型前锁定实景或图件、同名点、目标值、容差、对应测试和至少两个看清同一构件且夹角不小于 18° 的近景。
+
+四、每批的执行顺序与文件权限
+
+1. 每批用一个全新的 LANDMARK_RUN，取小写字母、数字和连字符组成的唯一名字，长度不超过 64，包含时间、批次和返工序号。创建 artifacts/landmarks/local/<轮次>/STATUS.md，写 in-loop、目标 ID、分工、基线、阶段、清单与恢复点。主代理独占轮次公共文件、项目源码、共享测试和预览。每条独立 PowerShell 调用都显式设置同一个 $env:LANDMARK_RUN，重新定义 $id、$dir 和 $m，分别指向当前地标 ID、轮次目录和 artifacts/landmarks/matrix。每次核对路径与阶段，禁止沿用旧轮次或覆盖历史。
+2. 第一阶段派发两位独立建模子代理，各负责一栋。只允许读项目并写入本栋轮次目录中的研究、差异、机位建议和局部补丁文件。不得直接改 src、调用拍摄、启动服务、运行全馆测试、写共享文件或变更 Git 状态。主代理负责收集冲突、明确文件所有权和实施顺序。涉及共享入口、相机、材质、渲染或数据时，先查明所有受影响地标，补齐对应基线并由主代理统一处理。
+3. 修前冻结源码。每栋分别执行 python -X utf8 artifacts/landmarks/research/validate_verification_20261223.py --landmark $id --inventory --output "$dir/$id/evidence.json"，保留问题清单。用 npm run landmarks:views -- 加本批全部明确 ID 一次生成标准机位，避免分次覆盖 views/index.json。每栋保留 49 个远景、24 个中景、96 个近景。按证据补充正反面、接合、底面、遮挡和实景同向机位，先写入本栋 extra-views.json，再逐栋执行以下命令，检查退出码和结果。
+
+python "$m/verify.py" --landmark $id --plan-only
+python "$m/review.py" init --landmark $id
+python "$m/capture.py" --landmark $id --phase before
+python "$m/verify.py" --landmark $id --before-only
+python "$m/sheets.py" --landmark $id --phases before
+
+4. 拍摄必须走真实页面，等待模型、相机、阴影和 WebGL 稳定。逐栋串行，按实际内存分段。仅在源码、计划、地址、阶段相同且已有图片摘要有效时用 --resume。试拍可用 --limit 8，随后用同阶段的 --resume 且去掉 --limit 和 --filter 补齐。若需分段，用不同的机位组过滤器逐次续拍，最后无过滤续拍并以完整 manifest.json 和 verify 结果确认覆盖。反复使用同一个 --limit 只会检查列表开头。若无法可靠续拍，改用单栋单进程完整拍摄并监测。裁切、误命中、相机穿透和遮挡须核查原图，需改机位时开新轮次重拍。没有完整修前基线时禁止开始修改模型。
+5. 两位建模者按本栋修前画面并行完成差异表和实际代码补丁。主代理先落地针对真实几何的测试，运行旧模型验证差异。按 review.py 的实际格式填写 decisions.json，保留指纹和计划摘要，填 period、scope、datum、builder、author。keep 与 change 填直接 source、locator、part、before、target、measurement、tolerance、views 和 reason，冲突填 resolution，估算填 method、uncertainty。change 另填 reference 的 url、period、direction、anchors、limits 及 test 的 file、准确 name。逐栋运行 python "$m/review.py" prepare --landmark $id，全部通过后才允许写入模型。
+6. 主代理核对补丁和用户现有改动，按文件顺序合入本批。先修轮廓、比例、落地、方向、层次、重复件数量与承托关系，再修洞深、分格、连接、材质和装饰。真实进深、遮挡和受力关系用几何表现。重复件复用几何、材质和合批，兼顾法线、UV、包围体、阴影、拆解、拾取和释放。核对现有 mesh 数量约束与性能预算。不得用参考照片直接贴模型或引入无出处的细节。同步复核热点、相机、剖面、重置和可访问性。
+7. 合并完成后冻结整个源码版本。matrix/common.py 的 source_revision 覆盖全项目相关源码，其他建筑的改动也会令当前修后图失效。拍摄、测试、生产验证和本批验收期间禁止其他代理修改源码。每栋依次运行以下命令，按需追加白模、线框、黄昏、夜景和拆解的重点机位。对每一项 change 复测 after，写回 decisions.json 并记录残差、容差及原图位置。只有含 change 的建筑执行 review.py tests，纯复验跳过这一步，仍须运行全量回归。以 inspect 输出的最终 decisionDigest 绑定 result.json。
+
+python "$m/capture.py" --landmark $id --phase after
+python "$m/verify.py" --landmark $id
+python "$m/sheets.py" --landmark $id
+python "$m/review.py" tests --landmark $id
+
+8. 每项 change 至少制作一张同一构件的实景／修前／修后三联图，标明来源、年代、视向、配准点、测量值、残差与容差。逐圈核对全景、中景和近景，疑点必须读原图。逐栋写 audit.md、result.json，使用最终决策摘要 decisionDigest，列出实际变化、测试和待补证据。三联图及受限证据仅存本地，不进入公开构建。
+9. 主代理串行执行 npm test、npm run test:landmarks、npm run lint、npm run build。若默认地标测试的三个并发进程超出预算，先核对 package.json，再用同一测试入口、同一完整文件范围和 --test-concurrency=1 串行运行，记录实际命令和原因。禁止删测试、放宽断言、跳过失败或将未运行写成通过。测试失败先区分历史问题与本轮引入问题，修复后按版本要求重验。
+10. 用当前 dist 提供实际生产子路径 /night-web/，核验服务归属和端口。按工作流运行 python artifacts/landmarks/verify-catalogue.py --browser-only --production http://127.0.0.1:4187/night-web/ --output "$dir/production-verification.json"，端口变化时替换成实际地址。批内可重复传 --landmark 指定本批全部 ID，一次生成同版本的完整批次报告，防止逐栋覆盖。最终全馆回归省略此筛选。检查 1440、390、320 三档视口、实际绘制、横向溢出、控制台、资源加载、实体／白模／线框像素变化。用真实控件检查热点、环绕、缩放、拆解、复位、键盘及焦点返回。记录同设备下构建时间、首帧、绘制调用、三角面、帧耗时、切换后的资源释放与异常。
+
+五、独立复核、返工和交付
+
+1. 每栋执行 python "$m/review.py" inspect --landmark $id。建模者完成交接后，另派独立的 Command Code DeepSeek High 子代理复核。复核者不得参与该栋建模，禁止自审。先只提供原始来源、机位、修后图和复核任务，让其独立记录观察，再提供修前图、决策、三联图和建模说明。复核者只写本栋 review.json 和独立记录。主代理不得代填独立观察或替复核者签字。
+2. 复核者逐项填写 reviewer、independentObservation、controls、performance、checked、inspected、warnings、comparisons 和 openDefects。逐机位确认原图，逐项核查实际几何、证据口径和三联图路径。遮挡告警用 replacements 指向同轮无遮挡、同构件、夹角至少 18° 且通过检查的局部机位，说明替代依据。所有问题解决后才允许 verdict=accepted、openDefects=[]。
+3. 任一实景差异超容差、告警未解释、画面不一致或复核存在缺陷，返回修正。开新 LANDMARK_RUN，以上一轮修后状态作新修前基线，沿用原机位与补充机位，必要时增加盲区。重新拍摄、决策、测试、对照和复核。若返工影响同批另一栋的源码版本，重新验证受影响建筑，禁止复制旧结论或篡改摘要。纯复验无模型改动时按工作流使用复验路径，不伪造 change。
+4. 主代理逐栋执行 python "$m/review.py" accept --landmark $id，确认 ok 为 true，再执行 python "$m/summarize.py"。检查 summary.json 中目标 ID 对应的 rows[].accepted 为 true，顶层 accepted 是通过栋数。核对有效配对、补拍、独立复核、生产报告和待补证据。验收通过后写本轮 accepted 并记录源码版本，才启动下一批。每批只保存一个状态清单，标明地标 ID、轮次、版本、证据、修改文件、验收结果和下一步。
+5. 后续批次改动会改变全项目源码摘要。保留每批在其原始版本的验收记录，最终按实际依赖和变更范围核对既往结果。受共享代码、相机、材质或其他改动影响的建筑重新走完整闭环。最终版本串行执行全量测试、构建、46 栋生产浏览器回归及受影响控件复验。明确区分历史版本验收和当前版本验收，禁止把不同版本的结果拼成同一版本通过。
+6. 发生中断时先读 STATUS.md、阶段清单、源码摘要、session.json、records.jsonl 和清单中的图片摘要，核对已有任务及进程归属，避免重复启动。只有完全匹配的中断拍摄可用 --resume。源码、机位或基线变化时新开轮次。逐批报告已验收、进行中、待补证据和阻塞情况，保留可追溯的旧轮次。完成前持续推进安全可执行的工作。
+7. 最终中文交付列出实际使用的模型和推理档位、实际最高并发、内存峰值及降载记录、各栋目标年代、证据行与来源、改前值和实测值、有效配对数、关键三联图、独立验收结果和版本、待补资料、测试与生产回归、性能变化、改动文件和已验证预览地址。每栋附本地验收索引，聊天只给精简汇总。未通过的建筑明确列为进行中。只有范围内所有可核实修正完成、逐栋验收通过并完成最终集成回归，才报告本次任务完成。

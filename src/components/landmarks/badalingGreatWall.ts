@@ -18,12 +18,25 @@ import {
  * 28. BADALING GREAT WALL · NORTH TOWERS 7–8 (八达岭长城北七楼至北八楼)
  * Scope: North 7th Watchtower (北七楼), continuous steep climbing rampart (好汉坡)
  * with hollow-peephole crenellated battlements (垛口/瞭望口/射孔), stone drainage spouts (吐水嘴),
- * raised-curb granite stairs, North 8th Watchtower (北八楼, 888.9 m peak,
+ * raised-curb granite stairs, North 8th Watchtower (北八楼, 888 m peak,
  * iconic 6-embrasure enemy-facing facade with arched stone voussoirs, entrance portals,
  * rooftop stairwell & battlements), and supporting Yanshan granite mountain ridge.
- * Scale: 135 m span -> 10.0 units (UNIT = 10 / 135 ≈ 0.074074).
+ * Model proportion (not a measured N7–N8 length): 135 m span -> 10.0 units (UNIT = 10 / 135 ≈ 0.074074).
  */
 const UNIT = 10.0 / 135.0;
+/**
+ * 好汉坡（北七楼→北八楼）相对爬升补偿：公开资料记载该段约 34 m 高差、
+ * 最陡台阶坡度 45–60°。在现有 10 u 横向包络与 architectureBuilders 的高度/宽高比
+ * guardrail（maxH 4.10、maxAspect 0.46）内可增加约 0.46 u（≈6.2 m），使段内高差由
+ * 21.7 m 提升到约 27.9 m；34 m 口径需集成方放宽 guardrail 或加长墙段后再实现。
+ */
+const HERO_RISE_BOOST = 0.46;
+/**
+ * 北八楼→北九楼方向的“反坡”：官方游览资料描述为约 70° 陡降。
+ * 本模型只截到北八楼东侧 25 m 尾部，取 1.10 u（≈14.9 m）跌幅、约 31° 坡，
+ * 表达“登顶后立即陡降”的反坡关系，不伪造 70° 落差的完整北九楼段。
+ */
+const HEROSLOPE_REVERSE_DROP = 1.10;
 
 type Batch = THREE.BufferGeometry[];
 
@@ -37,11 +50,21 @@ interface SpineSample {
 
 function wallSpinePoint(t: number): [number, number, number] {
   const x = THREE.MathUtils.lerp(-4.65, 4.65, t);
-  const climb = t <= 0
-    ? 0.42 + t * 0.45 + 0.14 * Math.sin(t * Math.PI * 2.1)
-    : t <= 0.80
-      ? 0.42 + 2.28 * Math.pow(t / 0.80, 1.32) + 0.14 * Math.sin(t * Math.PI * 2.1)
-      : 2.70 - 0.62 * Math.pow((t - 0.80) / 0.20, 1.15);
+  let climb: number;
+  if (t <= 0) {
+    climb = 0.42 + t * 0.45 + 0.14 * Math.sin(t * Math.PI * 2.1);
+  } else if (t <= 0.80) {
+    // 好汉坡：在既有 2.28 曲线上自北七楼起叠加递增补偿，终点（北八楼）高 +HERO_RISE_BOOST，
+    // 越接近北八楼越陡，表达“台阶高且密”的最后冲顶段。
+    const heroT = THREE.MathUtils.clamp((t - 0.22) / 0.58, 0, 1);
+    climb =
+      0.42 +
+      2.28 * Math.pow(t / 0.80, 1.32) +
+      0.14 * Math.sin(t * Math.PI * 2.1) +
+      HERO_RISE_BOOST * Math.pow(heroT, 1.6);
+  } else {
+    climb = 2.70 + HERO_RISE_BOOST - HEROSLOPE_REVERSE_DROP * Math.pow((t - 0.80) / 0.20, 1.15);
+  }
   const z = -0.85 * Math.sin(t * Math.PI * 1.45 - 0.45) + 0.32 * Math.cos(t * Math.PI * 2.0);
   return [x, climb, z];
 }
@@ -641,6 +664,7 @@ export function buildBadalingGreatWall(ctx: ArchitectureBuilderContext) {
   const innerParapetH = 1.08 * UNIT;
 
   const wallGranite: Batch = [];
+  const wallFooting: Batch = [];
   const wallBrick: Batch = [];
   const deckSteps: Batch = [];
   const battlements: Batch = [];
@@ -662,6 +686,17 @@ export function buildBadalingGreatWall(ctx: ArchitectureBuilderContext) {
     const nx = Math.sin(s.yaw);
     const nz = Math.cos(s.yaw);
     return { s, nx, nz };
+  };
+
+  // 墙脚接坡用的山脊表面查询：与 c01 山脊网格同源的 evalTerrainY。
+  // 旧条石基脚底边按脊线 y−0.18 拉平，山脊随横向落差下降后在 60/110 个底边顶点处悬空
+  // （最甚 1.49 m）。既有 fidelity 测试要按 55×4 顶点读条石基脚量墙高，不能改它的几何；
+  // 因此另做一圈略外挑的贴坡石脚裙（见 c02-curtain-wall-terrain-footing）。
+  const terrainAtXZ = (x: number, z: number) => {
+    const t = THREE.MathUtils.clamp((x + 4.65) / 9.3, 0, 1);
+    const sp = wallSpinePoint(t);
+    const s = (z - sp[2]) / ridgeHalfW;
+    return evalTerrainY(t, s, sp[1]);
   };
 
   const makeWallStrip = (
@@ -706,7 +741,49 @@ export function buildBadalingGreatWall(ctx: ArchitectureBuilderContext) {
   makeWallStrip(-0.18, wallH * 0.44, wallBaseHalf * 1.08, THREE.MathUtils.lerp(wallBaseHalf, wallTopHalf, 0.48), wallGranite);
   makeWallStrip(wallH * 0.44, wallH, THREE.MathUtils.lerp(wallBaseHalf, wallTopHalf, 0.48), wallTopHalf, wallBrick);
 
-  // Continuous inner parapet (宇墙) + coping cap, outer battlements with hollow peepholes (瞭望口) & lower arrow slits,
+  // 贴坡石脚裙（本轮修正）：上口压入条石基脚内部（sy−0.09、略外挑 0.07×半宽），
+  // 下口逐点落到同一套山脊面以下 0.06 u，两侧随横坡各自起伏，24 段之间的悬缝全部封住。
+  // 材质/拆解层/抬升向量与条石基脚一致（granite / structure / [0,0.22,0]）。
+  {
+    const wTop = wallBaseHalf * 1.07;
+    const wBot = wallBaseHalf * 1.13;
+    const pos: number[] = [];
+    const idx: number[] = [];
+    for (let i = 0; i <= segCount; i++) {
+      const t = i / segCount;
+      const { s, nx, nz } = sectionPts(t);
+      const xL = s.x - nx * wBot;
+      const zL = s.z - nz * wBot;
+      const xR = s.x + nx * wBot;
+      const zR = s.z + nz * wBot;
+      const yL = terrainAtXZ(xL, zL) - 0.06;
+      const yR = terrainAtXZ(xR, zR) - 0.06;
+      const yTop = s.y - 0.09;
+      pos.push(
+        xL, yL, zL,
+        xR, yR, zR,
+        s.x + nx * wTop, yTop, s.z + nz * wTop,
+        s.x - nx * wTop, yTop, s.z - nz * wTop,
+      );
+      if (i < segCount) {
+        const a = i * 4;
+        const b = a + 4;
+        idx.push(a + 1, b + 1, b + 2, a + 1, b + 2, a + 2);
+        idx.push(a + 3, b + 3, b + 0, a + 3, b + 0, a + 0);
+        idx.push(a + 2, b + 2, b + 3, a + 2, b + 3, a + 3);
+      }
+    }
+    idx.push(0, 1, 2, 0, 2, 3);
+    const e = segCount * 4;
+    idx.push(e + 0, e + 3, e + 2, e + 0, e + 2, e + 1);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    wallFooting.push(g);
+  }
+
+  // Continuous inner parapet (宇墙) + brick coping (A03 脊砖), outer battlements with hollow peepholes (瞭望口) & lower arrow slits,
   // projecting stone drainage spouts (吐水嘴), and curbed granite climbing stair treads
   for (let i = 0; i < segCount; i++) {
     const t0 = i / segCount;
@@ -718,7 +795,7 @@ export function buildBadalingGreatWall(ctx: ArchitectureBuilderContext) {
     const pm = sectionPts(tm);
 
     if (!inTower) {
-      // Inner low parapet (宇墙) + top stone coping cap
+      // Inner low parapet (宇墙) + top brick coping (A03 脊砖；与墙身同为青砖)
       battlements.push(
         bar(
           [p0.s.x - p0.nx * (wallTopHalf - 0.022), p0.s.y + wallH + innerParapetH * 0.48, p0.s.z - p0.nz * (wallTopHalf - 0.022)],
@@ -820,25 +897,12 @@ export function buildBadalingGreatWall(ctx: ArchitectureBuilderContext) {
         );
         treadCount++;
       }
-      // Subtle stone stringcourse band marking the granite-to-brick transition on both wall faces
-      stoneDetails.push(
-        bar(
-          [p0.s.x + p0.nx * (wallBaseHalf * 0.96), p0.s.y + wallH * 0.44, p0.s.z + p0.nz * (wallBaseHalf * 0.96)],
-          [p1.s.x + p1.nx * (wallBaseHalf * 0.96), p1.s.y + wallH * 0.44, p1.s.z + p1.nz * (wallBaseHalf * 0.96)],
-          0.032,
-          0.028,
-        ),
-        bar(
-          [p0.s.x - p0.nx * (wallBaseHalf * 0.96), p0.s.y + wallH * 0.44, p0.s.z - p0.nz * (wallBaseHalf * 0.96)],
-          [p1.s.x - p1.nx * (wallBaseHalf * 0.96), p1.s.y + wallH * 0.44, p1.s.z - p1.nz * (wallBaseHalf * 0.96)],
-          0.032,
-          0.028,
-        ),
-      );
+      // A03 只记墙顶“用一层脊砖”，没有通长石质腰线；旧 granite stringcourse 删除，不再造无据腰线。
     }
   }
 
   add('c02-curtain-wall-granite-base', wallGranite, granite, 'structure', [0, 0.22, 0]);
+  add('c02-curtain-wall-terrain-footing', wallFooting, granite, 'structure', [0, 0.22, 0]);
   add('c02-curtain-wall-brick-upper', wallBrick, greyBrick, 'structure', [0, 0.35, 0]);
   const treadMesh = add('c03-climbing-stair-treads', deckSteps, paving, 'facade', [0, 0.45, 0]);
   if (treadMesh) treadMesh.userData = { treadCount, stepRiseM: 0.034 / UNIT, stepDepthM: 0.072 / UNIT };
@@ -861,13 +925,78 @@ export function buildBadalingGreatWall(ctx: ArchitectureBuilderContext) {
   if (spoutMesh) spoutMesh.userData = { spoutCount, spoutLengthM: 0.105 / UNIT };
   const drainHoleMesh = add('c04-inner-parapet-drain-holes', innerDrainHoles, recess, 'facade', [0, 0.58, 0], 'recess');
   if (drainHoleMesh) drainHoleMesh.userData = { drainHoleCount };
-  add('c04-stone-drainage-and-copings', stoneDetails, granite, 'facade', [0, 0.56, 0]);
+  add('c04-stone-drainage-and-copings', stoneDetails, greyBrick, 'facade', [0, 0.56, 0]);
 
-  // 3. NORTH 7TH WATCHTOWER (北七楼, t=0.22) & NORTH 8TH WATCHTOWER (北八楼, t=0.80, 6 front embrasures)
+  // 3. NORTH 7TH WALL PLATFORM (北七楼墙台, t=0.22) & NORTH 8TH WATCHTOWER (北八楼, t=0.80, 6 front embrasures)
+  // A01 p.10–11：北七楼是 wall-affiliated fortress（墙台），与墙同高、顶部不筑楼、四边有开口，
+  // 形制近北三楼（矩形基础在墙上、两门、四边射孔）。没有逐楼平面/台面/开口测绘（:26），
+  // 沿用旧的 11.6×10.4 m 占位，只把形制从两层券窗砖楼改为低墙台，不伪造新尺寸。
   const n7Brick: Batch = [];
   const n7Stone: Batch = [];
-  const n7Void: Batch = [];
-  const n7Meta = watchtowerMeshParts(sampleSpine(0.22), 11.6, 10.4, 11.8, 3, 3, n7Brick, n7Stone, n7Void);
+  let n7PierOpeningSides = 0;
+  let n7PierOpeningCount = 0;
+  {
+    const n7 = sampleSpine(0.22);
+    const L = 11.6 * UNIT;
+    const W = 10.4 * UNIT;
+    const place = (g: THREE.BufferGeometry) => g.rotateY(n7.yaw).translate(n7.x, n7.y, n7.z);
+    // 石砌收分墙台：台面与邻墙 brick-upper ring12 墙顶同高 = wallH（A01 “of the same height as wall”）。
+    const b0: Plan[] = [[-L * 0.55, -W * 0.55], [L * 0.55, -W * 0.55], [L * 0.55, W * 0.55], [-L * 0.55, W * 0.55]];
+    const b1: Plan[] = [[-L * 0.50, -W * 0.50], [L * 0.50, -W * 0.50], [L * 0.50, W * 0.50], [-L * 0.50, W * 0.50]];
+    n7Stone.push(place(loftPlans(b0, b1, -0.32, wallH)));
+    // 台面封顶（青砖面）。
+    n7Brick.push(place(box(L, 0.020, W, 0, wallH - 0.010, 0)));
+
+    // 四边矮女墙：每边各一排矩形墩口（pier openings）；两短边各留一个门洞。
+    // 不是二层楼、券窗、券脸或屋顶梯口，也没有通高内膛。
+    const parapet = (span: number, bays: number, offset: number, rotY: number, doorBay: number) => {
+      const bayW = span / bays;
+      for (let k = 0; k < bays; k++) {
+        if (k === doorBay) continue;
+        const cx = -span / 2 + (k + 0.5) * bayW;
+        const hw = bayW * 0.46;
+        const h = merlonH * 0.92;
+        const outer: Plan[] = [[-hw, 0], [hw, 0], [hw, h], [-hw, h]];
+        const hole: Plan[] = [
+          [-bayW * 0.20, h * 0.28],
+          [bayW * 0.20, h * 0.28],
+          [bayW * 0.20, h * 0.58],
+          [-bayW * 0.20, h * 0.58],
+        ];
+        n7Brick.push(
+          place(
+            frameWithHole(outer, hole, 0.034)
+              .translate(0, 0, -0.017)
+              .translate(cx, wallH, offset)
+              .rotateY(rotY),
+          ),
+        );
+        n7PierOpeningCount++;
+      }
+      n7PierOpeningSides++;
+    };
+    parapet(L, 4, W / 2 - 0.017, 0, -1);
+    parapet(L, 4, W / 2 - 0.017, Math.PI, -1);
+    parapet(W, 3, L / 2 - 0.017, Math.PI / 2, 1);
+    parapet(W, 3, L / 2 - 0.017, -Math.PI / 2, 1);
+  }
+  const n7Meta = {
+    wallPlatform: true,
+    platformDeckU: wallH,
+    pierOpeningSides: n7PierOpeningSides,
+    pierOpenings: n7PierOpeningCount,
+    platformDoorCount: 2,
+    frontEmbrasures: 0,
+    rearEmbrasures: 0,
+    sideEmbrasures: 0,
+    archRingTiers: 0,
+    archVoussoirs: 0,
+    rearBlindArches: 0,
+    starLoopholes: 0,
+    corbelDentils: 0,
+    secondaryLoopholes: 0,
+    sillCourseSides: 0,
+  };
 
   const n8Brick: Batch = [];
   const n8Stone: Batch = [];
@@ -886,7 +1015,6 @@ export function buildBadalingGreatWall(ctx: ArchitectureBuilderContext) {
   add('c05-north-7-tower-plinth', n7Stone, granite, 'structure', [0, 0.35, 0]);
   const n7Mesh = add('c05-north-7-tower-brick', n7Brick, greyBrick, 'crown', [0, 0.72, 0]);
   if (n7Mesh) n7Mesh.userData = { ...n7Mesh.userData, ...n7Meta };
-  add('c05-north-7-tower-void', n7Void, recess, 'structure', [0, 0.50, 0], 'recess');
 
   const n8Mesh = add('c06-north-8-tower-brick', n8Brick, greyBrick, 'crown', [0, 0.92, 0]);
   if (n8Mesh) n8Mesh.userData = { ...n8Mesh.userData, ...n8Meta };
@@ -919,17 +1047,5 @@ export function buildBadalingGreatWall(ctx: ArchitectureBuilderContext) {
   );
   if (n8ArcadeMesh) n8ArcadeMesh.userData = { archCount: n8Meta.rearBlindArches, archRingTiers: 2 };
 
-  // Stone tablet marker near North 8 terrace ("不到长城非好汉" 好汉碑) with stepped base & capped tablet
-  const n8 = sampleSpine(0.71);
-  add(
-    'c07-hero-slope-stele',
-    [
-      box(0.08, 0.145, 0.038, n8.x, n8.y + wallH + 0.088, n8.z + 0.11),
-      box(0.115, 0.032, 0.064, n8.x, n8.y + wallH + 0.016, n8.z + 0.11),
-      box(0.095, 0.020, 0.048, n8.x, n8.y + wallH + 0.165, n8.z + 0.11),
-    ],
-    granite,
-    'facade',
-    [0, 0.65, 0],
-  );
+  // A14（2026-11-02）：好汉碑在南四楼，不在北八楼旁；本段不再立 c07-hero-slope-stele。
 }

@@ -116,15 +116,15 @@ test('主立面 24.90 m 宽、至石瓮顶 38.77 m；崖肩高过立面并带两
   }
 });
 
-test('下层六柱底径 1.45 m；中央开间明显宽于两侧次开间且左右对称', () => {
+test('下层六柱底径 1.40 m；中央开间明显宽于两侧次开间且左右对称', () => {
   const model = load();
   try {
     const shafts = mesh(model, 'c02-six-lower-shafts');
     const clusters = xClusters(shafts);
     assert.equal(clusters.length, 6, 'six lower shafts');
     for (const cluster of clusters) {
-      assert.ok(Math.abs((cluster.max - cluster.min) - 1.45) < 0.06,
-        'each shaft starts at the documented 1.45 m lower diameter');
+      assert.ok(Math.abs((cluster.max - cluster.min) - 1.40) < 0.03,
+        'each shaft starts at the documented 1.40 m lower diameter (A02 p.102)');
     }
     const centers = clusters.map((cluster) => cluster.center);
     const gaps = centers.slice(1).map((center, i) => center - centers[i]);
@@ -316,7 +316,8 @@ test('上层圆亭前缘六根三分之四柱围成弧形，两翼另有四根�
       assert.equal(hit?.object.name, 'petra-treasury:c08-engaged-tholos-and-wing-columns',
         `tholos shaft ${i + 1} stands at 3.48 m radius`);
       const radius = Math.hypot(hit.point.x, hit.point.z + 2.04 / U) * U;
-      assert.ok(Math.abs(radius - 3.9) < 0.15, 'the six shafts hug the round cella');
+      assert.ok(Math.abs(radius - 3.19) < 0.12,
+        'the six shafts hug the 4.70 m drum: column axis 2.68 m + 0.55 m shaft radius');
     }
     for (const x of [-11.54, -6.7, 6.7, 11.54]) {
       ray.set(new THREE.Vector3(x / U, 27 / U, 2), new THREE.Vector3(0, 0, -1));
@@ -340,7 +341,7 @@ test('圆亭檐口环绕 30 枚冠叶，锥顶之上是约 3.5 m 高的石瓮', 
     for (let i = 0; i < crestPosition.count; i++) {
       vertex.fromBufferAttribute(crestPosition, i).applyMatrix4(crest.matrixWorld).multiplyScalar(U);
       const radius = Math.hypot(vertex.x, vertex.z + 2.04);
-      assert.ok(radius > 4 && radius < 4.5, 'the crest sits on the 4.28 m tholos cornice rim');
+    assert.ok(radius > 3.0 && radius < 3.5, 'the crest sits on the scaled tholos cornice rim');
     }
 
     const roof = mesh(model, 'c08-tholos-roof-and-eroded-urn');
@@ -366,7 +367,7 @@ test('上层两翼壁龛的亚马逊舞者浮雕持斧，并立于各自的独�
   const model = load();
   try {
     const relief = boxM(model, 'c07-upper-amazon-reliefs');
-    assert.ok(relief.min.x < -8.5 && relief.max.x > 8.5, 'one Amazon on each upper wing');
+    assert.ok(relief.min.x < -8.5 && relief.max.x > 8.5, 'Amazons on both upper wings (two per side)');
     assert.ok(relief.min.y > 21.5 && relief.max.y > 26.5 && relief.max.y < 28);
     const pedestals = boxM(model, 'c07-upper-amazon-pedestals');
     assert.ok(Math.abs(relief.min.y - pedestals.max.y) < 0.08,
@@ -420,7 +421,8 @@ test('圆亭中央的伊西斯浮雕站在神龛基座上，背后是暗色浅�
     const relief = boxM(model, 'c08-tholos-isis-relief');
     assert.ok(relief.min.x > -1.2 && relief.max.x < 1.2, 'the figure fits the central intercolumniation');
     assert.ok(relief.min.y > 22.4 && relief.max.y > 27 && relief.max.y < 28);
-    assert.ok(relief.min.z > 1.25, 'the relief is in front of the tholos drum');
+    assert.ok(relief.min.z > 0.30 && relief.min.z < 0.8,
+      'the relief stays just in front of the narrowed tholos drum (front z=0.31 m)');
     const pedestal = boxM(model, 'c08-tholos-isis-pedestal');
     assert.ok(Math.abs(relief.min.y - pedestal.max.y) < 0.08);
 
@@ -466,17 +468,19 @@ test('上层十根柱头的算盘长边各有一枚松果凸饰', () => {
   }
 });
 
-test('岩壁切槽两侧各有三列、十四行方形脚手架插孔，共 84 个', () => {
+test('岩壁切槽两侧各有 59 / 30 个楔形脚手架插孔，每侧单列并起于 12 m', () => {
   const model = load();
   try {
     const sockets = mesh(model, 'c01-scaffold-socket-grids-both-sides');
-    assert.equal(trianglesOf(sockets), 84 * 12, '3 columns x 14 rows x 2 sides of square sockets');
+    // 89 wedge faces (one quad each): 89 x 2 triangles.
+    assert.equal(trianglesOf(sockets), 89 * 2, 'left 59 + right 30 wedge sockets, one column per side');
     const bounds = boxM(model, 'c01-scaffold-socket-grids-both-sides');
     assert.ok(bounds.min.x < -14 && bounds.max.x > 14);
     assert.ok(bounds.max.x < 15.2, 'sockets stop in the right rock slot');
-    assert.ok(bounds.min.y > 19 && bounds.max.y < 33);
+    assert.ok(Math.abs(bounds.min.y - 12) < .1, 'the lowest socket starts 12 m above the floor');
+    assert.ok(bounds.max.y < 33);
     const sides = sideCounts(sockets);
-    assert.equal(sides.left, sides.right);
+    assert.ok(sides.left > sides.right, 'left wall has 59 sockets, right wall has 30');
   } finally {
     model.dispose();
   }

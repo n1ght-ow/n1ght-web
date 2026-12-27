@@ -8,7 +8,7 @@ const close = (actual: number, expected: number, tolerance: number, label: strin
     `${label}: ${actual.toFixed(2)} should be ${expected} ± ${tolerance}`);
 };
 
-test('Eiffel Tower keeps the published 330 m height, 124.9 m base and platform datums', () => {
+test('Eiffel Tower keeps the published 330 m height, 121.4 m masonry base and platform datums', () => {
   const model = buildArchitectureModel('eiffel');
   try {
     model.root.updateMatrixWorld(true);
@@ -16,8 +16,8 @@ test('Eiffel Tower keeps the published 330 m height, 124.9 m base and platform d
     const totalSize = total.getSize(new THREE.Vector3());
     const metre = 330 / totalSize.y;
     close(totalSize.y * metre, 330, .05, 'Eiffel total height');
-    close(totalSize.x * metre, 124.9, .25, 'Eiffel base width');
-    close(totalSize.z * metre, 124.9, .25, 'Eiffel base depth');
+    close(totalSize.x * metre, 121.4, .25, 'Eiffel masonry base width');
+    close(totalSize.z * metre, 121.4, .25, 'Eiffel masonry base depth');
 
     const bounds = (name: string) => {
       const part = model.root.getObjectByName(name);

@@ -61,6 +61,17 @@ function triangleCount(mesh: THREE.Mesh): number {
 function ring(verts: Vert[], y: number, tol = 0.001): Vert[] {
   return verts.filter((v) => Math.abs(v.y - y) < tol);
 }
+function firstHit(model: BuiltArchitecture, origin: Vert, direction: Vert): THREE.Intersection | undefined {
+  const ray = new THREE.Raycaster(new THREE.Vector3(origin.x, origin.y, origin.z),
+    new THREE.Vector3(direction.x, direction.y, direction.z).normalize());
+  return ray.intersectObject(model.root, true)[0];
+}
+function partHits(model: BuiltArchitecture, suffix: string, origin: Vert, direction: Vert): THREE.Intersection[] {
+  const ray = new THREE.Raycaster(new THREE.Vector3(origin.x, origin.y, origin.z),
+    new THREE.Vector3(direction.x, direction.y, direction.z).normalize());
+  return ray.intersectObject(model.root, true)
+    .filter((hit) => hit.object.name === PREFIX + suffix);
+}
 function centre(pts: Vert[]): { x: number; z: number } {
   return {
     x: pts.reduce((s, p) => s + p.x, 0) / pts.length,
@@ -127,7 +138,7 @@ test('三级柱基平台高 8 ft、底步 201′10″×132′，三级逐层收�
     assert.ok(Math.abs(s.y - expectedH) < 0.004, `8 ft 平台高 ${expectedH.toFixed(3)} u，实测 ${s.y.toFixed(3)}`);
     assert.ok(Math.abs(s.x - expectedW) < 0.02, `底步宽 201'-10" 应约 ${expectedW.toFixed(3)} u，实测 ${s.x.toFixed(3)}`);
     assert.ok(Math.abs(s.z - expectedD) < 0.02, `底步进深 132' 应约 ${expectedD.toFixed(3)} u，实测 ${s.z.toFixed(3)}`);
-    assert.ok(s.x > 5.78 && s.z > 3.62, '平台底步须比柱廊 57.8×36.2 m 宽出一圈');
+    assert.ok(s.x > 5.74 && s.z > 3.612, '平台底步须比柱廊 57.40×36.12 m 宽出一圈');
     const ys = [...new Set(vertices(platform).map((v) => +v.y.toFixed(4)))].sort((a, c) => a - c);
     assert.equal(ys.length, 4, `三级台阶应有 4 个标高，实测 ${ys.join(', ')}`);
     for (let i = 1; i < ys.length; i++) {
@@ -282,7 +293,8 @@ test('檐口：36 个狮首出挑 + 棕榈叶顶饰（高于檐口顶）', () =>
     const lions = part(model, 'c06-cornice-lion-heads');
     assert.equal(lions.userData.lionHeadCount, 36);
     const lb = bounds(lions);
-    assert.ok(lb.max.z > 2.02 && lb.max.x > 2.98, '狮首应挑出檐口外缘');
+    // r05 :5：狮首最外点收回到 A01 包络 61.52×40.23 m（±0.10），仍比檐部顶环（61.00×39.72 m）外挑约 2.6 cm。
+    assert.ok(lb.max.z > 2.0 && lb.max.x > 3.0, '狮首应挑出檐口外缘');
     assert.ok(lb.min.y > 2.2 && lb.max.y < 2.381, '狮首应嵌在檐口带内');
     const palmette = part(model, 'c06-cornice-palmette-cresting');
     const count = palmette.userData.palmetteCount as number;
@@ -338,8 +350,14 @@ test('林肯坐像与基座：19 ft 坐像坐于 10 ft 田纳西粉大理石基�
     const statueH = sb.max.y - sb.min.y;
     const pedestalH = pb.max.y - pb.min.y;
     assert.ok(Math.abs(statueH * 10 - 19 * 0.3048) < 0.25, `坐像高 19 ft ≈ 5.79 m，实测 ${(statueH * 10).toFixed(2)} m`);
+    const statueW = sb.max.x - sb.min.x;
+    assert.ok(Math.abs(statueW * 10 - 19 * 0.3048) < 0.05, `坐像整组真实 bbox 宽应 19 ft = 5.7912 m，实测 ${(statueW * 10).toFixed(3)} m`);
+    assert.ok(Math.abs((statue.userData.statueWidthMetres as number) - 5.7912) < 0.05, 'userData 坐像宽应为真实 5.7912 m');
     assert.ok(Math.abs(pedestalH * 10 - 10 * 0.3048) < 0.2, `基座高 10 ft ≈ 3.05 m，实测 ${(pedestalH * 10).toFixed(2)} m`);
-    assert.ok(Math.abs(sb.min.y - pb.max.y) < 0.012, '坐像直接坐在基座顶面');
+    const plinth = part(model, 'c05-georgia-marble-plinth');
+    const lb = bounds(plinth);
+    assert.ok(Math.abs(lb.min.y - pb.max.y) < 0.006, 'plinth 落在基座顶面');
+    assert.ok(Math.abs(sb.min.y - lb.max.y) < 0.006, '坐像坐在 1′7″ plinth 顶面');
     assert.ok(Math.abs(pb.min.y - 0.616) < 0.006, '基座从柱基平台面起');
     const mat = pedestal.material as THREE.MeshStandardMaterial;
     assert.ok(mat.color.r > mat.color.g && mat.color.g > mat.color.b, '基座为田纳西粉大理石');
@@ -470,5 +488,249 @@ test('全景围护完整性：四面墙体、天花、基座、柱廊、阁楼�
     }
     assert.ok(tris > 100000, `整体细节应在 10 万三角面量级，实测 ${Math.round(tris)}`);
     assert.ok(tris < 400000, `不应拖垮页面（<40 万三角面），实测 ${Math.round(tris)}`);
+  });
+});
+
+test('多立克柱廊外廓 57.40×36.12 m：角柱外缘与 NPS 188′4″×118′6″ 一致', () => {
+  withModel((model) => {
+    const cols = part(model, 'c03-thirty-six-doric-columns');
+    const verts = vertices(cols);
+    const ys = [...new Set(verts.map((v) => +v.y.toFixed(4)))].sort((a, b) => a - b);
+    const base = ring(verts, ys[0]);
+    const span = (axis: 'x' | 'z') =>
+      Math.max(...base.map((v) => v[axis])) - Math.min(...base.map((v) => v[axis]));
+    assert.ok(Math.abs(span('x') * 10 - 57.40) < 0.01, `N–S 柱廊角柱外缘应 57.40 m，实测 ${(span('x') * 10).toFixed(3)} m`);
+    assert.ok(Math.abs(span('z') * 10 - 36.12) < 0.01, `E–W 柱廊角柱外缘应 36.12 m，实测 ${(span('z') * 10).toFixed(3)} m`);
+    assert.equal(cols.userData.exteriorColumnCount, 36);
+    assert.equal(cols.userData.entranceColumnCount, 2);
+    assert.equal(cols.userData.columnHeightMetres, 13.47);
+    assert.equal(cols.userData.flutesPerColumn, 20);
+    const platform = part(model, 'c02-crepidoma-platform-three-steps');
+    assert.equal(platform.userData.colonnadeWidthMetres, 57.4);
+    assert.equal(platform.userData.colonnadeDepthMetres, 36.12);
+    // 平台底步仍宽于柱廊外缘（201′10″×132′ = 61.52×40.23 m）。
+    const pb = bounds(platform);
+    const ps = pb.getSize(new THREE.Vector3());
+    assert.ok(ps.x > 5.74 && ps.z > 3.612, '三级柱基底步应宽于 57.40×36.12 m 柱廊');
+  });
+});
+
+test('内殿三厅：中央厅 60 ft、侧厅各 38 ft、合计净宽 136 ft，净深 74/63 ft', () => {
+  withModel((model) => {
+    // 合计净宽 136 ft = 41.45 m：内墙面在 x = ±2.0725 u（不是墙中线 4.46 u 包络）。
+    const west = firstHit(model, { x: 1.5, y: 1.8, z: 0 }, { x: -1, y: 0, z: 0 });
+    const east = firstHit(model, { x: 1.5, y: 1.8, z: 0 }, { x: 1, y: 0, z: 0 });
+    assert.ok(west && east, '内殿两侧外墙应可被水平射线命中');
+    assert.equal(west.object.name, PREFIX + 'c04-inner-sanctuary-cella');
+    assert.equal(east.object.name, PREFIX + 'c04-inner-sanctuary-cella');
+    const netWidth = (east.point.x - west.point.x) * 10;
+    assert.ok(Math.abs(netWidth - 41.45) < 0.05, `内殿合计净宽应 136 ft = 41.45 m，实测 ${netWidth.toFixed(3)} m`);
+    assert.ok(Math.abs(west.point.x + 2.0725) < 0.005 && Math.abs(east.point.x - 2.0725) < 0.005,
+      `内墙面应 ±2.0725 u，实测 ${west.point.x.toFixed(4)} / ${east.point.x.toFixed(4)}`);
+    // 中央厅净深 74 ft = 22.56 m：前后墙内面 z = ±1.128 u。前墙门垛（x 0.69–0.87）会挡住
+    // x=0.80 的水平射线，故从真实几何顶点取前后墙内面（-1.128 为后墙内面、+1.128 为前翼墙内面）。
+    const cella = part(model, 'c04-inner-sanctuary-cella');
+    const cv = vertices(cella);
+    const innerZ = cv.map((v) => v.z).filter((z) => Math.abs(z) > 1.1 && Math.abs(z) < 1.2);
+    assert.ok(innerZ.length > 0, '前后墙内面顶点缺失');
+    const backZ = Math.max(...innerZ.filter((z) => z < -1.1));
+    const frontZ = Math.min(...innerZ.filter((z) => z > 1.1));
+    const netDepth = (frontZ - backZ) * 10;
+    assert.ok(Math.abs(netDepth - 22.56) < 0.02, `中央厅净深应 74 ft = 22.56 m，实测 ${netDepth.toFixed(3)} m`);
+    assert.ok(Math.abs(backZ + 1.128) < 0.005 && Math.abs(frontZ - 1.128) < 0.005,
+      `前后墙内面应 ±1.128 u，实测 ${backZ.toFixed(4)} / ${frontZ.toFixed(4)}`);
+    // 屏柱轴 ±0.9144 u（60 ft 中央厅；侧厅 38 ft）：由柱身底环聚类中心量取。
+    const ionic = part(model, 'c04-eight-ionic-screen-columns');
+    const iv = vertices(ionic);
+    const baseRing = iv.filter((v) => Math.abs(v.y - (0.616 + 0.06)) < 0.001);
+    for (const sx of [-1, 1]) {
+      for (const cz of [-0.78, -0.26, 0.26, 0.78]) {
+        const group = baseRing.filter((v) => Math.sign(v.x) === sx && Math.abs(v.z - cz) < 0.15);
+        assert.ok(group.length > 0, `缺屏柱底环 (${sx}, ${cz})`);
+        const cx = (Math.min(...group.map((v) => v.x)) + Math.max(...group.map((v) => v.x))) / 2;
+        assert.ok(Math.abs(cx - sx * 0.9144) < 0.005, `屏柱轴应 ±0.9144 u，实测 ${cx.toFixed(4)}`);
+      }
+    }
+    const centralWidth = 2 * 0.9144 * 10;
+    const sideWidth = (2.0725 - 0.9144) * 10;
+    assert.ok(Math.abs(centralWidth - 18.288) < 0.01, '中央厅柱心间宽应 60 ft = 18.29 m');
+    assert.ok(Math.abs(sideWidth - 11.581) < 0.01, '单侧厅净宽应 38 ft = 11.58 m');
+    // 侧厅端墙内面 ±0.96012 u，侧厅净深 63 ft = 19.20 m；与 x=0.80 的中央厅前后墙区分开。
+    const endBack = firstHit(model, { x: 1.5, y: 1.8, z: 0 }, { x: 0, y: 0, z: -1 });
+    const endFront = firstHit(model, { x: 1.5, y: 1.8, z: 0 }, { x: 0, y: 0, z: 1 });
+    assert.ok(endBack && endFront, '侧厅端墙应可被水平射线命中');
+    assert.equal(endBack.object.name, PREFIX + 'c04-inner-sanctuary-cella');
+    assert.equal(endFront.object.name, PREFIX + 'c04-inner-sanctuary-cella');
+    const sideDepth = (endFront.point.z - endBack.point.z) * 10;
+    assert.ok(Math.abs(sideDepth - 19.2024) < 0.05, `侧厅净深应 63 ft = 19.20 m，实测 ${sideDepth.toFixed(3)} m`);
+    assert.ok(Math.abs(endFront.point.z - 0.96012) < 0.005 && Math.abs(endBack.point.z + 0.96012) < 0.005,
+      `侧厅端墙内面应 ±0.96012 u，实测 ${endFront.point.z.toFixed(4)} / ${endBack.point.z.toFixed(4)}`);
+  });
+});
+
+test('爱奥尼屏柱几何底径 5′6″：柱身底径 1.676 m 与 userData 一致', () => {
+  withModel((model) => {
+    const ionic = part(model, 'c04-eight-ionic-screen-columns');
+    const iv = vertices(ionic);
+    const baseRing = iv.filter((v) => Math.abs(v.y - (0.616 + 0.06)) < 0.001);
+    let maxDiameter = 0;
+    for (const sx of [-1, 1]) {
+      for (const cz of [-0.78, -0.26, 0.26, 0.78]) {
+        const group = baseRing.filter((v) => Math.sign(v.x) === sx && Math.abs(v.z - cz) < 0.15);
+        assert.ok(group.length > 0, `缺屏柱底环 (${sx}, ${cz})`);
+        const cx = (Math.min(...group.map((v) => v.x)) + Math.max(...group.map((v) => v.x))) / 2;
+        const r = Math.max(...group.map((v) => Math.hypot(v.x - cx, v.z - cz)));
+        maxDiameter = Math.max(maxDiameter, r * 2);
+      }
+    }
+    assert.ok(Math.abs(maxDiameter * 10 - 1.6764) < 0.005, `柱身底径应 5′6″ = 1.6764 m，实测 ${(maxDiameter * 10).toFixed(4)} m`);
+    assert.equal(ionic.userData.baseDiameterMetres, 1.68);
+    assert.equal(ionic.userData.ionicColumnCount, 8);
+    assert.equal(ionic.userData.heightMetres, 15.24);
+    assert.equal(ionic.userData.flutesPerColumn, 24);
+  });
+});
+
+test('坐像基座、plinth 与平台：10 ft 基座 + 1′7″ plinth + 34′5″×28′1″×6″ 平台', () => {
+  withModel((model) => {
+    const pedestal = part(model, 'c05-pink-tennessee-marble-pedestal');
+    const plinth = part(model, 'c05-georgia-marble-plinth');
+    const statue = part(model, 'c05-seated-lincoln-monument');
+    const pb = bounds(pedestal);
+    const lb = bounds(plinth);
+    const sb = bounds(statue);
+    const pedestalH = (pb.max.y - pb.min.y) * 10;
+    const plinthH = (lb.max.y - lb.min.y) * 10;
+    assert.ok(Math.abs(pedestalH - 3.048) < 0.01, `基座栈（含 6″ 平台）应 10 ft = 3.048 m，实测 ${pedestalH.toFixed(4)} m`);
+    assert.ok(Math.abs(plinthH - 0.4826) < 0.01, `plinth 应 1′7″ = 0.4826 m，实测 ${plinthH.toFixed(4)} m`);
+    assert.ok(Math.abs(pb.min.y - 0.616) < 0.006, `基座应落在柱基平台顶 0.616 u，实测 ${pb.min.y.toFixed(4)}`);
+    assert.ok(Math.abs(lb.min.y - pb.max.y) < 0.006, `plinth 应落在基座顶，基座顶 ${pb.max.y.toFixed(4)} / plinth 底 ${lb.min.y.toFixed(4)}`);
+    assert.ok(Math.abs(sb.min.y - lb.max.y) < 0.006, `坐像应坐在 plinth 顶，plinth 顶 ${lb.max.y.toFixed(4)} / 坐像底 ${sb.min.y.toFixed(4)}`);
+    // 平台 34′5″ × 28′1″ × 6″：在平台顶环 y = 0.616 + 0.01524 量外包。
+    const platformTop = 0.616 + 6 * 0.0254 / 10;
+    const platformRing = ring(vertices(pedestal), platformTop);
+    assert.ok(platformRing.length > 0, `平台顶环 y=${platformTop.toFixed(5)} 缺失`);
+    const pWidth = (Math.max(...platformRing.map((v) => v.x)) - Math.min(...platformRing.map((v) => v.x))) * 10;
+    const pDepth = (Math.max(...platformRing.map((v) => v.z)) - Math.min(...platformRing.map((v) => v.z))) * 10;
+    assert.ok(Math.abs(pWidth - 10.4902) < 0.05, `平台宽应 34′5″ = 10.490 m，实测 ${pWidth.toFixed(3)} m`);
+    assert.ok(Math.abs(pDepth - 8.5592) < 0.05, `平台深应 28′1″ = 8.559 m，实测 ${pDepth.toFixed(3)} m`);
+    // 基座主体 16 × 17 ft：在 y=0.80 u 水平射线量（避开顶帽/颈）。
+    const xHits = [
+      ...partHits(model, 'c05-pink-tennessee-marble-pedestal', { x: 2, y: 0.80, z: -0.52 }, { x: -1, y: 0, z: 0 }),
+      ...partHits(model, 'c05-pink-tennessee-marble-pedestal', { x: -2, y: 0.80, z: -0.52 }, { x: 1, y: 0, z: 0 }),
+    ];
+    const zHits = [
+      ...partHits(model, 'c05-pink-tennessee-marble-pedestal', { x: 0, y: 0.80, z: 2 }, { x: 0, y: 0, z: -1 }),
+      ...partHits(model, 'c05-pink-tennessee-marble-pedestal', { x: 0, y: 0.80, z: -2 }, { x: 0, y: 0, z: 1 }),
+    ];
+    assert.ok(xHits.length >= 2 && zHits.length >= 2, '基座主体四面应可被射线命中');
+    const width = (Math.max(...xHits.map((h) => h.point.x)) - Math.min(...xHits.map((h) => h.point.x))) * 10;
+    const depth = (Math.max(...zHits.map((h) => h.point.z)) - Math.min(...zHits.map((h) => h.point.z))) * 10;
+    assert.ok(Math.abs(width - 4.8768) < 0.1, `基座主体宽应 16 ft = 4.877 m，实测 ${width.toFixed(3)} m`);
+    assert.ok(Math.abs(depth - 5.1816) < 0.1, `基座主体深应 17 ft = 5.182 m，实测 ${depth.toFixed(3)} m`);
+    // plinth 与坐像同用 Georgia 白大理石（比较颜色数值，不比较 Three 对象）。
+    const pMat = plinth.material as THREE.MeshStandardMaterial;
+    const sMat = statue.material as THREE.MeshStandardMaterial;
+    assert.equal(pMat.color.getHex(), sMat.color.getHex(), 'plinth 应与坐像同用 Georgia 白大理石材质色');
+    assert.equal(plinth.userData.heightFeet, 1.583);
+    // r05 :24 承托：坐像极端宽 19 ft 后，plinth 与基座顶帽最小外扩到 19 ft（A03 给宽，A01 只给 plinth 高）。
+    const plinthW = (lb.max.x - lb.min.x) * 10;
+    assert.ok(Math.abs(plinthW - 5.7912) < 0.05, `plinth 承托宽应 19 ft = 5.7912 m，实测 ${plinthW.toFixed(3)} m`);
+    const capXHits = [
+      ...partHits(model, 'c05-pink-tennessee-marble-pedestal', { x: 1.5, y: 0.91, z: -0.52 }, { x: -1, y: 0, z: 0 }),
+      ...partHits(model, 'c05-pink-tennessee-marble-pedestal', { x: -1.5, y: 0.91, z: -0.52 }, { x: 1, y: 0, z: 0 }),
+    ];
+    assert.ok(capXHits.length >= 2, '基座顶帽两面应可被射线命中');
+    const capW = (Math.max(...capXHits.map((h) => h.point.x)) - Math.min(...capXHits.map((h) => h.point.x))) * 10;
+    assert.ok(Math.abs(capW - 5.7912) < 0.05, `基座顶帽承托宽应 19 ft = 5.7912 m，实测 ${capW.toFixed(3)} m`);
+  });
+});
+
+test('内殿地面至坐像顶 30′7″：基座 10 ft、plinth 1′7″、坐像 19 ft 闭合', () => {
+  withModel((model) => {
+    const pedestal = part(model, 'c05-pink-tennessee-marble-pedestal');
+    const plinth = part(model, 'c05-georgia-marble-plinth');
+    const statue = part(model, 'c05-seated-lincoln-monument');
+    const pb = bounds(pedestal);
+    const lb = bounds(plinth);
+    const sb = bounds(statue);
+    const pedestalH = (pb.max.y - pb.min.y) * 10;
+    const plinthH = (lb.max.y - lb.min.y) * 10;
+    const statueH = (sb.max.y - sb.min.y) * 10;
+    const floorToTop = (sb.max.y - 0.616) * 10;
+    assert.ok(Math.abs(floorToTop - 9.3218) < 0.03, `地面至像顶应 30′7″ = 9.3218 m，实测 ${floorToTop.toFixed(4)} m`);
+    assert.ok(Math.abs(statueH - 19 * 0.3048) < 0.01, `坐像高应 19 ft = 5.7912 m，实测 ${statueH.toFixed(4)} m`);
+    assert.ok(Math.abs(pedestalH - 3.048) < 0.01, `基座应 10 ft = 3.048 m，实测 ${pedestalH.toFixed(4)} m`);
+    assert.ok(Math.abs(plinthH - 0.4826) < 0.01, `plinth 应 1′7″ = 0.4826 m，实测 ${plinthH.toFixed(4)} m`);
+    assert.ok(Math.abs(pedestalH + plinthH + statueH - 9.3218) < 0.02,
+      `三段应闭合 30′7″，实测 ${(pedestalH + plinthH + statueH).toFixed(4)} m`);
+    const quote = part(model, 'c04-enshrined-forever-inscription');
+    assert.ok(sb.max.y < bounds(quote).min.y, '像顶应低于背后铭文框（像后铭文位置不变）');
+    assert.ok(Math.abs(sb.min.y - lb.max.y) < 0.006, '坐像底面应等于 plinth 顶面');
+    assert.equal(statue.userData.statueHeightFeet, 19);
+  });
+});
+
+test('坐像整组宽高均 19 ft：bbox 宽 5.7912 m、高 5.7912 m 且底面落在 plinth 顶', () => {
+  withModel((model) => {
+    const statue = part(model, 'c05-seated-lincoln-monument');
+    const plinth = part(model, 'c05-georgia-marble-plinth');
+    const pedestal = part(model, 'c05-pink-tennessee-marble-pedestal');
+    const sb = bounds(statue);
+    const lb = bounds(plinth);
+    const pb = bounds(pedestal);
+    const width = (sb.max.x - sb.min.x) * 10;
+    const height = (sb.max.y - sb.min.y) * 10;
+    assert.ok(Math.abs(width - 5.7912) < 0.05, `坐像整组 bbox 宽应 19 ft = 5.7912 m ±0.05，实测 ${width.toFixed(3)} m`);
+    assert.ok(Math.abs(height - 5.7912) < 0.05, `坐像整组 bbox 高应 19 ft = 5.7912 m ±0.05，实测 ${height.toFixed(3)} m`);
+    assert.ok(Math.abs(sb.min.y - lb.max.y) < 0.006, '坐像底面应落在 plinth 顶');
+    assert.ok(Math.abs(lb.min.y - pb.max.y) < 0.006, 'plinth 应落在基座顶');
+    // 宽度由真实几何（椅背/扶手/束棒/旗帜/手臂）实现，不是 userData：顶点最大 |x| 应达 5.7912/2 m。
+    const verts = vertices(statue);
+    const halfWidth = Math.max(...verts.map((v) => Math.abs(v.x)));
+    assert.ok(Math.abs(halfWidth * 2 * 10 - 5.7912) < 0.05, `坐像顶点外缘宽应 5.7912 m，实测 ${(halfWidth * 2 * 10).toFixed(3)} m`);
+    assert.ok(halfWidth * 2 * 10 > 5.74, '坐像宽度应明显大于旧 4.67 m 的几何');
+    // 19 ft 宽的 plinth 承托；16×17 ft 基座主体与 34′5″×28′1″ 平台不变。
+    const plinthW = (lb.max.x - lb.min.x) * 10;
+    assert.ok(Math.abs(plinthW - 5.7912) < 0.05, `plinth 承托宽应 5.7912 m，实测 ${plinthW.toFixed(3)} m`);
+    assert.ok(Math.abs((statue.userData.statueWidthMetres as number) - 5.7912) < 0.05, 'userData.statueWidthMetres 应为 5.7912');
+    assert.ok(Math.abs((statue.userData.statueWidthFeet as number) - 19) < 0.05, 'userData.statueWidthFeet 应约 19');
+    assert.ok(Math.abs((statue.userData.statueHeightMetres as number) - 5.7912) < 0.05, 'userData.statueHeightMetres 应保持 5.7912');
+  });
+});
+
+test('最大外廓 201′10″×132″：c06 檐部、花环、狮首与棕榈叶合并包络 61.52×40.23 m', () => {
+  withModel((model) => {
+    const names = [
+      'c06-doric-entablature-and-cornice',
+      'c06-entablature-carved-reliefs',
+      'c06-thirty-six-state-festoons',
+      'c06-cornice-lion-heads',
+      'c06-cornice-palmette-cresting',
+      'c06-frieze-state-name-bands',
+    ];
+    const union = new THREE.Box3();
+    for (const suffix of names) {
+      assert.ok(model.root.getObjectByName(PREFIX + suffix) instanceof THREE.Mesh, `缺少 ${suffix}`);
+      union.union(bounds(part(model, suffix)));
+    }
+    const size = union.getSize(new THREE.Vector3());
+    assert.ok(Math.abs(size.x * 10 - 61.52) < 0.10, `全楼最大总包络宽应 201′10″=61.52 m ±0.10，实测 ${(size.x * 10).toFixed(3)} m`);
+    assert.ok(Math.abs(size.z * 10 - 40.23) < 0.10, `全楼最大总包络深应 132′=40.23 m ±0.10，实测 ${(size.z * 10).toFixed(3)} m`);
+    // 每个 c06 构件都在总包络内（檐部顶环 ±0.36 u；狮首/棕榈叶/花环/州名带均不得超出）。
+    for (const suffix of names) {
+      const s = bounds(part(model, suffix)).getSize(new THREE.Vector3());
+      assert.ok(s.x * 10 <= 61.52 + 0.10 && s.z * 10 <= 40.23 + 0.10, `${suffix} 超出 61.52×40.23 m：${(s.x * 10).toFixed(3)}×${(s.z * 10).toFixed(3)} m`);
+    }
+    // 饰件仍从檐口挑出：狮首比檐部顶环外约 2.6 cm，棕榈叶顶饰仍高于檐口顶。
+    const lions = bounds(part(model, 'c06-cornice-lion-heads'));
+    const entab = bounds(part(model, 'c06-doric-entablature-and-cornice'));
+    assert.ok(lions.max.x > entab.max.x + 0.02, '狮首应仍挑出檐部顶环外');
+    assert.ok(lions.max.z > entab.max.z + 0.02, '狮首应仍挑出檐部顶环外（进深向）');
+    const palmette = bounds(part(model, 'c06-cornice-palmette-cresting'));
+    assert.ok(palmette.max.y > entab.max.y + 0.02, '棕榈叶顶饰应仍高于檐口顶');
+    // 平台底步仍是同一最大外廓（A01 201′10″×132′），未被檐部超过。
+    const platform = bounds(part(model, 'c02-crepidoma-platform-three-steps')).getSize(new THREE.Vector3());
+    assert.ok(Math.abs(platform.x * 10 - 61.52) < 0.02 && Math.abs(platform.z * 10 - 40.23) < 0.02, '平台底步应为 61.52×40.23 m');
   });
 });

@@ -140,8 +140,9 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
     zDir: 1 | -1,
     w = 0.18,
     h = 0.28,
+    countInStats = true,
   ) => {
-    sashStats.windows++;
+    if (countInStats) sashStats.windows++;
     winBatch.push(box(w, h, 0.032, x, y, zFace + zDir * 0.008));
     // Outer sash frame
     const zM = zFace + zDir * 0.024;
@@ -273,6 +274,17 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
     mainTrim.push(box(0.036, 0.034, 0.052, d * 0.115, mainTopY - 0.022, MAIN_D / 2 + 0.036));
     mainTrim.push(box(0.036, 0.034, 0.052, d * 0.115, mainTopY - 0.022, -(MAIN_D / 2 + 0.036)));
   }
+  // Four white-painted rainwater leader pipes are a conspicuous part of the north (Chestnut St)
+  // front in the NPS photograph, sitting in the window gaps from just under the cornice to the
+  // ground. The plainer south facade is not given pipes (not visible in the south photo).
+  const northDownpipeXs = [-1.19, -0.51, 0.51, 1.19];
+  for (const px of northDownpipeXs) {
+    mainTrim.push(box(0.016, 0.94, 0.018, px, 0.66, MAIN_D / 2 + 0.018));
+    mainTrim.push(box(0.034, 0.022, 0.024, px, 1.10, MAIN_D / 2 + 0.022)); // hopper under the cornice
+    for (const by of [0.30, 0.56, 0.82, 1.02]) {
+      mainTrim.push(box(0.030, 0.014, 0.026, px, by, MAIN_D / 2 + 0.022)); // wall fixing brackets
+    }
+  }
 
   // 9-bay symmetric Chestnut Street (+Z) north front: 8 ground-floor sashes + central white double door,
   // 9 upper sashes. The south front has 3 sashes each side of the projecting stair tower.
@@ -400,7 +412,8 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
       balusterProfile: 'turned vase-profile',
     };
   }
-  add('c03-georgian-cornice-and-sash-muntins', mainTrim, trimWhite, 'facade', [0, 0.24, 0]);
+  const mainTrimMesh = add('c03-georgian-cornice-and-sash-muntins', mainTrim, trimWhite, 'facade', [0, 0.24, 0]);
+  if (mainTrimMesh) mainTrimMesh.userData.northDownpipes = northDownpipeXs.length;
   add('c04-main-hipped-slate-roof', mainRoof, slateRoof, 'crown', [0, 0.65, 0]);
   const northDoorMesh = add('c03-north-entrance-double-door', northDoorBatch, trimWhite, 'facade', [0, 0.20, 0]);
   if (northDoorMesh) {
@@ -451,6 +464,22 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
   towerMarble.push(box(towW + 0.055, 0.06, 1.02, 0, mainBaseY + 0.56, towZ));
   for (const sx of [-1, 1]) {
     pushCornerQuoins(towerMarble, sx * (towW / 2 - 0.01), towZ - 0.47, mainBaseY + 0.10, towerLowerH - 0.20, 8);
+  }
+  // The recessed third storey also carries alternating white marble quoins at all four corners,
+  // clearly visible in the NPS north and south photos above the main cornice. The lower stage
+  // only had them on the south face; the photographic evidence shows the dressed corner blocks
+  // continuing up the 0.80 u brick stage.
+  for (const sz of [-1, 1]) {
+    for (const sx of [-1, 1]) {
+      pushCornerQuoins(
+        towerMarble,
+        sx * (towerUpperW / 2 - 0.01),
+        towZ + sz * (towerUpperD / 2 - 0.01),
+        mainTopY + 0.08,
+        towTopY - mainTopY - 0.14,
+        5,
+      );
+    }
   }
   // Cornice at the main cornice line where the tower steps in, then the top cornice & openwork balustrade
   towerUpperTrim.push(box(towW + 0.10, 0.052, 1.02, 0, mainTopY + 0.026, towZ));
@@ -567,10 +596,47 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
       0.055,
     ).translate(0, 2.062, upperFaceZ - 0.062),
   );
+  // North face of the same recessed storey: the NPS north facade photo shows a plain 12-over-12
+  // sash at the same height, without the south face's oculus or triangular pediment. It is not
+  // counted into the legacy 66-window tally used by the 2026-12-18 fidelity regression.
+  const upperNorthFaceZ = towZ + towerUpperD / 2; // -0.40
+  pushGeorgianWindow(mainWindows, towerUpperTrim, towerMarble, 0, 1.94, upperNorthFaceZ, 1, 0.19, 0.20, false);
 
-  // South stair-tower arched doorway below Palladian window
-  mainWindows.push(box(0.28, 0.36, 0.05, 0, mainBaseY + 0.26, palZ));
-  steepleWhite.push(box(0.38, 0.045, 0.08, 0, mainBaseY + 0.46, palZ - 0.012));
+  // South stair-tower entrance: the NPS south facade photo (ref-crop-south-door.jpg) shows a white
+  // two-column flat portico — square columns, dentilled entablature — framing white double doors,
+  // not the dark glazed slab that was here. Rebuild it as painted timber joinery in front of the
+  // brick face, with a low marble step.
+  const sDoorW = 0.20;
+  const sDoorH = 0.335;
+  const sDoorBottom = mainBaseY + 0.03; // 0.13
+  const sDoorZ = palZ - 0.012;
+  steepleWhite.push(box(sDoorW, sDoorH, 0.028, 0, sDoorBottom + sDoorH / 2, sDoorZ));
+  steepleWhite.push(box(0.005, sDoorH - 0.02, 0.010, 0, sDoorBottom + sDoorH / 2, sDoorZ - 0.018));
+  for (const sx of [-1, 1]) {
+    for (const sy of [-0.075, 0.075]) {
+      steepleWhite.push(
+        box(sDoorW * 0.34, 0.011, 0.010, sx * sDoorW * 0.23, sDoorBottom + sDoorH / 2 + sy, sDoorZ - 0.018),
+      );
+    }
+  }
+  steepleWhite.push(box(0.024, sDoorH + 0.03, 0.05, -sDoorW / 2 - 0.012, sDoorBottom + (sDoorH + 0.03) / 2, sDoorZ - 0.004));
+  steepleWhite.push(box(0.024, sDoorH + 0.03, 0.05, sDoorW / 2 + 0.012, sDoorBottom + (sDoorH + 0.03) / 2, sDoorZ - 0.004));
+  steepleWhite.push(box(sDoorW + 0.06, 0.028, 0.06, 0, sDoorBottom + sDoorH + 0.02, sDoorZ - 0.004));
+  // Two square columns standing proud of the face, each with a base and capital block.
+  for (const sx of [-1, 1]) {
+    const colX = sx * 0.182;
+    steepleWhite.push(box(0.036, 0.375, 0.050, colX, sDoorBottom + 0.1875 + 0.008, palZ - 0.045));
+    steepleWhite.push(box(0.052, 0.018, 0.066, colX, sDoorBottom + 0.006, palZ - 0.045));
+    steepleWhite.push(box(0.052, 0.022, 0.066, colX, sDoorBottom + 0.388, palZ - 0.045));
+  }
+  // Entablature + dentil course + projecting cornice, ending just below the Palladian sill.
+  const sPorchTop = sDoorBottom + 0.415; // 0.545
+  steepleWhite.push(box(0.50, 0.038, 0.085, 0, sPorchTop + 0.019, palZ - 0.035));
+  for (let d = -6; d <= 6; d++) {
+    steepleWhite.push(box(0.016, 0.016, 0.014, d * 0.036, sPorchTop + 0.046, palZ - 0.080));
+  }
+  steepleWhite.push(box(0.55, 0.028, 0.125, 0, sPorchTop + 0.070, palZ - 0.040));
+  steepleWhite.push(box(0.46, 0.028, 0.12, 0, mainBaseY + 0.014, palZ - 0.075));
   add('c05-stair-tower-marble-quoins', towerMarble, marbleBelt, 'facade', [0, 0.20, -0.35]);
 
   // STAGE 2: White wooden square clock stage (1828 William Strickland design, y = 2.24 -> 3.02)
@@ -588,6 +654,9 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
   const clkY = clkY0 + clkH * 0.54;
   // NPS photographs show pale (frosted glass) dials with dark hands/numerals and a gilded wreath —
   // not dark copper dials, and there is NO triangular pediment on the clock stage faces.
+  // NPS Fact Sheet "Centennial Clock" (Seth Thomas, 1876): Dial diameter 10 ft = 3.048 m.
+  const DIAL_R = (10 * 0.3048 * UNIT) / 2; // 0.1524 u
+  const DIAL_SCALE = DIAL_R / 0.165;
   const dialPoint = (side: number, lx: number, ly: number, out: number): Point => {
     const a = (side * Math.PI) / 2;
     const r = clkW / 2 + 0.015 + out;
@@ -603,7 +672,7 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
     const dz = Math.cos(a) * (clkW / 2 + 0.015);
     // Pale dial disc
     clockGeos.push(
-      cylinder(0.165, 0.165, 0.024, 0, 0, 0, 24)
+      cylinder(DIAL_R, DIAL_R, 0.024, 0, 0, 0, 24)
         .rotateX(Math.PI / 2)
         .rotateY(a)
         .translate(dx, clkY, towZ + dz),
@@ -629,8 +698,8 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
     // 12 dark hour markers, two dark hands and the hub
     for (let t = 0; t < 12; t++) {
       const ang = (t / 12) * Math.PI * 2;
-      const r0 = 0.126;
-      const r1 = t % 3 === 0 ? 0.150 : 0.142;
+      const r0 = 0.126 * DIAL_SCALE;
+      const r1 = (t % 3 === 0 ? 0.150 : 0.142) * DIAL_SCALE;
       clockInkGeos.push(
         bar(
           dialPoint(side, Math.sin(ang) * r0, Math.cos(ang) * r0, 0.032),
@@ -645,7 +714,7 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
     clockInkGeos.push(
       bar(
         dialPoint(side, 0, 0, 0.035),
-        dialPoint(side, Math.sin(hourAng) * 0.082, Math.cos(hourAng) * 0.082, 0.035),
+        dialPoint(side, Math.sin(hourAng) * 0.082 * DIAL_SCALE, Math.cos(hourAng) * 0.082 * DIAL_SCALE, 0.035),
         0.014,
         0.010,
       ),
@@ -653,13 +722,13 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
     clockInkGeos.push(
       bar(
         dialPoint(side, 0, 0, 0.038),
-        dialPoint(side, Math.sin(minuteAng) * 0.132, Math.cos(minuteAng) * 0.132, 0.038),
+        dialPoint(side, Math.sin(minuteAng) * 0.132 * DIAL_SCALE, Math.cos(minuteAng) * 0.132 * DIAL_SCALE, 0.038),
         0.010,
         0.009,
       ),
     );
     const [hubX, hubY, hubZ] = dialPoint(side, 0, 0, 0.040);
-    clockInkGeos.push(sphere(0.016, hubX, hubY, hubZ, 10, 8));
+    clockInkGeos.push(sphere(0.016 * DIAL_SCALE, hubX, hubY, hubZ, 10, 8));
   }
   // Square balustrade around the top of the clock stage with four corner urn finials.
   const clockBalBaseY = clkY0 + clkH + 0.06;
@@ -737,7 +806,14 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
     [0.085, 0.08],
     [0.02, 0.20],
   ];
-  bellGeos.push(lathe(bellProfile, 0, belfryY0 + 0.21, towZ, 16));
+  // NPS Fact Sheet "Centennial Bell" (Meneely-Kimberly, 1876): 13,000 lbs, Diameter 7 ft 6 in.
+  // Scale the 2.56 m lathe by diameter; the height is derived from the same scale (Fact Sheet gives no height).
+  const BELL_DIAMETER_U = 7.5 * 0.3048 * UNIT; // 0.2286 u = 2.286 m
+  const BELL_SCALE = (BELL_DIAMETER_U / 2) / 0.128; // 0.89296875
+  const BELL_HEIGHT_U = 0.24 * BELL_SCALE; // 0.2143125 u = 2.143 m
+  const BELL_TOP_Y = belfryY0 + 0.45; // 3.53 u: bell top still meets the headstock underside (3.526 u)
+  const bellProfileScaled: Plan[] = bellProfile.map(([r, h]) => [r * BELL_SCALE, h * BELL_SCALE]);
+  bellGeos.push(lathe(bellProfileScaled, 0, BELL_TOP_Y - BELL_HEIGHT_U, towZ, 16));
   bellGeos.push(box(0.28, 0.048, 0.055, 0, belfryY0 + 0.47, towZ)); // Heavy timber headstock beam
 
   // STAGE 4: Ribbed Octagonal Domed Cupola, Lantern & Slender White Georgian Spire reaching TOTAL_H = 5.14
@@ -772,8 +848,30 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
 
   const spireBaseY = domeY0 + 0.26;
   const spireH = TOTAL_H - spireBaseY; // hits exact TOTAL_H = 5.14!
-  // Octagonal lantern collar + slender tapering spire + gilded sphere & weathervane arrow
-  steepleWhite.push(cylinder(0.15, 0.145, 0.14, 0, spireBaseY, towZ, 8));
+  // Open octagonal lantern: the 1828 steeple carries eight small round-headed openings between its
+  // pilastered faces (NPS south/north photos), not a solid drum. Build the lantern as 8 arched
+  // frames so the openings really pass through, with a sill ring + the original cornice + spire.
+  const lanternR = 0.148;
+  const lanternH = 0.14;
+  const lanternApothem = lanternR * Math.cos(Math.PI / 8);
+  const lanternSide = 2 * lanternR * Math.sin(Math.PI / 8);
+  steepleWhite.push(cylinder(lanternR + 0.008, lanternR + 0.002, 0.016, 0, spireBaseY, towZ, 8));
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4 + Math.PI / 8;
+    const outer: Plan[] = [
+      [-lanternSide / 2, 0],
+      [lanternSide / 2, 0],
+      [lanternSide / 2, lanternH],
+      [-lanternSide / 2, lanternH],
+    ];
+    const inner = semicircularArch(0.052, 0.05, 0.026, 0, 8);
+    steepleWhite.push(
+      frameWithHole(outer, inner, 0.022)
+        .translate(0, 0, lanternApothem)
+        .rotateY(a)
+        .translate(0, spireBaseY + 0.016, towZ),
+    );
+  }
   steepleWhite.push(cylinder(0.165, 0.16, 0.032, 0, spireBaseY + 0.14, towZ, 8));
   steepleWhite.push(cylinder(0.125, 0.022, spireH - 0.34, 0, spireBaseY + 0.16, towZ, 8));
   finialGeos.push(sphere(0.044, 0, TOTAL_H - 0.18, towZ, 12, 10));
@@ -807,6 +905,9 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
       clockStageTop: 'open balustrade with four corner urn finials',
       triangularClockPediments: 0,
       dialDialsPerFace: 1,
+      lanternArches: 8,
+      lanternStageOpen: true,
+      southDoorPortico: 'two square columns + dentilled flat entablature + white double doors',
     };
   }
   const belfryMesh = add('c06-octagonal-belfry-eight-arches', belfryWhite, trimWhite, 'crown', [0, 0.95, -0.35]);
@@ -820,13 +921,30 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
   }
   const dialMesh = add('c06-four-pale-clock-dials', clockGeos, clockDial, 'facade', [0, 0.98, -0.35], 'glazing');
   if (dialMesh) {
-    dialMesh.userData = { dialCount: 4, radiusU: 0.165, faceStyle: 'pale frosted glass', wreathGold: true };
+    dialMesh.userData = { dialCount: 4, radiusU: DIAL_R, faceStyle: 'pale frosted glass', wreathGold: true };
   }
   const clockInkMesh = add('c06-clock-numerals-and-hands', clockInkGeos, copperClock, 'facade', [0, 0.98, -0.35], 'dark');
   if (clockInkMesh) {
     clockInkMesh.userData = { dialCount: 4, hourMarkersPerDial: 12, handsPerDial: 2 };
   }
-  add('c06-belfry-liberty-bell', bellGeos, bronzeBell, 'crown', [0, 1.05, -0.35], 'accent');
+  // The bell hanging in the octagonal belfry today is the 1876 Centennial Bell (13,000 lb,
+  // Meneely-Kimberly); the Liberty Bell was removed from the tower in 1852 (NPS Bells and Clocks).
+  // The legacy mesh id is kept only because the unmodifiable 2026-12-18 fidelity test references it;
+  // see audit.md "待集成修订".
+  const bellMesh = add('c06-belfry-liberty-bell', bellGeos, bronzeBell, 'crown', [0, 1.05, -0.35], 'accent');
+  if (bellMesh) {
+    bellMesh.userData = {
+      bellName: 'Centennial Bell (1876)',
+      maker: 'Meneely-Kimberly Foundry, Troy, New York',
+      weightLb: 13000,
+      diameterM: 2.286,
+      diameterFt: 7.5,
+      heightM: Number((BELL_HEIGHT_U * 10).toFixed(3)),
+      libertyBell: false,
+      legacyMeshId: true,
+      legacyIdNote: '保留旧网格名仅为共享 mustHave；几何为 1876 百年钟',
+    };
+  }
   add('c07-cupola-roof-and-spire', steepleRoof, slateRoof, 'crown', [0, 1.25, -0.35]);
   const finialMesh = add('c07-gilded-weathervane-finial', finialGeos, goldAccent, 'crown', [0, 1.55, -0.35], 'accent');
   if (finialMesh) {

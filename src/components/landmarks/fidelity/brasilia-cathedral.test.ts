@@ -180,11 +180,11 @@ test('brasilia: 16 glazed bays use a translucent outer skin over seven opaque co
     const bottom = (glassBox.min.y - GRADE) / METRE;
     const top = (glassBox.max.y - GRADE) / METRE;
     assert.ok(Math.abs(bottom) < 0.4, 'the glazing comes down to the plinth at plaza level');
-    assert.ok(top > 23.5 && top < 25.5, `glazing stops below the crown at ${top} m`);
+    assert.ok(top > 24.9 && top < 25.4, `glazing stops below the crown at ${top} m`);
   });
 });
 
-test('brasilia: above the 24 m glass the 16 V-shaped crown windows continue up to about 28 m', () => {
+test('brasilia: above the 25.25 m roof the 16 V-shaped crown windows continue up to about 28 m', () => {
   withModel((model) => {
     const windows = part(model, 'c08-crown-lancet-glazing');
     assert.equal(windows.userData.crownWindowCount, 16);
@@ -193,7 +193,7 @@ test('brasilia: above the 24 m glass the 16 V-shaped crown windows continue up t
     const box = bounds(windows);
     const bottom = (box.min.y - GRADE) / METRE;
     const top = (box.max.y - GRADE) / METRE;
-    assert.ok(Math.abs(bottom - 24.4) < 0.8, `crown window starts at the 24 m roof rim, got ${bottom} m`);
+    assert.ok(Math.abs(bottom - 25.25) < 0.15, `crown window starts at the 25.25 m roof rim, got ${bottom} m`);
     assert.ok(top > 27 && top < 29, `crown window stops under the tips at ${top} m`);
 
     const columns = part(model, 'c02-sixteen-triangular-concrete-pillars');
@@ -203,23 +203,40 @@ test('brasilia: above the 24 m glass the 16 V-shaped crown windows continue up t
   });
 });
 
-test('brasilia: the circular roof disc sits level with the glass at 24 m and frames the small central oculus', () => {
+test('brasilia: the 25.25 m roof slab is 20 cm thick and caps the 3.1 m oculus with a 4 cm spherical shell', () => {
   withModel((model) => {
     const rim = part(model, 'c08-top-oculus-rim-and-cover');
-    const oculus = part(model, 'c08-top-oculus-glazing');
-    const rimBox = bounds(rim);
+    const cap = part(model, 'c08-top-oculus-glazing');
     const glass = part(model, 'c06-separate-exterior-glazed-roof-gore-set');
+    const rimBox = bounds(rim);
     const rimTop = (rimBox.max.y - GRADE) / METRE;
+    const slabThickness = (rimBox.max.y - rimBox.min.y) / METRE;
+    assert.ok(Math.abs(rimTop - 25.25) < 0.1, `roof slab top ${rimTop} m, not the 25.25 m source slab`);
+    assert.ok(Math.abs(slabThickness - 0.20) < 0.02, `roof slab thickness ${slabThickness} m`);
+    const [rimInner, rimOuter] = radialRange(rim);
+    assert.ok(Math.abs(rimInner * 2 / METRE - 3.1) < 0.05, `central oculus diameter ${rimInner * 2 / METRE} m`);
+    assert.ok(Math.abs(rimOuter * 2 / METRE - 15.312) < 0.05, 'the roof slab keeps its outer diameter');
     const glassTop = (bounds(glass).max.y - GRADE) / METRE;
-    assert.ok(Math.abs(rimTop - glassTop) < 0.8, 'roof rim caps the glass in the same band');
+    assert.ok(Math.abs(rimTop - glassTop) < 0.05, 'roof slab meets the raised glazing top');
 
-    const [ocInner, ocOuter] = radialRange(oculus);
-    assert.ok(ocInner >= 0 && ocOuter > 0.1);
-    assert.ok(Math.abs(ocOuter * 2 / METRE - 4.25) < 0.5, `central oculus diameter ${ocOuter * 2 / METRE} m`);
-    assert.equal(standardMaterial(oculus).userData.pbrSurface, 'architecturalGlass');
-    assert.ok(bounds(oculus).min.y >= rimBox.min.y);
-    const [rimInner] = radialRange(rim);
-    assert.ok(rimInner > 0.1 && rimInner < 0.2, 'the disc leaves a small central opening');
+    const p = positions(cap);
+    let a = 0;
+    let yMin = Infinity;
+    let yMax = -Infinity;
+    for (let i = 0; i < p.count; i++) {
+      a = Math.max(a, Math.hypot(p.getX(i) - CENTER_X, p.getZ(i)));
+      yMin = Math.min(yMin, p.getY(i));
+      yMax = Math.max(yMax, p.getY(i));
+    }
+    assert.ok(Math.abs(a * 2 / METRE - 3.1) < 0.05, `spherical shell spans the 3.1 m oculus, got ${a * 2 / METRE} m`);
+    assert.ok(Math.abs(yMin - rimBox.max.y) < 0.02, 'shell rim starts at the roof top');
+    const rise = (yMax - yMin) / METRE;
+    assert.ok(Math.abs(rise - (0.1985 + 0.04)) < 0.02, `spherical cap rise ${rise} m`);
+    const sag = rise - 0.04;
+    const innerRadius = (1.55 * 1.55 + sag * sag) / (2 * sag);
+    assert.ok(Math.abs(innerRadius - 6.15) < 0.1, `shell inner radius ${innerRadius} m`);
+    assert.equal(standardMaterial(cap).userData.pbrSurface, 'architecturalGlass');
+    assert.equal(standardMaterial(rim).userData.pbrSurface, 'plaster');
   });
 });
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ArchitectureBuilderContext, ArchLayer } from './architectureBuilders';
-import { bar, box, bunch, cylinder, gridSurface, lathe, sphere, stone, type Point } from './architecturalGeometry';
+import { bar, box, bunch, cylinder, gridSurface, lathe, pbrMat, sphere, stone, type Point } from './architecturalGeometry';
 
 /**
  * 46. ONE WORLD TRADE CENTER · NEW YORK (世界贸易中心一号楼 / 自由塔)
@@ -36,8 +36,9 @@ const TOP_SQ_SIDE = 45.7 * UNIT; // 0.8226
 const OFFICE_TOP = 345.0 * UNIT;        // top of the 90th (last office) floor
 const OBSERVATORY_BOTTOM = 373.0 * UNIT; // first observation level (floors 100–102)
 const OBSERVATORY_TOP = 386.6 * UNIT;    // 1,268 ft top floor slab
-const PARAPET_BOTTOM = 415.14 * UNIT;    // 1,362 ft
-const PARAPET_TOP = 417.0 * UNIT;        // 1,368 ft
+// Exact 6 ft (1.8288 m) band: 1,362 ft = 415.1376 m, 1,368 ft = 416.9664 m (A02 pp.24-25).
+const PARAPET_BOTTOM = 1362 * 0.3048 * UNIT; // 1,362 ft
+const PARAPET_TOP = 1368 * 0.3048 * UNIT;    // 1,368 ft
 
 type Batch = THREE.BufferGeometry[];
 
@@ -97,11 +98,37 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
   const darkMechanical = stone(ctx, 0x38414b, 0.42, 0.58, 'brushedMetal');
   const facadeLouver = stone(ctx, 0x3d5264, 0.42, 0.32, 'brushedMetal');
   const spireSteel = stone(ctx, 0x7f8992, 0.34, 0.76, 'brushedMetal');
+  // A03 column 3: the stays are aramid (chosen so they do not obstruct broadcast signals),
+  // not steel. Dark matte finish is a visual approximation; the source gives no finish.
+  const aramidCable = stone(ctx, 0x30343a, 0.62, 0.0, 'plaster');
   const plazaGranite = stone(ctx, 0xa8a59e, 0.82, 0.04, 'masonry');
   const portalDark = stone(ctx, 0x222a33, 0.34, 0.52, 'wroughtIron');
-  const dichroicGreen = stone(ctx, 0x3fa58c, 0.14, 0.46, 'architecturalGlass');
-  const dichroicAqua = stone(ctx, 0x9cc9be, 0.14, 0.40, 'architecturalGlass');
-  const dichroicViolet = stone(ctx, 0x6e5cae, 0.14, 0.46, 'architecturalGlass');
+  // A02 p.25: the glass over the lobby entrances has a dichroic coating; red, purple and
+  // green casts depend on the viewing angle. A thin-film iridescent physical material
+  // represents that angle-dependent coating; no fixed three-colour strip sequence is stored.
+  // The exact film values below come from r02 WebGL probe tuning of the visible casts
+  // (deep base, no white clearcoat, stronger IOR, thinner film range), not new historical data.
+  // Roughness 0.04 matches the r02 runtime sweep (0.03 and 0.04 read the same) and the shared
+  // physical-range guard (0.04-0.99).
+  const dichroicFilm = pbrMat(ctx, {
+    color: 0x4d5c70,
+    roughness: 0.04,
+    metalness: 0.0,
+    surface: 'architecturalGlass',
+    clearcoat: 0.0,
+    clearcoatRoughness: 0.05,
+    ior: 1.5,
+  }) as THREE.MeshPhysicalMaterial;
+  // The shared glass profile fills a white clearcoat and has its own roughness floor;
+  // restore the WebGL-validated dichroic values after registration. ior keeps this physical.
+  dichroicFilm.roughness = 0.04;
+  dichroicFilm.clearcoat = 0;
+  dichroicFilm.clearcoatRoughness = 0.05;
+  dichroicFilm.iridescence = 1.0;
+  dichroicFilm.iridescenceIOR = 1.8;
+  dichroicFilm.iridescenceThicknessMinimum = 100;
+  dichroicFilm.iridescenceThicknessMaximum = 450;
+  dichroicFilm.needsUpdate = true;
   const podiumBackingGlass = stone(ctx, 0x83a4bb, 0.15, 0.46, 'architecturalGlass');
   const signSteel = stone(ctx, 0x566472, 0.30, 0.72, 'brushedMetal');
   const beaconLight = stone(ctx, 0xf2f6ff, 0.18, 0.15, 'architecturalGlass');
@@ -129,8 +156,9 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
   const canopyGeos: Batch = [];
   const signGeos: Batch = [];
   const spiderGeos: Batch = [];
+  const cableNetGeos: Batch = [];
   const podiumBackingGeos: Batch = [];
-  const lobbyGlassGeos: [Batch, Batch, Batch] = [[], [], []];
+  const lobbyGlassGeos: Batch = [];
   const hb = BASE_W / 2;
 
   plazaGeos.push(box(2.70, 0.08, 2.70, 0, 0.04, 0));
@@ -189,13 +217,42 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
       }
     }
   }
+  // Corner return fins: publication-3 / pub3-podium show the fin field wrapping all the way to
+  // the 90° corner. Without these the dark podium core showed as a ~2.7 m black strip.
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const cornerAngle = Math.atan2(sx, sz);
+      for (let r = 0; r < FIN_ROWS; r++) {
+        const y = finBaseY + (r + 0.5) * finRowH;
+        podiumFinGeos.push(
+          new THREE.BoxGeometry(0.030, finRowH * 0.96, finDepth)
+            .rotateY(cornerAngle)
+            // Centred on the corner plane: the rotated depth then wraps past the core
+            // (retreating 0.008 left the fin ~0.0003 u behind the core on the diagonal).
+            .translate(sx * hb, y, sz * hb),
+        );
+        modeledFinCount++;
+      }
+    }
+  }
   // 8-inch (0.20 m) horizontal embossed stainless steel slats on every fin-row boundary.
   const slatRows = FIN_ROWS + 1;
+  const portalGapHalf = 0.34 * (hb - 0.035); // same half-width used to cut the fins at the portal
   for (let r = 0; r <= FIN_ROWS; r++) {
     const y = finBaseY + r * finRowH;
     for (const s of [-1, 1]) {
-      slatGeos.push(box(BASE_W + 0.030, 0.0036, 0.008, 0, y, s * (hb + 0.018)));
-      slatGeos.push(box(0.008, 0.0036, BASE_W + 0.030, s * (hb + 0.018), y, 0));
+      if (y < 0.405) {
+        // The 60 ft cable-net portal is a clean opening: the fin-row slats stop at its jambs.
+        const segW = hb + 0.015 - portalGapHalf;
+        const segCenter = (hb + 0.015 + portalGapHalf) / 2;
+        for (const dir of [-1, 1]) {
+          slatGeos.push(box(segW, 0.0036, 0.008, dir * segCenter, y, s * (hb + 0.018)));
+          slatGeos.push(box(0.008, 0.0036, segW, s * (hb + 0.018), y, dir * segCenter));
+        }
+      } else {
+        slatGeos.push(box(BASE_W + 0.030, 0.0036, 0.008, 0, y, s * (hb + 0.018)));
+        slatGeos.push(box(0.008, 0.0036, BASE_W + 0.030, s * (hb + 0.018), y, 0));
+      }
     }
   }
   // 4 horizontal brushed stainless-steel structural podium belt bands (portal head + mechanical floors + top).
@@ -215,16 +272,10 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
       portalGeos.push(box(0.065, 0.32, 0.012, s * (hb + 0.01), 0.25, m));
     }
 
-    // Dichroic lobby glazing: alternating green / aqua / violet vertical strips behind the doors.
-    const stripCount = 12;
-    const stripWidth = 0.36 / stripCount;
-    const stripPattern = [0, 1, 0, 2, 0, 1, 2, 0, 1, 0, 2, 0];
-    for (let c = 0; c < stripCount; c++) {
-      const xc = -0.18 + (c + 0.5) * stripWidth;
-      const batch = lobbyGlassGeos[stripPattern[c]];
-      batch.push(box(stripWidth * 0.78, 0.298, 0.005, xc, 0.2525, s * (hb + 0.032)));
-      batch.push(box(0.005, 0.298, stripWidth * 0.78, s * (hb + 0.032), 0.2525, xc));
-    }
+    // Dichroic lobby glazing: one continuous glass band per face, coated with the thin-film
+    // material above (the viewing angle supplies the colour shift, not a fixed strip pattern).
+    lobbyGlassGeos.push(box(0.36, 0.298, 0.005, 0, 0.2525, s * (hb + 0.032)));
+    lobbyGlassGeos.push(box(0.005, 0.298, 0.36, s * (hb + 0.032), 0.2525, 0));
 
     // Projecting stainless steel entrance canopy with radial rafters (engineer-ground.jpg).
     canopyGeos.push(box(0.46, 0.014, 0.15, 0, 0.413, s * (hb + 0.078)));
@@ -259,6 +310,19 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
         }
       }
     }
+
+    // Cable net: 8 vertical + 6 horizontal stainless tension cables threading the X fittings
+    // (engineer-ground.jpg shows the fine cable net across the 60 ft lobby glass).
+    for (let c = 0; c < 8; c++) {
+      const x = -0.16 + c * (0.32 / 7);
+      cableNetGeos.push(bar([x, 0.13, s * (hb + 0.036)], [x, 0.39, s * (hb + 0.036)], 0.0014, 0.0014));
+      cableNetGeos.push(bar([s * (hb + 0.036), 0.13, x], [s * (hb + 0.036), 0.39, x], 0.0014, 0.0014));
+    }
+    for (let r = 0; r < 6; r++) {
+      const y = 0.13 + r * (0.26 / 5);
+      cableNetGeos.push(bar([-0.16, y, s * (hb + 0.036)], [0.16, y, s * (hb + 0.036)], 0.0014, 0.0014));
+      cableNetGeos.push(bar([s * (hb + 0.036), y, -0.16], [s * (hb + 0.036), y, 0.16], 0.0014, 0.0014));
+    }
   }
 
   add('c01-wtc-granite-plaza', plazaGeos, plazaGranite, 'foundation', [0, -0.45, 0]);
@@ -288,9 +352,11 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
     portalMesh.userData.portalSideCount = 4;
     portalMesh.userData.portalHeightMetres = 18.3;
   }
-  add('c02-dichroic-lobby-glass-green', lobbyGlassGeos[0], dichroicGreen, 'facade', [0, -0.20, 0], 'glazing');
-  add('c02-dichroic-lobby-glass-aqua', lobbyGlassGeos[1], dichroicAqua, 'facade', [0, -0.20, 0], 'glazing');
-  add('c02-dichroic-lobby-glass-violet', lobbyGlassGeos[2], dichroicViolet, 'facade', [0, -0.20, 0], 'glazing');
+  const dichroicMesh = add('c02-dichroic-lobby-glass', lobbyGlassGeos, dichroicFilm, 'facade', [0, -0.20, 0], 'glazing');
+  if (dichroicMesh) {
+    dichroicMesh.userData.dichroicCoating = 'thin-film';
+    dichroicMesh.userData.viewDependentColor = true;
+  }
   const canopyMesh = add('c02-stainless-entry-canopies-and-rakers', canopyGeos, stainlessFlute, 'facade', [0, -0.20, 0], 'accent');
   if (canopyMesh) {
     canopyMesh.userData.rakerCount = 44;
@@ -305,6 +371,12 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
   if (spiderMesh) {
     spiderMesh.userData.spiderFittingCount = 192;
     spiderMesh.userData.nodesPerFace = 48;
+  }
+  const cableNetMesh = add('c02-cable-net-tension-cables', cableNetGeos, stainlessFlute, 'facade', [0, -0.20, 0], 'accent');
+  if (cableNetMesh) {
+    cableNetMesh.userData.cableCount = 56;
+    cableNetMesh.userData.verticalCablesPerFace = 8;
+    cableNetMesh.userData.horizontalCablesPerFace = 6;
   }
 
   // ── 2. Iconic 8-Triangle Chamfered Antiprism Glass Shaft (57 m -> 417 m / ROOF_H = 7.506) ──
@@ -325,6 +397,9 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
   const floorBands = 88;   // (417 - 57) m / 4.06 m ≈ 88 panels of 13 ft 4 in
   const mullionCols = 40;  // 61 m / 40 ≈ 1.52 m = 5 ft panel width
   const mechSlotCount = 20;
+  // A02 p.25: the short mechanical-zone glass stops "just over a foot" short of the typical
+  // 5 ft-wide IGU. Estimate: glass/pitch 0.72-0.80 (mid 0.76), opening ~24% of the pitch.
+  const mechSlotGlassRatio = 0.76;
   const mechSpans: Array<[number, number]> = [
     [OFFICE_TOP, OBSERVATORY_BOTTOM],
     [OBSERVATORY_TOP, PARAPET_BOTTOM],
@@ -428,7 +503,7 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
         // The exterior shows tall empty vertical vent slots between narrower curtain-wall panels.
         for (let c = 0; c < mechSlotCount; c++) {
           const u0 = 0.03 + (0.94 * c) / mechSlotCount;
-          const u1 = u0 + (0.94 / mechSlotCount) * 0.58;
+          const u1 = u0 + (0.94 / mechSlotCount) * mechSlotGlassRatio;
           mechGlassGeos.push(
             gridSurface(1, 1, (u, v) => facePoint(face, y0 + 0.004 + (y1 - y0 - 0.008) * v, u0 + (u1 - u0) * u, 1.009)),
           );
@@ -443,7 +518,20 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
       );
       for (const k of [1, 2]) {
         const y = OBSERVATORY_BOTTOM + ((OBSERVATORY_TOP - OBSERVATORY_BOTTOM) * k) / 3;
-        spandrelGeos.push(bar(facePoint(face, y, 0, 1.009), facePoint(face, y, 1, 1.009), 0.0034, 0.0034));
+        spandrelGeos.push(bar(facePoint(face, y, 0, 1.011), facePoint(face, y, 1, 1.011), 0.0034, 0.0034));
+      }
+      // The observation band uses the same 5 ft IGU module: its bright glazing (1.008x) was
+      // covering the 1.004x mullions, so add 39 vertical joints at 1.010x on each of the 8 faces.
+      for (let c = 1; c < mullionCols; c++) {
+        const u = c / mullionCols;
+        spandrelGeos.push(
+          bar(
+            facePoint(face, OBSERVATORY_BOTTOM, u, 1.010),
+            facePoint(face, OBSERVATORY_TOP, u, 1.010),
+            0.0032,
+            0.0032,
+          ),
+        );
       }
     }
   }
@@ -461,6 +549,7 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
     spandrelMesh.userData.floorPanelHeightMetres = Number(((ROOF_H - PODIUM_H) / floorBands / UNIT).toFixed(2));
     spandrelMesh.userData.mullionBayCountPerTriangle = mullionCols;
     spandrelMesh.userData.basePanelWidthMetres = Number((BASE_W / mullionCols / UNIT).toFixed(2));
+    spandrelMesh.userData.observatoryMullionCount = (mullionCols - 1) * 8;
   }
   const mechMesh = add('c05-upper-mechanical-louver-band', mechGeos, facadeLouver, 'facade', [0, 0.52, 0], 'dark');
   if (mechMesh) {
@@ -472,7 +561,8 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
   if (slotMesh) {
     slotMesh.userData.slotBandCount = 2;
     slotMesh.userData.slotCountPerTriangleBand = mechSlotCount;
-    slotMesh.userData.slotWidthRatio = 0.58;
+    slotMesh.userData.slotWidthRatio = mechSlotGlassRatio;
+    slotMesh.userData.slotWidthRatioEstimated = true;
   }
   const observatoryMesh = add('c05-observatory-three-level-glass-band', observatoryGeos, observatoryGlass, 'facade', [0, 0.52, 0], 'glazing');
   if (observatoryMesh) {
@@ -485,7 +575,11 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
   if (parapetMesh) {
     parapetMesh.userData.parapetTopMetres = 417.0;
     parapetMesh.userData.parapetBottomMetres = 415.14;
-    parapetMesh.userData.bandHeightMetres = 1.86;
+    parapetMesh.userData.parapetTopFeet = 1368;
+    parapetMesh.userData.parapetBottomFeet = 1362;
+    parapetMesh.userData.parapetTopExactMetres = Number((PARAPET_TOP / UNIT).toFixed(4));
+    parapetMesh.userData.parapetBottomExactMetres = Number((PARAPET_BOTTOM / UNIT).toFixed(4));
+    parapetMesh.userData.bandHeightMetres = 1.8288;
     parapetMesh.userData.isMetalAndGlassBand = true;
   }
   add('c05-stainless-parapet-rails', parapetCapGeos, stainlessFlute, 'crown', [0, 0.85, 0], 'accent');
@@ -674,7 +768,7 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
     spireMesh.userData.latticeLegCount = 8;
     spireMesh.userData.latticeBayLevels = latticeLevels;
   }
-  const stayMesh = add('c07-aramid-guy-cables', stayGeos, spireSteel, 'crown', [0, 1.6, 0], 'accent');
+  const stayMesh = add('c07-aramid-guy-cables', stayGeos, aramidCable, 'crown', [0, 1.6, 0], 'accent');
   if (stayMesh) {
     stayMesh.userData.primaryCableCount = 4;
     stayMesh.userData.guyLineCount = 8;

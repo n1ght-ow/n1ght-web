@@ -500,7 +500,7 @@ test('核心筒 17×14 m 居中于塔顶轴线：相对底座偏心 9.3 m、竖�
   });
 });
 
-test('146 m 天线改为八边形格构基座 + 多级收分钢桅杆，底部约 10 m 宽而不是粗圆柱', () => {
+test('146 m 天线改为八边形格构基座 + 多级收分钢桅杆，底部外接半径约 6.5 m（最大对角约 13 m）而不是粗圆柱', () => {
   withModel((model) => {
     const mast = part(model, 'c08-146m-broadcast-antenna-mast');
     const cols = columnsOf(model);
@@ -517,7 +517,7 @@ test('146 m 天线改为八边形格构基座 + 多级收分钢桅杆，底部�
     const cageBase = maxRadiusInBand(453.8, 454.8);
     const upper = maxRadiusInBand(517.6, 518.4);
     const tip = maxRadiusInBand(599.5, 600.5);
-    assert.ok(cageBase > 4.7 && cageBase < 5.7, `格构基座半径 ${cageBase.toFixed(2)}m`);
+    assert.ok(cageBase > 6.2 && cageBase < 7.1, `格构基座半径 ${cageBase.toFixed(2)}m`);
     assert.ok(upper < 3.5, `480 m 处收分半径 ${upper.toFixed(2)}m`);
     assert.ok(tip < 1.0, `顶端细杆半径 ${tip.toFixed(2)}m`);
     assert.ok(cageBase > tip * 4, '桅杆应明显收分');

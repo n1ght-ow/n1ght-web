@@ -11,8 +11,9 @@ import { bar, box, bunch, cylinder, lathe, stone, type Plan, type Point } from '
  * - Main spiral rotunda: 96 ft (29.3 m) to the oculus crown; five broad white gunite
  *   parapet bands (5.2 helical turns) that flare continuously outwards (~24.4 m at the
  *   foot to ~33.2 m at the sixth-level crown). Deep recessed ribbons of aluminum-framed
- *   clerestory glazing separate the bands. 12 radial web walls (30° apart) rise through
- *   the building to support the skylight.
+ *   clerestory glazing separate the bands. 12 radial concrete web walls (30° apart) rise
+ *   through the building to support the skylight (official skylight article); 24 finer
+ *   aluminum mullions sit between them.
  * - Oculus skylight: spans 58 ft (17.7 m); 12 pie-slice sectors x 14 panes = 168 panes
  *   plus one polygonal centre cap = 169 glass sections. Three small skylights sit in the
  *   top parapet deck around the dome.
@@ -22,12 +23,13 @@ import { bar, box, bunch, cylinder, lathe, stone, type Plan, type Point } from '
  *   broad square terrace rotated 45°. A hexagonal, dark lozenge-patterned saucer roof and
  *   a lozenge stair shaft crown it.
  * - Fifth Avenue front: entrance recessed under the low bridge with an aluminum-framed
- *   glass wall and three sliding doors; recessed circular soffit downlights; the spaced
- *   metal frieze letters "THE SOLOMON R GUGGENHEIM MUSEUM" along the bridge front; the
- *   small red-square Wright / George N. Cohen builder plaque beside the doors; curved
- *   entrance planters, and circular metal inlays set into the forecourt paving.
+ *   glass screen, a glass revolving door, and a 4 ft bronze floor medallion with globe
+ *   relief and the Aristophanes inscription (official audio "Threshold"); recessed circular
+ *   soffit downlights; the spaced metal frieze letters "THE SOLOMON R GUGGENHEIM MUSEUM"
+ *   along the bridge front; the small red-square Wright / George N. Cohen builder plaque
+ *   beside the doors; curved entrance planters, and circular metal inlays in the forecourt.
  * - 1992 limestone annex tower: ten storeys, 135 ft (41.15 m) to the stone parapet plus a
- *   roof screen to 42.5 m; a narrow north-south slab about 32 ft (9.75 m) across and
+ *   roof screen to 42.5 m; a narrow north-south slab about 35 ft (10.67 m) across and
  *   100 ft (30.5 m) long, clad in an 8 ft limestone grid. Four horizontal slit windows on
  *   the west (Fifth Avenue) face; large multi-pane glass screens on the north/south
  *   faces between the 8th and 10th floors.
@@ -389,8 +391,101 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
     entryFrameGeos.push(box(0.012, 0.12, 0.014, center - 0.055, 0.24, bridgeFrontZ - 0.225));
     entryFrameGeos.push(box(0.012, 0.12, 0.014, center + 0.055, 0.24, bridgeFrontZ - 0.225));
   }
-  add('c02-lobby-entrance-glazing', entryGlassGeos, skylightGlass, 'facade', [0, -0.15, 0.25], 'glazing');
+  // A03 (official audio "Threshold"): the entrance door is a glass revolving door. A 1.8 m
+  // drum sits in the left-centre bay and projects from the recessed glazed screen, still
+  // behind the bridge front (z = 0.75). Kept in its own batch so the four-bay screen bounds
+  // stay measurable for the earlier entrance test.
+  const revolvingGeos: Batch = [];
+  const revolvingCx = entryLeft + entryWidth * 0.27;
+  const revolvingCz = bridgeFrontZ - 0.25;
+  const revolvingR = 0.09;
+  const revolvingBaseY = 0.105;
+  const revolvingH = 0.305;
+  revolvingGeos.push(
+    new THREE.CylinderGeometry(revolvingR, revolvingR, revolvingH, 24, 1, true).translate(
+      revolvingCx,
+      revolvingBaseY + revolvingH / 2,
+      revolvingCz,
+    ),
+  );
+  // Three glass door leaves meeting at the spindle.
+  for (let w = 0; w < 3; w++) {
+    const leaf = new THREE.BoxGeometry(revolvingR, revolvingH, 0.005);
+    leaf.translate(revolvingR / 2, revolvingBaseY + revolvingH / 2, 0);
+    leaf.rotateY((w / 3) * Math.PI * 2 + 0.3);
+    leaf.translate(revolvingCx, 0, revolvingCz);
+    revolvingGeos.push(leaf);
+  }
+  // Metal top/bottom glazing rings, six drum stiles and the centre spindle.
+  for (const ry of [revolvingBaseY, revolvingBaseY + revolvingH]) {
+    entryFrameGeos.push(
+      new THREE.RingGeometry(revolvingR - 0.006, revolvingR + 0.006, 24)
+        .rotateX(-Math.PI / 2)
+        .translate(revolvingCx, ry, revolvingCz),
+    );
+  }
+  for (let k = 0; k < 6; k++) {
+    const ka = (k / 6) * Math.PI * 2 + 0.15;
+    entryFrameGeos.push(
+      box(
+        0.008,
+        revolvingH,
+        0.008,
+        revolvingCx + Math.cos(ka) * revolvingR,
+        revolvingBaseY + revolvingH / 2,
+        revolvingCz + Math.sin(ka) * revolvingR,
+      ),
+    );
+  }
+  entryFrameGeos.push(
+    new THREE.CylinderGeometry(0.007, 0.007, revolvingH, 8).translate(
+      revolvingCx,
+      revolvingBaseY + revolvingH / 2,
+      revolvingCz,
+    ),
+  );
+
+  add('c02-lobby-entrance-glazing', entryGlassGeos, skylightGlass, 'facade', [0, -0.15, 0.25], 'glazing', {
+    doorType: 'glass revolving door in a four-bay glazed screen',
+    source: 'Guggenheim official audio Threshold: the entrance is a glass revolving door',
+  });
   add('c02-entrance-vestibule-frames', entryFrameGeos, aluminiumTrim, 'facade', [0, -0.14, 0.26], 'accent');
+  add('c02-lobby-entrance-glazing-revolving-door', revolvingGeos, skylightGlass, 'facade', [0, -0.14, 0.26], 'glazing', {
+    type: 'glass revolving door',
+    diameterMeters: revolvingR * 2 * 10,
+    heightMeters: revolvingH * 10,
+    source: 'Guggenheim official audio Threshold: entrance has a glass revolving door',
+  });
+
+  // A03 "Threshold": a 4 ft (1.22 m) bronze medallion is set into the entrance floor with a
+  // globe relief and the inscription "Let each man exercise the art he knows — Aristophanes".
+  // The lettering is deliberately schematic at this scale (metadata carries the full text).
+  const entryMedallionGeos: Batch = [];
+  const medCx = (entryLeft + entryRight) / 2;
+  const medCz = bridgeFrontZ - 0.15;
+  const medR = 4 * 0.3048 * UNIT * 0.5;
+  entryMedallionGeos.push(new THREE.CircleGeometry(medR, 36).rotateX(-Math.PI / 2).translate(medCx, 0.0815, medCz));
+  entryMedallionGeos.push(
+    new THREE.RingGeometry(medR - 0.006, medR - 0.001, 36).rotateX(-Math.PI / 2).translate(medCx, 0.0835, medCz),
+  );
+  entryMedallionGeos.push(
+    new THREE.RingGeometry(medR * 0.64, medR * 0.68, 32).rotateX(-Math.PI / 2).translate(medCx, 0.0835, medCz),
+  );
+  for (const dz of [-0.03, 0.03]) {
+    entryMedallionGeos.push(box(medR * 1.28, 0.004, 0.0035, medCx, 0.0845, medCz + dz));
+  }
+  for (const dx of [-0.026, 0.028]) {
+    entryMedallionGeos.push(box(0.007, 0.004, medR * 0.94, medCx + dx, 0.0845, medCz));
+  }
+  entryMedallionGeos.push(new THREE.CircleGeometry(medR * 0.28, 20).rotateX(-Math.PI / 2).translate(medCx, 0.086, medCz - 0.0005));
+  add('c02-entry-bronze-floor-medallion', entryMedallionGeos, bronzeTrim, 'foundation', [0, -0.1, 0.28], 'accent', {
+    diameterFeet: 4,
+    diameterMeters: 4 * 0.3048,
+    inscription: 'Let each man exercise the art he knows — Aristophanes',
+    globeRelief: true,
+    location: 'entrance floor',
+    source: 'Guggenheim official audio Threshold: 4 ft bronze medallion with globe and inscription',
+  });
 
   // Warm recessed circular downlights in the portal soffit (visible in the 2022 photo).
   const downlightGeos: Batch = [];
@@ -409,10 +504,11 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
   const friezePixelH = 0.0048;
   const friezeTracking = 0.017;
   const friezeWordGap = 0.034;
+  const friezeCenterX = 1.02;
   const friezeWidth = letteringWidth(FRIEZE_TEXT, friezePixelW, friezeTracking, friezeWordGap);
   const frieze = lettering(
     FRIEZE_TEXT,
-    1.02 - friezeWidth / 2,
+    friezeCenterX - friezeWidth / 2,
     0.60,
     bridgeFrontZ + 0.004,
     friezePixelW,
@@ -420,6 +516,17 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
     friezeTracking,
     friezeWordGap,
   );
+  // The whole model is reflected in X (ctx.root.scale.x = -1) to put the Fifth Avenue
+  // front toward the west with north at -X. The frieze is the only readable lettering:
+  // mirror each pixel box about the phrase centre in model space, so the final root
+  // reflection restores left-to-right reading and upright glyphs. This is a pure
+  // translation of each box (no box scaling/negative box transforms), leaving winding
+  // and normals untouched; the final world phrase is the original text shifted by -2.04.
+  for (const geo of frieze.geos) {
+    geo.computeBoundingBox();
+    const oldCenterX = geo.boundingBox!.getCenter(new THREE.Vector3()).x;
+    geo.translate(2 * (friezeCenterX - oldCenterX), 0, 0);
+  }
   add('c02-fifth-avenue-frieze-lettering', frieze.geos, letterMetal, 'facade', [0, -0.14, 0.26], 'accent', {
     text: FRIEZE_TEXT,
     glyphCount: frieze.glyphCount,
@@ -519,7 +626,12 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
   // Recessed continuous aluminum-glazed clerestory drum tucked inside the white bands.
   clerestoryGlass.push(cylinder(1.06, 1.40, 1.98, ROT_X, 0.54, ROT_Z, 48));
 
-  // 12 heavy radial structural web walls (30° apart) + 36 fine intermediate steel mullions.
+  // 12 heavy radial structural web walls (30° apart) + 24 fine intermediate steel mullions.
+  // A02 (official skylight article): the skylight is carried by concrete structural supports
+  // that continue down as perimeter web walls; only the intermediate glazing bars are metal.
+  // Each concrete web is drawn as a pair of flanges (0.36 m overall) so the wall reads as a
+  // real element rather than a hairline; the 24 metal mullions stay in their own material.
+  const fineMullionGeos: Batch = [];
   for (let i = 0; i < 36; i++) {
     const a = (i / 36) * Math.PI * 2;
     const isMajorWeb = i % 3 === 0;
@@ -527,7 +639,18 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
     const rT = 1.404;
     const pBot: Point = [ROT_X + Math.cos(a) * rB, 0.54, ROT_Z + Math.sin(a) * rB];
     const pTop: Point = [ROT_X + Math.cos(a) * rT, 2.52, ROT_Z + Math.sin(a) * rT];
-    structuralWebs.push(bar(pBot, pTop, isMajorWeb ? 0.021 : 0.008, isMajorWeb ? 0.018 : 0.011));
+    if (isMajorWeb) {
+      const tx = -Math.sin(a) * 0.012;
+      const tz = Math.cos(a) * 0.012;
+      structuralWebs.push(
+        bar([pBot[0] + tx, pBot[1], pBot[2] + tz], [pTop[0] + tx, pTop[1], pTop[2] + tz], 0.012, 0.02),
+      );
+      structuralWebs.push(
+        bar([pBot[0] - tx, pBot[1], pBot[2] - tz], [pTop[0] - tx, pTop[1], pTop[2] - tz], 0.012, 0.02),
+      );
+    } else {
+      fineMullionGeos.push(bar(pBot, pTop, 0.008, 0.011));
+    }
   }
 
   // Cylindrical stair/elevator core tucked behind the main spiral with reveal bands.
@@ -550,10 +673,16 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
   add('c04-continuous-clerestory-ribbons', clerestoryGlass, skylightGlass, 'facade', [-0.25, 0.35, 0.20], 'glazing', {
     recessedBehindParapet: true,
   });
-  add('c04-radial-structural-webs', structuralWebs, darkMullion, 'structure', [-0.25, 0.38, 0.20], 'dark', {
+  add('c04-radial-structural-webs', structuralWebs, wrightCream, 'structure', [-0.25, 0.38, 0.20], 'stone', {
     webWalls: 12,
     webAngularSpacingDegrees: 30,
-    fineMullions: 36,
+    fineMullions: 24,
+    material: 'cast concrete web walls (gunite finish)',
+    source: 'Guggenheim official skylight article: concrete structural supports continue down as perimeter web walls',
+  });
+  add('c04-fine-clerestory-mullions', fineMullionGeos, darkMullion, 'facade', [-0.25, 0.38, 0.20], 'dark', {
+    fineMullions: 24,
+    material: 'aluminium glazing bars',
   });
 
   // ── 3. Top roof terrace, 58 ft twelve-sector oculus (169 glass panes) + 3 small skylights ──
@@ -868,8 +997,8 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
   // ── 5. 1992 Gwathmey Siegel 10-storey limestone annex tower (135 ft + roof screen = 42.5 m) ──
   const annexWestX = 0.7;
   const annexZ = -2.1;
-  const annexW = 0.98; // 32 ft across the Fifth Avenue (west) front
-  const annexD = 3.0; // 100 ft along the north-south axis
+  const annexW = 35 * 0.3048 * UNIT; // 35 ft = 10.668 m across the Fifth Avenue (west) front (A05 p.109)
+  const annexD = 100 * 0.3048 * UNIT; // 100 ft = 30.48 m (A05 p.109)
   const annexGeos: Batch = [];
   const annexGlassGeos: Batch = [];
   const annexScreensGeos: Batch = [];
@@ -895,8 +1024,8 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
     ),
   );
 
-  // 8 ft (2.44 m) limestone panel grid: 4 columns on the west face, 12 along the sides,
-  // 16 horizontal reveal courses.  Real modules are 8 ft squares with 2 ft/6 ft tartan joints.
+  // 8 ft (2.44 m) limestone panel grid: 4 columns on the west face, 12 along the sides
+  // (column counts are derived from the 35x100 ft size; actual panel counts remain unconfirmed).
   const gridModule = 8 * 0.3048 * UNIT;
   const annexCourses = Math.round((ANNEX_BODY_H - 0.08) / gridModule);
   const frontColumns = Math.round(annexW / gridModule);
@@ -967,7 +1096,7 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
     year: 1992,
     architect: 'Gwathmey Siegel & Associates',
     stories: 10,
-    widthFeet: 32,
+    widthFeet: 35,
     lengthFeet: 100,
     bodyHeightFeet: 135,
     bodyHeightMeters: 41.15,
@@ -1001,4 +1130,10 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
     horizontalMullions: 7,
     screens: 2,
   });
+
+  // The museum stands on the east side of Fifth Avenue and its west facade faces
+  // the avenue. With +Z as that west front in this right-handed Y-up frame, +X is
+  // south; reflect the whole composition in X so the Monitor and the 1992 annex
+  // sit north of the main rotunda (-X), with the annex at the north-east (-X, -Z).
+  ctx.root.scale.x = -1;
 }

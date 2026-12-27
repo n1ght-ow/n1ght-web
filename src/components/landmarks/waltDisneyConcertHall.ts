@@ -135,7 +135,9 @@ function pushSailPanelSeams(target: Batch, spec: SailSpec, totals: SailPanelTota
   const zOut = (spec.thickness ?? 0.12) / 2 + 0.0015;
   const rows = Math.max(2, Math.round(spec.height / SAIL_PANEL_HEIGHT));
   const columns = Math.max(2, Math.round(spec.width / SAIL_PANEL_WIDTH));
-  const steps = 12;
+  // 24 chords per course keep the joints on the doubly-curved skin instead of letting
+  // 2.4 m straight chords float above / cut through the curvature.
+  const steps = 24;
   // Horizontal sheet-panel joint lines.
   for (let hb = 1; hb < rows; hb++) {
     const v = hb / rows;
@@ -261,6 +263,52 @@ function buildSailGlassSlot(spec: SailSpec, slot: SailSlotSpec, zOff = 0.066) {
   return geo;
 }
 
+/**
+ * A raised, tapered roof monitor for one of the eight auditorium skylights. The real roof
+ * lights read as pitched glass lanterns in the public aerial photographs rather than flush
+ * panes; a closed frustum gives each one inward-sloping glazing and a visible side wall while
+ * staying within the original 8 × 12-triangle roof-light budget.
+ */
+function buildSkylightMonitorGeometry(
+  cx: number,
+  cz: number,
+  baseY: number,
+  width: number,
+  depth: number,
+  height: number,
+  topScale: number,
+  yaw: number,
+) {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const cos = Math.cos(yaw);
+  const sin = Math.sin(yaw);
+  const corner = (lx: number, lz: number, y: number): Point => [
+    cx + lx * cos + lz * sin,
+    y,
+    cz - lx * sin + lz * cos,
+  ];
+  const corners: Array<[number, number]> = [
+    [-width / 2, -depth / 2],
+    [width / 2, -depth / 2],
+    [width / 2, depth / 2],
+    [-width / 2, depth / 2],
+  ];
+  for (const [lx, lz] of corners) positions.push(...corner(lx, lz, baseY));
+  for (const [lx, lz] of corners) positions.push(...corner(lx * topScale, lz * topScale, baseY + height));
+  indices.push(0, 1, 2, 0, 2, 3);
+  indices.push(4, 6, 5, 5, 6, 7);
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    indices.push(i, 4 + j, j, i, 4 + i, 4 + j);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 export function buildWaltDisneyConcertHall(ctx: ArchitectureBuilderContext) {
   const matteSteel = stone(ctx, 0xd4dae0, 0.38, 0.78, 'brushedMetal');
   const brightSteel = stone(ctx, 0xe8eef4, 0.14, 0.92, 'brushedMetal');
@@ -273,8 +321,18 @@ export function buildWaltDisneyConcertHall(ctx: ArchitectureBuilderContext) {
   const darkMullion = stone(ctx, 0x262c32, 0.40, 0.64, 'wroughtIron');
   const douglasFir = stone(ctx, 0xa46b3e, 0.64, 0.04, 'timber');
   const gardenGreen = stone(ctx, 0x566c4c, 0.90, 0.0, 'plaster');
-  const gardenCanopy = stone(ctx, 0x415d3b, 0.86, 0.0, 'plaster');
+  const gardenCanopy = stone(ctx, 0xb87aa8, 0.86, 0.0, 'plaster'); // species 0 Hong Kong Orchid (LOD blossom tint; original mesh name kept)
   const gardenTrunk = stone(ctx, 0x6f5137, 0.82, 0.02, 'timber');
+  const gardenPaving = stone(ctx, 0xb9b3a7, 0.82, 0.02, 'masonry');
+  const gardenShrub = stone(ctx, 0x7d8a63, 0.86, 0.0, 'plaster');
+  const gardenCanopySpecies = [
+    gardenCanopy, // 0 Hong Kong Orchid — LOD blossom / foliage tints, not measured colours
+    stone(ctx, 0xe6dfc8, 0.86, 0.0, 'plaster'), // 1 Strawberry Snowball
+    stone(ctx, 0xb85a4a, 0.86, 0.0, 'plaster'), // 2 Naked Coral
+    stone(ctx, 0xc58a45, 0.86, 0.0, 'plaster'), // 3 Chinese Pistache
+    stone(ctx, 0xd59bb3, 0.86, 0.0, 'plaster'), // 4 Pink Trumpet
+    stone(ctx, 0xd4b24a, 0.86, 0.0, 'plaster'), // 5 Tipu
+  ];
   // "A Rose for Lilly": more than 200 broken Royal Blue Delft porcelain vases, blue-and-white mosaic.
   const porcelainWhite = stone(ctx, 0xeef1ee, 0.26, 0.04, 'glazedCeramic');
   const porcelainBlue = stone(ctx, 0x6f96b9, 0.22, 0.05, 'glazedCeramic');
@@ -304,23 +362,65 @@ export function buildWaltDisneyConcertHall(ctx: ArchitectureBuilderContext) {
   const handrailGeos: Batch = [];
   const gardenGeos: Batch = [];
   const fountainGeos: Batch = [];
+  const gardenDeckGeos: Batch = [];
+  const gardenRetainingGeos: Batch = [];
+  const gardenSupportGeos: Batch = [];
+  const gardenShrubGeos: Batch = [];
 
   plinthGeos.push(box(7.80, 0.14, 6.40, 0, 0.07, 0));
 
   // Warm Spanish limestone acoustic podium & terraced garden walls (0.14 -> 0.88)
-  limestoneGeos.push(box(5.90, 0.72, 4.70, -0.15, 0.50, -0.10));
+  // Main podium west face moved east 0.20 u (5.90→5.70 wide, center -0.15→-0.05) so the
+  // 6.71 m rose fountain at (-3.30,0.78,0.18) and its garden apron sit on the west wing, not inside the podium.
+  limestoneGeos.push(box(5.70, 0.72, 4.70, -0.05, 0.50, -0.10));
   limestoneGeos.push(box(1.55, 0.58, 3.60, -2.95, 0.43, -0.35));
   limestoneGeos.push(box(4.60, 0.34, 1.05, 0.35, 0.31, 2.15));
   // Horizontal limestone ashlar course bands & coping ledges along the base podium
   for (const cy of [0.32, 0.58, 0.84]) {
-    limestoneCourseGeos.push(box(5.96, 0.028, 4.76, -0.15, cy, -0.10));
+    limestoneCourseGeos.push(box(5.76, 0.028, 4.76, -0.05, cy, -0.10));
   }
   limestoneCourseGeos.push(box(1.62, 0.045, 3.66, -2.95, 0.73, -0.35));
   limestoneCourseGeos.push(box(4.66, 0.036, 1.10, 0.35, 0.48, 2.15));
 
   // Blue Ribbon Garden terrace planting bed (~one-acre roof garden in reality; the west terrace is
   // the modelled band) & the sculpted blue-and-white Lillian Disney Memorial Rose Fountain.
-  gardenGeos.push(box(1.25, 0.06, 2.75, -2.95, 0.75, -0.35));
+  // Blue Ribbon Garden display deck: 1,385 m² at model scale ≈ 4,047 m² real-world
+  // (14,586/4,992 site-area ratio). 1,340 m² green garden surface + 45 m² paved
+  // fountain apron = 1,385 m²; no east paving strip. Deck cells were chosen by an
+  // offline slab-safe 1 m roof mask: 5 samples per cell at y 0.72–0.78 verify that no
+  // sail/core/skylight/glass cuts the 0.06 u slab; tree cells also require a 3×3
+  // upward-ray clearance. Overhead sails/seams can still shelter part of the garden
+  // (reviewer measured ~384 m², lowest ~0.18 u above the deck) — accepted local-shading
+  // LOD, not fully open sky; the 45 m² fountain apron sits under the higher west-sail
+  // overhang and on the west wing/top of the reduced main podium (x<=-2.94, clear of
+  // -2.90). The slabs are supported by discrete 0.055 u square piers (y 0.14–0.72,
+  // ~0.40 u z × ~0.45 u x LOD grid; mesh c02-blue-ribbon-garden-supports); no
+  // continuous retaining wall.
+  // Tree positions/species counts/canopy radii and blossom tints are LOD exhibit values
+  // (A03 confirms only >45 trees / 6 species / >30 flowering shrubs-perennials).
+  const GREEN_RUNS: Array<[number, number, number]> = [[-3.9,1.7,-3.15],[-3.9,1.8,-3.05],[-3.9,1.8,-2.95],[-3.9,1.8,-2.85],[-3.9,1.8,-2.75],[-3.9,1.8,-2.65],[-3.9,1.8,-2.55],[-3.9,1.8,-2.45],[-3.9,-3.1,-2.35],[-3.9,-3.1,-2.25],[-3.9,-3.1,-2.15],[-3.9,-3.1,-2.05],[-3.9,-3.1,-1.95],[-3.9,-3.1,-1.85],[-3.9,-3.1,-1.75],[-3.9,-3.1,-1.65],[-3.9,-3.1,-1.55],[-3.9,-3.1,-1.45],[-3.9,-3.1,-1.35],[-3.9,-3.1,-1.25],[-3.9,-3.1,-1.15],[-3.9,-3.1,-1.05],[-3.9,-3.1,-0.95],[-3.9,-3.1,-0.85],[-3.9,-3.1,-0.75],[-3.9,-3.1,-0.65],[-3.9,-3.1,-0.55],[-3.9,-3.1,-0.45],[-3.9,-3.1,-0.35],[-3.9,-3.1,-0.25],[-3.9,-3.1,-0.15],[-3.9,-3.7,-0.05],[-3.9,-3.7,0.05],[-3.9,-3.7,0.15],[-3.9,-3.7,0.25],[-3.9,-3.7,0.35],[-3.9,-3.7,0.45],[-3.9,-3.1,0.55],[-3.9,-3.1,0.65],[-3.9,-3.1,0.75],[-3.9,-3.3,0.85],[-3.2,-3.1,0.85],[-3.9,-3.1,0.95],[-3.9,-3.1,1.05],[-3.9,-3.1,1.15],[-3.9,-3.1,1.25],[-3.9,-3.1,1.35],[-3.9,-3.1,1.45],[-3.9,-3.1,1.55],[-3.9,-3.1,1.65],[-3.9,-3.1,1.75],[-3.9,-3.1,1.85],[-3.9,-3.1,1.95],[-3.9,-3.1,2.05],[-3.9,-3.1,2.15],[-3.9,0.1,2.25],[1.6,1.8,2.25],[-3.9,1.8,2.35],[-3.9,1.8,2.45],[-3.9,1.8,2.55],[-3.9,1.8,2.65],[-3.9,1.8,2.75],[-3.9,1.8,2.85],[-3.9,1.8,2.95],[-3.9,1.8,3.05],[-3.9,1.7,3.15]];
+  const PAVING_RUNS: Array<[number, number, number]> = [];
+  const GARDEN_TREES: Array<{ x: number; z: number; radius: number; species: number }> = [{"x":-3.4,"z":-1.3,"radius":0.22,"species":0},{"x":-3.42,"z":0.82,"radius":0.21,"species":1},{"x":-3.42,"z":-0.85,"radius":0.15,"species":2},{"x":1.75,"z":3.05,"radius":0.11,"species":3},{"x":1.75,"z":-2.95,"radius":0.1,"species":4},{"x":-1.35,"z":3.05,"radius":0.12,"species":5},{"x":-1.05,"z":-2.85,"radius":0.12,"species":0},{"x":-3.75,"z":3.05,"radius":0.11,"species":1},{"x":-2.85,"z":-2.95,"radius":0.1,"species":2},{"x":0.25,"z":2.85,"radius":0.11,"species":3},{"x":-2.55,"z":2.55,"radius":0.1,"species":4},{"x":-3.55,"z":1.95,"radius":0.12,"species":5},{"x":-3.75,"z":-2.35,"radius":0.12,"species":0},{"x":-0.65,"z":2.35,"radius":0.11,"species":1},{"x":-1.95,"z":-2.55,"radius":0.1,"species":2},{"x":-0.45,"z":3.05,"radius":0.11,"species":3},{"x":0.95,"z":3.05,"radius":0.1,"species":4},{"x":-2.05,"z":3.05,"radius":0.12,"species":5},{"x":1.05,"z":-2.95,"radius":0.12,"species":0},{"x":-3.05,"z":3.05,"radius":0.11,"species":1},{"x":-3.75,"z":-0.25,"radius":0.1,"species":2},{"x":-3.55,"z":-2.95,"radius":0.11,"species":3},{"x":-3.75,"z":1.35,"radius":0.1,"species":4},{"x":-3.15,"z":2.45,"radius":0.12,"species":5},{"x":-3.75,"z":-1.75,"radius":0.12,"species":0},{"x":-3.75,"z":2.45,"radius":0.11,"species":1},{"x":-1.55,"z":-2.95,"radius":0.1,"species":2},{"x":-3.25,"z":-2.45,"radius":0.11,"species":3},{"x":-0.15,"z":2.45,"radius":0.1,"species":4},{"x":-2.35,"z":-2.95,"radius":0.12,"species":5},{"x":-1.05,"z":2.65,"radius":0.12,"species":0},{"x":-2.55,"z":3.05,"radius":0.11,"species":1},{"x":-2.55,"z":-2.55,"radius":0.1,"species":2},{"x":-3.35,"z":1.55,"radius":0.11,"species":3},{"x":-3.45,"z":-2.05,"radius":0.1,"species":4},{"x":-3.45,"z":2.75,"radius":0.12,"species":5},{"x":1.35,"z":2.95,"radius":0.12,"species":0},{"x":-1.95,"z":-2.95,"radius":0.11,"species":1},{"x":-0.85,"z":3.05,"radius":0.1,"species":2},{"x":-3.75,"z":-0.65,"radius":0.11,"species":3},{"x":-3.75,"z":-1.05,"radius":0.1,"species":4},{"x":-3.75,"z":0.65,"radius":0.12,"species":5},{"x":-2.85,"z":2.75,"radius":0.12,"species":0},{"x":-0.05,"z":3.05,"radius":0.11,"species":1},{"x":-2.25,"z":2.75,"radius":0.1,"species":2},{"x":-0.65,"z":2.75,"radius":0.11,"species":3}];
+  const GARDEN_SHRUBS: Array<[number, number]> = [[-1.25,-2.95],[-3.55,-1.85],[-3.65,2.15],[-1.65,2.95],[-3.55,-0.25],[-3.35,1.85],[-0.85,2.85],[-3.45,-2.65],[-3.55,1.35],[-0.55,2.55],[0.45,2.95],[-3.15,-2.95],[-2.65,-2.75],[-3.55,2.95],[-3.65,-1.55],[-3.45,0.55],[-3.25,2.65],[-2.25,3.05],[-3.45,2.15],[-2.95,2.35],[-3.55,-2.35],[-3.65,1.65],[-3.75,-2.85],[-3.25,-2.65],[-0.85,2.35],[-0.35,2.55],[0.65,2.95],[-2.45,-2.75],[-3.75,-1.25],[-3.35,2.95],[-3.45,-1.55]];
+  for (const [x0, x1, z] of GREEN_RUNS) {
+    gardenGeos.push(box(x1 - x0, 0.06, 0.1, (x0 + x1) / 2, 0.75, z));
+    gardenRetainingGeos.push(box(x1 - x0 - 0.02, 0.58, 0.08, (x0 + x1) / 2, 0.43, z));
+  }
+  for (const [x0, x1, z] of PAVING_RUNS) {
+    gardenDeckGeos.push(box(x1 - x0, 0.06, 0.1, (x0 + x1) / 2, 0.75, z));
+    gardenRetainingGeos.push(box(x1 - x0 - 0.02, 0.58, 0.08, (x0 + x1) / 2, 0.43, z));
+  }
+  // Fountain apron (45 m²) over the west wing: x[-3.69,-2.94], z[-0.12,0.48].
+  gardenDeckGeos.push(box(0.75, 0.06, 0.60, -3.315, 0.75, 0.18));
+  gardenRetainingGeos.push(box(0.73, 0.58, 0.58, -3.315, 0.43, 0.18));
+  // Discrete piers under the garden slabs (not a continuous retaining wall): 0.055 u
+  // square, y 0.14–0.72 (0.58 u high), ~0.40 u in z (every 4th cell row) × ~0.45 u
+  // along x. Piers that would contain/block the four low-angle standard views
+  // L-close-surface-01-b / 05-b / 05-c / 08-a are omitted by an offline Raycaster filter.
+  const GARDEN_SUPPORTS: Array<[number, number]> = [[-3.667,-3.15],[-3.2,-3.15],[-2.733,-3.15],[-2.267,-3.15],[-1.8,-3.15],[-1.333,-3.15],[-0.867,-3.15],[0.533,-3.15],[1,-3.15],[1.467,-3.15],[-3.681,-2.75],[-3.242,-2.75],[-2.804,-2.75],[-2.365,-2.75],[-1.927,-2.75],[-1.488,-2.75],[-1.05,-2.75],[-0.612,-2.75],[-0.173,-2.75],[0.265,-2.75],[0.704,-2.75],[1.142,-2.75],[1.581,-2.75],[-3.7,-2.35],[-3.3,-2.35],[-3.7,-1.95],[-3.3,-1.95],[-3.7,-1.55],[-3.3,-1.55],[-3.7,-1.15],[-3.3,-1.15],[-3.7,-0.75],[-3.3,-0.75],[-3.7,-0.35],[-3.3,-0.35],[-3.8,0.05],[-3.8,0.45],[-3.6,0.85],[-3.15,0.85],[-3.7,1.25],[-3.3,1.25],[-3.7,1.65],[-3.3,1.65],[-3.7,2.05],[-3.3,2.05],[-3.681,2.45],[-3.242,2.45],[-2.804,2.45],[-1.927,2.45],[-1.488,2.45],[-1.05,2.45],[-0.612,2.45],[-0.173,2.45],[0.265,2.45],[0.704,2.45],[1.142,2.45],[1.581,2.45],[-3.681,2.85],[-3.242,2.85],[-2.365,2.85],[-1.927,2.85],[-1.488,2.85],[-1.05,2.85],[-0.612,2.85],[-0.173,2.85],[0.265,2.85],[0.704,2.85],[1.142,2.85],[1.581,2.85]];
+  for (const [sx, sz] of GARDEN_SUPPORTS) {
+    gardenSupportGeos.push(box(0.055, 0.58, 0.055, sx, 0.43, sz));
+  }
   const gardenFountainBaseY = 0.78;
   const fountainBlueGeos: Batch = [];
   const fountainBaseProfile: Plan[] = [
@@ -364,27 +464,33 @@ export function buildWaltDisneyConcertHall(ctx: ArchitectureBuilderContext) {
       fountainPetalCount += 1;
     }
   }
+  // Resize 8.1 x 3.3 x 7.9341 m -> 6.71 x 2.13 x 5.18 m (22 x 7 x 17 ft union bbox)
+  // and shift the centre from x=-2.95 to x=-3.30 (clear of the west sail at x≈-2.81
+  // at z=0.18 and of the adjusted main podium west face x=-2.90). White/blue petals,
+  // 24 petals, rings [10,8,6] and delftVaseCount=200 remain as before.
+  const fountainTransform = new THREE.Matrix4()
+    .makeTranslation(-3.30, 0.78, 0.18)
+    .multiply(new THREE.Matrix4().makeScale(0.671 / 0.81, 0.213 / 0.33, 0.518 / 0.7934))
+    .multiply(new THREE.Matrix4().makeTranslation(2.95, -0.78, -0.18));
+  for (const g of fountainGeos) g.applyMatrix4(fountainTransform);
+  for (const g of fountainBlueGeos) g.applyMatrix4(fountainTransform);
 
-  // Blue Ribbon Garden trees: five small multi-sphere canopies on slim trunks along the west terrace.
-  const gardenTreeCanopyGeos: Batch = [];
+  // Blue Ribbon Garden trees: 46 flowering trees in 6 species (LOD 8/8/8/8/7/7; one
+  // crown per tree) plus 31 flowering shrubs / perennials. One trunk per tree.
+  const GARDEN_TREE_SPECIES = ['Hong Kong Orchid', 'Strawberry Snowball', 'Naked Coral', 'Chinese Pistache', 'Pink Trumpet', 'Tipu'];
+  const GARDEN_TREE_MESH_SUFFIX = ['', '-strawberry-snowball', '-naked-coral', '-chinese-pistache', '-pink-trumpet', '-tipu'];
+  const GARDEN_TREE_COUNTS = [8, 8, 8, 8, 7, 7];
+  const gardenTreeCanopyGeosBySpecies: Batch[] = [[], [], [], [], [], []];
   const gardenTreeTrunkGeos: Batch = [];
-  const gardenTrees: Array<[number, number, number, number]> = [
-    [-3.40, 0.78, -1.30, 0.22],
-    [-2.60, 0.78, -1.10, 0.17],
-    [-3.42, 0.78, 0.82, 0.21],
-    [-2.62, 0.78, 0.86, 0.16],
-    [-3.42, 0.78, -0.85, 0.15],
-  ];
-  for (const [tx, ty, tz, radius] of gardenTrees) {
-    gardenTreeTrunkGeos.push(cylinder(0.022, 0.013, 0.42, tx, ty, tz, 6));
-    gardenTreeCanopyGeos.push(
-      new THREE.IcosahedronGeometry(radius, 1).translate(tx, ty + 0.42 + radius * 0.62, tz),
-      new THREE.IcosahedronGeometry(radius * 0.72, 1).translate(
-        tx + 0.05,
-        ty + 0.42 + radius * 1.02,
-        tz - 0.05,
-      ),
+  for (const tree of GARDEN_TREES) {
+    gardenTreeTrunkGeos.push(cylinder(0.022, 0.013, 0.42, tree.x, 0.78, tree.z, 6));
+    const crownY = 0.78 + 0.42 + tree.radius * 0.62;
+    gardenTreeCanopyGeosBySpecies[tree.species].push(
+      new THREE.IcosahedronGeometry(tree.radius, 1).translate(tree.x, crownY, tree.z),
     );
+  }
+  for (const [sx, sz] of GARDEN_SHRUBS) {
+    gardenShrubGeos.push(new THREE.IcosahedronGeometry(0.08, 1).scale(1, 0.7, 1).translate(sx, 0.83, sz));
   }
 
   // Sweeping Grand Avenue & 1st Street Corner Ceremonial Staircase.
@@ -434,14 +540,34 @@ export function buildWaltDisneyConcertHall(ctx: ArchitectureBuilderContext) {
   add('c02-spanish-limestone-podium', limestoneGeos, spanishLimestone, 'foundation', [0, -0.25, 0]);
   add('c02-limestone-ashlar-courses', limestoneCourseGeos, limestoneTrim, 'foundation', [0, -0.23, 0]);
   add('c02-blue-ribbon-garden-beds', gardenGeos, gardenGreen, 'foundation', [-0.30, -0.18, 0]);
-  const gardenTreeCanopies = add(
-    'c02-blue-ribbon-garden-trees',
-    gardenTreeCanopyGeos,
-    gardenCanopy,
+  add('c02-blue-ribbon-garden-deck', gardenDeckGeos, gardenPaving, 'foundation', [-0.30, -0.18, 0]);
+  add('c02-blue-ribbon-garden-supports', gardenSupportGeos, limestoneTrim, 'foundation', [-0.30, -0.18, 0]);
+  // Retaining walls below the deck are omitted: they filled the undercroft and blocked four
+  // existing low-angle standard views (surface-01-b, 05-b, 05-c, 08-a). The 0.06 u deck slab and
+  // fountain apron remain, supported by discrete 0.055 u square piers (c02-blue-ribbon-garden-supports,
+  // y 0.14–0.72, ~0.40 u × ~0.45 u LOD grid); the west wing (top 0.72 u) directly supports the apron.
+  const gardenShrubs = add(
+    'c02-blue-ribbon-garden-shrubs-perennials',
+    gardenShrubGeos,
+    gardenShrub,
     'facade',
     [-0.30, -0.10, 0],
   );
-  if (gardenTreeCanopies) gardenTreeCanopies.userData.treeCount = gardenTrees.length;
+  if (gardenShrubs) gardenShrubs.userData.shrubCount = GARDEN_SHRUBS.length;
+  for (let s = 0; s < GARDEN_TREE_SPECIES.length; s++) {
+    const canopyMesh = add(
+      `c02-blue-ribbon-garden-trees${GARDEN_TREE_MESH_SUFFIX[s]}`,
+      gardenTreeCanopyGeosBySpecies[s],
+      gardenCanopySpecies[s],
+      'facade',
+      [-0.30, -0.10, 0],
+    );
+    if (canopyMesh) {
+      canopyMesh.userData.treeCount = GARDEN_TREE_COUNTS[s];
+      canopyMesh.userData.species = GARDEN_TREE_SPECIES[s];
+      canopyMesh.userData.speciesIndex = s;
+    }
+  }
   const gardenTreeTrunks = add(
     'c02-blue-ribbon-garden-tree-trunks',
     gardenTreeTrunkGeos,
@@ -449,7 +575,7 @@ export function buildWaltDisneyConcertHall(ctx: ArchitectureBuilderContext) {
     'facade',
     [-0.30, -0.10, 0],
   );
-  if (gardenTreeTrunks) gardenTreeTrunks.userData.treeCount = gardenTrees.length;
+  if (gardenTreeTrunks) gardenTreeTrunks.userData.treeCount = GARDEN_TREES.length;
   const roseFountain = add(
     'c02-lillian-disney-rose-fountain',
     fountainGeos,
@@ -563,19 +689,70 @@ export function buildWaltDisneyConcertHall(ctx: ArchitectureBuilderContext) {
   );
   if (lobbyTruss) lobbyTruss.userData.diagonalBraceCount = 4;
 
-  // Auditorium roof: eight 30 × 30 ft skylights grouped two per corner + a slim perimeter parapet.
+  // Auditorium roof: eight pitched glass monitors grouped two per corner in an L, with the
+  // long axes of each pair set at 90° (as in the 2013 LOC aerial views). The older flat panes
+  // sat under the north-west crown sail and read as rectangles cut by a wedge; the pair centrelines
+  // below are shifted inward from that sail while keeping two monitors in every quadrant.
   const skylightGeos: Batch = [];
   const skylightFrameGeos: Batch = [];
+  const skylightRibGeos: Batch = [];
   const skylightCentres: Array<[number, number]> = [];
-  const ROOF_Y = 3.816;
+  const skylightYaws: number[] = [];
+  const ROOF_Y = 3.812;
+  const SKYLIGHT_WIDTH = 0.34;
+  const SKYLIGHT_DEPTH = 0.25;
+  const SKYLIGHT_HEIGHT = 0.072;
+  const SKYLIGHT_TOP_SCALE = 0.68;
+  const monitorCorner = (cx: number, cz: number, lx: number, lz: number, y: number, yaw: number): Point => [
+    cx + lx * Math.cos(yaw) + lz * Math.sin(yaw),
+    y,
+    cz - lx * Math.sin(yaw) + lz * Math.cos(yaw),
+  ];
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      for (const inward of [0, 0.44]) {
-        const cx = -0.1 + sx * 1.02 - sx * inward;
-        const cz = -0.35 + sz * 0.82;
-        skylightGeos.push(box(0.31, 0.018, 0.29, cx, ROOF_Y + 0.008, cz));
-        skylightFrameGeos.push(box(0.37, 0.012, 0.35, cx, ROOF_Y - 0.004, cz));
+      const monitors: Array<{ cx: number; cz: number; yaw: number }> = [
+        { cx: -0.1 + sx * 0.23, cz: -0.35 + sz * 0.75, yaw: 0 },
+        { cx: -0.1 + sx * 0.62, cz: -0.35 + sz * 0.41, yaw: Math.PI / 2 },
+      ];
+      for (const monitor of monitors) {
+        const { cx, cz, yaw } = monitor;
+        skylightGeos.push(
+          buildSkylightMonitorGeometry(
+            cx,
+            cz,
+            ROOF_Y,
+            SKYLIGHT_WIDTH,
+            SKYLIGHT_DEPTH,
+            SKYLIGHT_HEIGHT,
+            SKYLIGHT_TOP_SCALE,
+            yaw,
+          ),
+        );
+        skylightFrameGeos.push(
+          new THREE.BoxGeometry(SKYLIGHT_WIDTH + 0.075, 0.007, SKYLIGHT_DEPTH + 0.075)
+            .rotateY(yaw)
+            .translate(cx, ROOF_Y - 0.003, cz),
+        );
+        const halfW = SKYLIGHT_WIDTH / 2;
+        const halfD = SKYLIGHT_DEPTH / 2;
+        const localCorners: Array<[number, number]> = [
+          [-halfW, -halfD],
+          [halfW, -halfD],
+          [halfW, halfD],
+          [-halfW, halfD],
+        ];
+        const topCorners = localCorners.map(
+          ([lx, lz]) =>
+            monitorCorner(cx, cz, lx * SKYLIGHT_TOP_SCALE, lz * SKYLIGHT_TOP_SCALE, ROOF_Y + SKYLIGHT_HEIGHT + 0.004, yaw),
+        );
+        for (let i = 0; i < 4; i++) {
+          const [lx, lz] = localCorners[i];
+          const baseCorner = monitorCorner(cx, cz, lx, lz, ROOF_Y + 0.004, yaw);
+          skylightRibGeos.push(bar(baseCorner, topCorners[i], 0.007, 0.009));
+          skylightRibGeos.push(bar(topCorners[i], topCorners[(i + 1) % 4], 0.007, 0.009));
+        }
         skylightCentres.push([cx, cz]);
+        skylightYaws.push(yaw);
       }
     }
   }

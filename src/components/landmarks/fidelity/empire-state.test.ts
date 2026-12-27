@@ -227,7 +227,7 @@ test('30–72 层 42 个楼层逐层重复竖向窗带，玻璃凹进、深色�
     const glassBlocks = glass.flatMap((mesh) => blocks(mesh));
     const rows = mergeLevels(glassBlocks.map((block) => block.center.y), .01);
     assert.equal(rows.length, 42, '42 storeys from the 30th through the 71st floor');
-    assert.equal(glassBlocks.length, 2268, 'every window in all four faces is present as its own glazed box');
+    assert.equal(glassBlocks.length, 2856, 'every window in all four faces is present as its own glazed box');
 
     const spandrels = blocks(part(model, 'c07-30-aluminium-spandrels'));
     assert.equal(spandrels.length, glassBlocks.length, 'one aluminium spandrel per window');
@@ -242,7 +242,7 @@ test('30–72 层 42 个楼层逐层重复竖向窗带，玻璃凹进、深色�
     assert.ok(glassBox.max.y < pierBox.max.y, 'the top of the shaft is capped by the stone cornice');
 
     const frames = blocks(part(model, 'c07-30-metal-window-frames'));
-    assert.equal(frames.length, 108, 'two continuous nickel-chrome mullions for each of the 54 window columns');
+    assert.equal(frames.length, 136, 'two continuous nickel-chrome mullions for each of the 68 window columns');
     assert.ok(frames.every((block) => block.size.y > paneHeight * 40), 'the mullions run the full height of the 42-storey shaft');
     const thinnest = Math.min(...frames.filter((block) => block.size.y > paneHeight).map((block) => block.size.x));
     assert.ok(thinnest < .01, 'the vertical mullions are thin nickel-chrome strips');

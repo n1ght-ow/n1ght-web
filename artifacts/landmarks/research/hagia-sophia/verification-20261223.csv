@@ -1,0 +1,60 @@
+landmark_id,component_id,element,metric,claim_value,unit_and_reference,status,relation_to_existing,evidence_ids,evidence_locator,source_url,notes
+hagia-sophia,hagia-sophia-c01,长方形巴西利卡主体,尺寸,100,m；后殿最东端至外前厅西墙外皮（官方 'from the apsis to the outer narthex'）,已证实,一致,S01,Architecture/Dimensions 段,https://muze.gen.tr/muze-detay/ayasofya,原页直读；与旧值一致。
+hagia-sophia,hagia-sophia-c01,长方形巴西利卡主体,尺寸,69.5,m；南北总宽（官方 'the width is 69.5 m'，未说明是否含外侧扶壁）,已证实,一致,S01,Architecture/Dimensions 段,https://muze.gen.tr/muze-detay/ayasofya,S03 把 69.5 m 称为 'including the galleries'；均未说明扶壁。
+hagia-sophia,hagia-sophia-c01,长方形巴西利卡主体,尺寸,73.5,m；主殿（nave）东西长，不含西侧前厅,已证实,新增,S03,The Architecture of the Hagia Sophia 段,https://www.archnet.org/sites/1989,与 100 m 总体口径区分。
+hagia-sophia,hagia-sophia-c01,长方形巴西利卡主体,尺寸,中殿宽 38.07 m；南北侧廊各 18.29 m,m；横向净宽；A01 转引 Van Nice 1965；三段相加 74.65 m 与总体 69.5 m 不一致,未确认,冲突,A01,正文 'According to R. van Nice' 段,https://www.goarch.org/-/the-church-of-hagia-sophia,二手转述、口径未明，不能直接采用；需原书图版。
+hagia-sophia,hagia-sophia-c01,长方形巴西利卡主体,数量,3 nave + 1 apse + 2 narthex,"个；官方原文 'three nave, one apsi, and two narthex, internal and external'",已证实,一致,S01,Architecture/Dimensions 段,https://muze.gen.tr/muze-detay/ayasofya,旧行 '3条中殿/侧廊关系' 有直证；nave 可译中殿。
+hagia-sophia,hagia-sophia-c01,长方形巴西利卡主体,范围,532 开工，537-12-27 启用；为同址第三座教堂,年代,已证实,一致,S01,Architecture/Dimensions 段,https://muze.gen.tr/muze-detay/ayasofya,与旧 README 一致。
+hagia-sophia,hagia-sophia-c01,长方形巴西利卡主体,材料,砖石主体；内墙大部分以大理石/马赛克饰面,定性,已证实,一致,S01,Architecture/Dimensions 段（大理石与马赛克句）,https://muze.gen.tr/muze-detay/ayasofya,只证明室内饰面；外墙灰泥见 c11。
+hagia-sophia,hagia-sophia-c02,四角主墩与帆拱,数量,4 个主墩；4 个帆拱,个,已证实,一致,S03;S05;A01,S03 同段；S05 Dome 正文；A01 正文第 2 段,https://www.archnet.org/sites/1989,三源同述；旧值一致。
+hagia-sophia,hagia-sophia-c02,四角主墩与帆拱,尺寸,每个主墩基底面积约 100 m²,"m²/墩；'approximately 100 square m, at the base'",估算,新增,A01,正文第 2 段,https://www.goarch.org/-/the-church-of-hagia-sophia,只给约略面积，不给长宽；不能反推为模型 7.5 × 6.8 m。
+hagia-sophia,hagia-sophia-c02,四角主墩与帆拱,尺寸,中央方间净跨约 31 m — 未确认,m；四主墩内侧面净距,未确认,保留未知,S01;S03;A01,S01 只给总体与穹顶；S03 只给穹顶基线直径 32.2/32.7,https://www.archnet.org/sites/1989,旧 components 写 '约31m 已证实'；本轮未找到独立净跨实测，需 Van Nice 平面。
+hagia-sophia,hagia-sophia-c02,四角主墩与帆拱,接合,四墩—四拱—帆拱—穹顶圆底连续传力；帆拱为球面三角,定性,已证实,一致,S05;A01,S05 Dome 正文；A01 正文第 2 段,https://projects.mcah.columbia.edu/medieval-architecture/htm/or/ma_or_discuss_hs_dome.htm,与旧行一致。
+hagia-sophia,hagia-sophia-c02,四角主墩与帆拱,尺寸,穹顶基座直径 32.2 m（纵轴）— 32.7 m（横轴）,m；S03 'diameter varies from 32.2 ... longitudinal axis to 32.7 ... transverse axis',已证实,新增,S03,The Architecture of the Hagia Sophia 段,https://www.archnet.org/sites/1989,与 S01 内跨 31.87/30.86 为不同口径；不平均、不互换。
+hagia-sophia,hagia-sophia-c03,中央穹顶与底圈40窗,尺寸,55.60,m；室内地面到穹顶最高点（官方 'from the ground level'）,已证实,一致,S01,Architecture/Dimensions 段；DOME (QUBBAH) 段,https://muze.gen.tr/muze-detay/ayasofya,未说明是否含顶部金饰；按内冠口径。
+hagia-sophia,hagia-sophia-c03,中央穹顶与底圈40窗,尺寸,约 56,m；S03 'raised 56 meters from the ground'，取整,已证实,一致,S03,The Architecture of the Hagia Sophia 段,https://www.archnet.org/sites/1989,与 55.60 同量级，属取整。
+hagia-sophia,hagia-sophia-c03,中央穹顶与底圈40窗,尺寸,31.87（N–S）/ 30.86（E–W）,m；官方原文写 'radius'；同页另称 'diameter of approximately 32 meters'；按跨度解读,估算,修正,S01;S03,S01 DOME (QUBBAH) 段与 Architecture/Dimensions 段；S03 给基线直径 32.2/32.7,https://muze.gen.tr/muze-detay/ayasofya,radius 与同页 diameter 矛盾；旧行把 span 解读记为已证实，本轮降为估算，待图版定口径。
+hagia-sophia,hagia-sophia-c03,中央穹顶与底圈40窗,数量,40 扇拱窗,扇；鼓座底圈，位于肋间；'forty single-arched windows' / 'between supporting ribs',已证实,一致,S03;A01,S03 The Architecture 段；A01 正文第 2 段,https://www.archnet.org/sites/1989,S01 原页本轮未见 '40 窗' 句；旧 S01 证据应改列 S03/A01。
+hagia-sophia,hagia-sophia-c03,中央穹顶与底圈40窗,数量,40 道肋,道；558 塌后重建穹顶以四十肋加固,已证实,新增,S03,The Architecture of the Hagia Sophia 段（'braced with forty ribs'）,https://www.archnet.org/sites/1989,证明历史结构肋数；不等同于今天外露铅肋逐条可数。
+hagia-sophia,hagia-sophia-c03,中央穹顶与底圈40窗,材料,现状主穹顶外皮为铅；2023 起第二阶段更换外部铅层,定性；施工公告 2025-11-24,已证实,一致,S06,正文第 2 段,https://www.vgm.gov.tr/news/ongoing-works-at-the-hagia-sophia-grand-mosque-continue,施工中的钢构罩棚为临时保护，不是永久外观。
+hagia-sophia,hagia-sophia-c03,中央穹顶与底圈40窗,尺寸,外部铅壳顶 / 金色阿莱姆顶端绝对高度 — 未确认,m；从地面起算,未确认,保留未知,S01,DOME (QUBBAH) 段只给 55.60 m 与直径,https://muze.gen.tr/muze-detay/ayasofya,需屋顶剖面或实测；模型顶饰约 58.7 m 属代码近似。
+hagia-sophia,hagia-sophia-c03,中央穹顶与底圈40窗,数量,现存外露铅皮径向肋是否恰 40 道 — 未确认,道；现状屋面,未确认,保留未知,S03,仅述及历史重建的 40 肋,https://www.archnet.org/sites/1989,S07 图版可见放射肋与深色齿环，但不足以逐道数清。
+hagia-sophia,hagia-sophia-c03,中央穹顶与底圈40窗,范围,558 年主穹顶坍塌；重建穹顶更高并以 40 肋加固（约 5 年）,年代/事件,已证实,新增,S03,The Architecture of the Hagia Sophia 段,https://www.archnet.org/sites/1989,Archnet 此处未写 562；旧研完 558–562，本轮只确认 558 塌与约 5 年工期。
+hagia-sophia,hagia-sophia-c04,东西两大半穹顶,数量,2,座；主穹顶东、西各一座大半穹顶,已证实,一致,S05;A01;S03,S05 Dome 正文；A01 正文第 2 段；S03 同段,https://projects.mcah.columbia.edu/medieval-architecture/htm/or/ma_or_discuss_hs_dome.htm,一致。
+hagia-sophia,hagia-sophia-c04,东西两大半穹顶,排列,主穹顶东西两侧各接一座大半穹顶，东接后殿、西接前廊；并非镜像,定性,已证实,一致,S03;S05,S05 Dome 正文；S03 The Architecture 段,https://projects.mcah.columbia.edu/medieval-architecture/htm/or/ma_or_discuss_hs_dome.htm,S03 另述东、西两端承接体系不完全相同。
+hagia-sophia,hagia-sophia-c04,东西两大半穹顶,尺寸,直径与起拱高 — 未确认,m,未确认,保留未知,S03;S05,仅称 large/great semi-domes，无尺寸,https://www.archnet.org/sites/1989,需东西向剖面与实测。
+hagia-sophia,hagia-sophia-c05,四个侧龛半穹顶,数量,4,座；位于主殿四角开间,已证实,一致,A01;S05,A01 'smaller conchs of the bays at the four corners of the nave'；S05 'conches of the exedrae',https://www.goarch.org/-/the-church-of-hagia-sophia,与 S03 的叙述可互证，但 S03 未给数字。
+hagia-sophia,hagia-sophia-c05,四个侧龛半穹顶,接合,侧龛半穹顶承接大半穹顶推力，并与角部墩/侧廊墙相接,定性,已证实,一致,S03;S05,S03 同段；S05 Dome 正文,https://www.archnet.org/sites/1989,与旧行一致。
+hagia-sophia,hagia-sophia-c05,四个侧龛半穹顶,尺寸,直径与起拱 — 未确认,m,未确认,保留未知,S03;S05,无尺寸,https://www.archnet.org/sites/1989,需实测剖面。
+hagia-sophia,hagia-sophia-c06,南北山墙、拱窗与阶梯扶壁,数量,每面 12 扇大窗（下 7＋上 5）；南北合计 24 扇,扇；tympanum of north/south arches,已证实,补齐,A01,"正文第 2 段 'Twelve large windows in two rows, seven in the lower and five in the upper'",https://www.goarch.org/-/the-church-of-hagia-sophia,旧 components c06 写窗数未确认；GOARCH 明写；与旧审计 7+5 一致。
+hagia-sophia,hagia-sophia-c06,南北山墙、拱窗与阶梯扶壁,排列,南北山墙鼓室两排窗：下排 7、上排 5,定性,已证实,补齐,A01,同上,https://www.goarch.org/-/the-church-of-hagia-sophia,旧 c06 仅说多层拱窗，无排数。
+hagia-sophia,hagia-sophia-c06,南北山墙、拱窗与阶梯扶壁,数量,南北主扶壁座数 — 未确认,座,未确认,保留未知,S01;S03,S01 只称 'buttresses'，S03 称南北/东南加建，未给座数,https://muze.gen.tr/muze-detay/ayasofya,旧审计从 2024 照片称每侧 2 座（估算）；本轮未找到文字直证。
+hagia-sophia,hagia-sophia-c06,南北山墙、拱窗与阶梯扶壁,范围,扶壁增建年代/归属：S01 称 Murad III 时期由 Sinan 增建；S03 称 NW 飞扶壁 9–10 世纪、南/东南扶壁 Andronicus II 初 13 世纪、再经奥斯曼修,年代/归属,未确认,冲突,S01;S03,S01 奥斯曼段（'Buttresses were added...'）；S03 The Architecture 段,https://muze.gen.tr/muze-detay/ayasofya,两个来源所指扶壁部位或范围可能不同；不可简单判定矛盾，需分部位测绘。
+hagia-sophia,hagia-sophia-c06,南北山墙、拱窗与阶梯扶壁,数量,南北侧廊双层窗总数 — 未确认,扇,未确认,保留未知,S01;S03,无窗数清单,https://www.archnet.org/sites/1989,模型按 3+6+3 开间×上下两层近似；需立面测绘。
+hagia-sophia,hagia-sophia-c06,南北山墙、拱窗与阶梯扶壁,尺寸,鼓室窗宽/窗台/间距 — 未确认,m,未确认,保留未知,S01;S03,无尺寸,https://www.archnet.org/sites/1989,模型窗数来自文字，窗洞尺寸仍是代码估算。
+hagia-sophia,hagia-sophia-c07,西侧双前厅与入口,数量,2,个（内、外前厅；esonarthex/exonarthex）,已证实,一致,S01;S03;A02,S01 同段；S03 同段；A02 印刷页 34,https://muze.gen.tr/muze-detay/ayasofya,一致。
+hagia-sophia,hagia-sophia-c07,西侧双前厅与入口,数量,每个前厅 9 个十字拱开间,间；'Each narthex comprises nine cross-vaulted bays',已证实,新增,S03,The Architecture of the Hagia Sophia 段,https://www.archnet.org/sites/1989,旧行只写 2 个前厅；此句给出分格。
+hagia-sophia,hagia-sophia-c07,西侧双前厅与入口,尺寸,内前厅比外前厅更高、宽约两倍,"倍数；S03 'taller than, and about twice as wide as'；A02 'twice as wide and twice as high'",已证实,新增,S03;A02,S03 同段；A02 印刷页 34,https://www.archnet.org/sites/1989,两者对高/宽措辞有细微差别。
+hagia-sophia,hagia-sophia-c07,西侧双前厅与入口,数量,现状西外墙：5 门（中央 3＋两端各 1）＋4 窗（两对）,樘/扇；A02 1987 年现状,已证实,补齐,A02,"印刷页 34 'five doors, three in the center and one at either end...Two pairs of windows'",https://digitalarchives.sjc.edu/files/original/9a1bd1f4ebcf822d658d63161cff4eff.pdf,与 2026-12-18 审计一致；这是 1987 年现状口径。
+hagia-sophia,hagia-sophia-c07,西侧双前厅与入口,数量,外前厅→内前厅：5 道等距门,樘,已证实,补齐,A02,"印刷页 34 'five more doors, equally spaced'",https://digitalarchives.sjc.edu/files/original/9a1bd1f4ebcf822d658d63161cff4eff.pdf,旧行未记。
+hagia-sophia,hagia-sophia-c07,西侧双前厅与入口,数量,内前厅→中殿：9 道门（三组三）,樘,已证实,补齐,S03;A02,S03 The Architecture 段；A02 印刷页 34,https://www.archnet.org/sites/1989,一致。
+hagia-sophia,hagia-sophia-c07,西侧双前厅与入口,尺寸,帝王门宽约为侧门 2 倍、高多 1/3；门高 7 m,比例/高度；S01 绝对高仅帝王门,已证实,新增,A02;S01,A02 印刷页 34；S01 DOORS OF HAGIA SOPHIA 段,https://digitalarchives.sjc.edu/files/original/9a1bd1f4ebcf822d658d63161cff4eff.pdf,A02 给比例，S01 给 7 m；侧门绝对宽高仍需实测。
+hagia-sophia,hagia-sophia-c07,西侧双前厅与入口,材料,帝王门：青铜门框、橡木门扇、门扇包铜板,定性,已证实,新增,S01,DOORS OF HAGIA SOPHIA 段,https://muze.gen.tr/muze-detay/ayasofya,门高 7 m 同段。
+hagia-sophia,hagia-sophia-c07,西侧双前厅与入口,排列,内前厅南北各有坡道（cochliae）通向上层画廊,定性,已证实,新增,A01,正文第 2 段,https://www.goarch.org/-/the-church-of-hagia-sophia,模型 c07 的 ramp hulls 可对。
+hagia-sophia,hagia-sophia-c07,西侧双前厅与入口,尺寸,前厅进深、窗台、门净宽与拱券尺寸 — 未确认,m,未确认,保留未知,S01;S03;A02,三源只给比例/门数/高度,https://muze.gen.tr/muze-detay/ayasofya,需实测平面与立面。
+hagia-sophia,hagia-sophia-c08,东端半圆后殿,数量,1,个；东端外凸的 apsidal sanctuary,已证实,一致,S01;S03,S01 同段；S03 The Architecture 段,https://muze.gen.tr/muze-detay/ayasofya,一致。
+hagia-sophia,hagia-sophia-c08,东端半圆后殿,数量,后殿上下两排各 3 窗 — 未确认,扇,未确认,保留未知,S01;S03,无后殿窗数,https://muze.gen.tr/muze-detay/ayasofya,旧审计称照片可数 3+3；本轮未读到文献，需东立面图。
+hagia-sophia,hagia-sophia-c08,东端半圆后殿,尺寸,后殿平面半径/高度 — 未确认,m,未确认,保留未知,S01;S03,无尺寸,https://muze.gen.tr/muze-detay/ayasofya,需测绘。
+hagia-sophia,hagia-sophia-c09,下层40+上层64根柱,数量,104 根（下 40、上 64）,根,已证实,一致,S01,"Architecture/Dimensions 段（'total of 104 columns, 40 in the lower and 64 in the upper gallery'）",https://muze.gen.tr/muze-detay/ayasofya,旧值一致。
+hagia-sophia,hagia-sophia-c09,下层40+上层64根柱,材料,柱与大理石多取自古城（Ephesus、Baalbek 等）；埃及 8 柱承穹顶；白/绿/粉/黄大理石来源,产地/定性,已证实,一致,S01,Architecture/Dimensions 段,https://muze.gen.tr/muze-detay/ayasofya,按原页转述；不据此判定每一根现存柱的产地。
+hagia-sophia,hagia-sophia-c09,下层40+上层64根柱,尺寸,柱高/柱径/柱距 — 未确认,m,未确认,保留未知,S01;S03,无尺寸,https://muze.gen.tr/muze-detay/ayasofya,需柱列测绘。
+hagia-sophia,hagia-sophia-c09,下层40+上层64根柱,排列,柱列在侧廊与上层画廊，以柱列拱/楼板分层；中殿与侧廊由柱廊分隔,定性,已证实,一致,S03;A01,S03 The Architecture 段；A01 'arcades of the aisles and galleries',https://www.archnet.org/sites/1989,一致。
+hagia-sophia,hagia-sophia-c10,四座奥斯曼宣礼塔,数量,4 座；位于四角,座,已证实,一致,S01;S03,S01 'The four minarets of Hagia Sophia'；S03 'four minarets at its corners',https://muze.gen.tr/muze-detay/ayasofya,一致。
+hagia-sophia,hagia-sophia-c10,四座奥斯曼宣礼塔,尺寸,西南、西北两座相同塔高 60 m,m；官方 'the 60-meter-high minarets'，紧接 SW/NW 相同的描述,已证实,补齐,S01,MINARETS 段,https://muze.gen.tr/muze-detay/ayasofya,是否同时涵盖全部四塔原句有歧义；只按 SW/NW 同组采信；旧行说各塔高度待测。
+hagia-sophia,hagia-sophia-c10,四座奥斯曼宣礼塔,尺寸,东北石塔、东南砖塔绝对高度 — 未确认,m,未确认,保留未知,S01,MINARETS 段只给 60 m 一组,https://muze.gen.tr/muze-detay/ayasofya,模型 62.6/57.9 m 无来源；需实测。
+hagia-sophia,hagia-sophia-c10,四座奥斯曼宣礼塔,材料,东北塔锥顶（külah）为木构；顶饰（alem）为铜，修复后重涂层原位安装,定性；2026-04-28 公告,已证实,修正,S08,正文,https://www.vgm.gov.tr/news/northeast-minaret-of-the-hagia-sophia-grand-mosque-completed,旧行 '金饰'；至少东北塔官方明确铜质，不是纯金。
+hagia-sophia,hagia-sophia-c10,四座奥斯曼宣礼塔,数量,每塔一圈阳台 — 未确认,圈/座,未确认,保留未知,S07,图版：西北视角主塔清晰见一圈阳台，其他塔被遮挡,https://commons.wikimedia.org/wiki/File:Agia_Sofia_seen_from_Northwest_51.jpg,旧审计称四塔各一；本轮只能证至少一座。
+hagia-sophia,hagia-sophia-c10,四座奥斯曼宣礼塔,范围,东南砖塔断代 Mehmed II–Bayezid II；Bab-ı Hümayun 侧塔或由 Sinan 在 Selim II 时期建；SW/NW 两塔由 Sinan 在 Murad III 时期建,年代/归属；官方用 'dated to'/'may have been built'/'were built by',已证实,一致,S01;S03,S01 MINARETS 段；S03 同段,https://muze.gen.tr/muze-detay/ayasofya,S03 称南角砖塔属 Mehmed II、北侧石塔 Sinan、余二塔 Murad III；可并读。
+hagia-sophia,hagia-sophia-c10,四座奥斯曼宣礼塔,材料,东南塔为砖砌（brick minaret）,定性,已证实,补齐,S01,MINARETS 段,https://muze.gen.tr/muze-detay/ayasofya,其余塔材料官方未逐座写；模型东南砖其余石属推测。
+hagia-sophia,hagia-sophia-c11,赭粉灰泥外墙与铅皮屋面,材料,现状外墙为赭粉色抹灰、局部露砖石；主穹顶铅皮,定性；S07 照片 + S06 公告,估算,一致,S07;S06,S07 图版；S06 正文第 2 段,https://commons.wikimedia.org/wiki/File:Agia_Sofia_seen_from_Northwest_51.jpg,仅照片观察，无材质检测；抹灰年代与厚度未知。
+hagia-sophia,hagia-sophia-c11,赭粉灰泥外墙与铅皮屋面,范围,2023 年启动第二阶段修复；主穹顶外铅层更换、临时钢构保护罩棚（2025-11-24 公告）,年代/事件,已证实,新增,S06,正文第 2 段,https://www.vgm.gov.tr/news/ongoing-works-at-the-hagia-sophia-grand-mosque-continue,罩棚、脚手架不属永久建筑形制。

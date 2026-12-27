@@ -433,3 +433,81 @@ test('南塔独有 300×155 英尺椭圆形混凝土防撞圈（高 15 英尺）
     model.dispose();
   }
 });
+
+test('塔顶主缆中心线维持切线交点 746 英尺，鞍座铸件底面距墩顶 690 英尺 4 英寸', () => {
+  const model = buildArchitectureModel('golden-gate-bridge');
+  try {
+    assert.ok(Math.abs(bridgeCableElevation(0) - 276) < .01, 'mid-span cable elevation stays 276 ft');
+    assert.ok(Math.abs(bridgeCableElevation(BRIDGE_TOWER_STATION) - 743.137) < .05,
+      'the rounded saddle keeps the cable center below the 746 ft tangent intersection');
+    const left = BRIDGE_TOWER_STATION - 12;
+    const right = BRIDGE_TOWER_STATION + 12;
+    const slopeLeft = (bridgeCableElevation(left) - bridgeCableElevation(left - 12)) / 12;
+    const slopeRight = (bridgeCableElevation(right + 12) - bridgeCableElevation(right)) / 12;
+    assert.ok(Math.abs(bridgeCableElevation(left) + slopeLeft * 12 - 746) < .2,
+      'the left span cable tangent meets the tower axis at 746 ft');
+    assert.ok(Math.abs(bridgeCableElevation(right) - slopeRight * 12 - 746) < .2,
+      'the right span cable tangent meets the tower axis at 746 ft');
+
+    const saddles = meshesOf(model, (name) => name.startsWith('cast-steel-saddle-'));
+    assert.equal(saddles.length, 4, 'two saddles per tower');
+    for (const side of [-1, 1]) {
+      const pier = meshOf(model, side < 0 ? 'south-pier' : 'north-pier');
+      const pierTop = new THREE.Box3().setFromObject(pier).max.y;
+      const saddleBottoms = saddles
+        .filter((saddle) => Math.sign(new THREE.Box3().setFromObject(saddle)
+          .getCenter(new THREE.Vector3()).x) === side)
+        .map((saddle) => new THREE.Box3().setFromObject(saddle).min.y);
+      assert.equal(saddleBottoms.length, 2);
+      assert.ok(Math.abs(ft(Math.min(...saddleBottoms) - pierTop) - (690 + 4 / 12)) < .05,
+        'the saddle casting base is 690 ft 4 in above the pier top');
+    }
+  } finally {
+    model.dispose();
+  }
+});
+
+test('加劲桁架横梁按 25 英尺节间逐点布置，膝撑每站成对', () => {
+  const model = buildArchitectureModel('golden-gate-bridge');
+  try {
+    for (const [span, expected] of [[0, 45], [1, 168], [2, 45]] as const) {
+      const boxes = boxesIn(meshOf(model, `span-${span}:floorbeams-and-knee-braces`));
+      const webs = boxes.filter((box) => box.d > 85 && box.w < 1 && box.h > 7 && box.h < 10);
+      assert.equal(webs.length, expected, `${span}: a floorbeam at every 25 ft panel point`);
+      const stations = [...new Set(webs.map((box) => Math.round(box.cx * 100) / 100))]
+        .sort((a, b) => a - b);
+      assert.equal(stations.length, expected);
+      for (let i = 1; i < stations.length; i++) {
+        assert.ok(Math.abs(stations[i] - stations[i - 1] - 25) < .05, 'floorbeam centre spacing is 25 ft');
+      }
+      const knees = boxes.filter((box) => box.w > 1 && box.w < 2 && box.h > 10 && box.h < 25
+        && box.d > 10 && box.d < 25);
+      assert.equal(knees.length, expected * 2, 'two knee braces at every floorbeam');
+    }
+  } finally {
+    model.dispose();
+  }
+});
+
+test('上弦平面有横向平联，膝撑随每道 25 英尺横梁成对设置', () => {
+  const model = buildArchitectureModel('golden-gate-bridge');
+  try {
+    const upper = meshesOf(model, (name) => name.endsWith(':upper-lateral-bracing'));
+    assert.equal(upper.length, 3, 'one top-chord lateral mesh per suspended span');
+    for (const [span, expected] of [[0, 45], [1, 168], [2, 45]] as const) {
+      const bars = boxesIn(meshOf(model, `span-${span}:upper-lateral-bracing`));
+      assert.ok(bars.length > 0);
+      for (const bar of bars) {
+        assert.ok(bar.d > 80 && bar.d < 95, 'lateral diagonals cross the 90 ft truss width');
+        assert.ok(Math.abs(bar.cy - (bridgeDeckElevation(bar.cx) - 2)) < 1.5,
+          'lateral bracing stays in the top-chord plane, about 2 ft below the deck');
+      }
+      const floors = boxesIn(meshOf(model, `span-${span}:floorbeams-and-knee-braces`));
+      const knees = floors.filter((box) => box.w > 1 && box.w < 2 && box.h > 10 && box.h < 25
+        && box.d > 10 && box.d < 25);
+      assert.equal(knees.length, expected * 2, 'knee braces are present at every 25 ft floorbeam');
+    }
+  } finally {
+    model.dispose();
+  }
+});

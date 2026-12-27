@@ -171,7 +171,7 @@ test('基座每行鳍片之间有 8 英寸（0.20 m）水平不锈钢条，共 1
   });
 });
 
-test('四面都有 60 ft（18.3 m）高的玻璃入口，入口玻璃为绿/水绿/紫二向色竖条', () => {
+test('四面都有 60 ft（18.3 m）高的玻璃入口，入口玻璃带为随视角变化的二向色薄膜', () => {
   withModel((model) => {
     const portal = part(model, 'c02-lobby-entrance-portals');
     assert.equal(portal.userData.portalSideCount, 4);
@@ -182,15 +182,30 @@ test('四面都有 60 ft（18.3 m）高的玻璃入口，入口玻璃为绿/水�
     assert.ok(pv.some((p) => p.z > 0.55) && pv.some((p) => p.z < -0.55), '应同时有南北两面入口');
     assert.ok(pv.some((p) => p.x > 0.55) && pv.some((p) => p.x < -0.55), '应同时有东西两面入口');
 
-    const green = material(part(model, 'c02-dichroic-lobby-glass-green'));
-    const aqua = material(part(model, 'c02-dichroic-lobby-glass-aqua'));
-    const violet = material(part(model, 'c02-dichroic-lobby-glass-violet'));
-    assert.ok(green.color.g > green.color.r && green.color.g > green.color.b, '绿色二向色玻璃应以绿通道为主');
-    assert.ok(violet.color.b > violet.color.r && violet.color.b > violet.color.g, '紫色二向色玻璃应以蓝紫通道为主');
-    assert.notEqual(green.color.getHex(), aqua.color.getHex());
-    assert.notEqual(green.color.getHex(), violet.color.getHex());
-    for (const c of [green, aqua, violet]) assert.ok(c.roughness < 0.25, '二向色玻璃应为低粗糙度玻璃');
-    assert.ok(triangles(part(model, 'c02-dichroic-lobby-glass-green')) > 0);
+    const band = part(model, 'c02-dichroic-lobby-glass');
+    const film = band.material as THREE.MeshPhysicalMaterial;
+    assert.ok(film instanceof THREE.MeshPhysicalMaterial, '入口二向色玻璃带应为 MeshPhysicalMaterial 薄膜材质');
+    // r02 WebGL probe (c4-deep450) values: deep base, no white clearcoat, stronger IOR and a
+    // thinner film tune the visible casts; they are not new historical evidence. Roughness 0.04
+    // is the runtime-swept value (0.03 and 0.04 read the same) and satisfies the shared 0.04 floor.
+    assert.ok(Math.abs(film.iridescence - 1.0) < 1e-6, `二向色薄膜 iridescence 应为 1.0，实测 ${film.iridescence}`);
+    assert.ok(Math.abs(film.iridescenceIOR - 1.8) < 1e-6, `薄膜 IOR 应为 1.8，实测 ${film.iridescenceIOR}`);
+    assert.equal(film.iridescenceThicknessMinimum, 100, '薄膜厚度下限应为 100 nm');
+    assert.equal(film.iridescenceThicknessMaximum, 450, '薄膜厚度上限应为 450 nm');
+    assert.equal(film.clearcoat, 0, '二向色薄膜不得再有白色清漆（clearcoat 必须为 0）');
+    assert.ok(Math.abs(film.roughness - 0.04) < 1e-6, `薄膜 roughness 应为 0.04，实测 ${film.roughness}`);
+    assert.equal(film.metalness, 0, '二向色薄膜 metalness 应为 0');
+    assert.ok(Math.abs(film.ior - 1.5) < 1e-6, `物理玻璃基础 ior 应为 1.5，实测 ${film.ior}`);
+    assert.equal(film.color.getHex(), 0x4d5c70, `薄膜基色应为深蓝灰 #4d5c70，实测 #${film.color.getHexString()}`);
+    assert.equal(film.userData.pbrSurface, 'architecturalGlass', '二向色薄膜应保留共享 PBR 管线 surface 标记');
+    for (const gone of ['green', 'aqua', 'violet']) {
+      assert.equal(model.root.getObjectByName(PREFIX + `c02-dichroic-lobby-glass-${gone}`), undefined, `旧固定色网格 ${gone} 应已移除`);
+    }
+    const pb = bounds(portal);
+    const bb = bounds(band);
+    assert.ok(bb.min.y > pb.min.y - 1e-4 && bb.max.y < pb.max.y + 1e-4, '二向色玻璃带应落在 60 ft 入口范围内');
+    assert.ok(bb.min.x < -0.55 && bb.max.x > 0.55 && bb.min.z < -0.55 && bb.max.z > 0.55, '二向色玻璃带应覆盖四面入口');
+    assert.equal(triangles(band), 48, '四面连续玻璃带各由一个 box（12 三角面）组成');
   });
 });
 
@@ -295,18 +310,37 @@ test('两道机械百叶层分列观景层上下：345–373 m 与 386.6–415.1
   });
 });
 
-test('机械层是竖向通风槽：每个三角面每道带 20 条窄玻璃板，中间留 42% 空槽', () => {
+test('机械层通风槽：短玻璃板与空槽的几何比例约 0.76（估算），不再是 0.58', () => {
   withModel((model) => {
     const slots = part(model, 'c05-mechanical-vent-slot-glazing');
     assert.equal(slots.userData.slotBandCount, 2);
     assert.equal(slots.userData.slotCountPerTriangleBand, 20);
-    assert.ok(slots.userData.slotWidthRatio > 0.5 && slots.userData.slotWidthRatio < 0.7);
+    assert.ok(Math.abs(slots.userData.slotWidthRatio - 0.76) < 1e-6, 'slotWidthRatio 应为估算中值 0.76');
     assert.equal(triangles(slots), 2 * 2 * 4 * 20 * 2, '两个机械带 × 8 个三角面 × 20 条窄板');
     const b = bounds(slots);
     assert.ok(b.min.y > 345 * UNIT && b.max.y < 415.14 * UNIT + 0.001);
     assert.ok(material(slots).roughness < 0.3, '通风槽之间的帘墙条应为玻璃');
-    const mech = bounds(part(model, 'c05-upper-mechanical-louver-band'));
+    const mechMesh = part(model, 'c05-upper-mechanical-louver-band');
+    const mech = bounds(mechMesh);
     assert.ok(b.min.y >= mech.min.y && b.max.y <= mech.max.y, '窄板不能越出机械带');
+    // Real-geometry check: horizontal slice at mid upper band, count first hits on the short
+    // glass strips vs the dark louver band. 0.94 = the 0.03..0.97 u band span; the per-pitch
+    // ratio is glass/(glass+dark)/0.94.
+    const yMid = ((386.6 + 415.14) / 2) * UNIT;
+    let glass = 0;
+    let dark = 0;
+    const samples = 4001;
+    for (let i = 0; i < samples; i++) {
+      const x = -0.3 + (0.6 * i) / (samples - 1);
+      const ray = new THREE.Raycaster(new THREE.Vector3(x, yMid, 2), new THREE.Vector3(0, 0, -1));
+      const hits = ray.intersectObjects([slots, mechMesh], false);
+      if (!hits.length) continue;
+      if (hits[0].object === slots) glass++;
+      else if (hits[0].object === mechMesh) dark++;
+    }
+    assert.ok(glass + dark > 1000, `射线应命中机械带（实测 glass=${glass}, dark=${dark}）`);
+    const ratio = glass / (glass + dark) / 0.94;
+    assert.ok(Math.abs(ratio - 0.76) <= 0.04, `实测每格玻璃/节距 ${ratio.toFixed(3)} 应在 0.72–0.80`);
   });
 });
 
@@ -416,7 +450,7 @@ test('桅杆基座是 8 腿 6 层带斜撑的格构钢架，上接约 27% 高度
   });
 });
 
-test('4 根凯夫拉主缆（8 股）从桅杆鸦巢斜拉到三层通信环', () => {
+test('4 根芳纶拉索（8 股）从桅杆鸦巢斜拉到三层通信环', () => {
   withModel((model) => {
     const stays = part(model, 'c07-aramid-guy-cables');
     assert.equal(stays.userData.primaryCableCount, 4);
@@ -427,6 +461,10 @@ test('4 根凯夫拉主缆（8 股）从桅杆鸦巢斜拉到三层通信环', (
     assert.ok(b.max.y > 8.0 && b.max.y < 8.2, '缆线上端应挂在约 8.11 u 的鸦巢平台');
     assert.ok(b.min.y > 7.60 && b.min.y < 7.70, '缆线下端应落到三层通信环顶面');
     assert.ok(b.max.x - b.min.x > 0.4, '缆线应向外张开并连到通信环');
-    assert.ok(material(stays).metalness > 0.6);
+    const rope = material(stays);
+    const spire = part(model, 'c07-124m-broadcast-spire-1776ft');
+    assert.ok(rope.metalness < 0.15, `芳纶拉索应为非金属，实测 metalness=${rope.metalness}`);
+    assert.ok(rope.roughness > 0.5, `芳纶拉索应为哑光，实测 roughness=${rope.roughness}`);
+    assert.ok(rope !== material(spire), '芳纶拉索不应与桅杆共用拉丝钢材质');
   });
 });

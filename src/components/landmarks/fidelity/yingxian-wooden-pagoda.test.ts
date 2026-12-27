@@ -74,17 +74,20 @@ function plaquesOf(model: Built): PlaqueRecord[] {
   return list;
 }
 
-test('通高 67.31 m，底层副阶檐柱环径 30.27 m，各层外檐柱均 24 根', () => {
+test('通高 67.31 m，底层总面阔 30.27 m（对边），各层外檐柱均 24 根', () => {
   withPagoda((model) => {
     const full = sizeOf(model.root);
     assert.ok(Math.abs(full.y - 6.731) < 0.015, `通高应为 6.731 u（67.31 m），实际 ${full.y.toFixed(3)}`);
     const cols = named(model, 'c04-timber-colonnade-pillars');
-    const diameters = cols.userData.outerRingDiameterByStoreyM as number[];
-    assert.ok(Math.abs(diameters[0] - 30.27) < 0.01, `首层副阶檐柱环径应为 30.27 m，实际 ${diameters[0]}`);
+    const spans = cols.userData.outerRingAcrossFlatsMByStorey as number[];
+    assert.ok(Math.abs(spans[0] - 30.27) < 0.02, `首层副阶柱圈对边总宽应为 30.27 m，实际 ${spans[0]}`);
     assert.deepEqual(cols.userData.columnCountsByStorey, [24, 24, 24, 24, 24], '每层外槽 24 根柱子');
-    // 八角柱网：首层外圈柱的顶点半径应该是 30.27 m / 2
+    const groundRings = cols.userData.groundColumnRings as Array<{ role: string; acrossFlatsM: number; vertexRadius: number }>;
+    assert.ok(Math.abs(groundRings[1].acrossFlatsM - 23.36) < 0.02, '首层通面阔（不含副阶）23.36 m 落外槽柱圈');
+    // 八角柱网：顶点半径 R 换算对边总宽 W=2R cos(π/8)；不再是 30.27 当外接直径
     const radii = cols.userData.outerRingRadiiByStorey as number[];
-    assert.ok(Math.abs(radii[0] * 2 - 3.027) < 0.0005);
+    assert.ok(Math.abs(radii[0] - 1.6382) < 0.001);
+    assert.ok(Math.abs(radii[0] * 2 * Math.cos(Math.PI / 8) * 10 - 30.27) < 0.02);
   });
 });
 
@@ -210,14 +213,15 @@ test('按梁思成实测的月台不对称：下层四面出月台，上层仅�
   });
 });
 
-test('台基转角有辽代角石与凸雕石狮（本模型在方台四角建出）', () => {
+test('台基上下两层每转角均有角石与石狮：下层 4 + 上层 8 = 12 套', () => {
   withPagoda((model) => {
     const lions = named(model, 'c11-plinth-corner-stones-and-lions');
-    const meta = lions.userData.cornerLions as { cornerStoneCount: number; stoneLionCount: number };
-    assert.equal(meta.cornerStoneCount, 4);
-    assert.equal(meta.stoneLionCount, 4);
+    const meta = lions.userData.cornerLions as { cornerStoneCount: number; stoneLionCount: number; upperCornerAzimuthDeg?: number[] };
+    assert.equal(meta.cornerStoneCount, 12, '下层4角 + 上层八角8角，每角一套角石');
+    assert.equal(meta.stoneLionCount, 12, '下层4 + 上层8 = 12 套石狮');
+    assert.equal(meta.upperCornerAzimuthDeg?.length, 8, '上层八角顶点的 8 个方位');
     const box = boxOf(lions);
-    assert.ok(box.max.y < 0.6 && box.max.y > 0.4, '石狮应在台基转角上方可见');
+    assert.ok(box.max.y < 0.8 && box.max.y > 0.65, '上层角石与石狮应高出上层台面（y .44 u）');
     const pos = positions(lions);
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
@@ -228,10 +232,22 @@ test('台基转角有辽代角石与凸雕石狮（本模型在方台四角建�
         assert.ok(count > 0, `角石与石狮应在 (${sx}, ${sz}) 转角上`);
       }
     }
+    // 上层八角每个顶点方向都有 y>.44 u 的角石/石狮顶点（不是只在数据里加数）。
+    for (let k = 0; k < 8; k++) {
+      const a = Math.PI / 8 + (k / 8) * Math.PI * 2;
+      let count = 0;
+      for (let i = 0; i < pos.count; i++) {
+        if (pos.getY(i) <= 0.44) continue;
+        const along = pos.getX(i) * Math.cos(a) + pos.getZ(i) * Math.sin(a);
+        const across = -pos.getX(i) * Math.sin(a) + pos.getZ(i) * Math.cos(a);
+        if (along > 1.7 && Math.abs(across) < 0.2) count++;
+      }
+      assert.ok(count > 0, `上层八角 ${((a * 180) / Math.PI).toFixed(1)}° 顶点应有角石/石狮`);
+    }
   });
 });
 
-test('二层西南侧外槽北平柱向东北倾斜：斜率对应实测 576.4 mm 柱头偏移 / 2805 mm 柱高', () => {
+test('二层西南倾斜柱按实测：柱高 2.805 m、底径 0.600 m、柱头东北偏 0.5764 m', () => {
   withPagoda((model) => {
     const lean = named(model, 'c10-leaning-second-storey-southwest-column');
     const pos = positions(lean);
@@ -273,12 +289,16 @@ test('二层西南侧外槽北平柱向东北倾斜：斜率对应实测 576.4 m
       storey: number;
       direction: string;
       modelledHeightWorld: number;
+      modelledHeadOffsetWorld: number;
+      modelledBaseDiameterM: number;
     };
     assert.equal(meta.storey, 2);
     assert.equal(meta.direction, 'northeast');
     assert.equal(meta.measuredHeightM, 2.805);
     assert.equal(meta.measuredHeadOffsetM, 0.5764);
-    assert.ok(Math.abs(meta.modelledHeightWorld - 0.62) < 0.01);
+    assert.ok(Math.abs(meta.modelledHeightWorld - 0.2805) < 0.002, '倾斜柱本体高按实测量 2.805 m，不再随示意层高 6.2 m');
+    assert.ok(Math.abs(meta.modelledHeadOffsetWorld - 0.05764) < 0.0005, '柱头水平偏移按实测 576.4 mm');
+    assert.ok(Math.abs(meta.modelledBaseDiameterM - 0.600) < 0.001, '柱底径 600 mm');
     // 既有整体自西南向东北的偏移仍然保留：顶层中心应已偏向东北
     const spire = named(model, 'c09-iron-tasha-spire-and-chains');
     const spireCenter = boxOf(spire).getCenter(new THREE.Vector3());
@@ -373,7 +393,7 @@ test('南面九块匾额：二层天宫高耸与平座正直、一层天柱地�
   });
 });
 
-test('二至五层每面三间格子门：四个正面四扇、四个斜面两扇夹心柱，共 96 间', () => {
+test('二至五层原状：仅四正面当心间 16 间格子门，其余 80 间为篱笆抹灰墙', () => {
   withPagoda((model) => {
     const lattice = named(model, 'c06-lattice-door-muntins');
     const layout = lattice.userData.doorLayout as {
@@ -381,6 +401,7 @@ test('二至五层每面三间格子门：四个正面四扇、四个斜面两�
       baysPerFace: number;
       facesPerStorey: number;
       baysBuilt: number;
+      wallBaysBuilt: number;
       cardinalLeafCount: number;
       diagonalLeafCount: number;
       diagonalCenterPost: boolean;
@@ -392,14 +413,18 @@ test('二至五层每面三间格子门：四个正面四扇、四个斜面两�
     assert.deepEqual(layout.upperStoreys, [2, 3, 4, 5]);
     assert.equal(layout.baysPerFace, 3);
     assert.equal(layout.facesPerStorey, 8);
-    assert.equal(layout.baysBuilt, 4 * 8 * 3, '二至五层 × 8 面 × 3 间 = 96 间');
+    assert.equal(layout.baysBuilt, 16, '二至五层 × 4 个正面当心间 = 16 间格子门');
+    assert.equal(layout.wallBaysBuilt, 80, '二至五层 × 20 间 = 80 间篱笆抹灰墙');
     assert.equal(layout.cardinalLeafCount, 4, '四个正面每间四扇格子门');
-    assert.equal(layout.diagonalLeafCount, 2, '四个斜面每间两扇格子门');
-    assert.equal(layout.diagonalCenterPost, true, '斜面两扇之间立心柱');
+    assert.equal(layout.diagonalLeafCount, 0, '四个斜面原状不做格扇');
+    assert.equal(layout.diagonalCenterPost, false, '斜面不再立格扇心柱');
     assert.equal(layout.cardinalFaces, 4);
     assert.equal(layout.diagonalFaces, 4);
     assert.equal(layout.cardinalLeafTotal, 64);
-    assert.equal(layout.diagonalLeafTotal, 32);
+    assert.equal(layout.diagonalLeafTotal, 0);
+    assert.equal(positions(lattice).count, 16 * 10 * 24, '实际几何只保留 16 个当心间格扇间（每间 10 个框/梃盒）');
+    const openings = named(model, 'c04-sanctuary-door-openings').userData.openings as { upperBaysPerStorey: number };
+    assert.equal(openings.upperBaysPerStorey, 4, '每层只留四个正面当心间门窗');
     // 格扇从此前埋进墙里的状态改为真正做在墙面外：最底层格扇在二层以上
     const latticeBox = boxOf(lattice);
     assert.ok(latticeBox.min.y > 1.6, '首层不应出现上层格扇');
@@ -475,7 +500,7 @@ test('首层副阶下檐为全塔最宽一檐（六重檐），上檐收窄于�
   });
 });
 
-test('铁刹高约 11.81 m：七重相轮、八瓣莲座与宝盖、仰月、圆光、宝珠', () => {
+test('铁塔刹相轮五重，层层向上渐小', () => {
   withPagoda((model) => {
     const spire = named(model, 'c09-iron-tasha-spire-and-chains');
     const meta = spire.userData.spire as {
@@ -487,8 +512,8 @@ test('铁刹高约 11.81 m：七重相轮、八瓣莲座与宝盖、仰月、圆
       hasYuanguang: boolean;
       hasBaozhu: boolean;
     };
-    assert.equal(meta.xianglunCount, 7);
-    assert.equal(meta.lotusPetals, 8);
+    assert.equal(meta.xianglunCount, 5);
+    assert.equal(meta.lotusPetals, 18);
     assert.equal(meta.hasBaogai, true);
     assert.equal(meta.hasYangyue, true);
     assert.equal(meta.hasYuanguang, true);
@@ -501,27 +526,22 @@ test('铁刹高约 11.81 m：七重相轮、八瓣莲座与宝盖、仰月、圆
   });
 });
 
-test('八条铁链自塔刹斜拉至顶层八角翼角：八个锚点绕塔心均布 45°', () => {
+test('八条铁链 1933 已不拉接：垂挂刹旁，不连顶层八翼角', () => {
   withPagoda((model) => {
     const chain = named(model, 'c09-eight-iron-tension-chains');
-    const meta = chain.userData.chains as { count: number; anchors: number[][] };
+    const meta = chain.userData.chains as { count: number; dangling: boolean; roofCornerAnchors: number };
     assert.equal(meta.count, 8);
-    assert.equal(meta.anchors.length, 8);
-    const centre = meta.anchors.reduce(
-      (acc, a) => [acc[0] + a[0] / 8, acc[1] + a[1] / 8, acc[2] + a[2] / 8] as number[],
-      [0, 0, 0],
-    );
-    const angles = meta.anchors
-      .map((a) => (Math.atan2(a[2] - centre[2], a[0] - centre[0]) * 180) / Math.PI)
-      .map((a) => (a + 360) % 360)
-      .sort((a, b) => a - b);
-    for (let i = 0; i < angles.length; i++) {
-      const next = angles[(i + 1) % angles.length] + (i === angles.length - 1 ? 360 : 0);
-      assert.ok(Math.abs(next - angles[i] - 45) < 1.5, `铁链锚点应相差 45°，实际 ${angles[i].toFixed(1)} → ${next.toFixed(1)}`);
-    }
+    assert.equal(meta.dangling, true, '1933 所见铁链已经不拉接，只垂挂刹旁');
+    assert.equal(meta.roofCornerAnchors, 0, '不再锚到顶层八个翼角');
     const box = boxOf(chain);
-    assert.ok(box.min.y < 5.1 && box.max.y > 6.2, '铁链应从塔刹上部斜拉到顶层檐角');
-    assert.ok(box.getSize(new THREE.Vector3()).x > 2.2 && box.getSize(new THREE.Vector3()).z > 2.2);
+    assert.ok(box.min.y > 5.5, '链下端仍垂在刹旁（约 5.73 u），不再落到翼角 5.04 u');
+    assert.ok(box.max.y < 6.5, '链上端仍系在刹身上部（约 6.40 u）');
+    const size = box.getSize(new THREE.Vector3());
+    assert.ok(size.x < 0.6 && size.z < 0.6, `垂链应收在刹旁，不再横跨 2.44 u 到翼角（实际 ${size.x.toFixed(2)}×${size.z.toFixed(2)}）`);
+    const pos = positions(chain);
+    let maxR = 0;
+    for (let i = 0; i < pos.count; i++) maxR = Math.max(maxR, Math.hypot(pos.getX(i), pos.getZ(i)));
+    assert.ok(maxR < 0.25, `链几何应在刹轴半径 0.25 u 内，不与半径约 1.36 u 的翼角相接（实际 ${maxR.toFixed(3)}）`);
   });
 });
 
@@ -549,21 +569,27 @@ test('二至五层平座围栏四圈：每侧三根斗子蜀柱、素面华版�
   });
 });
 
-test('五层檐下密排斗拱：每侧 6 簇补间铺作、每簇 3 层出跳并带斜昂，记 54 种', () => {
+test('下昂只在第一、二层檐：副阶与三至五层檐不施下昂，铺作数 6/5/4', () => {
   withPagoda((model) => {
     const dg = named(model, 'c05-dougong-bracket-tiers');
     const meta = dg.userData.dougong as {
       storeys: number;
       clustersPerSide: number;
-      tiersPerCluster: number;
-      slantedXiaAngPerCluster: number;
+      tiersByStorey: number[];
+      slantedXiaAngStoreys: number[];
+      slantedClusterCount: number;
+      verandaTierCount: number;
+      verandaHasXiaAng: boolean;
       documentedKinds: number;
       eaveClusterCount: number;
     };
     assert.equal(meta.storeys, 5);
     assert.equal(meta.clustersPerSide, 6);
-    assert.equal(meta.tiersPerCluster, 3);
-    assert.equal(meta.slantedXiaAngPerCluster, 1);
+    assert.deepEqual(meta.tiersByStorey, [7, 7, 6, 5, 4], '三至五层铺作数 6/5/4；1/2 层双抄双下昂按宋式七铺作');
+    assert.deepEqual(meta.slantedXiaAngStoreys, [1, 2], '下昂只在第一、二层檐');
+    assert.equal(meta.slantedClusterCount, 96, '2 层檐 × 8 面 × 6 簇');
+    assert.equal(meta.verandaTierCount, 5, '副阶五铺作');
+    assert.equal(meta.verandaHasXiaAng, false, '副阶偷心双抄卷头无下昂');
     assert.equal(meta.documentedKinds, 54, '全塔 54 种斗拱');
     assert.equal(meta.eaveClusterCount, 8 * 6 * 5);
     const box = boxOf(dg);
@@ -573,7 +599,7 @@ test('五层檐下密排斗拱：每侧 6 簇补间铺作、每簇 3 层出跳�
   });
 });
 
-test('材质与瓦垄：青灰瓦顶、朱褐木构、灰褐石台基；每面 17 垄瓦、六檐共 816 垄', () => {
+test('筒瓦垄中到中约 30 cm：按各檐边长求每面垄数，不再固定 17 根', () => {
   withPagoda((model) => {
     const tile = named(model, 'c07-six-tier-grey-tile-eaves').material as THREE.MeshStandardMaterial;
     const tileHsl = { h: 0, s: 0, l: 0 };
@@ -593,10 +619,369 @@ test('材质与瓦垄：青灰瓦顶、朱褐木构、灰褐石台基；每面 1
     assert.ok(stoneHsl.s < 0.25 && stone.roughness > 0.7, '台基应为粗糙低饱和灰褐石材');
 
     const ribs = named(model, 'c07-curved-tile-ribs');
-    const ribMeta = ribs.userData.tileRibs as { ribsPerSide: number; roofTiers: number; totalRibs: number };
-    assert.equal(ribMeta.ribsPerSide, 17);
+    const ribMeta = ribs.userData.tileRibs as {
+      intervalsByTier: number[];
+      innerRibsByTier: number[];
+      roofTiers: number;
+      totalRibs: number;
+      targetSpacingM: number;
+    };
+    assert.deepEqual(ribMeta.intervalsByTier, [45, 43, 42, 39, 35, 32]);
+    assert.deepEqual(ribMeta.innerRibsByTier, [44, 42, 41, 38, 34, 31]);
     assert.equal(ribMeta.roofTiers, 6);
-    assert.equal(ribMeta.totalRibs, 17 * 8 * 6);
+    assert.equal(ribMeta.totalRibs, 1840);
+    assert.equal(ribMeta.targetSpacingM, 0.30);
     assert.ok(positions(ribs).count > 50000, '瓦垄应以真实曲面管件存在');
+  });
+});
+
+test('底层总面阔 30.27 m、首层通面阔 23.36 m：副阶与外槽柱圈按对边总宽换算', () => {
+  withPagoda((model) => {
+    const cols = named(model, 'c04-timber-colonnade-pillars');
+    const rings = cols.userData.groundColumnRings as Array<{
+      role: string;
+      count: number;
+      vertexRadius: number;
+      acrossFlatsM: number;
+    }>;
+    assert.equal(rings.length, 2);
+    assert.equal(rings[0].role, 'veranda-outer');
+    assert.equal(rings[1].role, 'outer-ring');
+    assert.equal(rings[0].count, 24);
+    assert.equal(rings[1].count, 24);
+    const k = Math.cos(Math.PI / 8);
+    assert.ok(Math.abs(rings[0].vertexRadius * 2 * k * 10 - 30.27) < 0.02, '副阶外圈顶点半径换算对边总宽 30.27 m');
+    assert.ok(Math.abs(rings[1].vertexRadius * 2 * k * 10 - 23.36) < 0.02, '外槽圈换算首层通面阔 23.36 m');
+    assert.ok(Math.abs(rings[0].vertexRadius - 1.63820) < 0.001);
+    assert.ok(Math.abs(rings[1].vertexRadius - 1.26423) < 0.001);
+    const spans = cols.userData.outerRingAcrossFlatsMByStorey as number[];
+    assert.ok(Math.abs(spans[0] - 30.27) < 0.02);
+    assert.ok(Math.abs(rings[0].acrossFlatsM - 30.27) < 0.02);
+    assert.ok(Math.abs(rings[1].acrossFlatsM - 23.36) < 0.02);
+  });
+});
+
+test('上层八角台基对边总宽 35.47 m → 顶点半径 1.9193 u、边长 14.69 m', () => {
+  withPagoda((model) => {
+    const plinth = named(model, 'c01-two-tier-stone-plinth');
+    const pos = positions(plinth);
+    let maxR = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      if (y <= 0.20 || y >= 0.46) continue;
+      const r = Math.hypot(pos.getX(i), pos.getZ(i));
+      if (r < 2.3) maxR = Math.max(maxR, r); // 排除下层方台/月台的顶点，只留上层八角
+    }
+    assert.ok(Math.abs(maxR - 1.91962) < 0.005, `上层八角最宽层顶点半径应为 1.91962 u，实为 ${maxR.toFixed(4)}`);
+    assert.ok(Math.abs(maxR * 2 * Math.cos(Math.PI / 8) * 10 - 35.47) < 0.1, '对边总宽 35.47 m');
+    assert.ok(Math.abs(maxR * 2 * Math.sin(Math.PI / 8) * 10 - 14.692) < 0.05, '边长 14.69 m');
+    const meta = plinth.userData.plinth as { upperOctagonWidthBasis?: string; upperVertexRadiusM?: number };
+    assert.equal(meta.upperOctagonWidthBasis, 'across-flats');
+    assert.ok(Math.abs((meta.upperVertexRadiusM ?? 0) - 19.196) < 0.01);
+  });
+});
+
+test('上层南月台阔 9.37 m、深 6.67 m，内缘接上层八角台基南面', () => {
+  withPagoda((model) => {
+    const stairs = named(model, 'c02-two-tier-moon-platforms-and-stairs');
+    const pos = positions(stairs);
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      if (Math.abs(pos.getY(i) - 0.44) > 0.0008 || pos.getZ(i) < 1.7) continue;
+      x0 = Math.min(x0, pos.getX(i)); x1 = Math.max(x1, pos.getX(i));
+      z0 = Math.min(z0, pos.getZ(i)); z1 = Math.max(z1, pos.getZ(i));
+    }
+    assert.ok(Number.isFinite(x0) && Number.isFinite(z0), '应有上层南月台顶缘顶点');
+    assert.ok(Math.abs((x1 - x0) - 0.937) < 0.01, `上层南月台阔应为 9.37 m，实为 ${((x1 - x0) * 10).toFixed(3)} m`);
+    assert.ok(Math.abs((z1 - z0) - 0.667) < 0.01, `上层南月台深应为 6.67 m，实为 ${((z1 - z0) * 10).toFixed(3)} m`);
+    assert.ok(Math.abs(z0 - 1.7735) < 0.01, '内缘应接上层八角台基南面（apothem 1.7735 u）');
+    const meta = stairs.userData.approaches as { upperSouthMoonWidthM?: number; upperSouthMoonDepthM?: number };
+    assert.equal(meta.upperSouthMoonWidthM, 9.37);
+    assert.equal(meta.upperSouthMoonDepthM, 6.67);
+  });
+});
+
+test('首层墙为砖砌厚墙，南北板门、其余六面封墙（上层仍为抹灰）', () => {
+  withPagoda((model) => {
+    const brick = named(model, 'c03b-ground-storey-brick-walls');
+    const mat = brick.material as THREE.MeshStandardMaterial;
+    assert.equal(mat.userData.pbrSurface, 'masonry', '首层墙应为砖砌（masonry）');
+    const bb = boxOf(brick);
+    assert.ok(bb.min.y > 0.43 && bb.max.y < 1.17, '砖墙只在首层 y .44→1.16 u');
+    const plaster = named(model, 'c03-octagonal-plaster-walls');
+    assert.equal((plaster.material as THREE.MeshStandardMaterial).userData.pbrSurface, 'plaster', '2—5 层仍为抹灰墙');
+    assert.ok(boxOf(plaster).min.y > 1.6, 'c03 抹灰墙几何只剩二层以上');
+    const meta = brick.userData.groundStoreyBrickWall as { storey: number; y0: number; y1: number };
+    assert.equal(meta.storey, 1);
+    assert.ok(Math.abs(meta.y0 - 0.44) < 0.01 && Math.abs(meta.y1 - 1.16) < 0.01);
+    const doors = named(model, 'c10-ground-floor-plank-doors').userData.plankDoors as { faces: string[]; faceCount: number };
+    assert.deepEqual(doors.faces, ['south', 'north']);
+    assert.equal(doors.faceCount, 2);
+    const openings = named(model, 'c04-sanctuary-door-openings').userData.openings as { groundDoorFaces: string[] };
+    assert.deepEqual(openings.groundDoorFaces, ['south', 'north']);
+  });
+});
+
+test('可见木柱底径 51–64 cm、众数 56–57 cm，不再是统一 72→64 cm', () => {
+  withPagoda((model) => {
+    const cols = named(model, 'c04-timber-colonnade-pillars');
+    const pos = positions(cols);
+    const radii = cols.userData.outerRingRadiiByStorey as number[];
+    const y0s = [0.44, 1.62, 2.62, 3.54, 4.40];
+    const driftAt = (si: number): [number, number] => {
+      if (si <= 0) return [0, 0];
+      const t = Math.min(1, si / 4);
+      return [0.052 * Math.pow(t, 1.1), -0.036 * Math.pow(t, 1.1)];
+    };
+    const dCms: number[] = [];
+    for (let si = 0; si < 5; si++) {
+      const [dx, dz] = driftAt(si);
+      const R = radii[si];
+      const y0 = y0s[si];
+      for (let i = 0; i < 8; i++) {
+        const a0 = Math.PI / 8 + (i / 8) * Math.PI * 2;
+        const a1 = Math.PI / 8 + ((i + 1) / 8) * Math.PI * 2;
+        for (const f of [0, 1 / 3, 2 / 3]) {
+          const cx = dx + THREE.MathUtils.lerp(Math.cos(a0), Math.cos(a1), f) * R;
+          const cz = dz + THREE.MathUtils.lerp(Math.sin(a0), Math.sin(a1), f) * R;
+          let maxD = 0;
+          for (let q = 0; q < pos.count; q++) {
+            if (Math.abs(pos.getY(q) - y0) > 0.0005) continue;
+            const d = Math.hypot(pos.getX(q) - cx, pos.getZ(q) - cz);
+            if (d < 0.04) maxD = Math.max(maxD, d);
+          }
+          if (maxD > 0) dCms.push(Math.round(maxD * 2000));
+        }
+      }
+    }
+    // 5 个可见外圈（副阶 + 2—5 层）×24 − 单独用 c10 的倾斜柱 =119 根；不含墙内未测两圈。
+    assert.equal(dCms.length, 119, `可量可见柱应 119 根，实为 ${dCms.length}`);
+    assert.equal(Math.min(...dCms), 51);
+    assert.equal(Math.max(...dCms), 64);
+    assert.ok(!dCms.includes(72), '不再有 72 cm 的统一底径');
+    assert.ok(dCms.filter((d) => d === 56 || d === 57).length / dCms.length > 0.7, '56–57 cm 应为主众数');
+    const meta = cols.userData.visibleColumnDiameterRangeCm as { min: number; max: number; mode: number[] };
+    assert.deepEqual(meta, { min: 51, max: 64, mode: [56, 57] });
+  });
+});
+
+test('原状上四层格子门共 64 扇（4层×4正面当心间×4扇），斜面无格扇', () => {
+  withPagoda((model) => {
+    const lattice = named(model, 'c06-lattice-door-muntins');
+    const layout = lattice.userData.doorLayout as {
+      cardinalLeafTotal: number;
+      diagonalLeafTotal: number;
+      cardinalLeafCount: number;
+      baysBuilt: number;
+    };
+    assert.equal(layout.cardinalLeafTotal, 64);
+    assert.equal(layout.diagonalLeafTotal, 0);
+    assert.equal(layout.cardinalLeafCount, 4);
+    assert.equal(layout.baysBuilt, 16);
+    assert.equal(positions(lattice).count, 16 * 10 * 24, '只有 16 个当心间格扇的 160 个几何框/梃盒');
+  });
+});
+
+test('释迦塔匾附件按实测：牌首 2.38×0.43、垂带 3.10×0.39、匾舌 1.98×0.41 m', () => {
+  withPagoda((model) => {
+    const p = plaquesOf(model).find((item) => item.text === '释迦塔')!;
+    const extra = p as PlaqueRecord & {
+      thicknessM?: number;
+      attachments?: {
+        top?: { widthM: number; heightM: number };
+        bands?: { lengthM: number; widthM: number; count: number };
+        tongue?: { widthM: number; heightM: number };
+      };
+    };
+    assert.equal(extra.attachments?.top?.widthM, 2.38);
+    assert.equal(extra.attachments?.top?.heightM, 0.43);
+    assert.equal(extra.attachments?.bands?.lengthM, 3.10);
+    assert.equal(extra.attachments?.bands?.widthM, 0.39);
+    assert.equal(extra.attachments?.bands?.count, 2);
+    assert.equal(extra.attachments?.tongue?.widthM, 1.98);
+    assert.equal(extra.attachments?.tongue?.heightM, 0.41);
+    assert.ok(Math.abs((extra.thicknessM ?? 0) - 0.035) < 1e-6, '匾身厚应为 3.5 cm');
+    const shijia = named(model, 'c06-historic-plaques-shijia');
+    const pos = positions(shijia);
+    const cy = p.center[1];
+    let topX0 = Infinity, topX1 = -Infinity, topY1 = -Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      if (pos.getY(i) > cy + 0.265 / 2) {
+        topX0 = Math.min(topX0, pos.getX(i)); topX1 = Math.max(topX1, pos.getX(i));
+        topY1 = Math.max(topY1, pos.getY(i));
+      }
+    }
+    assert.ok(Number.isFinite(topX0), '应有牌首几何顶点');
+    assert.ok(Math.abs((topX1 - topX0) - 0.238) < 0.01, '牌首实际几何宽 2.38 m');
+    assert.ok(Math.abs((topY1 - (cy + 0.265 / 2)) - 0.043) < 0.005, '牌首顶面高出匾身 0.43 m（牌首高）');
+  });
+});
+
+test('释迦塔匾为榆木六板拼成，厚 3.5 cm，背两道 6×6 cm 幅', () => {
+  withPagoda((model) => {
+    const shijia = named(model, 'c06-historic-plaques-shijia');
+    const shijiaMat = shijia.material as THREE.MeshStandardMaterial;
+    assert.equal(shijiaMat.userData.pbrSurface, 'timber', '释迦塔匾应为榆木（timber），不是鎏金金属');
+    assert.ok(shijiaMat.metalness < 0.2);
+    const p = plaquesOf(model).find((item) => item.text === '释迦塔') as PlaqueRecord & {
+      thicknessM?: number;
+      boardCount?: number;
+      boardWidthM?: number;
+      backBattenCount?: number;
+      backBattenSizeM?: number[];
+    };
+    assert.equal(p.boardCount, 6);
+    assert.equal(p.thicknessM, 0.035);
+    assert.ok(Math.abs((p.boardWidthM ?? 0) - 0.2833) < 0.001);
+    assert.equal(p.backBattenCount, 2);
+    assert.deepEqual(p.backBattenSizeM, [0.06, 0.06]);
+    // 6 板 + 2 背幅 + 牌首 + 匾舌 + 2 垂带 = 12 个 Box，各 24 顶点
+    assert.equal(positions(shijia).count, (6 + 2 + 1 + 1 + 2) * 24);
+    const others = named(model, 'c06-historic-plaques').material as THREE.MeshStandardMaterial;
+    assert.equal(others.userData.pbrSurface, 'gildedMetal', '其余 8 匾材质不动');
+    assert.equal(plaquesOf(model).length, 9);
+  });
+});
+
+test('铁仰莲一周 18 瓣，托鼓形覆钵', () => {
+  withPagoda((model) => {
+    const spire = named(model, 'c09-iron-tasha-spire-and-chains');
+    const meta = spire.userData.spire as { lotusPetals: number; totalHeightM: number };
+    assert.equal(meta.lotusPetals, 18, 'A04：铁仰莲一周十八瓣');
+    assert.ok(Math.abs(meta.totalHeightM - 11.81) < 0.01);
+    const pos = positions(spire);
+    let lotusVertices = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i), r = Math.hypot(pos.getX(i), pos.getZ(i));
+      if (y > 5.58 && y < 5.66 && r > 0.17 && r < 0.25) lotusVertices++;
+    }
+    assert.ok(lotusVertices > 0, '铁仰莲环带应有实际几何顶点（18 个莲瓣）');
+  });
+});
+
+test('刹顶宝珠四颗 + 小圆伞一个，另有圆光、仰月', () => {
+  withPagoda((model) => {
+    const spire = named(model, 'c09-iron-tasha-spire-and-chains');
+    const meta = spire.userData.spire as {
+      baozhuCount: number;
+      smallUmbrellaCount: number;
+      hasBaogai: boolean;
+      hasYangyue: boolean;
+      hasYuanguang: boolean;
+    };
+    assert.equal(meta.baozhuCount, 4, '宝珠四颗');
+    assert.equal(meta.smallUmbrellaCount, 1, '小圆伞一个（现宝盖）');
+    assert.equal(meta.hasBaogai, true);
+    assert.equal(meta.hasYangyue, true);
+    assert.equal(meta.hasYuanguang, true);
+    // 4 颗宝珠沿刹轴不同高度，在刹顶区段有实际几何顶点（不是只改元数据）
+    const pos = positions(spire);
+    let topBand = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i), r = Math.hypot(pos.getX(i), pos.getZ(i));
+      if (y > 6.40 && y < 6.68 && r < 0.07) topBand++;
+    }
+    assert.ok(topBand > 0, '宝珠区段应有真实几何顶点点');
+  });
+});
+
+test('r03 匾额可见性：外移 .006 u 后 E-b16-plaque-sw/se 首击匾，六板缝可见', () => {
+  withPagoda((model) => {
+    const shijia = named(model, 'c06-historic-plaques-shijia');
+    const pos = positions(shijia);
+    const rec = plaquesOf(model).find((item) => item.text === '释迦塔') as PlaqueRecord & {
+      outwardShiftU?: number;
+      boardWidthsM?: number[];
+      boardWidthM?: number;
+    };
+    assert.ok(rec != null, '应有释迦塔匾记录');
+    assert.ok(Math.abs((rec.outwardShiftU ?? 0) - 0.006) < 1e-6, '释迦塔匾应记录整组外移 .006 u');
+    assert.ok(Math.abs(rec.center[2] - 0.9758) < 0.001, '匾心 z 应由旧 .9698 外移到约 .9758 u');
+
+    let plaqueFrontZ = -Infinity;
+    for (let i = 0; i < pos.count; i++) plaqueFrontZ = Math.max(plaqueFrontZ, pos.getZ(i));
+    const lattice = named(model, 'c06-lattice-door-muntins');
+    const lp = positions(lattice);
+    let latticeFrontZ = -Infinity;
+    for (let i = 0; i < lp.count; i++) {
+      if (lp.getY(i) > 2.7 && lp.getY(i) < 3.4 && Math.abs(lp.getX(i)) < 0.25 && lp.getZ(i) > 0) {
+        latticeFrontZ = Math.max(latticeFrontZ, lp.getZ(i));
+      }
+    }
+    assert.ok(Number.isFinite(latticeFrontZ), '应能取到三层南面格扇的外缘');
+    assert.ok(
+      plaqueFrontZ > latticeFrontZ + 0.002,
+      `匾面前沿 z=${plaqueFrontZ.toFixed(4)} 必须在三层南面格扇前沿 z=${latticeFrontZ.toFixed(4)} 之前 +0.002 u 以上`,
+    );
+
+    const viewPairs: Array<{ eye: number[]; target: number[]; label: string }> = [
+      { eye: [-0.9, 3.35, 2.55], target: [0.024, 3.036, 0.97], label: 'E-b16-plaque-sw' },
+      { eye: [1.0, 3.35, 2.55], target: [0.024, 3.036, 0.97], label: 'E-b16-plaque-se' },
+    ];
+    for (const v of viewPairs) {
+      const eye = new THREE.Vector3(v.eye[0], v.eye[1], v.eye[2]);
+      const target = new THREE.Vector3(v.target[0], v.target[1], v.target[2]);
+      const ray = new THREE.Raycaster(eye, target.clone().sub(eye).normalize());
+      const hit = ray.intersectObject(model.root, true).filter((h) => h.object instanceof THREE.Mesh)[0];
+      assert.ok(hit != null, `${v.label} 中心射线应命中几何`);
+      assert.ok(
+        hit.object.name.endsWith(':c06-historic-plaques-shijia'),
+        `${v.label} 首击应为释迦塔匾（实为 ${hit.object.name}）`,
+      );
+    }
+
+    // 六板真实分板：板中心射线首中匾，板间 1.2 mm 缝中心不应命中匾面（而落后面格扇/门窗）。
+    const cx = rec.center[0], cy = rec.center[1], w = 0.17;
+    const boardWidthsM = rec.boardWidthsM ?? [];
+    assert.equal(boardWidthsM.length, 6, '应有 6 块板的逐板宽度记录');
+    assert.ok(Math.abs(boardWidthsM.reduce((a, b) => a + b, 0) - 1.70) < 0.01, '六板总宽 1.70 m');
+    let left = cx - w / 2;
+    for (let k = 0; k < 6; k++) {
+      const bw = boardWidthsM[k] / 10; // m → u (1u=10m)
+      const x = left + bw / 2;
+      const ray = new THREE.Raycaster(new THREE.Vector3(x, cy, 3), new THREE.Vector3(0, 0, -1));
+      const hit = ray.intersectObject(model.root, true).filter((h) => h.object instanceof THREE.Mesh)[0];
+      assert.ok(hit != null, `第 ${k + 1} 板中心应有命中`);
+      assert.ok(hit.object.name.endsWith(':c06-historic-plaques-shijia'), `第 ${k + 1} 板中心首击应为匾`);
+      left += bw;
+    }
+    left = cx - w / 2;
+    for (let k = 1; k < 6; k++) {
+      left += boardWidthsM[k - 1] / 10;
+      const x = left;
+      const ray = new THREE.Raycaster(new THREE.Vector3(x, cy, 3), new THREE.Vector3(0, 0, -1));
+      const hit = ray.intersectObject(model.root, true).filter((h) => h.object instanceof THREE.Mesh)[0];
+      assert.ok(hit != null, `第 ${k} 道板缝中心应有后方命中`);
+      assert.ok(
+        !hit.object.name.endsWith(':c06-historic-plaques-shijia'),
+        `第 ${k} 道板缝中心不应被匾面封死（实为 ${hit.object.name}）`,
+      );
+    }
+  });
+});
+
+test('r03 内视墙背不漏：c03 plasterWall 双面，25-a/b/c 与 26-b 首击墙', () => {
+  withPagoda((model) => {
+    const walls = named(model, 'c03-octagonal-plaster-walls');
+    const mat = walls.material as THREE.MeshStandardMaterial;
+    assert.equal(mat.side, THREE.DoubleSide, 'c03 八面灰墙材质应 DoubleSide，内视相机不剔除背面');
+
+    const cases: Array<{ id: string; eye: number[]; target: number[] }> = [
+      { id: 'L-close-surface-25-a', eye: [0.095618, 2.033333, -0.506464], target: [-0.149603, 2.033333, -1.098478] },
+      { id: 'L-close-surface-25-b', eye: [0.285933, 2.033333, -0.78219], target: [-0.149603, 2.033333, -1.098478] },
+      { id: 'L-close-surface-25-c', eye: [-0.13345, 1.85927, -0.720424], target: [-0.149603, 2.033333, -1.098478] },
+      { id: 'L-close-surface-26-b', eye: [0.687188, 3.986497, -0.051461], target: [0.779263, 3.986497, -0.581792] },
+    ];
+    for (const c of cases) {
+      const eye = new THREE.Vector3(c.eye[0], c.eye[1], c.eye[2]);
+      const target = new THREE.Vector3(c.target[0], c.target[1], c.target[2]);
+      const ray = new THREE.Raycaster(eye, target.clone().sub(eye).normalize());
+      const hit = ray.intersectObject(model.root, true).filter((h) => h.object instanceof THREE.Mesh)[0];
+      assert.ok(hit != null, `${c.id} 从墙内看应命中墙面，不应透空`);
+      assert.ok(
+        hit.object.name.endsWith(':c03-octagonal-plaster-walls'),
+        `${c.id} 从墙内看首击应为 c03 灰墙（实为 ${hit.object.name}）`,
+      );
+    }
   });
 });

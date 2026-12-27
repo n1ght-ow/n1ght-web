@@ -114,8 +114,11 @@ export function buildHungarianParliament(ctx: ArchitectureBuilderContext) {
   let spireCount = 0;
   const greatLoggia: THREE.BufferGeometry[] = [];
   const greatLoggiaGlass: THREE.BufferGeometry[] = [];
+  const deepEntranceLiners: THREE.BufferGeometry[] = [];
+  let pairedWindowBays = 0;
+  let sideEntranceBays = 0;
   const facade = (x: number, z: number, span: number, yaw: number, bays: number, high: number,
-    grand = false, openArcade = false, grandLoggia = false) => {
+    grand = false, openArcade = false, grandLoggia = false, entranceBay = -1) => {
     const pose = (g: THREE.BufferGeometry) => g.rotateY(yaw).translate(x, 0, z);
     const spacing = span / bays;
     // Only the tall river-facing central block (and its corner returns) carries
@@ -123,7 +126,20 @@ export function buildHungarianParliament(ctx: ArchitectureBuilderContext) {
     const great = grandLoggia;
     const tiers = grand ? [.09, .31, .53, 1.02, high] : [.09, .31, .53, .91, high];
     for (const y of [sill + .027, .31, .53, tiers[3], high]) {
-      mouldings.push(pose(box(span + .019, .026, .096, 0, y, .012)));
+      // A side-arch bay must stay open: split the string courses that would
+      // otherwise cross the arch, keeping the sill/entablature bands intact.
+      if (entranceBay >= 0 && y < tiers[3] - .02) {
+        const gapStart = -span / 2 + entranceBay * spacing;
+        const gapEnd = gapStart + spacing;
+        if (gapStart > -span / 2) {
+          mouldings.push(pose(box(gapStart + span / 2, .026, .096, (gapStart - span / 2) / 2, y, .012)));
+        }
+        if (gapEnd < span / 2) {
+          mouldings.push(pose(box(span / 2 - gapEnd, .026, .096, (gapEnd + span / 2) / 2, y, .012)));
+        }
+      } else {
+        mouldings.push(pose(box(span + .019, .026, .096, 0, y, .012)));
+      }
     }
     for (let i = 0; i <= bays; i++) {
       const px = i * spacing - span / 2;
@@ -137,6 +153,39 @@ export function buildHungarianParliament(ctx: ArchitectureBuilderContext) {
       for (let j = 0; j < 4; j++) {
         const a = tiers[j];
         const b = tiers[j + 1];
+        if (entranceBay === i && j < 3) {
+          // The Kossuth Square photograph shows one tall round-arched side
+          // entrance at the outer bay each side of the central portal: a real
+          // opening through the three lower tiers, not a glazed window.
+          if (j === 0) {
+            const archBottom = .105;
+            const archTop = tiers[3] - .006;
+            const archWidth = spacing * .86;
+            const archHeight = archTop - archBottom;
+            const arch = roundArch(wx, archBottom, archWidth, archHeight, 16);
+            shells.push(pose(frameWithHole(rectangle(px, a, px + spacing, tiers[3]), arch, .106)
+              .translate(0, 0, -.106)));
+            mouldings.push(
+              pose(frameWithHole(roundArch(wx, archBottom - .012, archWidth + .032, archHeight + .022, 16),
+                arch, .026).translate(0, 0, .002)),
+              pose(box(archWidth + .040, .017, .060, wx, archBottom - .012, .004)),
+              // A recessed rere-arch and twin colonnettes give the opening depth.
+              pose(frameWithHole(roundArch(wx, archBottom, archWidth * .84, archHeight * .94, 16),
+                roundArch(wx, archBottom, archWidth * .68, archHeight * .84, 16), .026).translate(0, 0, -.058)),
+            );
+            for (const side of [-1, 1]) {
+              const sx = wx + side * archWidth * .26;
+              mouldings.push(
+                pose(cylinder(.013, .011, archHeight * .56, sx, archBottom, -.088, 10)),
+                pose(box(.032, .012, .032, sx, archBottom + .006, -.088)),
+                pose(box(.036, .014, .036, sx, archBottom + archHeight * .56, -.088)),
+              );
+            }
+            deepEntranceLiners.push(pose(relief(arch, .016).translate(0, 0, -.102)));
+            sideEntranceBays++;
+          }
+          continue;
+        }
         if (great && j === 3) {
           const archBottom = a + (b - a) * .10;
           const archWidth = spacing * .84;
@@ -199,6 +248,31 @@ export function buildHungarianParliament(ctx: ArchitectureBuilderContext) {
             const [p, q] = inner[k];
             if (u !== p || v !== q) galleryRibs.push(bar([x + u, v, z - .114], [x + p, q, z - .114], .018, .017));
           }
+          continue;
+        }
+        if (j === 2 || j === 3) {
+          // 2025 facade photographs: the two upper tiers are biforate, i.e.
+          // two separate lights under one pointed hood, not one lancet with a
+          // thin applied mullion. Cut both openings through the wall screen.
+          const gap = w * .20;
+          const lightW = (w - gap) / 2;
+          const offset = (lightW + gap) / 2;
+          const lightH = h * .985;
+          const left = lancet(wx - offset, y, lightW, lightH, arch);
+          const right = lancet(wx + offset, y, lightW, lightH, arch);
+          shells.push(pose(plateWithHoles(rectangle(px, a, px + spacing, b), [left, right], .106)
+            .translate(0, 0, -.106)));
+          mouldings.push(
+            pose(frameWithHole(lancet(wx, y - .010, w + .029, h + .024, arch + .009),
+              lancet(wx, y - .003, w + .004, h + .006, arch), .021).translate(0, 0, .002)),
+            pose(box(w + .032, .015, .05, wx, y - .012, .005)),
+            pose(box(.010, lightH - arch * .66, .030, wx, y + (lightH - arch * .66) / 2, -.036)),
+          );
+          glazing.push(
+            pose(relief(left, .012).translate(0, 0, -.084)),
+            pose(relief(right, .012).translate(0, 0, -.084)),
+          );
+          pairedWindowBays++;
           continue;
         }
         mouldings.push(pose(box(.011, h - arch * .63, .035, wx, y + (h - arch * .63) / 2, -.031)));
@@ -269,7 +343,7 @@ export function buildHungarianParliament(ctx: ArchitectureBuilderContext) {
       [1.023, .95, -1.187, 5, naveHigh], [1.044, .77, -2.083, 5, 1.18], [1.36, .82, -2.76, 5, 1.25],
       [4.025, .204, 1.016, 1, 1.25], [3.067, .174, .997, 1, chamberHigh], [1.757, .17, .999, 1, chamberHigh],
     ]) facade(sign * x, z, length, sign * Math.PI / 2, b, t);
-    facade(sign * .949, eastPortal + .137, .836, Math.PI, 3, 1.29);
+    facade(sign * .949, eastPortal + .137, .836, Math.PI, 3, 1.29, false, false, false, sign > 0 ? 0 : 2);
   }
   facade(0, 1.41, 1.93, 0, 7, 1.414, true, false, true);
   facade(0, 1.065, 1.93, Math.PI, 7, 1.23, true);
@@ -316,9 +390,15 @@ export function buildHungarianParliament(ctx: ArchitectureBuilderContext) {
     new THREE.ExtrudeGeometry(floor, {depth: .026, bevelEnabled: false}).rotateX(-Math.PI / 2).translate(0, 1.009, 0));
   add('c02-four-storey-envelope-and-courtyard-outline', wall, shells, 'structure', bodyLift);
   add('c02-open-court-brick-walls', brick, yardWalls, 'structure', bodyLift);
-  add('c03-c09-lancet-frames-tracery-and-sills', frame, mouldings, 'facade', bodyLift);
+  add('c03-c09-lancet-frames-tracery-and-sills', frame, mouldings, 'facade', bodyLift, 'stone', {
+    pairedWindowGroups: pairedWindowBays,
+    sideEntrances: sideEntranceBays,
+  });
   add('c03-riverside-open-loggia-columns-and-vault-ribs', frame, galleryRibs, 'facade', bodyLift);
   add('c09-inset-glazing', glass, [...glazing, ...yardPanes], 'facade', bodyLift, 'glazing');
+  add('c04-east-side-arch-voids', crest, deepEntranceLiners, 'facade', bodyLift, 'dark', {
+    sideEntrances: sideEntranceBays,
+  });
   add('c03-riverside-great-loggia', frame, greatLoggia, 'facade', bodyLift, 'stone', {
     greatLoggiaBays: 11,
     riverFacingBays: 7,
@@ -478,16 +558,18 @@ export function buildHungarianParliament(ctx: ArchitectureBuilderContext) {
     const outline = lancet(x, land, w, h, .26 * h);
     portals.push(frameWithHole(rectangle(x - .184, land - .004, x + .184, 1.022), outline, .191).translate(0, 0, eastPortal + .023),
       frameWithHole(lancet(x, land - .012, w + .048, h + .039, h * .28), outline, .030).translate(0, 0, eastPortal - .002));
+    // In the Kossuth Square elevation the portal gables are low pediments over
+    // the three arches; the tall paired windows above them stay fully visible.
     eastTrim.push(
-      relief([[x - .198, 1.387], [x + .198, 1.387], [x, 1.585]], .112).translate(0, 0, eastPortal - .072),
-      bar([x - .198, 1.387, eastPortal - .079], [x, 1.585, eastPortal - .079], .018, .028),
-      bar([x, 1.585, eastPortal - .079], [x + .198, 1.387, eastPortal - .079], .018, .028),
-      sphere(.033, x, 1.596, eastPortal - .101, 8, 6),
+      relief([[x - .198, .858], [x + .198, .858], [x, .992]], .112).translate(0, 0, eastPortal - .072),
+      bar([x - .198, .858, eastPortal - .079], [x, .992, eastPortal - .079], .018, .028),
+      bar([x, .992, eastPortal - .079], [x + .198, .858, eastPortal - .079], .018, .028),
+      sphere(.033, x, 1.003, eastPortal - .101, 8, 6),
     );
     for (const side of [-1, 1]) {
       for (let leaf = 0; leaf < 3; leaf++) {
         const t = (leaf + 1) / 4;
-        eastTrim.push(sphere(.012, x + side * .198 * (1 - t), 1.387 + .198 * t,
+        eastTrim.push(sphere(.012, x + side * .198 * (1 - t), .858 + .134 * t,
           eastPortal - .079, 7, 5));
       }
     }
@@ -495,12 +577,23 @@ export function buildHungarianParliament(ctx: ArchitectureBuilderContext) {
     for (let i = -3; i <= 3; i++) {
       ironwork.push(box(.008, .78 * h, .017, x + i * w / 8, land + .39 * h, eastPortal + .165));
     }
-    const upperWindow = lancet(x, .991, .235, .336, .086);
-    portals.push(frameWithHole(rectangle(x - .183, .974, x + .183, 1.374), upperWindow, .169)
+    // Three paired upper windows sit above the portal gables in the reference
+    // elevation; they must clear the reduced pediments and read as two lights.
+    const upperGap = .235 * .20;
+    const upperLightW = (.235 - upperGap) / 2;
+    const upperOffset = (upperLightW + upperGap) / 2;
+    const upperLightH = .300 * .985;
+    const upperLeft = lancet(x - upperOffset, 1.035, upperLightW, upperLightH, .081);
+    const upperRight = lancet(x + upperOffset, 1.035, upperLightW, upperLightH, .081);
+    portals.push(plateWithHoles(rectangle(x - .183, .974, x + .183, 1.374), [upperLeft, upperRight], .169)
       .translate(0, 0, eastPortal + .026));
-    eastPanes.push(relief(upperWindow, .017).translate(0, 0, eastPortal + .155));
-    eastTrim.push(frameWithHole(lancet(x, .980, .271, .365, .102), upperWindow, .029).translate(0, 0, eastPortal - .005),
-      box(.014, .235, .035, x, 1.113, eastPortal + .080));
+    eastPanes.push(
+      relief(upperLeft, .017).translate(0, 0, eastPortal + .155),
+      relief(upperRight, .017).translate(0, 0, eastPortal + .155),
+    );
+    eastTrim.push(frameWithHole(lancet(x, 1.028, .271, .312, .100),
+      lancet(x, 1.033, .239, .306, .081), .029).translate(0, 0, eastPortal - .005),
+      box(.010, upperLightH - .081 * .66, .030, x, 1.035 + (upperLightH - .081 * .66) / 2, eastPortal + .090));
   }
   portals.push(box(1.19, .06, .42, 0, land - .03, eastPortal + .111),
     box(1.65, .041, .060, 0, 1.375, eastPortal + .024));
@@ -551,13 +644,33 @@ export function buildHungarianParliament(ctx: ArchitectureBuilderContext) {
   }
   const shield: Plan[] = [[-.067, 1.533], [.067, 1.533], [.063, 1.459], [0, 1.430], [-.063, 1.459]];
   niches.push(relief(shield, .027).translate(0, 0, eastPortal - .001));
+  // S10 p.22: two carved angels carry the coat of arms in the gable over the
+  // main entrance. Keep them inside the shield's relief mesh (same sandstone)
+  // so the existing 40-mesh budget, 38 parapet statues and 285 paired window
+  // groups stay untouched. Each figure is a slim standing angel: robe, head,
+  // hem, two raised wings and one arm reaching to the shield. They sit in the
+  // free half-width between the shield edge (x=.067) and the gable slope.
+  for (const side of [-1, 1]) {
+    const ax = side * .083;
+    niches.push(
+      cylinder(.017, .010, .040, ax, 1.450, eastPortal + .008, 8),
+      sphere(.0095, ax - side * .001, 1.4965, eastPortal + .0155, 9, 7),
+      box(.030, .008, .025, ax, 1.448, eastPortal + .015),
+      bar([ax + side * .004, 1.472, eastPortal + .017], [ax + side * .014, 1.506, eastPortal + .017], .010, .018),
+      bar([ax - side * .002, 1.476, eastPortal + .015], [ax + side * .003, 1.501, eastPortal + .015], .008, .016),
+      bar([ax - side * .011, 1.476, eastPortal + .012], [ax - side * .020, 1.487, eastPortal + .012], .0075, .013),
+    );
+  }
   add('c04-c12-east-grand-stair-and-plinths', frame, stair, 'facade', entryLift);
   add('c04-three-east-portal-reveals', frame, portals, 'structure', entryLift);
   add('c04-east-portal-columns-and-gables', frame, eastTrim, 'facade', entryLift);
-  add('c04-east-upper-inset-glazing', glass, eastPanes, 'facade', entryLift, 'glazing');
+  add('c04-east-upper-inset-glazing', glass, eastPanes, 'facade', entryLift, 'glazing', {
+    twoLightGroups: 3,
+    lightsPerGroup: 2,
+  });
   add('c04-east-wrought-iron-gates', crest, ironwork, 'facade', entryLift, 'dark');
   add('c10-c12-east-lion-silhouettes', bronze, lions, 'facade', entryLift, 'dark');
-  add('c10-east-pediment-heraldic-relief', frame, niches, 'facade', entryLift);
+  add('c10-east-pediment-heraldic-relief', frame, niches, 'facade', entryLift, 'stone', { angels: 2 });
 
   const drumR = .612;
   const drumBottom = 1.59;

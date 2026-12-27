@@ -4,6 +4,16 @@
 
 目录包含 368 组构件、287 条来源和 85 条有出处的实景或图件视角。统一字段和证据等级见 [字段规范](SCHEMA.md)。
 
+## 当前建模依据
+
+按[新版逐栋工作流](../matrix/WORKFLOW.md)重新交叉校验来源编号、阅读程度、主链接和证据状态。历史台账保留原始判断。当前 2,350 行中有 68 条“已证实”仅引用检索摘要，8 条主链接与所引编号不一致，131 条标为冲突。问题可能重叠。先按本栋台账核实和裁定，再决定是否修改模型。
+
+## 2026-12-23 逐栋构件证据核验
+
+46 座地标各由一位独立研究子代理核验，配置为 `magpie / commandcode-plan/deepseek/deepseek-v4.1-flash / reasoning_effort=high`（见[分工记录](VERIFICATION-20261223-ASSIGNMENTS.csv)）。每栋目录新增 `sources-20261223.csv`（来源及查看程度）、`verification-20261223.csv`（逐条位置、尺寸、数量等主张及证据定位）和 `VERIFICATION-20261223.md`（中文简报及缺口），不回写模型。
+
+先看[核验索引](VERIFICATION-20261223-INDEX.md)：46 栋 2,350 条、826 个审计分段，其中已证实 1,537、估算 87、未确认 726；记录了 165 条修正和 131 条来源口径冲突。方法见[核验说明](VERIFICATION-20261223-BRIEF.md)，字段规范化与机器校验结果见[汇总校验](VERIFICATION-20261223-VALIDATION.md)。旧卡片和 `components.csv` 仍保留，本批补充文件作为独立证据层使用；原页未读成、只有检索摘要或仍缺图纸的字段均不得按已证实采用。
+
 ## 查阅顺序
 
 1. 按地标 ID 打开下方卡片，先确认年代、范围和尺寸起算面。
@@ -58,4 +68,3 @@
 - [华特迪士尼音乐厅](walt-disney-concert-hall/README.md) · `walt-disney-concert-hall` · 2003 年竣工的不锈钢风帆曲面体量、立面缝隙采光与底层公共阶梯基座。
 - [独立厅](independence-hall/README.md) · `independence-hall` · 现存乔治式红砖主楼、帕拉第奥南窗、木构八角钟楼、东西连廊与双翼建筑。
 - [世界贸易中心一号楼](one-world-trade-center/README.md) · `one-world-trade-center` · 2014 年竣工的 541.3 m 立方基座、八个等腰三角形削角玻璃面、通信环与桅杆。
-

@@ -49,6 +49,33 @@ function boxesOf(mesh: THREE.Mesh) {
   return result;
 }
 
+function centresOf(mesh: THREE.Mesh, per: number) {
+  const a = positions(mesh);
+  assert.equal(a.count % per, 0, `${mesh.name} vertex count is not divisible by ${per}`);
+  const out: THREE.Vector3[] = [];
+  for (let i = 0; i < a.count; i += per) {
+    const box = new THREE.Box3();
+    for (let j = i; j < i + per; j++) box.expandByPoint(new THREE.Vector3(a.getX(j), a.getY(j), a.getZ(j)));
+    out.push(box.getCenter(new THREE.Vector3()));
+  }
+  return out;
+}
+
+/** Split the vertices along x into runs separated by a gap larger than `gap`. */
+function xRanges(mesh: THREE.Mesh, gap = .05) {
+  const a = positions(mesh);
+  const xs: number[] = [];
+  for (let i = 0; i < a.count; i++) xs.push(a.getX(i));
+  xs.sort((x, y) => x - y);
+  const spans: Array<[number, number]> = [];
+  for (const x of xs) {
+    const last = spans[spans.length - 1];
+    if (!last || x - last[1] > gap) spans.push([x, x]);
+    else last[1] = x;
+  }
+  return spans;
+}
+
 test('the terrace is the documented 75 m square about 3 m high and six stair flights reach it', () => {
   const model = open();
   try {
@@ -350,15 +377,57 @@ test('the prayer hall has 90 rectangular piers arranged in ten columns by nine r
   }
 });
 
-test('104 removable terracotta vent caps cover the flat prayer-hall roof', () => {
+test('屋面陶盖按柱网同轴排布，每盖为可揭盖并覆盖无底陶罐孔口与抬高承座', () => {
   const model = open();
   try {
-    const pots = part(model.root, 'c10-terracotta-vent-caps');
-    assert.equal(positions(pots).count / 55, 104, 'the documented 104 roof vents');
-    const b = boundsOf(pots);
-    assert.ok(b.min.z > -.4 && b.max.z < 2.2, 'vent caps scatter across the hall roof only');
+    const covers = part(model.root, 'c10-terracotta-vent-caps');
+    const coverCentres = centresOf(covers, 55);
+    assert.equal(coverCentres.length, 90, 'one cover per column (10 x 9) is a model estimate, not a surveyed count');
+    assert.equal(new Set(coverCentres.map((c) => c.x.toFixed(3))).size, 10);
+    assert.equal(new Set(coverCentres.map((c) => c.z.toFixed(3))).size, 9);
+    const piers = part(model.root, 'c02-ninety-rectangular-interior-piers');
+    const pierCentres = centresOf(piers, 348);
+    assert.equal(pierCentres.length, 90);
+    for (const c of coverCentres) {
+      assert.ok(pierCentres.some((p) => Math.abs(p.x - c.x) < .01 && Math.abs(p.z - c.z) < .01),
+        'each cover sits on a column axis intersection, with no jitter');
+    }
+
+    const pots = part(model.root, 'c10-terracotta-vent-pots');
+    assert.notEqual(pots, covers, 'the cover is a separate removable piece');
+    const potCentres = centresOf(pots, 91);
+    assert.equal(potCentres.length, 90);
+    for (let i = 0; i < 90; i++) {
+      assert.ok(Math.hypot(potCentres[i].x - coverCentres[i].x, potCentres[i].z - coverCentres[i].z) < .01);
+    }
+    // every pot has an open mouth (no flat cap) and has no bottom: a vertical
+    // ray at the axis passes the whole pot mesh without intersecting it.
+    const pa = positions(pots);
+    for (let i = 0; i < pa.count; i += 91) {
+      let top = -Infinity;
+      for (let j = i; j < i + 91; j++) top = Math.max(top, pa.getY(j));
+      let minTopRadius = Infinity;
+      for (let j = i; j < i + 91; j++) {
+        if (Math.abs(pa.getY(j) - top) < .002) {
+          minTopRadius = Math.min(minTopRadius, Math.hypot(pa.getX(j) - potCentres[i / 91].x, pa.getZ(j) - potCentres[i / 91].z));
+        }
+      }
+      assert.ok(minTopRadius > .02, 'the pot mouth is an open ring, not a closed dome');
+    }
+    const down = new THREE.Raycaster();
+    for (const c of coverCentres) {
+      down.set(new THREE.Vector3(c.x, 2, c.z), new THREE.Vector3(0, -1, 0));
+      assert.equal(down.intersectObject(pots, false).length, 0, 'bottomless pot: an axial ray passes it');
+    }
+
+    const seats = part(model.root, 'c10-terracotta-vent-seats');
+    assert.equal(centresOf(seats, 78).length, 90);
+    const sb = boundsOf(seats), pb = boundsOf(pots), cb = boundsOf(covers);
+    assert.ok(sb.min.y < pb.min.y + .005 && sb.max.y < pb.max.y + .005, 'seat rises around the pot shank, below the lid');
+    assert.ok(cb.min.y > sb.min.y && cb.max.y > cb.min.y, 'the lid sits above the raised seat');
     const roof = boundsOf(part(model.root, 'c10-flat-earthen-roof-and-side-galleries'));
-    assert.ok(b.min.y > roof.min.y, 'caps sit on top of the roof deck');
+    assert.ok(cb.min.y > roof.min.y, 'the vent assemblies sit on top of the roof deck');
+    assert.ok(cb.min.z > -.4 && cb.max.z < 2.2, 'vent covers stay on the hall roof only');
   } finally {
     model.dispose();
   }
@@ -385,7 +454,7 @@ test('hundreds of palm toron beams project from the qibla wall, side walls and t
   try {
     const torons = part(model.root, 'c06-palm-toron-wall-and-tower-batches');
     const b = boundsOf(torons);
-    assert.equal(positions(torons).count / 24, 551, '551 individual toron/peg beams');
+    assert.equal(positions(torons).count / 24, 547, '547 individual toron/peg beams (one generic north side pilaster replaced by the gate composition)');
     assert.ok(b.max.x - b.min.x > 5.2 && b.max.z - b.min.z > 5.2);
     assert.ok(b.max.z > 2.6, 'tower and qibla torons protrude beyond the wall face');
     assert.ok(b.min.y > .5 && b.max.y < 1.8);
@@ -428,6 +497,95 @@ test('the walls are matte coarse banco plaster, never polished stone', () => {
     const eggs = part(model.root, 'c05-three-ostrich-egg-finials');
     assert.ok((eggs.material as THREE.MeshStandardMaterial).roughness < mat.roughness,
       'whitewashed egg finials contrast with the rough earth');
+  } finally {
+    model.dispose();
+  }
+});
+
+test('台基四角各立一根约一人高的独立泥尖饰', () => {
+  const model = open();
+  try {
+    const pins = part(model.root, 'c01-platform-corner-pinnacles');
+    const spans = xRanges(pins, .05);
+    assert.equal(spans.length, 4, 'four corner pinnacles');
+    const centres = spans.map(([a, b]) => (a + b) / 2).sort((a, b) => a - b);
+    const expected = [-3.657, -3.352, 3.164, 3.657];
+    for (let i = 0; i < 4; i++) assert.ok(Math.abs(centres[i] - expected[i]) < .06, 'pinnacle at a platform outer corner');
+    const a = positions(pins);
+    for (const [lo, hi] of spans) {
+      let top = -Infinity;
+      for (let i = 0; i < a.count; i++) if (a.getX(i) >= lo && a.getX(i) <= hi) top = Math.max(top, a.getY(i));
+      assert.ok(top - .30 > .14 && top - .30 < .20, 'pinnacle is roughly one person tall above the platform top');
+    }
+    const platform = part(model.root, 'c01-banco-platform-and-market-cut');
+    assert.ok(Math.abs(boundsOf(platform).max.y - .30) < .01, 'platform top itself is still at y=.30');
+  } finally {
+    model.dispose();
+  }
+});
+
+test('北入口三壁柱上承棕榈梁、一排 toron 与七个斜顶形构件', () => {
+  const model = open();
+  try {
+    const pil = [1, 2, 3].map((k) => part(model.root, `c12-north-gate-pilaster-${k}`));
+    assert.equal(model.root.getObjectByName(PREFIX + 'c12-north-gate-pilaster-4'), undefined);
+    const pz = pil.map((m) => boundsOf(m).getCenter(new THREE.Vector3()).z).sort((a, b) => a - b);
+    assert.ok(pz[2] - pz[0] > .25 && pz[2] - pz[0] < .4, 'three pilasters span the north entry front');
+    for (const m of pil) {
+      const b = boundsOf(m);
+      assert.ok(b.max.y - b.min.y > .2 && b.max.y - b.min.y < .3);
+      assert.ok(b.getCenter(new THREE.Vector3()).x > 2.4);
+    }
+    const beam = part(model.root, 'c12-north-gate-palm-beam');
+    const bb = boundsOf(beam);
+    assert.ok(bb.min.z < pz[0] && bb.max.z > pz[2], 'the palm beam spans all three pilasters');
+    assert.ok(bb.min.y >= Math.max(...pil.map((m) => boundsOf(m).max.y)) - .02, 'beam rests on the pilaster tops');
+    const torons = part(model.root, 'c12-north-gate-toron-row');
+    assert.ok(positions(torons).count > 0, 'a row of toron sits on the north gate');
+    const mit = [1, 2, 3, 4, 5, 6, 7].map((k) => part(model.root, `c12-north-gate-mitre-${k}`));
+    assert.equal(model.root.getObjectByName(PREFIX + 'c12-north-gate-mitre-8'), undefined);
+    const mz = mit.map((m) => boundsOf(m).getCenter(new THREE.Vector3()).z);
+    assert.ok(Math.max(...mz) - Math.min(...mz) > .25, 'seven mitre elements spread across the gate');
+    for (const m of mit) {
+      const b = boundsOf(m);
+      assert.ok(b.min.y >= bb.max.y - .005, 'mitre element sits above the palm beam');
+      assert.ok(b.max.y < 1.19, 'mitre element stays below the north wall crest');
+      assert.ok(Math.abs(b.getCenter(new THREE.Vector3()).x - 2.46) < .08, 'mitre element is on the +X north face');
+    }
+    const mids = mit.map((m) => boundsOf(m).getCenter(new THREE.Vector3()).z);
+    assert.ok(Math.abs((Math.min(...mids) + Math.max(...mids)) / 2 - 1.0825) < .03, 'the north-gate composition is centred on the true z=1.0825 gate');
+  } finally {
+    model.dispose();
+  }
+});
+
+test('六跑台阶角部各立两枚泥尖饰，替换原来的十二个球饰', () => {
+  const model = open();
+  try {
+    const beads = part(model.root, 'c08-stair-cheeks-and-bollards');
+    const a = positions(beads);
+    const cl: Array<{ x: number; y: number; z: number }> = [];
+    for (let i = 0; i < a.count; i++) {
+      if (a.getY(i) < .40) continue;
+      const x = a.getX(i), y = a.getY(i), z = a.getZ(i);
+      const near = cl.find((c) => Math.hypot(c.x - x, c.z - z) < .09);
+      if (near) { near.x = (near.x + x) / 2; near.z = (near.z + z) / 2; near.y = Math.max(near.y, y); }
+      else cl.push({ x, y, z });
+    }
+    assert.equal(cl.length, 12, '12 mud pinnacles rise above the platform (old balls topped out at .399)');
+    for (const c of cl) assert.ok(c.y - .30 > .10 && c.y - .30 < .18, 'each stair-corner pinnacle is ~.12-.15 tall');
+    const treads = part(model.root, 'c08-six-stair-runs-treads');
+    const ta = positions(treads);
+    const runs: Array<[number, number]> = [];
+    for (let i = 0; i < ta.count; i++) {
+      if (ta.getY(i) < .297) continue;
+      const x = ta.getX(i), z = ta.getZ(i);
+      if (!runs.some(([cx, cz]) => Math.hypot(cx - x, cz - z) < .8)) runs.push([x, z]);
+    }
+    assert.equal(runs.length, 6, 'six stair runs remain');
+    for (const [rx, rz] of runs) {
+      assert.equal(cl.filter((c) => Math.hypot(c.x - rx, c.z - rz) < .8).length, 2, 'two pinnacles at each run corner');
+    }
   } finally {
     model.dispose();
   }

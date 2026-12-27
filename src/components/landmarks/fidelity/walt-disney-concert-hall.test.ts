@@ -63,6 +63,101 @@ function channelSpread(color: THREE.Color): number {
   return Math.max(color.r, color.g, color.b) - Math.min(color.r, color.g, color.b);
 }
 
+const CANOPY_SPECIES: Array<[string, string, number]> = [
+  ['c02-blue-ribbon-garden-trees', 'Hong Kong Orchid', 8],
+  ['c02-blue-ribbon-garden-trees-strawberry-snowball', 'Strawberry Snowball', 8],
+  ['c02-blue-ribbon-garden-trees-naked-coral', 'Naked Coral', 8],
+  ['c02-blue-ribbon-garden-trees-chinese-pistache', 'Chinese Pistache', 8],
+  ['c02-blue-ribbon-garden-trees-pink-trumpet', 'Pink Trumpet', 7],
+  ['c02-blue-ribbon-garden-trees-tipu', 'Tipu', 7],
+];
+
+const BLOCKER_SUFFIXES = [
+  'c05-grand-ave-billowing-sails',
+  'c06-perimeter-flank-and-rear-sails',
+  'c06-sail-standing-seam-ribs',
+  'c07-upper-acoustic-crown-sails',
+  'c03-inner-auditorium-core',
+  'c04-canted-glass-lobby-atrium',
+  'c04-lobby-steel-mullions',
+  'c04-lobby-diagonal-steel-truss',
+  'c04-foyer-vertical-glass-slot',
+  'c04-foyer-slot-mullions',
+  'c09-auditorium-roof-skylights',
+  'c09-auditorium-roof-skylight-frames',
+  'c09-auditorium-roof-parapet',
+  'c08-founders-room-polished-crown',
+  'c08-founders-room-lotus-leaves',
+];
+
+/** Connected groups of triangle centroids (single-linkage, spatial hash); used for real geometry counts. */
+function clusterCentres(mesh: THREE.Mesh, gap: number): THREE.Vector3[] {
+  const geo = mesh.geometry;
+  const pos = geo.getAttribute('position');
+  const idx = geo.index;
+  const total = idx ? idx.count : pos.count;
+  const centroids: THREE.Vector3[] = [];
+  for (let t = 0; t < total; t += 3) {
+    const c = new THREE.Vector3();
+    for (let k = 0; k < 3; k++) {
+      const id = idx ? idx.getX(t + k) : t + k;
+      c.add(new THREE.Vector3(pos.getX(id), pos.getY(id), pos.getZ(id)).applyMatrix4(mesh.matrixWorld));
+    }
+    c.multiplyScalar(1 / 3);
+    centroids.push(c);
+  }
+  const parent = centroids.map((_, i) => i);
+  const find = (x: number): number => {
+    while (parent[x] !== x) {
+      parent[x] = parent[parent[x]];
+      x = parent[x];
+    }
+    return x;
+  };
+  const unite = (a: number, b: number) => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent[ra] = rb;
+  };
+  const grid = new Map<string, number[]>();
+  const key = (x: number, y: number, z: number) => `${Math.floor(x / gap)},${Math.floor(y / gap)},${Math.floor(z / gap)}`;
+  const cellKey = (gx: number, gy: number, gz: number) => `${gx},${gy},${gz}`;
+  centroids.forEach((p, i) => {
+    const k = key(p.x, p.y, p.z);
+    const row = grid.get(k);
+    if (row) row.push(i);
+    else grid.set(k, [i]);
+  });
+  centroids.forEach((p, i) => {
+    const gx = Math.floor(p.x / gap);
+    const gy = Math.floor(p.y / gap);
+    const gz = Math.floor(p.z / gap);
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dz = -1; dz <= 1; dz++) {
+          const row = grid.get(cellKey(gx + dx, gy + dy, gz + dz));
+          if (!row) continue;
+          for (const j of row) {
+            if (j > i && centroids[j].distanceTo(p) <= gap) unite(i, j);
+          }
+        }
+      }
+    }
+  });
+  const groups = new Map<number, { sum: THREE.Vector3; n: number }>();
+  centroids.forEach((p, i) => {
+    const r = find(i);
+    const g = groups.get(r);
+    if (g) {
+      g.sum.add(p);
+      g.n++;
+    } else {
+      groups.set(r, { sum: p.clone(), n: 1 });
+    }
+  });
+  return [...groups.values()].map((g) => g.sum.multiplyScalar(1 / g.n));
+}
+
 test('整体轮廓：总高约 42.7 m（140 ft），落于邦克山文脉广场基座', () => {
   withModel((model) => {
     const full = bounds(model.root);
@@ -275,7 +370,7 @@ test('礼堂屋顶有细不锈钢女儿墙压顶，完整围住八扇天窗所�
   });
 });
 
-test('“A Rose for Lilly”：三层 24 片蓝白代尔夫特瓷花瓣，致敬 200 余件碎瓷瓶', () => {
+test('“A Rose for Lilly”：6.71×5.18×2.13 m 蓝白代尔夫特瓷玫瑰喷泉', () => {
   withModel((model) => {
     const fountain = part(model, 'c02-lillian-disney-rose-fountain');
     const blue = part(model, 'c02-lillian-disney-rose-fountain-blue-petals');
@@ -293,32 +388,118 @@ test('“A Rose for Lilly”：三层 24 片蓝白代尔夫特瓷花瓣，致敬
     assert.equal(whiteMat.side, THREE.DoubleSide);
     assert.equal(blueMat.side, THREE.DoubleSide);
     assert.ok(triangles(fountain) + triangles(blue) > 2000, '24 片曲面瓷瓣应为实际曲面几何');
-    assert.ok(bounds(fountain).max.x - bounds(fountain).min.x > 0.7, '喷泉直径应约 8 m');
-    assert.ok(Math.abs(bounds(fountain).min.y - 0.78) < 0.02, '喷泉应坐在 0.78 u 的花园台地上');
+    const union = bounds(fountain).clone().union(bounds(blue));
+    const size = union.getSize(new THREE.Vector3());
+    assert.ok(Math.abs(size.x / UNIT - 6.71) <= 0.10, `喷泉宽应约 6.71 m，实测 ${(size.x / UNIT).toFixed(3)} m`);
+    assert.ok(Math.abs(size.z / UNIT - 5.18) <= 0.10, `喷泉长应约 5.18 m，实测 ${(size.z / UNIT).toFixed(3)} m`);
+    assert.ok(Math.abs(size.y / UNIT - 2.13) <= 0.10, `喷泉高应约 2.13 m，实测 ${(size.y / UNIT).toFixed(3)} m`);
+    const centre = union.getCenter(new THREE.Vector3());
+    assert.ok(Math.abs(centre.x - (-3.30)) <= 0.01, `喷泉中心 x 应为 -3.30 u，实测 ${centre.x.toFixed(3)}`);
+    assert.ok(Math.abs(centre.z - 0.18) <= 0.01, `喷泉中心 z 应为 0.18 u，实测 ${centre.z.toFixed(3)}`);
+    assert.ok(Math.abs(union.min.y - 0.78) <= 0.01, '喷泉底应落在花园甲板顶面 y=0.78 u');
+    const blockerMeshes = BLOCKER_SUFFIXES.map((suffix) => part(model, suffix));
+    const directions: THREE.Vector3[] = [];
+    for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) for (const dz of [-1, 0, 1]) {
+      if (dx || dy || dz) directions.push(new THREE.Vector3(dx, dy, dz).normalize());
+    }
+    const rc = new THREE.Raycaster();
+    for (const d of directions) {
+      rc.set(new THREE.Vector3(centre.x, 0.88, centre.z), d);
+      rc.near = 0;
+      rc.far = 0.36;
+      assert.equal(rc.intersectObjects(blockerMeshes, false).length, 0, `喷泉中心 0.36 u 内不得有帆/核心/天窗 (${d.toArray().join(',')})`);
+    }
   });
 });
 
-test('蓝丝带花园：五株乔木（十团树冠）沿西侧种植台列植', () => {
+test('蓝丝带花园展示甲板约 1,385 m²，按台座比例折合现实近 1 英亩（4,047 m²）', () => {
   withModel((model) => {
-    const canopies = part(model, 'c02-blue-ribbon-garden-trees');
+    const gardens = [
+      part(model, 'c02-blue-ribbon-garden-beds'),
+      part(model, 'c02-blue-ribbon-garden-deck'),
+    ];
+    const blockerMeshes = BLOCKER_SUFFIXES.map((suffix) => part(model, suffix));
+    const rc = new THREE.Raycaster();
+    let areaU2 = 0;
+    for (const mesh of gardens) {
+      const geo = mesh.geometry;
+      const pos = geo.getAttribute('position');
+      const idx = geo.index;
+      const total = idx ? idx.count : pos.count;
+      for (let t = 0; t < total; t += 3) {
+        const pts = [0, 1, 2].map((k) => {
+          const id = idx ? idx.getX(t + k) : t + k;
+          return new THREE.Vector3(pos.getX(id), pos.getY(id), pos.getZ(id)).applyMatrix4(mesh.matrixWorld);
+        });
+        const cross = new THREE.Vector3().subVectors(pts[1], pts[0]).cross(new THREE.Vector3().subVectors(pts[2], pts[0]));
+        if (cross.length() < 1e-9 || cross.clone().normalize().y < 0.9) continue;
+        areaU2 += cross.length() / 2;
+        const c = pts[0].clone().add(pts[1]).add(pts[2]).multiplyScalar(1 / 3);
+        // The 45 m² fountain apron sits under a west-sail overhang higher up; the slab (y 0.72–0.78)
+        // and the 2.13 m fountain do not intersect that sail. Elsewhere, overhead sails may shelter
+        // parts of the garden (reviewer measured ~384 m², lowest ~0.18 u above the deck; accepted
+        // local-shading LOD), so this check only proves no blocker cuts the slab below — not that
+        // every top face is open to the sky.
+        if (c.x > -3.69 && c.x < -2.94 && c.z > -0.12 && c.z < 0.48) continue;
+        // Slab-safe check: the 0.06-u-thick slab (y 0.72–0.78) must not be cut by a sail/core/skylight.
+        rc.set(new THREE.Vector3(c.x, c.y - 0.061, c.z), new THREE.Vector3(0, 1, 0));
+        rc.near = 0;
+        rc.far = 0.066;
+        assert.equal(rc.intersectObjects(blockerMeshes, false).length, 0, `花园甲板 (${c.x.toFixed(2)},${c.z.toFixed(2)}) 的板厚内不得有风帆/核心/天窗`);
+      }
+    }
+    const areaM2 = areaU2 * 100;
+    assert.ok(Math.abs(areaM2 - 1385) <= 20, `展示甲板应约 1,385 m²（±20），实测 ${areaM2.toFixed(2)} m²`);
+    const realM2 = (areaM2 * 14586) / 4992;
+    assert.ok(Math.abs(realM2 - 4047) <= 60, `按台座比例折合现实应约 4,047 m²，实测 ${realM2.toFixed(1)} m²`);
+  });
+});
+
+test('蓝丝带花园有 46 株六种开花乔木与 31 丛开花灌木/多年生', () => {
+  withModel((model) => {
+    let treeCount = 0;
+    for (const [suffix, species, count] of CANOPY_SPECIES) {
+      const canopy = part(model, suffix);
+      assert.equal(canopy.userData.species, species);
+      assert.equal(triangles(canopy), count * 80, `${species} 每株 1 团 IcosahedronGeometry(r,1)=80 面`);
+      assert.equal(clusterCentres(canopy, 0.12).length, count, `${species} 应以 ${count} 个独立几何树冠簇存在`);
+      assert.equal(material(canopy).userData.pbrSurface, 'plaster');
+      treeCount += count;
+    }
+    assert.equal(treeCount, 46, 'A03 >45 株，取 46 株');
+    const shrubs = part(model, 'c02-blue-ribbon-garden-shrubs-perennials');
+    assert.equal(triangles(shrubs), 31 * 80);
+    assert.equal(clusterCentres(shrubs, 0.05).length, 31, '31 丛开花灌木/多年生应为 31 个独立几何簇');
+    assert.equal(shrubs.userData.shrubCount, 31);
     const trunks = part(model, 'c02-blue-ribbon-garden-tree-trunks');
-    assert.equal(canopies.userData.treeCount, 5);
-    assert.equal(trunks.userData.treeCount, 5);
-    assert.equal(triangles(canopies), 800, '5 株 × 两团二十面体树冠（每团 80 面）');
-    assert.equal(triangles(trunks), 120, '5 根六棱细树干');
-    const canopyMat = material(canopies);
-    const trunkMat = material(trunks);
-    assert.equal(canopyMat.userData.pbrSurface, 'plaster');
-    assert.equal(trunkMat.userData.pbrSurface, 'timber');
-    assert.ok(canopyMat.color.g > canopyMat.color.r, '树冠应为叶绿色');
-    assert.ok(trunkMat.color.r > trunkMat.color.g && trunkMat.color.g > trunkMat.color.b, '树干应为暖木褐');
-    const bed = bounds(part(model, 'c02-blue-ribbon-garden-beds'));
-    const treeBox = bounds(canopies);
-    assert.ok(treeBox.min.y > bed.max.y, '树冠应长在种植台顶面以上');
-    const trunkBox = bounds(trunks);
-    assert.ok(Math.abs(trunkBox.min.y - bed.max.y) < 0.02, '树干根部应落在种植台面');
-    assert.ok(Math.abs((treeBox.min.x + treeBox.max.x) / 2 - (bed.min.x + bed.max.x) / 2) < 0.2);
-    assert.ok(treeBox.max.z - treeBox.min.z > 2.0, '五株应沿 27.5 m 长的西侧种植带展开');
+    const centres = clusterCentres(trunks, 0.20);
+    assert.equal(centres.length, 46);
+    const blockerMeshes = BLOCKER_SUFFIXES.map((suffix) => part(model, suffix));
+    for (const c of centres) {
+      // Trunk + canopy occupy y 0.78–~1.56 u; no sail/core/skylight may cut that volume.
+      const rc = new THREE.Raycaster(new THREE.Vector3(c.x, 0.795, c.z), new THREE.Vector3(0, 1, 0), 0, 0.90);
+      assert.equal(rc.intersectObjects(blockerMeshes, false).length, 0, `树位 (${c.x.toFixed(2)},${c.z.toFixed(2)}) 的树冠/树干体积内不得有风帆/核心/天窗`);
+    }
+  });
+});
+
+test('蓝丝带花园 46 株乔木各有一根主干，根部落在甲板面', () => {
+  withModel((model) => {
+    const trunks = part(model, 'c02-blue-ribbon-garden-tree-trunks');
+    assert.equal(triangles(trunks), 46 * 24, '46 根 6 边主干 × 24 三角面');
+    assert.equal(trunks.userData.treeCount, 46);
+    const trunkCentres = clusterCentres(trunks, 0.20);
+    assert.equal(trunkCentres.length, 46, '应数出 46 个独立树干几何簇');
+    const bedTop = bounds(part(model, 'c02-blue-ribbon-garden-beds')).max.y;
+    assert.ok(Math.abs(bedTop - 0.78) <= 0.01, '花园甲板顶面应为 y=0.78 u');
+    assert.ok(Math.abs(bounds(trunks).min.y - bedTop) <= 0.01, '树干根部应落在花园甲板顶面');
+    const canopyCentres: THREE.Vector3[] = [];
+    for (const [suffix] of CANOPY_SPECIES) canopyCentres.push(...clusterCentres(part(model, suffix), 0.12));
+    assert.equal(canopyCentres.length, 46);
+    for (const t of trunkCentres) {
+      const matches = canopyCentres.filter((c) => Math.hypot(c.x - t.x, c.z - t.z) <= 0.03);
+      assert.equal(matches.length, 1, `树干 (${t.x.toFixed(2)},${t.z.toFixed(2)}) 应恰与一个树冠 xz 配对`);
+    }
   });
 });
 

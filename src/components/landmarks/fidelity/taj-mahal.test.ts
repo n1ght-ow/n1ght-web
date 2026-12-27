@@ -240,7 +240,7 @@ test('Iwan 背墙上、下两层窗侧各有两列盲拱嵌板（每面 8、全�
     for (const count of quadrantCounts(points)) assert.ok(count > 300, '四个 iwan 背墙都应补嵌板');
     const b = bounds(panels);
     assert.ok(b.min.y > 6.7 * unit + .05);
-    assert.ok(b.max.y < 28.05 * unit, '嵌板应局限于上下两层门窗的背墙内');
+    assert.ok(b.max.y < 28.60 * unit, '嵌板应局限于上下两层门窗的背墙内');
     const lowerCount = points.filter((p) => p.y < 1.05).length;
     const upperCount = points.filter((p) => p.y > 1.15).length;
     assert.ok(lowerCount > 100 && upperCount > 100, '上下两层都要有盲拱嵌板');
@@ -440,5 +440,29 @@ test('材质关系：马克拉纳白大理石、红砂岩河岸台地与鎏金�
     assert.ok(gold.metalness > .7 && gold.roughness < .5, '主尖顶应为低粗糙度鎏金青铜');
     assert.equal(gold.userData.pbrSurface, 'gildedMetal');
     assert.ok(model.root.getObjectByName(`${PREFIX}c10-finial-and-crescent`));
+  });
+});
+
+test('18 外穹顶自鼓座底至主尖顶为 44.4 m，屋面台面随动至 28.60 m', () => {
+  withModel((model) => {
+    const unit = planUnit(model);
+    const dome = named(model, 'c07-drum-and-bulb');
+    const domeBox = bounds(dome);
+    const pish = bounds(named(model, 'c05-pishtaq-cresting'));
+    const tipY = bounds(named(model, 'c10-finial-and-crescent')).max.y;
+    const rootTopY = bounds(model.root).max.y;
+    const roofY = domeBox.min.y / unit;
+    const outerDomeHeight = (tipY - domeBox.min.y) / unit;
+    const domeSize = domeBox.getSize(new THREE.Vector3());
+
+    assert.ok(Math.abs(roofY - 28.60) < .02,
+      `屋面台面/鼓座底应为 28.60 m，实得 ${roofY.toFixed(3)} m`);
+    assert.ok(Math.abs(outerDomeHeight - 44.4) < .2,
+      `鼓座底至主尖顶应为 44.4 m ± 0.2，实得 ${outerDomeHeight.toFixed(3)} m`);
+    assert.ok(Math.abs(domeBox.max.y / unit - 65.45) < .05, '穹顶壳顶不应随屋面升高');
+    assert.ok(Math.abs(tipY / unit - 73.1156) < .05, '主尖顶总高应保持');
+    assert.ok(Math.abs(rootTopY - tipY) < .002, '主尖顶应为模型最高点');
+    assert.ok(Math.abs(domeSize.x / unit - 29.822) < .05, '外穹最大径 29.822 m 不应改变');
+    assert.ok(Math.abs(pish.max.y / unit - 35.756) < .05, '皮什塔克压顶不应随屋面升高');
   });
 });

@@ -20,10 +20,14 @@ import {
 
 const TAU = Math.PI * 2;
 
+// This helper is used only by buildTajMahal. The 2014 portal photographs show
+// a broad four-centred profile with nearly vertical haunches and a blunter
+// apex, not a Gothic lancet. A wider, lower control point produces that fuller
+// shoulder while keeping the springing line, width and height unchanged.
 function pointedArch(width: number, height: number, base: number, x = 0): Plan[] {
   const left = new THREE.QuadraticBezierCurve(
     new THREE.Vector2(x - width / 2, base + height * 0.52),
-    new THREE.Vector2(x - width * 0.48, base + height * 0.8),
+    new THREE.Vector2(x - width * 0.60, base + height * 0.74),
     new THREE.Vector2(x, base + height),
   );
   const right = left
@@ -76,6 +80,89 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
     [x + width / 2, base + height * .56],
     [x + width / 2, base],
   ];
+  // A flat inlay stroke between two points in a facade plane. Used by the
+  // thuluth-like script and the small chevron frieze, both flush stone inlays.
+  const flatStroke = (x1: number, y1: number, x2: number, y2: number, width: number) =>
+    new THREE.PlaneGeometry(Math.hypot(x2 - x1, y2 - y1), width)
+      .rotateZ(Math.atan2(y2 - y1, x2 - x1))
+      .translate((x1 + x2) / 2, (y1 + y2) / 2, 0);
+  // Dense calligraphic row in a 0.06-wide band. A continuous baseline carries
+  // alif-like ascenders, teeth, descending bowls, medial loops and diacritics;
+  // this replaces the old isolated tick marks that read as a barcode.
+  const tajScriptRow = (length: number, seed: number) => {
+    const strokes: THREE.BufferGeometry[] = [];
+    const ink = (x1: number, y1: number, x2: number, y2: number, width: number) => {
+      if (Math.hypot(x2 - x1, y2 - y1) < 1e-4) return;
+      strokes.push(flatStroke(x1, y1, x2, y2, width));
+    };
+    const dot = (x: number, y: number, size = .0046) => strokes.push(
+      new THREE.PlaneGeometry(size, size).rotateZ(.6).translate(x, y, 0),
+    );
+    let x = .005;
+    let i = 0;
+    while (x < length - .030) {
+      const unit = .038 + variation(seed + i * 29) * .014;
+      if (x + unit > length - .004) break;
+      const kind = Math.floor(variation(seed * 5 + i * 13 + 3) * 6);
+      const base = .015 + variation(seed + i * 7 + 5) * .004;
+      const r = (n: number) => variation(seed * 11 + i * 41 + n * 17);
+      // Joined baseline with a slight rise or fall at each unit.
+      ink(x, base, x + unit * .52, base + (i % 2 ? .003 : -.001), .0046);
+      ink(x + unit * .52, base + (i % 2 ? .003 : -.001), x + unit, base, .0046);
+      if (kind === 0) {
+        ink(x + unit * .17, base - .002, x + unit * .20, .046 + r(1) * .009, .0058);
+        ink(x + unit * .10, base - .003, x + unit * .34, base - .003, .0044);
+        dot(x + unit * .58, .050, .005);
+        ink(x + unit * .46, .007, x + unit * .62, .010, .0042);
+      } else if (kind === 1) {
+        for (let k = 0; k < 3; k++) {
+          const tx = x + unit * (.16 + k * .20);
+          ink(tx, base - .001, tx + .001, base + .012 + r(k + 2) * .012, .0042);
+        }
+        dot(x + unit * .26, .046);
+        dot(x + unit * .46, .046);
+        ink(x + unit * .58, base + .006, x + unit * .82, base + .002, .004);
+      } else if (kind === 2) {
+        // A bowl descends below the baseline and turns back up.
+        ink(x + unit * .10, base, x + unit * .15, .004, .0048);
+        ink(x + unit * .15, .004, x + unit * .55, .004, .0048);
+        ink(x + unit * .55, .004, x + unit * .62, base, .0048);
+        ink(x + unit * .72, base - .002, x + unit * .75, base + .018 + r(2) * .006, .0052);
+        dot(x + unit * .78, .048, .0048);
+        dot(x + unit * .30, base + .018, .0042);
+      } else if (kind === 3) {
+        // A medial loop: stem, upper arc and returning bowl.
+        const top = base + .024 + r(3) * .006;
+        ink(x + unit * .28, base, x + unit * .30, top, .005);
+        ink(x + unit * .30, top, x + unit * .64, top, .0046);
+        ink(x + unit * .64, top, x + unit * .67, base + .004, .0048);
+        ink(x + unit * .67, base + .004, x + unit * .38, base + .002, .0048);
+        ink(x + unit * .12, base, x + unit * .13, base + .014 + r(4) * .009, .0044);
+        ink(x + unit * .82, .038 + r(5) * .012, x + unit * .96, .032 + r(6) * .012, .0038);
+      } else if (kind === 4) {
+        // A tall lam-alif beside a shallow bowl, with two dots above.
+        ink(x + unit * .48, base - .004, x + unit * .51, .043 + r(7) * .010, .006);
+        ink(x + unit * .08, base, x + unit * .12, base + .009, .005);
+        ink(x + unit * .12, base + .009, x + unit * .34, .010, .0048);
+        ink(x + unit * .34, .010, x + unit * .40, base + .001, .0052);
+        dot(x + unit * .26, .045, .0044);
+        dot(x + unit * .36, .040, .0044);
+        ink(x + unit * .64, base - .002, x + unit * .70, base + .016 + r(8) * .006, .005);
+        ink(x + unit * .82, base + .004, x + unit * .96, base - .002, .0042);
+      } else {
+        ink(x + unit * .24, base - .003, x + unit * .27, base + .012 + r(9) * .022, .0054);
+        ink(x + unit * .42, base, x + unit * .48, base + .008, .0048);
+        ink(x + unit * .48, base + .008, x + unit * .70, .006, .0046);
+        ink(x + unit * .70, .006, x + unit * .78, base + .002, .0048);
+        ink(x + unit * .86, .050, x + unit * .96, .034, .0038);
+        dot(x + unit * .34, .050, .0042);
+        dot(x + unit * .58, .022, .0042);
+      }
+      x += unit * 1.04;
+      i++;
+    }
+    return strokes;
+  };
   const lowerY = .019;
   mark(bunch(ctx, sandstone, [
     box(7.18, .030, 7.28, 0, .005, -.05),
@@ -235,7 +322,10 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
     [-hw, ch],
     [-hw, -ch],
   ];
-  const roofY = 28.05 * unit;
+  // S01 gives 44.4 m from the drum base to the main finial tip. Keeping the
+  // published 73 m total height puts the roof/drum base at 28.60 m (before the
+  // actual finial top overshoot: 73.1156 - 44.4).
+  const roofY = 28.60 * unit;
   const wallH = roofY - baseY;
   const pishtaqTopY = 34.34 * unit;
 
@@ -289,6 +379,7 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
   const pishtaqCresting: THREE.BufferGeometry[] = [];
   const guldastaChevrons: THREE.BufferGeometry[] = [];
   const guldastaCaps: THREE.BufferGeometry[] = [];
+  const frameChevrons: THREE.BufferGeometry[] = [];
   let blossomCount = 0;
   let leafCount = 0;
   let chevronRingCount = 0;
@@ -388,7 +479,12 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
     const a = (side * Math.PI) / 2;
     const orient = (g: THREE.BufferGeometry, z: number) => g.translate(0, 0, z).rotateY(a);
 
-    // Projecting central Pishtaq frame rising proudly above the roof parapet
+    // Projecting central Pishtaq frame rising proudly above the roof parapet.
+    // A modest 0.035 forward step keeps the 57.3 m plan envelope. The iwan
+    // gains most of its extra depth by moving its carved rear wall back 0.075
+    // (the outer facade width stays inside the published plan square).
+    const iwanFront = 2.025 + .035;
+    const iwanRearWall = 1.62 - .075;
     const iwanArch = pointedArch(1.20, 1.49, baseY + 0.024);
     const pishtaqFrame = frameWithHole(
       [
@@ -398,29 +494,41 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
         [-0.86, pishtaqTopY],
       ],
       iwanArch,
-      0.40,
+      iwanFront - 1.625,
     );
     walls.push(orient(pishtaqFrame, 1.625));
     const curve = iwanArch.slice(1, -1);
-    const springY = curve[0][1];
-    // Close the upper rear with a stone half-vault, using the outer arch
-    // spring line rather than a rectangular infill above the upper window.
-    const rearSoffit = gridSurface(8, curve.length - 1, (t, v) => {
-      const [x, y] = curve[Math.round(v * (curve.length - 1))];
-      const tightening = Math.cos(t * Math.PI / 2);
-      return [x, springY + (y - springY) * Math.max(.36, tightening), 1.59 + .29 * (1 - t)];
+    // Close only the tympanum above the rear wall. The earlier fan reached
+    // down toward the arch spring and crossed in front of the upper jali and
+    // its blind panels, cutting their tops. This cap meets the rear wall top
+    // (baseY + 1.39) and the arch curve above it, leaving the window clear.
+    const iwanRearTop = baseY + 1.39;
+    const capCurve = curve.filter(([, y]) => y >= iwanRearTop - 1e-5);
+    const rearSoffit = gridSurface(8, capCurve.length - 1, (t, v) => {
+      const [x, y] = capCurve[Math.round(v * (capCurve.length - 1))];
+      return [x, THREE.MathUtils.lerp(iwanRearTop, y, t), THREE.MathUtils.lerp(iwanRearWall + .063, 1.80, t)];
     }).rotateY(a);
     soffits.push(rearSoffit);
-    // Pishtaq crown parapet & crenellation band
-    mouldings.push(orient(box(1.78, 0.055, 0.39, 0, pishtaqTopY + 0.02, 0), 1.83));
+    // Pishtaq crown parapet & crenellation band (deepened to the new front).
+    mouldings.push(orient(box(1.78, 0.055, iwanFront - 1.625, 0, pishtaqTopY + 0.02, 0), (iwanFront + 1.625) / 2));
     // Raised bead border following the great iwan arch (2014 portal close-up).
     archBeads.push(
-      orient(frameWithHole(pointedArch(1.246, 1.524, baseY + .006), iwanArch, .012), 2.0245),
+      orient(frameWithHole(pointedArch(1.246, 1.524, baseY + .006), iwanArch, .012), iwanFront - .0005),
     );
     // Kangura cresting along both faces of the pishtaq crown slab.
     for (let px = -.822; px <= .8221; px += .054) {
       pishtaqCresting.push(
-        orient(relief(simpleMerlon(.044, .052), .022).translate(px, pishtaqTopY + .046, 2.003), 0),
+        orient(relief(simpleMerlon(.044, .052), .022).translate(px, pishtaqTopY + .046, iwanFront - .022), 0),
+      );
+    }
+    // Zigzag stone frieze in the otherwise plain upper margin of the frame,
+    // between the calligraphy band and the crest (2014 top close-up). The
+    // corner guldastas occupy the vertical margins, so this band is top-only.
+    for (let cx = -.798; cx < .792; cx += .053) {
+      const cy = pishtaqTopY - .030;
+      frameChevrons.push(
+        orient(flatStroke(cx, cy - .016, cx + .0265, cy + .016, .0036), iwanFront + .002),
+        orient(flatStroke(cx + .0265, cy + .016, cx + .053, cy - .016, .0036), iwanFront + .002),
       );
     }
     // Two openings pierce the rear wall of the main vault. Four outer jambs
@@ -430,17 +538,17 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
       const win = pointedArch(width, height, y);
       const surround: Plan[] = [[-.59, level ? baseY + .80 : baseY + .026], [.59, level ? baseY + .80 : baseY + .026],
         [.59, level ? baseY + 1.39 : baseY + .80], [-.59, level ? baseY + 1.39 : baseY + .80]];
-      setting.push(orient(frameWithHole(surround, win, .060), 1.62));
-      mouldings.push(orient(frameWithHole(pointedArch(width + .076, height + .043, y - .014), win, .026), 1.673));
+      setting.push(orient(frameWithHole(surround, win, .060), iwanRearWall));
+      mouldings.push(orient(frameWithHole(pointedArch(width + .076, height + .043, y - .014), win, .026), iwanRearWall + .053));
       const opening = level === 0 && side === 0;
-      screens.push(...gridInArch(win, y, width, opening).map((g) => orient(g, 1.602)));
+      screens.push(...gridInArch(win, y, width, opening).map((g) => orient(g, iwanRearWall - .018)));
       if (opening) {
         for (const x of [-.181, .181]) {
           const g = box(.097, .207, .025, 0, y + .1035, 0).rotateY(Math.sign(x) * -.72);
-          setting.push(orient(g.translate(x, 0, 0), 1.567));
+          setting.push(orient(g.translate(x, 0, 0), iwanRearWall - .053));
         }
       }
-      recesses.push(orient(relief(win, .021), 1.45));
+      recesses.push(orient(relief(win, .021), iwanRearWall - .095));
     }
     // Blind arched panels flanking both jali windows on the iwan rear wall
     // (2014 lower portal photograph: two columns of panels on each side).
@@ -451,16 +559,16 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
       for (const sign of [-1, 1]) {
         for (const panelX of [sign * xInner, sign * xOuter]) {
           const panelArch = coarseArch(w, h, y0, panelX);
-          iwanPanels.push(orient(relief(panelArch, .010), 1.681));
+          iwanPanels.push(orient(relief(panelArch, .010), iwanRearWall + .061));
           iwanPanelBorders.push(orient(frameWithHole(
             coarseArch(w + .026, h + .020, y0 - .010, panelX), panelArch, .006,
-          ), 1.681));
+          ), iwanRearWall + .061));
           iwanPanels.push(orient(relief([
             [panelX - w * .33, y0 + h + .050],
             [panelX + w * .33, y0 + h + .050],
             [panelX + w * .33, top],
             [panelX - w * .33, top],
-          ], .008), 1.681));
+          ], .008), iwanRearWall + .061));
         }
       }
     }
@@ -475,10 +583,10 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
           new THREE.Vector3(centerX + sign * .018, centerY + .039, 0),
           new THREE.Vector3(centerX - sign * .013, centerY + .054, 0),
         ]);
-        vines.push(orient(new THREE.TubeGeometry(stem, 9, .0034, 4), 2.031));
+        vines.push(orient(new THREE.TubeGeometry(stem, 9, .0034, 4), iwanFront + .006));
         for (const sx of [-1, 1]) {
           vines.push(orient(relief([[0, 0], [sx * .022, .017], [sx * .017, .032], [sx * .003, .022]], .002)
-            .translate(centerX, centerY + .010, 0), 2.030));
+            .translate(centerX, centerY + .010, 0), iwanFront + .005));
         }
         // Red-orange semi-precious blossoms with green leaves woven into the vines.
         const flowerX = centerX + sign * .012;
@@ -489,13 +597,13 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
             relief([[-.0042, 0], [0, .0098], [.0042, 0], [0, -.0042]], .0022)
               .rotateZ(fa)
               .translate(flowerX + Math.cos(fa) * .0072, flowerY + Math.sin(fa) * .0072, 0),
-            2.0315,
+            iwanFront + .0065,
           ));
         }
         floralPetals.push(orient(
           relief([[-.0032, 0], [0, .0032], [.0032, 0], [0, -.0032]], .0026)
             .translate(flowerX, flowerY, 0),
-          2.0318,
+          iwanFront + .0068,
         ));
         blossomCount++;
         for (const leafSign of [-1, 1]) {
@@ -507,7 +615,7 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
               [leafSign * .012, .013],
             ], .002)
               .translate(centerX + sign * .004, centerY - .022, 0),
-            2.0305,
+            iwanFront + .0055,
           ));
           leafCount++;
         }
@@ -531,53 +639,38 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
           ],
           0.006,
         ),
-        2.026,
+        iwanFront + .001,
       ),
     );
-    // Rows of small inlaid strokes turn the dark band into readable
-    // calligraphy: horizontal script along the top, stacked letters on the jambs.
+    // Flowing inlaid script fills the band height: a π-shaped inscription
+    // across the top and down both jambs. The strokes sit 8.5 mm in front of
+    // the white band face, which itself stands 1 mm proud of the frame — three
+    // separately measurable layers (frame, white band, dark stone script).
     {
-      let stroke = 0;
-      for (let gx = -.712; gx <= .7121; gx += .018) {
-        const gh = .012 + variation(side * 977 + stroke * 131) * .016;
-        calligraphyGlyphs.push(orient(
-          new THREE.PlaneGeometry(.0054 + variation(stroke * 17 + side) * .0016, gh)
-            .translate(gx, pishtaqTopY - .113 + gh / 2, 0),
-          2.0335,
-        ));
-        if (stroke % 5 === 2) {
-          calligraphyGlyphs.push(orient(
-            new THREE.PlaneGeometry(.0048, .003).translate(gx + .004, pishtaqTopY - .071, 0),
-            2.0335,
-          ));
-        }
-        stroke++;
+      const scriptZ = iwanFront + .0085;
+      for (const g of tajScriptRow(1.424, 1000 + side * 97)) {
+        calligraphyGlyphs.push(orient(g.translate(-.712, pishtaqTopY - .12, 0), scriptZ));
       }
-      for (const jambX of [-.761, .761]) {
-        for (let gy = baseY + .079, i = 0; gy <= pishtaqTopY - .135; gy += .025, i++) {
+      const rowLength = pishtaqTopY - .135 - (baseY + .079);
+      for (const jambSign of [-1, 1]) {
+        const row = tajScriptRow(rowLength, 4000 + side * 131 + (jambSign > 0 ? 17 : 0));
+        for (const g of row) {
           calligraphyGlyphs.push(orient(
-            new THREE.PlaneGeometry(.012 + variation(side * 613 + i * 59) * .011, .0042)
-              .translate(jambX + (variation(side * 29 + i * 7) - .5) * .014, gy, 0),
-            2.0335,
+            g.rotateZ(-Math.PI / 2).translate(jambSign * .761 - .030, baseY + .079 + rowLength, 0),
+            scriptZ,
           ));
-          if (i % 4 === 0) {
-            calligraphyGlyphs.push(orient(
-              new THREE.PlaneGeometry(.004, .013).translate(jambX, gy + .007, 0),
-              2.0335,
-            ));
-          }
         }
       }
     }
     // Slender fluted Guldasta corner pinnacles crowning both sides of every Pishtaq
     for (const gx of [-0.84, 0.84]) {
       mouldings.push(
-        orient(cylinder(0.024, 0.030, pishtaqTopY - baseY + .085, gx, baseY, 0, 12), 2.012),
+        orient(cylinder(0.024, 0.030, pishtaqTopY - baseY + .085, gx, baseY, 0, 12), iwanFront - .013),
       );
       guldastaCaps.push(orient(
         lathe([[.029, 0], [.036, .010], [.033, .021], [.022, .034], [.012, .045], [.005, .056], [.002, .070]],
           gx, pishtaqTopY + .055, 0, 8),
-        2.012,
+        iwanFront - .013,
       ));
       const shaftTop = pishtaqTopY + .085;
       for (let k = 0; k < 4; k++) {
@@ -588,7 +681,7 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
           cy,
           6,
           .027,
-          2.012,
+          iwanFront - .013,
           a,
         );
       }
@@ -739,6 +832,11 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
   if (secondaryJaliBackMesh) {
     secondaryJaliBackMesh.userData = { ...secondaryJaliBackMesh.userData, screenCount: 24 };
   }
+  const frameFriezeMesh = bunch(ctx, inlay, frameChevrons, 'facade', [0, .42, 0], 'recess');
+  mark(frameFriezeMesh, 'c05-pishtaq-chevron-frieze');
+  if (frameFriezeMesh) {
+    frameFriezeMesh.userData = { ...frameFriezeMesh.userData, chevronCount: frameChevrons.length / 2 };
+  }
   const chevronMesh = bunch(ctx, inlay, guldastaChevrons, 'facade', [0, .42, 0], 'recess');
   mark(chevronMesh, 'c05-guldasta-chevron-inlay');
   if (chevronMesh) {
@@ -885,12 +983,13 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
     }
   }
 
-  // The four minarets share a small outward inclination. Published survey
-  // values still differ, so the model adopts the visually established 1.5°
-  // radial lean and keeps both component angles equal at the corners.
+  // A02's 1965 maximum axis displacement (21.65 cm) over the 137 ft tower
+  // height gives atan(0.2165 / 41.7576) ≈ 0.29°. This is an order-of-magnitude
+  // estimate, not a survey angle; direction remains deferred (taj-mahal:48),
+  // so the existing outward sign is kept only as a provisional convention.
   const minaretHeight = 137 * .3048 * unit;
   const minaretScale = minaretHeight / 3.33;
-  const minaretLean = THREE.MathUtils.degToRad(1.5);
+  const minaretLean = THREE.MathUtils.degToRad(0.29);
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
       const mx = sx * 44.4 * unit;
@@ -957,7 +1056,7 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
           segmentCount: 3,
           balconyCount: 3,
           balconyHeights: levels.slice(1).map((level) => baseY + level * minaretScale),
-          leanDegrees: 1.5,
+          leanDegrees: 0.29,
         };
       }
       mark(bunch(ctx, marble, stoneJoints, 'structure', [sx * .52, .32, sz * .52]), `c09-shaft-seams-${sx}-${sz}`);
@@ -1111,6 +1210,27 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
     const theoreticalTop = half - (summitY - datum) / slope;
     return half - (y - datum) / slope - THREE.MathUtils.lerp(.022, theoreticalTop - summit, (y - datum) / (summitY - datum));
   };
+  // Queen's Chamber (A01 §40–42): its centreline is 287 in east of the N–S axis,
+  // its roof ridge is on the E–W mid-plane, its gable apex is 1080.1 in above
+  // the pavement, and the floor is 1080.1 − 245.1 = 835 in above the pavement.
+  // (Petrie's 852.6 in in §40 is the gallery-door passage floor, not the chamber.)
+  const queenX = -7.29 * unit;
+  // Petrie p.66: "205.85 wide, and 226.47 long, 184.47 high on N. and S. walls,
+  // and 245.1 high to the top of the roof ridge on E. and W. walls." Width is
+  // the N–S dimension (z), length the E–W dimension (x); the roof slope angles
+  // 30°10′–30°48′ only close with run=205.85/2 in.
+  const queenHalfWidth = 5.23 * unit / 2;   // N–S half width (205.85 in)
+  const queenHalfLength = 5.75 * unit / 2;  // E–W half length (226.47 in)
+  const queenFloorY = datum + 21.21 * unit;
+  const queenWallY = datum + 25.90 * unit;
+  const queenApexY = datum + 27.43 * unit;
+  const queenWallT = .012;
+  const queenCutX0 = queenX - queenHalfLength - queenWallT;
+  const queenCutX1 = queenX + queenHalfLength + queenWallT;
+  const queenCutZ0 = -queenHalfWidth - queenWallT;
+  const queenCutZ1 = queenHalfWidth + queenWallT;
+  const queenCutY0 = queenFloorY - queenWallT;
+  const queenCutY1 = queenApexY + queenWallT;
   for (let row = 0; row < fullCourses; row++) {
     const y = courseTop[row];
     const h = courseTop[row + 1] - y;
@@ -1125,8 +1245,25 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
     const coreZ = z - (opening ? opening.depth + .016 : inset);
     const left = -z + inset;
     const solidH = h + .0006 - (isSummitCourse ? summitRecess : 0);
-    coreBlocks.push(box(2 * (x - inset), solidH, coreZ - left, 0, y + solidH / 2,
-      (left + coreZ) / 2).rotateY(azimuth));
+    const xMin = -(x - inset);
+    const xMax = x - inset;
+    // Cut the empty Queen's Chamber volume out of the solid core (rows 23–31)
+    // so the interior local-extra views can see the rebuilt c07 room shell.
+    if (y + solidH > queenCutY0 && y < queenCutY1
+      && queenCutX0 > xMin && queenCutX1 < xMax
+      && queenCutZ0 > left && queenCutZ1 < coreZ) {
+      const cy = y + solidH / 2;
+      const cutParts = [
+        box(queenCutX0 - xMin, solidH, coreZ - left, (xMin + queenCutX0) / 2, cy, (left + coreZ) / 2),
+        box(xMax - queenCutX1, solidH, coreZ - left, (queenCutX1 + xMax) / 2, cy, (left + coreZ) / 2),
+        box(queenCutX1 - queenCutX0, solidH, queenCutZ0 - left, (queenCutX0 + queenCutX1) / 2, cy, (left + queenCutZ0) / 2),
+        box(queenCutX1 - queenCutX0, solidH, coreZ - queenCutZ1, (queenCutX0 + queenCutX1) / 2, cy, (queenCutZ1 + coreZ) / 2),
+      ];
+      for (const part of cutParts) coreBlocks.push(part.rotateY(azimuth));
+    } else {
+      coreBlocks.push(box(2 * (x - inset), solidH, coreZ - left, 0, y + solidH / 2,
+        (left + coreZ) / 2).rotateY(azimuth));
+    }
   }
   attach(bunch(ctx, shells[0], coreBlocks, 'foundation', [0, -2.6, 0]), 'c02-stepped-core');
 
@@ -1152,6 +1289,25 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
       if ((side === 0 || side === 3) && row >= notchFirstRow && row <= notchLastRow) {
         const cut = notchWidthAt(row);
         runs = side === 0 ? [[-edge + cut, edge]] : [[-edge, edge - cut]];
+      }
+      // AERA 13.2 (p. 11) stresses that the stripped monument no longer has
+      // true corners; the north-east ground photos show chipped, ragged
+      // ridges rather than ruled edges. Cut a short end segment off the outer
+      // north/south layer on selected courses so the silhouette reads as
+      // broken stone. The NE ridge close to the measured notch is left intact.
+      if (row > 1) {
+        const chipSeed = row * 733 + side * 149;
+        // Keep the measured NE corner intact beside the 18 ft notch so the
+        // 102–110 course ranges still bound the cut.
+        const protectStart = side === 0 && row >= 95 && row <= 120;
+        const protectEnd = side === 3 && row >= 95 && row <= 120;
+        const rate = side % 2 === 0 ? .24 : .20;
+        if (!protectStart && variation(chipSeed) < rate) {
+          runs[0][0] += .008 + variation(chipSeed + 7) * .030;
+        }
+        if (!protectEnd && variation(chipSeed + 3) < rate) {
+          runs[runs.length - 1][1] -= .008 + variation(chipSeed + 11) * .030;
+        }
       }
       // The exposed core is coursed, not a smooth plane. Leave narrow,
       // discontinuous shelves at the top of selected courses so the stepped
@@ -1221,13 +1377,39 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
           );
         }
       }
+      // The 2009 north-entrance photo (Tausch) shows the two relieving tiers
+      // are broad paired slabs, not four thin strips: the upper pair is a
+      // closed triangle and the lower pair only leaves a narrow triangular
+      // mouth for the descending passage. Build those four leaves behind the
+      // existing edge bars; the bars stay as the slabs' raised arrises/joints.
+      const chevronLeaves: THREE.BufferGeometry[] = [];
+      for (const [index, yOff] of [.548, .612].entries()) {
+        const halfWidth = .067 + index * .012;
+        const apexY = yOff + .054;
+        const leaf: Plan[] = index === 0
+          ? [[0, apexY], [-halfWidth, yOff], [-.020, yOff], [0, yOff + .030]]
+          : [[0, apexY], [-halfWidth, yOff], [0, yOff]];
+        const leafDepth = .050;
+        const z = spanAt(.58, 0) - .093 - index * .018 + .032 - .004 - leafDepth;
+        chevronLeaves.push(relief(leaf, leafDepth).translate(entranceX, 0, z));
+        chevronLeaves.push(
+          relief(leaf.map(([px, py]) => [-px, py] as Plan).reverse(), leafDepth)
+            .translate(entranceX, 0, z),
+        );
+      }
       const casing: THREE.BufferGeometry[] = [];
       const widths = [.055, .071, .086, .069, .041, .083, .066];
       let x = -.59;
       for (const [i, w] of widths.entries()) {
         const h = [.031, .038, .041, .042, .034, .026, .020][i];
         const z = casingEdges[0] * unit / 2;
-        const cross: Plan[] = [[-z, datum], [-z + h / slope, datum + h], [-z + .061, datum + h], [-z + .073, datum]];
+        // A01 §26: top-edge thickness averages 71±5 in, measured horizontally
+        // from the core back to the outer top edge. The inner face is vertical,
+        // so bottom thickness = top thickness + h/slope (mean ≈2.73 m here,
+        // matching the 108±8 in north-base bottom thickness).
+        const outerTop = -z + h / slope;
+        const innerBack = outerTop + 1.80 * unit;
+        const cross: Plan[] = [[-z, datum], [outerTop, datum + h], [innerBack, datum + h], [innerBack, datum]];
         casing.push(relief(cross, w - .0015).rotateY(Math.PI / 2).translate(x, 0, 0));
         x += w + (i === 4 ? .025 : .0015);
       }
@@ -1243,6 +1425,7 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
         box(.10, .12, .018, breachX, .293, spanAt(.293, 0) - .193),
       ];
       attach(bunch(ctx, innerLimestone, chevrons.map((g) => g.rotateY(azimuth)), 'facade', move), 'c04-original-chevron');
+      attach(bunch(ctx, innerLimestone, chevronLeaves.map((g) => g.rotateY(azimuth)), 'facade', move), 'c04-chevron-relief-slabs');
       attach(bunch(ctx, turaCasing, casing.map((g) => g.rotateY(azimuth)), 'facade', move), 'c03-casing-survivors');
       attach(bunch(ctx, shells[2], entranceWalls.map((g) => g.rotateY(azimuth)), 'facade', move), 'c04-c05-entrance-jambs');
       attach(bunch(ctx, chamberGlow, voidBacks.map((g) => g.rotateY(azimuth)), 'facade', move, 'recess'), 'c04-c05-recess-backs');
@@ -1282,8 +1465,10 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
   // down, with a few robbed cells exposing the lower bed.
   const summitInnerX = summitX - rimWidth - rimGap;
   const summitInnerZ = summitZ - rimWidth - rimGap;
-  const summitCols = 5;
-  const summitRows = 5;
+  // A02/A03 count 86 exposed stones of the 201st course: 16 frame stones plus
+  // the whole 10×7 interior field (the earlier 5×5 grid dropped ~17%).
+  const summitCols = 10;
+  const summitRows = 7;
   const summitGap = .0016;
   const summitCellW = (2 * summitInnerX - (summitCols - 1) * summitGap) / summitCols;
   const summitCellD = (2 * summitInnerZ - (summitRows - 1) * summitGap) / summitRows;
@@ -1291,7 +1476,6 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
   for (let row = 0; row < summitRows; row++) {
     for (let col = 0; col < summitCols; col++) {
       const seed = 4099 + row * 131 + col * 59;
-      if (variation(seed + 7) < .17) continue;
       const x = -summitInnerX + summitCellW / 2 + col * (summitCellW + summitGap);
       const z = -summitInnerZ + summitCellD / 2 + row * (summitCellD + summitGap);
       const top = summitY - .008 + variation(seed + 13) * .018;
@@ -1307,10 +1491,12 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
   const residualH = residualY - summitY;
   const placedRemnants: Array<[number, number, number, number]> = [];
   let summitRemnants = 0;
-  for (let attempt = 0; attempt < 700 && summitRemnants < 15; attempt++) {
+  // A02/A03: 18 stones of the 202nd course remain. The tighter footprint lets
+  // the same inner field hold all 18 (the previous 0.018–0.042 range stalled at 13).
+  for (let attempt = 0; attempt < 700 && summitRemnants < 18; attempt++) {
     const seed = 7001 + attempt * 89;
-    const w = .018 + variation(seed) * .024;
-    const d = .018 + variation(seed + 3) * .024;
+    const w = .012 + variation(seed) * .016;
+    const d = .012 + variation(seed + 3) * .016;
     const x = (variation(seed + 5) - .5) * 2 * (summitInnerX - w / 2 - .004);
     const z = (variation(seed + 7) - .5) * 2 * (summitInnerZ - d / 2 - .004);
     if (placedRemnants.some(([px, pz, pw, pd]) =>
@@ -1347,6 +1533,64 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
     box(.013, .042, .002, notchMouthX, notchMidY + .004,
       notchCoreZ + .0012).rotateY(azimuth),
   ], 'facade', [0, .16, 1.85]), 'c14-ne-corner-cave-mouth');
+  // The crevice is a passage through roughly three irregular stone layers,
+  // not a dark sticker. Add the broken-core reveals around the mouth so the
+  // aperture has thickness and reads as a real hole from oblique angles
+  // (Brier 2009; Kawae 2025).
+  const caveMouthW = .013;
+  const caveMouthH = .042;
+  const caveMouthY = notchMidY + .004;
+  const caveRevealDepth = .020;
+  const caveRevealWidth = .0024;
+  const caveRevealZ = notchCoreZ + .0012 + caveRevealDepth / 2;
+  const caveReveals = [
+    box(caveRevealWidth, caveMouthH + caveRevealWidth * 2, caveRevealDepth,
+      notchMouthX - caveMouthW / 2 - caveRevealWidth / 2, caveMouthY, caveRevealZ),
+    box(caveRevealWidth, caveMouthH + caveRevealWidth * 2, caveRevealDepth,
+      notchMouthX + caveMouthW / 2 + caveRevealWidth / 2, caveMouthY, caveRevealZ),
+    box(caveMouthW + caveRevealWidth * 2, caveRevealWidth, caveRevealDepth,
+      notchMouthX, caveMouthY + caveMouthH / 2 + caveRevealWidth / 2, caveRevealZ),
+    box(caveMouthW + caveRevealWidth * 2, caveRevealWidth, caveRevealDepth,
+      notchMouthX, caveMouthY - caveMouthH / 2 - caveRevealWidth / 2, caveRevealZ),
+  ];
+  const caveRevealMesh = bunch(
+    ctx, shells[0], caveReveals.map((g) => g.rotateY(azimuth)), 'facade', [0, .16, 1.85],
+  );
+  attach(caveRevealMesh, 'c14-ne-cave-mouth-reveals');
+  if (caveRevealMesh) {
+    caveRevealMesh.userData = { ...caveRevealMesh.userData, caveMouthRevealDepth: caveRevealDepth };
+  }
+
+  // Brier found the floor of the 18 ft notch "quite uneven" with surviving
+  // pavement blocks. Keep eight uneven remnants of the robbed 102nd-course
+  // bed on the exposed L-shaped floor around the core corner, instead of the
+  // single flat plane left by the cut.
+  const notchFloor = courseTop[notchFirstRow];
+  const notchFloorEdge = spanAt(notchFloor, 0);
+  const notchFloorCut = notchWidthAt(notchFirstRow);
+  const notchFloorCore = notchFloorEdge - notchCoreInset;
+  const notchFloorStones: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 4; i++) {
+    const seed = 8111 + i * 47;
+    const w = .024 + variation(seed) * .014;
+    const d = .026 + variation(seed + 5) * .022;
+    const x = -notchFloorEdge + notchFloorCut * (i + .5) / 4 + (variation(seed + 3) - .5) * .012;
+    const z = (notchFloorCore + notchFloorEdge) / 2 + (variation(seed + 9) - .5) * .05;
+    const h = .006 + variation(seed + 13) * .020;
+    notchFloorStones.push(box(w, h, d, x, notchFloor + h / 2, z).rotateY(azimuth));
+    const seed2 = 8211 + i * 53;
+    const w2 = .026 + variation(seed2 + 5) * .022;
+    const d2 = .024 + variation(seed2) * .014;
+    const z2 = notchFloorEdge - notchFloorCut * (i + .5) / 4 + (variation(seed2 + 3) - .5) * .012;
+    const x2 = -(notchFloorCore + notchFloorEdge) / 2 + (variation(seed2 + 9) - .5) * .05;
+    const h2 = .006 + variation(seed2 + 13) * .020;
+    notchFloorStones.push(box(w2, h2, d2, x2, notchFloor + h2 / 2, z2).rotateY(azimuth));
+  }
+  const notchFloorMesh = bunch(ctx, shells[0], notchFloorStones, 'facade', [0, .16, 1.85]);
+  attach(notchFloorMesh, 'c15-ne-notch-floor-remnants');
+  if (notchFloorMesh) {
+    notchFloorMesh.userData = { ...notchFloorMesh.userData, notchFloorRemnants: notchFloorStones.length };
+  }
 
   // Authentic Interior Passage & Chamber System (revealed when Explode slider opens the 4 faces!).
   const internalStone: THREE.BufferGeometry[] = [];
@@ -1354,10 +1598,9 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
   internalStone.push(
     bar([entranceX, .54, 2.70], [entranceX, .08, .22], .10, .11),
     box(0.46, 0.16, 0.32, 0.05, 0.09, -0.02),
-    // Ascending Passage -> Horizontal Passage -> Queen's Chamber (with gabled roof)
+    // Ascending Passage -> Horizontal Passage (Queen's Chamber is rebuilt below)
     bar([entranceX, .36, 1.56], [entranceX, .78, .72], .10, .11),
     bar([entranceX, .78, .72], [.06, .78, -.02], .09, .09),
-    box(0.44, 0.26, 0.34, 0.04, 0.84, -0.10),
     // Tall corbelled Grand Gallery rising from (0.2, 0.78, 0.72) to Antechamber (0.14, 1.38, -0.18)
     // 4 slender angled "star/air shafts" radiating from King's and Queen's chambers
     bar([-0.16, 1.46, -0.28], [-0.16, 2.42, 1.28], 0.032, 0.032),
@@ -1374,6 +1617,53 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
     }
   }
   attach(bunch(ctx, innerLimestone, internalStone, 'structure', [0, .36, 0]), 'c06-c08-schematic-passages');
+
+  // Queen's Chamber (A01 §40–42): rebuild the old schematic box at the measured
+  // position, 7.29 m east of the N–S axis, with its ridge on z=0. The core rows
+  // around it are cut empty above; the thin room shell supplies the walls/roof.
+  const queenFloor = box(
+    queenHalfLength * 2, queenWallT, queenHalfWidth * 2,
+    queenX, queenFloorY - queenWallT / 2, 0,
+  );
+  attach(bunch(ctx, innerLimestone, [queenFloor], 'structure', [0, .36, 0]), 'c07-queens-chamber-floor');
+  const queenWallH = queenWallY - queenFloorY;
+  const queenShell: THREE.BufferGeometry[] = [
+    box(queenHalfLength * 2, queenWallH, queenWallT, queenX, queenFloorY + queenWallH / 2,
+      queenHalfWidth + queenWallT / 2),
+    box(queenHalfLength * 2, queenWallH, queenWallT, queenX, queenFloorY + queenWallH / 2,
+      -queenHalfWidth - queenWallT / 2),
+    box(queenWallT, queenWallH, queenHalfWidth * 2, queenX + queenHalfLength + queenWallT / 2,
+      queenFloorY + queenWallH / 2, 0),
+    box(queenWallT, queenWallH, queenHalfWidth * 2, queenX - queenHalfLength - queenWallT / 2,
+      queenFloorY + queenWallH / 2, 0),
+  ];
+  // East and west gable ends: the ridge runs E–W (x) on the mid-plane z=0 at
+  // 27.43 m; the eaves sit on the N and S walls at 25.90 m (A01 §41: 245.1 in
+  // above the floor at the E/W walls, 184.47 in on the N/S walls).
+  const queenGable: Plan[] = [
+    [-queenHalfWidth, queenWallY],
+    [queenHalfWidth, queenWallY],
+    [0, queenApexY],
+  ];
+  const roofAngle = Math.atan2(queenApexY - queenWallY, queenHalfWidth);
+  const roofLength = Math.hypot(queenHalfWidth, queenApexY - queenWallY);
+  const roofMidY = (queenWallY + queenApexY) / 2;
+  for (const side of [-1, 1]) {
+    queenShell.push(
+      relief(queenGable, queenWallT).rotateY(Math.PI / 2)
+        .translate(side < 0 ? queenX - queenHalfLength - queenWallT : queenX + queenHalfLength, 0, 0),
+    );
+    const theta = side * roofAngle;
+    const midZ = side * queenHalfWidth / 2;
+    // Put the top face on the eave–ridge line, with thickness below it.
+    queenShell.push(
+      box(queenHalfLength * 2, queenWallT, roofLength, 0, 0, 0)
+        .rotateX(theta)
+        .translate(queenX, roofMidY - Math.cos(theta) * queenWallT / 2,
+          midZ - Math.sin(theta) * queenWallT / 2),
+    );
+  }
+  attach(bunch(ctx, innerLimestone, queenShell, 'structure', [0, .36, 0]), 'c07-queens-chamber');
 
   // King's Chamber (red Aswan granite) + 5 Granite Relieving Chambers + pitched limestone gable cap!
   const kingsGranite: THREE.BufferGeometry[] = [
@@ -1444,6 +1734,9 @@ export function buildColosseum(ctx: ArchitectureBuilderContext) {
   const timber = stone(ctx, 0xb89c78, 0.80, 0.0, 'timber');
   const patchStone = stone(ctx, 0xd6b991, .85, 0, 'masonry');
   const masonryShadow = stone(ctx, 0x8a755e, .92, 0, 'masonry');
+  // A05 p.8: the attic intercolumniations that have no window carry bronze
+  // clipea. A single bronze shader keeps the new disc + rim on the PBR path.
+  const bronze = stone(ctx, 0x8a7346, .48, .72, 'bronze');
 
   const unit = 3.94 / 94.5;
   const rx = 3.94;
@@ -1454,6 +1747,11 @@ export function buildColosseum(ctx: ArchitectureBuilderContext) {
   const outerStart = 44;
   const outerEnd = 76;
   const datum = .055;
+  // A05 p.8: the second wall sits 5.80 m inside the outer wall's inner face;
+  // the third wall is 4.50 m further in. The model already has the outer and
+  // second rings (0.42 apart, 0.17 deep). Insert the missing third ring so
+  // the radial walls are cut into three sections by two annular corridors.
+  const thirdRingInset = .42 + .17 / 2 + 4.5 * unit + .17 / 2;
   const attach = (mesh: THREE.Object3D | undefined, name: string) => {
     if (mesh) mesh.name = `colosseum:${name}`;
   };
@@ -1523,6 +1821,7 @@ export function buildColosseum(ctx: ArchitectureBuilderContext) {
     const filled: THREE.BufferGeometry[] = [];
     const dentils: THREE.BufferGeometry[] = [];
     const corbels: THREE.BufferGeometry[] = [];
+    const clipea: THREE.BufferGeometry[] = [];
     let includedBays = 0;
     let windowBays = 0;
     let blankBays = 0;
@@ -1566,6 +1865,16 @@ export function buildColosseum(ctx: ArchitectureBuilderContext) {
         } else {
           blankBays++;
           masonry.push(place(relief(outerRect, ringDepth).translate(0, 0, -ringDepth / 2)));
+          // A05 p.8 and n.6: the remaining intercolumniations above the
+          // windows held bronze clipea. No measured diameter survives, so
+          // use the width of the alternating window as a schematic disc.
+          const shieldRadius = width * .22;
+          const shieldY = h * .39;
+          const shieldZ = -ringDepth * .5 - .004;
+          clipea.push(place(new THREE.CylinderGeometry(shieldRadius, shieldRadius, .006, 24)
+            .rotateX(Math.PI / 2).translate(0, shieldY, shieldZ)));
+          clipea.push(place(new THREE.TorusGeometry(shieldRadius * 1.03, .003, 6, 24)
+            .translate(0, shieldY, shieldZ - .004)));
         }
         batches[i % travertine.length].push(
           place(box(0.05, h - 0.05, 0.045, -width * 0.46, h * 0.48, -ringDepth * 0.52)),
@@ -1593,7 +1902,13 @@ export function buildColosseum(ctx: ArchitectureBuilderContext) {
       }
 
       const archR = width * 0.31;
-      const archSpring = h * 0.54;
+      // Platner & Ashby (1929, pp.7-8) record uniform clear heights for the
+      // three arcades: 7.05 m, 6.45 m and 6.40 m, against storeys of
+      // 10.45 m, 11.65 m and 11.65 m. Keep the opening crown at that
+      // measured height instead of springing the arch at a fixed 54% of
+      // the storey, which made tiers 2-3 about two metres too tall.
+      const archClearHeights = [7.05, 6.45, 6.40];
+      const archSpring = archClearHeights[tier] * unit - archR;
       if (withAttic && i >= outerEnd - 1) {
         filled.push(place(relief(colosseumRoundArch(archR * 2.03, archSpring + archR * 1.04, 0), .113)
           .translate(0, 0, -ringDepth * .38)));
@@ -1687,6 +2002,11 @@ export function buildColosseum(ctx: ArchitectureBuilderContext) {
       corbelGroupsPerBay: 3,
       bayCount: includedBays,
     }), `c04-${ring}-velarium-corbels-${tier + 1}${nameSuffix}`);
+    if (clipea.length) attach(annotate(bunch(ctx, bronze, clipea, 'facade', move), {
+      clipeaCount: blankBays,
+      windowBays,
+      blankBays,
+    }), `c03-outer-clipea${nameSuffix}`);
     const sockets = bunch(ctx, masonryShadow, attachmentRecesses, 'facade', move, 'recess');
     if (sockets) {
       sockets.castShadow = false;
@@ -1850,6 +2170,18 @@ export function buildColosseum(ctx: ArchitectureBuilderContext) {
       false,
       0.10 + tier * 0.45,
     );
+    addArchedRing(
+      rx - thirdRingInset,
+      rz - thirdRingInset,
+      0.17,
+      tier,
+      y,
+      levelHeights[tier],
+      (i) => tier < innerHeight(i),
+      false,
+      0.10 + tier * 0.45,
+      '-third-ring',
+    );
     // Ambulatory gallery floor slab between outer wall and inner ring along the surviving North arc
     attach(annotate(bunch(
       ctx,
@@ -1874,14 +2206,17 @@ export function buildColosseum(ctx: ArchitectureBuilderContext) {
     const place = (g: THREE.BufferGeometry) => g.rotateY(angle).translate(x, 0, z);
     if (rise >= .30 && i % 4 === 2) {
       const outer: Plan[] = [[-width / 2, y], [width / 2, y], [width / 2, y + rise], [-width / 2, y + rise]];
-      southernSpandrels.push(place(frameWithHole(outer, colosseumRoundArch(width * .46, .13, y + .055), .125)
-        .translate(0, 0, -.059)));
+      // Break sections keep the full 0.17-unit depth of the inner ring wall
+      // (Platner & Ashby 1929 p.8 gives 4.50 m between the second and third
+      // walls). A 0.125-deep patch read as a thin sheet at the ragged top.
+      southernSpandrels.push(place(frameWithHole(outer, colosseumRoundArch(width * .46, .13, y + .055), .17)
+        .translate(0, 0, -.085)));
     } else {
-      southernSpandrels.push(place(box(width + .004, rise, .127, 0, y + rise / 2, 0)));
+      southernSpandrels.push(place(box(width + .004, rise, .17, 0, y + rise / 2, 0)));
     }
     for (let j = 0; j < 3; j++) {
       const r = .030 + .024 * variation(i * 31 + j * 113);
-      breakEdges.push(box(.062 - j * .009, r, .13 - j * .019, 0, y + rise + r / 2 - .008, 0).rotateY(angle)
+      breakEdges.push(box(.062 - j * .009, r, .17 - j * .012, 0, y + rise + r / 2 - .008, 0).rotateY(angle)
         .translate((rx - .42) * Math.cos(a + dTheta * (j + .5) / 3), 0,
           (rz - .42) * Math.sin(a + dTheta * (j + .5) / 3)));
     }
@@ -1919,6 +2254,29 @@ export function buildColosseum(ctx: ArchitectureBuilderContext) {
     radialWalls.push(box(.050, .115, .085, 0, .126, 0)
       .rotateY(Math.atan2(-rz * Math.sin(a), rx * Math.cos(a)))
       .translate(x1, 0, z1));
+    if (i >= outerStart && i <= outerEnd + 1) {
+      // Platner & Ashby (1929, p.8): the radial walls match the 80 ground
+      // arcade piers and run through BOTH annular corridors. The outer
+      // ambulatory had been an empty ring between the two shells, so carry
+      // the radial wall from the inner ring's outer face to the inner face
+      // of the surviving outer ring. This gives the arcade openings real
+      // corridor depth instead of a single flat facade pierced to the
+      // inner ring.
+      const ambulatoryTop = datum + levelHeights[0] + levelHeights[1] + levelHeights[2];
+      const wallHeight = ambulatoryTop - datum;
+      // Measure the gap along the ray through the bay boundary so the box
+      // always bridges the inner ring's outer face and the outer ring's
+      // inner face on this non-circular plan.
+      const edgeLength = Math.hypot(rx * Math.cos(a), rz * Math.sin(a));
+      const dx = rx * Math.cos(a) / edgeLength;
+      const dz = rz * Math.sin(a) / edgeLength;
+      const gapInner = 1 / Math.hypot(dx / (rx - .42), dz / (rz - .42));
+      const gapOuter = 1 / Math.hypot(dx / (rx - .19), dz / (rz - .19));
+      const gapMid = (gapInner + gapOuter) / 2;
+      radialWalls.push(box(.044, wallHeight, gapOuter - gapInner, 0, datum + wallHeight / 2, 0)
+        .rotateY(Math.atan2(-dx, -dz))
+        .translate(gapMid * dx, 0, gapMid * dz));
+    }
     if (inlet) {
       vomitoriaCount++;
       const center = a + dTheta / 2;

@@ -9,7 +9,7 @@ import { bar, box, bunch, cylinder, gridSurface, shape, stone, type Point } from
  *   followed downstream by the lower, smaller sandstone step (~2–3 m) with plunge pools and foam
  * - Segmented random-coursed ashlar sandstone central chimney/hearth tower (18 protruding courses) anchoring
  *   the house into the hillside; top of the chimney is the highest vertical element
- * - Four tapered reinforced-concrete bolsters (not a ribbed soffit) anchoring the living-room tray
+ * - Three tapered reinforced-concrete bolsters plus one stone-masonry west pier (A03 p.8/fig.5) anchoring the living-room tray
  * - Three stacked ochre-cream ("dead rhododendron") cantilevered trays with rounded 660 mm parapets,
  *   inset Pennsylvania flagstone terraces, beige gravel roof, and eight east-entry trellis beams (one bows
  *   around a former tree trunk) — there is no trellis on the main roof
@@ -38,6 +38,7 @@ export function buildFallingwater(ctx: ArchitectureBuilderContext) {
   const interiorGlass = stone(ctx, 0x455860, 0.14, 0.28, 'architecturalGlass');
   const forestMoss = stone(ctx, 0x4d6044, 0.92, 0.0, 'plaster');
   const beigeRoofGravel = stone(ctx, 0xd9c8a5, 0.98, 0.0, 'sandstone');
+  const roofPebbleAccent = stone(ctx, 0xb7a27c, 0.96, 0.0, 'sandstone');
   const lowerCascadeWater = stone(ctx, 0xaec7cb, 0.28, 0.02, 'water');
   const bridgeInlayLight = stone(ctx, 0xffe6b0, 0.30, 0.0, 'plaster');
   ctx.registerNightGlow(bridgeInlayLight, 0xffd28a, 0.9, 0.04);
@@ -149,6 +150,12 @@ export function buildFallingwater(ctx: ArchitectureBuilderContext) {
   // Downstream sandstone shelf: Bear Run steps down a second, smaller fall beyond the plunge pool.
   // It spans the stream like a natural bedding ledge (not a free-standing log) and forms the new lip.
   rockGeos.push(ledge(5.20, 0.19, 0.50, 0.05, 0.235, 2.30));
+  // Two protruding wet sandstone teeth break up the main crest (the fall lips over bedrock, not a weir).
+  // They flank the curtain so the central thread stays open and the crest reads ragged from the front.
+  rockGeos.push(
+    ledge(0.34, 0.22, 0.36, -0.46, 0.90, 0.90),
+    ledge(0.24, 0.17, 0.30, 0.68, 0.87, 0.92),
+  );
 
   // Mossy woodland shoulders & sculpted hillside foliage banks on upper north/east slope
   mossGeos.push(ledge(1.66, 0.10, 0.72, -1.65, 0.98, 0.60));
@@ -161,9 +168,12 @@ export function buildFallingwater(ctx: ArchitectureBuilderContext) {
   // The stream rolls over a broken ledge and fans out toward the plunge pool.
   const fallPoint = (u: number, v: number): Point => {
     const x = (u - 0.5) * (1.29 + 0.30 * v * v) + 0.09 + 0.022 * Math.sin(v * 9 + u * 18);
-    const y = 1.002 - 0.74 * Math.pow(v, 1.48) + 0.019 * Math.sin(u * 17) * (1 - v);
+    // A ragged crest with soft tongues: the top edge is not a straight line.
+    const y = 1.002 - 0.74 * Math.pow(v, 1.48) + 0.019 * Math.sin(u * 17) * (1 - v)
+      + 0.014 * Math.sin(u * 31) * Math.pow(1 - v, 3);
     const z = 0.91 + 0.18 * Math.sin(v * Math.PI / 2) + 0.09 * v ** 5
-      + (0.035 * Math.cos(u * 23 + v * 1.8) + 0.017 * Math.sin(u * 54)) * Math.sin(v * Math.PI * 0.82);
+      + (0.035 * Math.cos(u * 23 + v * 1.8) + 0.017 * Math.sin(u * 54)) * Math.sin(v * Math.PI * 0.82)
+      + 0.026 * Math.sin(u * 19) * Math.pow(1 - v, 2);
     return [x, y, z];
   };
   cascadeWater.side = THREE.DoubleSide;
@@ -193,17 +203,24 @@ export function buildFallingwater(ctx: ArchitectureBuilderContext) {
     const z = 1.14 + 0.37 * ((i * 8) % 21) / 21 + 0.18 * (i / 21);
     foamGeos.push(ledge(0.14 + 0.08 * (i % 3), 0.004, 0.048, x, 0.266, z));
   }
+  // Aerated froth apron where the curtain hits the plunge pool (a broken white toe, not one straight bar).
+  for (let i = 0; i < 6; i++) {
+    foamGeos.push(ledge(
+      0.22 + 0.05 * (i % 2), 0.010, 0.085 + 0.025 * (i % 3),
+      -0.48 + i * 0.205, 0.2705, 1.17 + 0.035 * Math.sin(i * 1.9),
+    ));
+  }
 
   // The smaller downstream fall: water slips across the shelf crest and drops into the lower pool.
   const lowerCrest = gridSurface(24, 5, (u, v) => [
     -0.86 + 1.76 * u + 0.018 * Math.sin(v * 5 + u * 21),
-    0.3305 - 0.003 * v,
-    THREE.MathUtils.lerp(2.14, 2.52, v),
+    0.338 - 0.003 * v,
+    THREE.MathUtils.lerp(2.16, 2.53, v),
   ]);
   const lowerFall = gridSurface(26, 9, (u, v) => {
     const x = -0.74 + u * 1.50 + 0.026 * Math.sin(v * 10 + u * 24);
-    const y = 0.326 - 0.113 * Math.pow(v, 1.32) + 0.007 * Math.sin(u * 41) * (1 - v);
-    const z = 2.52 + 0.075 * v + 0.012 * Math.sin(u * 22) * v;
+    const y = 0.3335 - 0.113 * Math.pow(v, 1.32) + 0.007 * Math.sin(u * 41) * (1 - v);
+    const z = 2.53 + 0.075 * v + 0.012 * Math.sin(u * 22) * v;
     return [x, y, z];
   });
   lowerFallGeos.push(lowerCrest, lowerFall);
@@ -221,33 +238,38 @@ export function buildFallingwater(ctx: ArchitectureBuilderContext) {
   const lowerFallMesh = add('c02-bear-run-lower-step', lowerFallGeos, lowerCascadeWater, 'foundation', [0, -0.25, 0.52], 'glazing');
   if (lowerFallMesh) {
     lowerFallMesh.userData.downstreamFall = true;
-    lowerFallMesh.userData.crestY = 0.3305;
+    lowerFallMesh.userData.crestY = 0.338;
     lowerFallMesh.userData.lowerPoolY = 0.2135;
+    lowerFallMesh.userData.shelfTopY = 0.330;
   }
   add('c02-bear-run-lower-step-foam', lowerFoamGeos, cascadeFoam, 'foundation', [0, -0.25, 0.52], 'glazing');
 
   // ── 2. Vertical Rough-Laid Ashlar Pottsville Sandstone Core, Chimney Tower & Entrance Bridge ──
   const masonryGeos: Batch = [];
-  // Four tapered reinforced-concrete bolsters: long at the slab head, narrow at their rock foot.
-  // The four parallel bolsters (not a visible coffered soffit) carry the living-room tray.
-  const bolsterXs = [-0.72, -0.22, 0.28, 0.78];
-  const bolsterGeos: Batch = [];
-  for (const bx of bolsterXs) {
-    const bolsterProfile = shape([[-0.08, 1.36], [-0.80, 1.36], [-0.62, 0.80], [-0.40, 0.80]]);
-    bolsterGeos.push(
-      new THREE.ExtrudeGeometry(bolsterProfile, { depth: 0.14, bevelEnabled: false })
-        .rotateY(Math.PI / 2)
-        .translate(bx - 0.07, 0, 0),
-    );
-  }
+  // Primary supports: three reinforced-concrete bolsters to the east and one
+  // stone-masonry pier at the west end (A03 p.8/fig.5: 3 concrete + 1 masonry).
+  // The bolster/pier outer envelope remains the exhibition approximation (no measured section yet).
+  const concreteBolsterXs = [-0.22, 0.28, 0.78];
+  const masonryPierXs = [-0.72];
+  const bolsterProfile = shape([[-0.08, 1.36], [-0.80, 1.36], [-0.62, 0.80], [-0.40, 0.80]]);
+  const bolsterGeometryAt = (bx: number) =>
+    new THREE.ExtrudeGeometry(bolsterProfile, { depth: 0.14, bevelEnabled: false })
+      .rotateY(Math.PI / 2)
+      .translate(bx - 0.07, 0, 0);
+  const bolsterGeos: Batch = concreteBolsterXs.map(bolsterGeometryAt);
+  const masonryPierGeos: Batch = masonryPierXs.map(bolsterGeometryAt);
   // Central vertical sandstone hearth & chimney core tower rising through all 3 stories (y = 1.00 -> 3.68)
   masonryGeos.push(box(1.06, 2.68, 1.16, 0.08, 2.34, -0.56));
   // Signature Wright random-coursed protruding Pottsville sandstone ledges: every course is split
   // into offset stone blocks at shifting vertical joints instead of one continuous precast band.
   const chimneyCourseCount = 18;
   let chimneyMasonrySegments = 0;
+  let chimneyQuoinCount = 0;
   for (let c = 0; c < chimneyCourseCount; c++) {
-    const y = 1.12 + c * 0.142;
+    const yBottom = 1.10 + c * 0.142;
+    // Beds are thick rough stone slabs (0.086–0.116) with narrow open joints — not thin sticks.
+    const courseH = 0.086 + 0.030 * (((c * 7) % 5) / 4);
+    const y = yBottom + courseH / 2;
     const wShift = ((c % 3) - 1) * 0.035;
     const totalW = 1.06 + (c % 2 === 0 ? 0.085 : 0.052);
     const extraD = c % 3 === 0 ? 0.095 : 0.055;
@@ -259,13 +281,22 @@ export function buildFallingwater(ctx: ArchitectureBuilderContext) {
       const blockW = (next - previous) * totalW;
       if (blockW > 0.06) {
         chimneyMasonrySegments++;
+        const blockD = 1.16 + extraD + 0.018 * (((c * 5 + k * 3) % 4) / 3);
         masonryGeos.push(box(
-          blockW - 0.014, 0.044, 1.16 + extraD,
+          blockW - 0.012, courseH, blockD,
           left + ((previous + next) / 2) * totalW, y, -0.56,
         ));
       }
       previous = next;
     }
+    // Long alternating through-stones bind each course around a chimney corner; they project
+    // further than the field stones, exactly as the rough-laid sandstone corner quoins do.
+    chimneyQuoinCount++;
+    masonryGeos.push(box(
+      0.17, courseH + 0.010, 1.16 + extraD + 0.050,
+      c % 2 === 0 ? left - 0.035 : left + totalW + 0.035,
+      y, -0.56,
+    ));
   }
   // Chimney flue coping cap at top of sandstone tower (y = 3.68)
   masonryGeos.push(box(1.14, 0.06, 1.24, 0.08, 3.68, -0.56));
@@ -289,15 +320,26 @@ export function buildFallingwater(ctx: ArchitectureBuilderContext) {
   if (chimneyMesh) {
     chimneyMesh.userData.chimneyCourseCount = chimneyCourseCount;
     chimneyMesh.userData.chimneyStoneBlocks = chimneyMasonrySegments;
+    chimneyMesh.userData.chimneyQuoinCount = chimneyQuoinCount;
     chimneyMesh.userData.randomCoursedAshlar = true;
   }
-  const bolsterMesh = add('c08-four-tapered-concrete-bolsters', bolsterGeos, ochreConcrete, 'structure', [0, 0.18, 0.12]);
+  const bolsterMesh = add('c08-three-concrete-bolsters', bolsterGeos, ochreConcrete, 'structure', [0, 0.18, 0.12]);
   if (bolsterMesh) {
-    bolsterMesh.userData.bolsterCount = bolsterXs.length;
-    bolsterMesh.userData.bolsterXs = bolsterXs;
+    bolsterMesh.userData.bolsterCount = concreteBolsterXs.length;
+    bolsterMesh.userData.bolsterXs = concreteBolsterXs;
+    bolsterMesh.userData.supportRole = 'primary-support';
     bolsterMesh.userData.topLength = 0.72;
     bolsterMesh.userData.footLength = 0.22;
     bolsterMesh.userData.material = 'reinforced concrete';
+  }
+  const masonryPierMesh = add('c08-west-masonry-pier', masonryPierGeos, pottsvilleStone, 'structure', [0, 0.18, 0.12]);
+  if (masonryPierMesh) {
+    masonryPierMesh.userData.supportCount = masonryPierXs.length;
+    masonryPierMesh.userData.supportXs = masonryPierXs;
+    masonryPierMesh.userData.supportRole = 'primary-support';
+    masonryPierMesh.userData.topLength = 0.72;
+    masonryPierMesh.userData.footLength = 0.22;
+    masonryPierMesh.userData.material = 'stone masonry';
   }
 
   // Rough-stone planters at both ends of the 28 ft bridge and its central inlaid deck lights.
@@ -412,12 +454,23 @@ export function buildFallingwater(ctx: ArchitectureBuilderContext) {
 
   const roofGravelGeos: Batch = [];
   roofGravelGeos.push(box(1.96, 0.012, 1.36, 0.02, yRoof + 0.063, -0.68));
+  // 110 rolled beige river-gravel pebbles in a darker accent tan, left clear of the rolled edge.
+  // Separate material so the aggregate actually reads against the light gravel bed.
+  const roofPebbleGeos: Batch = [];
   let gravelSpeckCount = 0;
-  for (let i = 0; i < 58; i++) {
-    const px = -0.92 + (((i * 37) % 59) / 58) * 1.88;
-    const pz = -1.30 + (((i * 53) % 61) / 60) * 1.24;
-    const gw = 0.022 + 0.020 * (((i * 7) % 5) / 4);
-    roofGravelGeos.push(box(gw, 0.0065, 0.016 + 0.014 * (((i * 3) % 5) / 4), px, yRoof + 0.0705, pz));
+  for (let i = 0; i < 110; i++) {
+    const u = ((i * 37 + 11) % 109) / 108;
+    const w = ((i * 53 + 7) % 113) / 112;
+    const px = -0.92 + u * 1.88;
+    const pz = -1.30 + w * 1.24;
+    if (px < -0.87 || px > 0.91 || pz < -1.25 || pz > -0.11) continue;
+    const gw = 0.020 + 0.030 * (((i * 7) % 5) / 4);
+    const gd = 0.014 + 0.024 * (((i * 3) % 5) / 4);
+    const gh = 0.006 + 0.006 * (((i * 11) % 4) / 3);
+    const pebble = new THREE.BoxGeometry(gw, gh, gd);
+    pebble.rotateY(0.9 * Math.sin(i * 2.1));
+    pebble.translate(px, yRoof + 0.069 + gh / 2, pz);
+    roofPebbleGeos.push(pebble);
     gravelSpeckCount++;
   }
 
@@ -495,6 +548,13 @@ export function buildFallingwater(ctx: ArchitectureBuilderContext) {
   if (roofGravelMesh) {
     roofGravelMesh.userData.gravelFinish = 'beige gravel';
     roofGravelMesh.userData.gravelSpeckCount = gravelSpeckCount;
+    roofGravelMesh.userData.pebbleMesh = 'c07-roof-gravel-pebbles';
+  }
+  const roofPebbleMesh = add('c07-roof-gravel-pebbles', roofPebbleGeos, roofPebbleAccent, 'crown', [0, 0.62, -0.15]);
+  if (roofPebbleMesh) {
+    roofPebbleMesh.userData.pebbleCount = gravelSpeckCount;
+    roofPebbleMesh.userData.aggregate = 'rolled beige river gravel';
+    roofPebbleMesh.userData.avoidsRolledEdge = true;
   }
   const trellisMesh = add('c07-east-entry-trellis-beams', trellisGeos, ochreConcrete, 'structure', [0.32, 0.22, 0.0]);
   if (trellisMesh) {

@@ -130,7 +130,7 @@ test('马鞍屋脊方向正确：高肩在短轴端（±Z）、低谷在长轴�
   });
 });
 
-test('24 榀主门式桁架环向编织：数量、分段与主弦围合范围符合 HdM／Arup 资料', () => {
+test('24 根柱桁架（示意双弦拱）环向编织：数量、分段与主弦围合范围符合 HdM／Arup 资料', () => {
   withModel((model) => {
     const primary = named(model, 'c05-primary-portal-truss-arches');
     assert.equal(primary.userData.primaryTrussCount, 24);
@@ -152,7 +152,7 @@ test('主桁架为双弦箱形桁架：每段外弦、内弦与斜腹杆三件�
     const bs = bounds(primary);
     // 双弦把桁架做得有厚度：顶部外轮廓明显高出开口环的顶弦中心
     assert.ok(bs.max.y > 1.8, '主桁架拱顶应达到 69 m 级标高');
-    assert.ok(bs.min.y < 0.1, '主桁架柱脚应落至台基面');
+    assert.ok(bs.min.y < 0.14, '主桁架柱脚应落至台基面');
     // 内弦在径向下沉处：外轮廓半径与开口环半径相仿（编织包围开口）
     assert.ok(bs.max.x > RX_OCULUS + 1.5);
   });
@@ -239,14 +239,14 @@ test('ETFE 屋面呈浅灰半透明膜（双面），不再是一层近乎看不
     assert.equal(mat.transparent, true);
     assert.equal(mat.side, THREE.DoubleSide);
     assert.ok(mat.opacity >= 0.6 && mat.opacity <= 0.9, `膜面不透明度 ${mat.opacity} 应为半透（约 0.78）`);
-    assert.ok(mat.roughness < 0.5, 'ETFE 气枕应有柔和反光');
+    assert.ok(mat.roughness < 0.5, 'ETFE 张拉膜应有柔和反光');
     assert.ok(linearLuminance(mat.color) > 0.5, '膜面应为浅灰白色');
     assert.ok(mat.metalness < 0.2, 'ETFE 不是金属');
     assert.ok(mat.opacity > 0.32, '旧版近乎全透的 opacity=0.32 应被替换');
   });
 });
 
-test('夜景模式下 ETFE 气枕泛光增强，白天回落', () => {
+test('夜景模式下 ETFE 膜面泛光增强，白天回落', () => {
   withModel((model) => {
     const mat = named(model, 'c04-etfe-translucent-roof-skin').material as THREE.MeshPhysicalMaterial;
     model.applyNightGlow(0);
@@ -260,23 +260,18 @@ test('夜景模式下 ETFE 气枕泛光增强，白天回落', () => {
   });
 });
 
-test('ETFE 气枕缝线成 32 径向 × 8 环网格，256 格示意现实中的 884 块气枕', () => {
+test('ETFE 面板边界为 884 片不规则面板的边网，不再是 32 径向 × 8 环气枕缝线', () => {
   withModel((model) => {
     const skin = named(model, 'c04-etfe-translucent-roof-skin');
-    const seams = named(model, 'c04-etfe-cushion-seams');
-    assert.equal(seams.userData.radialSeamCount, 32);
-    assert.equal(seams.userData.ringSeamCount, 7);
-    assert.equal(seams.userData.cushionCount, 256);
-    assert.equal(skin.userData.cushionCount, 256);
-    assert.equal(skin.userData.documentedCushionCount, 884, '现实为 884 块 ETFE 气枕');
-    const sb = sizeOf(skin);
-    const mb = sizeOf(seams);
-    assert.ok(Math.abs(sb.x - mb.x) < 0.02 && Math.abs(sb.z - mb.z) < 0.02, '缝线网格应贴合整个屋面边界');
-    assert.ok(triangleCount(seams) > 2000, '缝线网格应有足够的径向与环向线');
-    // 每个 2×2 子格的中心顶点被抬高（气枕鼓起）
-    const p = positions(skin);
-    assert.equal(p.count, (32 * 2 + 1) * (8 * 2 + 1));
-    assert.ok(seams.userData.cushionCount > 100 && seams.userData.cushionCount < 884, '模型用示意气枕数而非硬贴 884');
+    const seams = named(model, 'c04-etfe-panel-seams');
+    assert.equal(skin.userData.panelCount, 884);
+    assert.equal(skin.userData.cushionCount, undefined);
+    assert.equal(skin.userData.documentedCushionCount, undefined);
+    assert.equal(seams.userData.panelCount, 884);
+    assert.ok(seams.userData.panelEdgeCount > 2000, '884 片面板应有 >2000 条唯一边');
+    assert.equal(seams.userData.radialSeamCount, undefined);
+    assert.equal(seams.userData.ringSeamCount, undefined);
+    assert.ok(triangleCount(seams) > 4000, '面板边条应有足够边数');
   });
 });
 
@@ -310,14 +305,15 @@ test('红色看台碗外立面分为 3 条红带，之间夹 2 条浅灰混凝�
   });
 });
 
-test('碗内两条中间平台与 28 个疏散口对齐（每条平台 14 个），不再悬浮在坡面中段', () => {
+test('碗内六个集散层与 28 个示意疏散口对应（每层 4–5 口），不再只有 2 层', () => {
   withModel((model) => {
     const decks = named(model, 'c03-concourse-decks');
     const vomitories = named(model, 'c03-vomitory-entry-portals');
-    assert.equal(decks.userData.concourseLevelCount, 2);
-    assert.equal(vomitories.userData.levelCount, 2);
+    assert.equal(decks.userData.concourseLevelCount, 6);
+    assert.equal(vomitories.userData.levelCount, 6);
     assert.equal(vomitories.userData.portalCount, 28);
-    assert.equal(vomitories.userData.portalCount / vomitories.userData.levelCount, 14);
+    assert.deepEqual(vomitories.userData.portalsPerLevel, [5, 5, 5, 5, 4, 4]);
+    assert.equal(vomitories.userData.portalCount, 28);
     const deckBox = bounds(decks);
     const vomBox = bounds(vomitories);
     assert.ok(vomBox.min.y >= deckBox.min.y - 0.02 && vomBox.max.y <= deckBox.max.y + 0.02, '疏散口应落在平台标高范围内');
@@ -420,29 +416,23 @@ test('椭圆花岗岩台基：8 组入口大台阶、台面高 0.14 u，向外�
   });
 });
 
-test('ETFE 气枕不是平贴面：每个 2×2 子格的中心顶点抬高成枕形', () => {
+test('ETFE 屋面不再有 32×8 气枕鼓起：884 片平面张拉面板', () => {
   withModel((model) => {
     const skin = named(model, 'c04-etfe-translucent-roof-skin');
     const p = positions(skin);
-    const stride = 65;
-    let checked = 0;
-    let minBump = Infinity;
-    for (let ir = 1; ir < 16; ir += 2) {
-      for (let iu = 1; iu < 64; iu += 2) {
-        const mid = p.getY(ir * stride + iu);
-        const before = p.getY((ir - 1) * stride + iu);
-        const after = p.getY((ir + 1) * stride + iu);
-        const bump = mid - (before + after) / 2;
-        minBump = Math.min(minBump, bump);
-        checked++;
-      }
-    }
-    assert.equal(checked, 32 * 8, '应有 256 个气枕格心');
-    assert.ok(minBump > 0.002, `每个气枕格心都应高于缝边，最小 ${minBump.toFixed(4)}`);
+    assert.ok(p.count > 4000, `884 片面板应有 4000+ 顶点，实际 ${p.count}`);
+    const ids = skin.geometry.getAttribute('panelId');
+    assert.ok(ids, 'ETFE 应有 panelId');
+    const set = new Set<number>();
+    for (let i = 0; i < ids.count; i++) set.add(ids.getX(i));
+    assert.equal(set.size, 884);
+    assert.equal(skin.userData.panelCount, 884);
+    assert.equal(skin.userData.cushionCount, undefined);
+    assert.equal(skin.userData.modeledGridKind, 'schematic-irregular-884');
   });
 });
 
-test('几何健康：23 个可拆解批次、全部顶点有限、总三角面控制在 60k 内，显示模式可复原', () => {
+test('几何健康：27 个可拆解批次、全部顶点有限、总三角面控制在 60k 内，显示模式可复原', () => {
   withModel((model) => {
     let meshes = 0;
     let tris = 0;

@@ -4,27 +4,34 @@ import { bar, box, bunch, cylinder, footprint, lathe, sphere, stone, type Plan, 
 
 /**
  * 30. YINGXIAN WOODEN PAGODA · SAKYAMUNI PAGODA OF FOGONG TEMPLE (应县木塔 / 佛宫寺释迦塔)
- * Built 1056 AD (Liao Dynasty). Authoritative Chinese Heritage & 2020 deformation survey data:
- * - Total height: 67.31 m (stone/brick 2-tier base ~4.4 m + timber tower 51.1 m + iron spire ~11.8 m)
- * - Ground octagonal diameter: 30.27 m (outermost veranda column ring, 副阶周匝)
- * - 5 visible exterior stories (五层明层) with 6 eaves (ground double-eave gallery) + 4 concealed
- *   structural mezzanine stories (四层暗层), monumental multi-tier Liao DouGong with slanted Xia-ang (下昂),
- *   projecting radial rafters, checkered Pingzuo wooden balustrades (勾片栏杆), cardinal lattice doors
- *   (隔扇门) & ordinal straight-mullion windows (直棂窗), historic plaques (释迦塔), tile ribs & ridge beasts,
- *   and 7-ring iron Tasha spire with 8 corner tension chains.
+ * Built 1056 AD (Liao Dynasty). Evidence target: 1933 Liang Sicheng survey, before the 1935 removal of
+ * mud walls / diagonal braces (A04; A01). Total height stays the model datum 67.31 m (unconfirmed:
+ * A01 2011-04 measured 65.84 m; A03 66.67 m). A03: upper octagonal plinth 35.47 m across flats
+ * (side 14.692 m); ground storey total span 30.27 m across flats (veranda ring) and first-storey
+ * 23.36 m across flats without the veranda (outer ring).
+ * - 5 visible exterior stories (五层明层) with 6 eaves + 4 concealed structural mezzanines (四层暗层).
+ *   1933 original layout: only the centre bay of the four cardinal faces has four lattice-door leaves
+ *   (2—5F =16 bays / 64 leaves); the other 80 bays and four diagonal faces are mud-plaster wattle walls.
+ *   Ground storey: brick thick wall, plank doors only on south/north; A04: lower two eaves double xia-ang,
+ *   3—5F plain juantou with 6/5/4 puzuo; veranda 5-puzuo, no xia-ang.
+ * - Projecting radial rafters, plain Pingzuo balustrades (斗子蜀柱, 素面华版), historic plaques (释迦塔),
+ *   tile ribs at ~30 cm spacing (five-ring Tasha, 18-petal iron lotus, four baozhu + small umbrella;
+ *   8 iron chains already dangling in 1933, not tied to the roof corners), and ridge stones.
  * - Historically documented slight northeast tilt starting at the 2nd story. 2020 monitoring: the worst
  *   leaning member is the north flat column of the 2nd-storey southwest outer ring, whose head shifted
  *   576.4 mm northeast over a 2.805 m column; the overall trend is southwest → northeast.
- * - 山西省文物局 official record: 2-tier plinth (square below, octagonal above) with corner stones and
- *   carved stone lions, thick walls on six ground-storey faces, plank doors only on the south and north
- *   faces, lattice doors in three bays on the four upper stories, plain 华版 balustrades with 斗子蜀柱,
- *   south facade plaques (释迦塔 3F, 天下奇观 4F, 峻极神工 5F among 9 on the south side).
+ * - 山西省文物局 official record: 2-tier plinth (square below, octagonal above), corner stones and
+ *   carved stone lions on both tiers (4 lower + 8 upper), thick walls on six ground-storey faces,
+ *   plank doors only on the south and north faces, 9 south facade plaques (释迦塔 3F, 天下奇观 4F,
+ *   峻极神工 5F among them).
  * Scale: 10 m = 1.0 world unit (UNIT = 0.1). Total height = 6.731 world units.
  */
 const UNIT = 0.1;
 const TOTAL_H = 67.31 * UNIT; // 6.731
-const BASE_DIA = 30.27 * UNIT; // 3.027
+const BASE_TOTAL_SPAN = 30.27 * UNIT; // 3.027 — 底层总面阔（正八角对边总宽，非外接直径）
+const GROUND_OUTER_TOTAL_SPAN = 23.36 * UNIT; // 2.336 — 首层通面阔（不含副阶）
 const APOTHEM_K = Math.cos(Math.PI / 8); // octagon inradius / circumradius
+const SUB_EAVE_BOTTOM_R = 1.7535; // 副阶下檐 eave 半径仍为示意（:60），与柱圈解耦
 
 type Batch = THREE.BufferGeometry[];
 
@@ -134,11 +141,14 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
   const agedTimber = stone(ctx, 0x6f3526, 0.70, 0.04, 'timber');
   const darkWood = stone(ctx, 0x3f2419, 0.76, 0.03, 'timber');
   const plasterWall = stone(ctx, 0xbfae98, 0.84, 0.02, 'plaster');
+  // r03：内视相机（25-a/b/c、26-b）在墙内时背面不能剔除；八面实心墙用双面材质。
+  plasterWall.side = THREE.DoubleSide;
   const greyTile = stone(ctx, 0x54595e, 0.64, 0.08, 'masonry');
   greyTile.side = THREE.DoubleSide;
   const ridgeStone = stone(ctx, 0x6d6d68, 0.72, 0.06, 'sandstone');
   const ironSpire = stone(ctx, 0x3b3d40, 0.40, 0.80, 'wroughtIron');
   const plaqueGold = stone(ctx, 0xd8ad4c, 0.28, 0.72, 'gildedMetal');
+  const plaqueTimber = stone(ctx, 0x6b4a33, 0.72, 0.04, 'timber'); // 释迦塔匾：榆木（A08）
   const lanternGlow = stone(ctx, 0x483828, 0.30, 0.10, 'architecturalGlass');
 
   const add = (
@@ -169,7 +179,9 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
   const cornerStoneGeos: Batch = [];
   const SQUARE_SIDE = 4.065;
   const squareHalf = SQUARE_SIDE / 2;
-  const UPPER_R = 1.7735;
+  // A03：上层八角台基“总宽 35.47 m、边长合五丈≈14.7 m”→35.47 是正八角对边总宽。
+  // 顶点半径 R = W / (2 cos π/8) = 1.91962 u；旧值 1.7735 把 W 当了外接直径。
+  const UPPER_R = (35.47 * UNIT) / (2 * APOTHEM_K);
   plinthGeos.push(
     box(SQUARE_SIDE, 0.05, SQUARE_SIDE, 0, 0.025, 0),
     box(SQUARE_SIDE - 0.10, 0.13, SQUARE_SIDE - 0.10, 0, 0.115, 0),
@@ -189,8 +201,9 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
   // 月台出挑尺寸为示意，总外廓仍控制在 0.5 倍标定上限内（最远 2.6325 u ≈ 26.3 m）。
   const lowerMoonDepth = [0.30, 0.24, 0.24, 0.24]; // 南、东、北、西
   const lowerMoonWidth = [1.50, 1.00, 1.00, 1.00];
-  const upperMoonDepth = [0.22, 0.18, 0, 0.18]; // 北面无上层月台
-  const upperMoonWidth = [1.15, 0.85, 0, 0.85];
+  // 上层南月台 A04 实测 阔 9.37 m × 深 6.67 m；东、西月台（:14 未确认）不改。
+  const upperMoonDepth = [0.667, 0.18, 0, 0.18]; // 北面无上层月台
+  const upperMoonWidth = [0.937, 0.85, 0, 0.85];
   const groundFlightWidth = 0.95;
   for (let k = 0; k < 4; k++) {
     const a = (k * Math.PI) / 2;
@@ -207,8 +220,8 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
       const uw = upperMoonWidth[k];
       // 上层月台（只有南、东、西三面）
       stairGeos.push(
-        put(box(uw, 0.22, ud, 0, 0.33, squareHalf + ud / 2)),
-        put(box(uw + 0.03, 0.02, ud + 0.01, 0, 0.451, squareHalf + ud / 2)),
+        put(box(uw, 0.22, ud, 0, 0.33, k === 0 ? UPPER_R * APOTHEM_K + ud / 2 : squareHalf + ud / 2)),
+        put(box(uw + 0.03, 0.02, ud + 0.01, 0, 0.451, k === 0 ? UPPER_R * APOTHEM_K + ud / 2 : squareHalf + ud / 2)),
       );
       // 月台两侧的小踏道：由上层台面（0.44）下到下层台面（0.22）
       for (const sx of [-1, 1]) {
@@ -222,7 +235,7 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
                 ud * 0.8,
                 sx * (uw / 2 + (s + 0.5) * 0.06),
                 (top + 0.22) / 2,
-                squareHalf + ud / 2,
+                k === 0 ? UPPER_R * APOTHEM_K + ud / 2 : squareHalf + ud / 2,
               ),
             ),
           );
@@ -261,6 +274,21 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
       );
     }
   }
+  // A04：上下两层阶基每角皆有角石/角兽。上层八角 8 个顶点各加一套（y 相对下层 +0.22 u）。
+  for (let i = 0; i < 8; i++) {
+    const a = Math.PI / 8 + (i / 8) * Math.PI * 2;
+    const cx = Math.cos(a) * (UPPER_R - 0.015 - 0.05);
+    const cz = Math.sin(a) * (UPPER_R - 0.015 - 0.05);
+    const sx = Math.cos(a) >= 0 ? 1 : -1;
+    const sz = Math.sin(a) >= 0 ? 1 : -1;
+    cornerStoneGeos.push(
+      box(0.17, 0.11, 0.17, cx, 0.482, cz),
+      box(0.12, 0.045, 0.12, cx, 0.555, cz),
+      box(0.075, 0.085, 0.085, cx, 0.62, cz),
+      sphere(0.048, cx + sx * 0.012, 0.69, cz + sz * 0.012, 8, 6),
+      box(0.03, 0.045, 0.03, cx + sx * 0.03, 0.665, cz + sz * 0.03),
+    );
+  }
 
   const plinthMesh = add('c01-two-tier-stone-plinth', plinthGeos, stonePlinth, 'foundation', [0, -0.55, 0]);
   if (plinthMesh) {
@@ -271,6 +299,9 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
       upperPlanSides: 8,
       lowerSquareSideM: 40.65,
       upperOctagonWidthM: 35.47,
+      upperOctagonWidthBasis: 'across-flats',
+      upperVertexRadiusM: 19.196,
+      upperSideM: 14.692,
       heightM: 4.4,
       tierCount: 2,
     };
@@ -287,21 +318,25 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
       groundFlightSteps: 5,
       upperFlankingStairFlightCount: 6,
       upperFlankingStepsPerFlight: 3,
+      upperSouthMoonWidthM: 9.37,
+      upperSouthMoonDepthM: 6.67,
       source: '梁思成《山西应县佛宫寺辽释迦木塔》：上层东、西、南三面出月台，北面缺；下层四面出长方形月台，踏道只在南面',
     };
   }
   const cornerLionMesh = add('c11-plinth-corner-stones-and-lions', cornerStoneGeos, stonePlinth, 'foundation', [0, -0.45, 0]);
   if (cornerLionMesh) {
     cornerLionMesh.userData.cornerLions = {
-      cornerStoneCount: 4,
-      stoneLionCount: 4,
+      cornerStoneCount: 12,
+      stoneLionCount: 12,
       cornersAzimuthDeg: [45, 135, 225, 315],
+      upperCornerAzimuthDeg: [22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5],
       source: '山西省文物局：台基转角处安角石并凸雕辽代石狮',
     };
   }
 
   // ── 2. Five Visible Timber Stories + 6 Eaves + 4 Concealed Mezzanine Tiers ──
   const wallGeos: Batch = [];
+  const groundWallGeos: Batch = [];
   const colGeos: Batch = [];
   const colBaseGeos: Batch = [];
   const dougongGeos: Batch = [];
@@ -315,18 +350,19 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
   const groundDoorGeos: Batch = [];
   const groundDoorIronGeos: Batch = [];
   const plaqueGeos: Batch = [];
+  const shijiaPlaqueGeos: Batch = [];
 
   const yStart = 0.44;
   const storyDefs = [
-    // ground storey: outer 副阶 veranda ring diameter = 30.27 m, widest eave = lower veranda eave.
-    { y0: yStart, visH: 0.72, wallR: 1.24, colR: BASE_DIA / 2, eaveR: 1.70, mezH: 0.34, hasSubEave: true },
+    // ground storey: 副阶 veranda ring across-flats span = 30.27 m, widest eave = lower veranda eave.
+    { y0: yStart, visH: 0.72, wallR: 1.24, colR: BASE_TOTAL_SPAN / (2 * APOTHEM_K), eaveR: 1.70, mezH: 0.34, hasSubEave: true },
     { y0: yStart + 1.18, visH: 0.62, wallR: 1.14, colR: 1.26, eaveR: 1.66, mezH: 0.28, hasSubEave: false },
     { y0: yStart + 2.18, visH: 0.56, wallR: 1.03, colR: 1.14, eaveR: 1.52, mezH: 0.26, hasSubEave: false },
     { y0: yStart + 3.10, visH: 0.52, wallR: 0.93, colR: 1.03, eaveR: 1.38, mezH: 0.24, hasSubEave: false },
     { y0: yStart + 3.96, visH: 0.48, wallR: 0.84, colR: 0.93, eaveR: 1.26, mezH: 0.0, hasSubEave: false },
   ];
   // Documented 2020 monitoring values (metres): the worst leaning column of the second storey.
-  const WORST_LEAN = { heightM: 2.805, headOffsetM: 0.5764 };
+  const WORST_LEAN = { heightM: 2.805, headOffsetM: 0.5764, baseDiameterM: 0.600 };
   const leanRatio = WORST_LEAN.headOffsetM / WORST_LEAN.heightM;
   const LEAN_STORY = 1;
   const LEAN_SIDE = 2; // southwest face (mid-angle 135° in x/z plan)
@@ -338,13 +374,27 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
   const [leanDx, leanDz] = driftAt(LEAN_STORY);
   const leanStoryDef = storyDefs[LEAN_STORY];
   const leanBase = new THREE.Vector3(leanX + leanDx, leanStoryDef.y0, leanZ + leanDz);
+  // A01 实测：柱高 2805 mm、柱底径 600 mm、柱头相对柱脚东北偏 576.4 mm。
+  // 不再用 leanRatio × 示意层高 6.2 m（那会把偏移放大到 1.274 m）。
+  const LEAN_HEIGHT = 0.2805;
+  const LEAN_HEAD_OFFSET = 0.05764;
   const leanTop = new THREE.Vector3(
-    leanBase.x + (Math.SQRT1_2 * leanRatio * leanStoryDef.visH),
-    leanStoryDef.y0 + leanStoryDef.visH,
-    leanBase.z - (Math.SQRT1_2 * leanRatio * leanStoryDef.visH),
+    leanBase.x + Math.SQRT1_2 * LEAN_HEAD_OFFSET,
+    leanBase.y + LEAN_HEIGHT,
+    leanBase.z - Math.SQRT1_2 * LEAN_HEAD_OFFSET,
   );
 
+  // A04“柱”：可见木柱柱径最大 64 cm、最小 51 cm，56—57 cm 最多（一层墙内两周柱未测）。
+  // 仅对可见外圈（副阶圈 + 2—5 层外槽圈）赋一个确定性的 24 项分布；非逐柱实测。
+  const VISIBLE_COLUMN_DIAMETER_CM = [56, 57, 57, 57, 64, 57, 56, 57, 51, 57, 57, 56, 64, 57, 56, 57, 57, 56, 51, 57, 57, 56, 64, 57];
+  const visibleColumnRadius = (idx: number): [number, number] => {
+    const dCm = VISIBLE_COLUMN_DIAMETER_CM[((idx % 24) + 24) % 24];
+    const bottom = dCm / 2000; // 1 u = 10 m = 1000 cm；diameter cm → radius u
+    return [bottom, bottom * (0.032 / 0.036)];
+  };
+
   const rot = Math.PI / 8;
+  const GROUND_OUTER_COL_R = GROUND_OUTER_TOTAL_SPAN / (2 * APOTHEM_K);
 
   const eaveRecords: Array<{
     tier: number;
@@ -355,6 +405,8 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
     y1: number;
   }> = [];
   let roofRibTotal = 0;
+  const eaveIntervalsByTier: number[] = [];
+  const eaveInnerRibsByTier: number[] = [];
 
   const addEaveDetail = (
     botR: number,
@@ -368,11 +420,14 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
     rafterInR: number,
     rafterY: number,
   ) => {
+    // A04 瓦作：垄中到中约30cm。每檐由实际檐边弦长反算，不再固定18等分。
+    const ribs = Math.max(2, Math.round((2 * botR * Math.sin(Math.PI / 8)) / 0.03));
+    eaveIntervalsByTier.push(ribs);
+    eaveInnerRibsByTier.push(ribs - 1);
     for (let side = 0; side < 8; side++) {
       const a0 = rot + (side / 8) * Math.PI * 2;
       const a1 = rot + ((side + 1) / 8) * Math.PI * 2;
       // Curved clay tile ribs (瓦垄), Wadang eave tile ends (瓦当), and radial rafters (檐椽)
-      const ribs = 18;
       const roofPoint = (u: number, v: number, offset: number) => {
         const [x, y, z] = evalPagodaRoofPt(botR, topR, y0, y1, dx, dz, sag, lift, side, u, v);
         return new THREE.Vector3(x, y + offset, z);
@@ -414,23 +469,52 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
     const yTop = st.y0 + st.visH;
     wallBands.push({ storey: si + 1, y0: st.y0, y1: yTop, wallRadius: st.wallR });
 
-    wallGeos.push(footprint(octPlanAt(st.wallR, dx, dz), st.y0, st.visH));
+    (si === 0 ? groundWallGeos : wallGeos).push(footprint(octPlanAt(st.wallR, dx, dz), st.y0, st.visH));
 
     const colPts = octPlanAt(st.colR, dx, dz);
+    // 首层副阶：最外一圈是副阶廊柱（柱顶止于副阶下檐椽底），另需内移一周外槽柱承托
+    // 首层上檐。A04《山西应县佛宫寺辽释迦木塔》记底层平面有副阶柱、外槽柱、内槽柱三周；
+    // 模型只加可外见的两周（内槽 8 柱仍缺）。外槽柱半径按首层通面阔 23.36 m 的对边总宽换算。
+    const ringR = si === 0 ? GROUND_OUTER_COL_R : st.colR;
+    const ringPts = si === 0 ? octPlanAt(ringR, dx, dz) : colPts;
     let storeyColumns = 0;
+    if (si === 0) {
+      for (let i = 0; i < 8; i++) {
+        const [ix, iz] = ringPts[i];
+        const [jx, jz] = ringPts[(i + 1) % 8];
+        colGeos.push(cylinder(0.036, 0.032, st.visH, ix, st.y0, iz, 8));
+        colBaseGeos.push(cylinder(0.050, 0.043, 0.036, ix, st.y0, iz, 8));
+        for (const frac of [1 / 3, 2 / 3]) {
+          const mx = THREE.MathUtils.lerp(ix, jx, frac);
+          const mz = THREE.MathUtils.lerp(iz, jz, frac);
+          colGeos.push(cylinder(0.030, 0.028, st.visH, mx, st.y0, mz, 8));
+          colBaseGeos.push(cylinder(0.042, 0.036, 0.030, mx, st.y0, mz, 8));
+        }
+      }
+      // 副阶檐下额枋与地栿，把廊柱串成一圈并交代下檐的承托（截面为示意）
+      for (let i = 0; i < 8; i++) {
+        const [ax, az] = colPts[i];
+        const [bx, bz] = colPts[(i + 1) % 8];
+        colGeos.push(bar([ax, 0.785, az], [bx, 0.785, bz], 0.022, 0.042));
+        colGeos.push(bar([ax, 0.50, az], [bx, 0.50, bz], 0.018, 0.030));
+      }
+    }
     for (let i = 0; i < 8; i++) {
       const [cx, cz] = colPts[i];
       const [nx, nz] = colPts[(i + 1) % 8];
-      colGeos.push(cylinder(0.036, 0.032, st.visH, cx, st.y0, cz, 8));
+      const columnHeight = si === 0 ? st.visH * 0.56 : st.visH;
+      const [vertexBottomR, vertexTopR] = visibleColumnRadius(i * 3);
+      colGeos.push(cylinder(vertexBottomR, vertexTopR, columnHeight, cx, st.y0, cz, 8));
       storeyColumns++;
       if (si === 0) colBaseGeos.push(cylinder(0.052, 0.045, 0.038, cx, st.y0, cz, 8));
 
-      for (const frac of [1 / 3, 2 / 3]) {
+      for (const [fracIdx, frac] of ([1 / 3, 2 / 3] as const).entries()) {
         // The worst leaning column is added separately below, so skip its vertical stand-in here.
         if (si === LEAN_STORY && i === LEAN_SIDE && Math.abs(frac - LEAN_FRACTION) < 1e-6) continue;
         const ix = THREE.MathUtils.lerp(cx, nx, frac);
         const iz = THREE.MathUtils.lerp(cz, nz, frac);
-        colGeos.push(cylinder(0.030, 0.028, st.visH, ix, st.y0, iz, 8));
+        const [interBottomR, interTopR] = visibleColumnRadius(i * 3 + fracIdx + 1);
+        colGeos.push(cylinder(interBottomR, interTopR, columnHeight, ix, st.y0, iz, 8));
         storeyColumns++;
         if (si === 0) colBaseGeos.push(cylinder(0.044, 0.038, 0.032, ix, st.y0, iz, 8));
       }
@@ -477,11 +561,12 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
           );
         }
       } else {
-      // Upper storeys: three bays of lattice doors on every face.
+      // 1933 原状（1935 拆改前）：只四个正面当心间各立四扇格子门；其余 80 间与四个斜面为篱笆抹灰墙。
       const bayOffsets = [-faceW / 3, 0, faceW / 3];
       for (let b = 0; b < 3; b++) {
         const u = bayOffsets[b];
         const isCentreBay = b === 1;
+        if (!(isCardinal && isCentreBay)) continue;
         upperFacadeBays++;
         windowGeos.push(put(panelW, panelH, 0.016, u, panelMid, 0.010));
         latticeGeos.push(
@@ -515,28 +600,40 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
       }
 
       // Monumental Liao-dynasty multi-tier DouGong bracket clusters (柱头铺作 & 补间铺作 with slanted 下昂 beaks)
+      const [rcx, rcz] = ringPts[i];
+      const [rnx, rnz] = ringPts[(i + 1) % 8];
       dougongGeos.push(
-        bar([cx, yTop - 0.055, cz], [nx, yTop - 0.055, nz], 0.068, 0.075),
-        bar([cx, yTop + 0.005, cz], [nx, yTop + 0.005, nz], 0.056, 0.032),
+        bar([rcx, yTop - 0.055, rcz], [rnx, yTop - 0.055, rnz], 0.068, 0.075),
+        bar([rcx, yTop + 0.005, rcz], [rnx, yTop + 0.005, rnz], 0.056, 0.032),
       );
       for (let b = 0; b < 6; b++) {
         const f = (b + 0.5) / 6;
-        const bx0 = THREE.MathUtils.lerp(nx, cx, f);
-        const bz0 = THREE.MathUtils.lerp(nz, cz, f);
-        const dirX = (bx0 - dx) / st.colR;
-        const dirZ = (bz0 - dz) / st.colR;
-        // 3 stepped projecting tiers + downward-slanted Xia-ang (下昂) cantilever beam!
-        dougongGeos.push(
-          box(0.038, 0.034, 0.055, bx0 + dirX * 0.035, yTop - 0.020, bz0 + dirZ * 0.035),
-          box(0.054, 0.034, 0.078, bx0 + dirX * 0.075, yTop + 0.012, bz0 + dirZ * 0.075),
-          box(0.072, 0.030, 0.100, bx0 + dirX * 0.115, yTop + 0.040, bz0 + dirZ * 0.115),
-          bar(
-            [bx0 + dirX * 0.01, yTop + 0.045, bz0 + dirZ * 0.01],
-            [bx0 + dirX * 0.155, yTop - 0.015, bz0 + dirZ * 0.155],
-            0.018,
-            0.022,
-          ),
-        );
+        const bx0 = THREE.MathUtils.lerp(rnx, rcx, f);
+        const bz0 = THREE.MathUtils.lerp(rnz, rcz, f);
+        const dirX = (bx0 - dx) / ringR;
+        const dirZ = (bz0 - dz) / ringR;
+        // A04：副阶五铺作无下昂；第一、二层檐双抄双下昂；第三/四/五层檐均卷头，铺作数六/五/四。
+        // 每簇的层数按层檐变化；下昂只保留在第一、二层檐（si 0/1）。
+        const tierCount = [7, 7, 6, 5, 4][si];
+        for (let t = 0; t < tierCount; t++) {
+          const tf = tierCount > 1 ? t / (tierCount - 1) : 0;
+          const reach = THREE.MathUtils.lerp(0.035, 0.115, tf);
+          const bw = THREE.MathUtils.lerp(0.038, 0.072, tf);
+          const bh = THREE.MathUtils.lerp(0.034, 0.030, tf);
+          const bd = THREE.MathUtils.lerp(0.055, 0.100, tf);
+          const by = yTop - 0.020 + tf * 0.060;
+          dougongGeos.push(box(bw, bh, bd, bx0 + dirX * reach, by, bz0 + dirZ * reach));
+        }
+        if (si <= 1) {
+          dougongGeos.push(
+            bar(
+              [bx0 + dirX * 0.01, yTop + 0.045, bz0 + dirZ * 0.01],
+              [bx0 + dirX * 0.155, yTop - 0.015, bz0 + dirZ * 0.155],
+              0.018,
+              0.022,
+            ),
+          );
+        }
       }
 
       // Authentic Song/Liao Pingzuo balustrade: 斗子蜀柱 + 素面华版 (梁思成：应县木塔平坐勾栏用斗子蜀柱，华版无华)
@@ -544,6 +641,25 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
         const bPts = octPlanAt(st.colR + 0.13, dx, dz);
         const bp0 = bPts[i];
         const bp1 = bPts[(i + 1) % 8];
+        // 平座楼板：八角环廊面（外到勾栏外沿、内插入墙身），让寻杖/斗子蜀柱有实落点，
+        // 也让檐下斗拱真正托住一圈平座（此前只有栏杆，没有楼面）。
+        const deckRIn = st.wallR - 0.02;
+        const deckROut = st.colR + 0.19;
+        const deckMidR = (deckRIn + deckROut) / 2;
+        const deckOut = deckMidR * APOTHEM_K - st.wallR * APOTHEM_K;
+        balconyGeos.push(
+          new THREE.BoxGeometry(
+            2 * deckMidR * Math.sin(Math.PI / 8) * 1.04,
+            0.028,
+            (deckROut - deckRIn) * APOTHEM_K,
+          )
+            .rotateY(frot)
+            .translate(
+              dx + fnx * (st.wallR * APOTHEM_K + deckOut),
+              st.y0 + 0.010,
+              dz + fnz * (st.wallR * APOTHEM_K + deckOut),
+            ),
+        );
         balconyGeos.push(
           bar([bp0[0], st.y0 + 0.178, bp0[1]], [bp1[0], st.y0 + 0.178, bp1[1]], 0.022, 0.022), // 寻杖
           bar([bp0[0], st.y0 + 0.108, bp0[1]], [bp1[0], st.y0 + 0.108, bp1[1]], 0.014, 0.014), // 盆唇
@@ -578,7 +694,7 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
     if (st.hasSubEave) {
       const subY0 = st.y0 + st.visH * 0.56;
       const subY1 = subY0 + 0.20;
-      const subR = BASE_DIA * 0.5 + 0.24; // 1.7535 — the widest eave of the whole pagoda
+      const subR = SUB_EAVE_BOTTOM_R; // 1.7535 — the widest eave of the whole pagoda（未测示意，:60）
       roofGeos.push(octagonalPagodaEave(subR, st.wallR + 0.08, subY0, subY1, dx, dz, 0.03, 0.06));
       addEaveDetail(subR, st.wallR + 0.08, subY0, subY1, dx, dz, 0.03, 0.06, st.colR, subY0 - 0.01);
       eaveRecords.push({ tier: eaveRecords.length + 1, kind: 'veranda-lower-eave', bottomRadius: subR, topRadius: st.wallR + 0.08, y0: subY0, y1: subY1 });
@@ -589,15 +705,22 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
       const nextSt = storyDefs[si + 1];
       const eaveY1 = eaveY0 + 0.26;
       roofGeos.push(octagonalPagodaEave(st.eaveR, nextSt.wallR + 0.04, eaveY0, eaveY1, dx, dz, 0.042, 0.085));
-      addEaveDetail(st.eaveR, nextSt.wallR + 0.04, eaveY0, eaveY1, dx, dz, 0.042, 0.085, st.colR, yTop + 0.03);
+      addEaveDetail(st.eaveR, nextSt.wallR + 0.04, eaveY0, eaveY1, dx, dz, 0.042, 0.085, ringR, yTop + 0.03);
       eaveRecords.push({ tier: eaveRecords.length + 1, kind: `storey-${si + 1}-eave`, bottomRadius: st.eaveR, topRadius: nextSt.wallR + 0.04, y0: eaveY0, y1: eaveY1 });
 
       // Concealed structural mezzanine band (暗层)
       const [ndx, ndz] = driftAt(si + 1);
       const mezY0 = eaveY1 - 0.04;
-      const mezH = Math.max(0.14, nextSt.y0 - mezY0);
-      balconyGeos.push(footprint(octPlanAt(nextSt.colR + 0.02, (dx + ndx) * 0.5, (dz + ndz) * 0.5), mezY0, mezH));
-      mezzanineBands.push({ afterStorey: si + 1, y0: mezY0, y1: mezY0 + mezH });
+      // 暗层外带收两步：下段挑出在檐上作平座基座，上段内收并一直顶到上层墙脚，
+      // 既交代平座出挑的暗层箱体，也消除原来层间留空的 0.05–0.07 u 光缝。
+      const mezH = nextSt.y0 - mezY0;
+      const mezX = (dx + ndx) * 0.5;
+      const mezZ = (dz + ndz) * 0.5;
+      balconyGeos.push(
+        footprint(octPlanAt(nextSt.colR + 0.02, mezX, mezZ), mezY0, mezH * 0.58),
+        footprint(octPlanAt(nextSt.wallR + 0.06, mezX, mezZ), mezY0 + mezH * 0.58, mezH * 0.42),
+      );
+      mezzanineBands.push({ afterStorey: si + 1, y0: mezY0, y1: nextSt.y0 });
     } else {
       const apexY = 5.55;
       roofGeos.push(octagonalPagodaEave(st.eaveR, 0.09, eaveY0, apexY, dx, dz, 0.09, 0.11));
@@ -607,10 +730,15 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
   }
 
   // Documented leaning column: 二层明层西南侧外槽北平柱 —— 2020 年实测柱头向东北偏移 576.4 mm，柱高 2805 mm。
+  const LEAN_TOP_RADIUS = 0.030 * (0.032 / 0.036);
   const leaningGeos: Batch = [
-    leaningColumn(leanBase, leanTop, 0.036, 0.032, 10),
+    leaningColumn(leanBase, leanTop, 0.030, LEAN_TOP_RADIUS, 10),
     // small square plinth of the leaning column so the base reads clearly
     box(0.086, 0.03, 0.086, leanBase.x, leanStoryDef.y0 + 0.015, leanBase.z),
+  ];
+  // 柱头以上续到原檐下的直柱仅作承接示意（柱高 2.805 m 的实测本体只在 c10 中量测）。
+  const leaningUpperShaftGeos: Batch = [
+    cylinder(LEAN_TOP_RADIUS, LEAN_TOP_RADIUS, leanStoryDef.y0 + leanStoryDef.visH - leanTop.y, leanTop.x, leanTop.y, leanTop.z, 10),
   ];
 
   // ── 3. Historic South-Facade Plaques (九块南面匾额) ──
@@ -648,27 +776,48 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
     const frameRadius = spec.radius ?? st.wallR * APOTHEM_K + 0.035;
     const cy = spec.y ?? st.y0 + st.visH - spec.height / 2 - 0.012;
     const cx = dx + (spec.xOffset ?? 0);
-    const cz = dz + frameRadius;
+    // r03：A08 匾身改 3.5cm 厚后，匾面原在格扇外缘（南向最大 z≈.9748u）之后；
+    // 释迦塔匾整组外移 6cm（.006u），确保 E-b16-plaque-sw/se 中心射线先击中匾。
+    // 其余 8 匾的材质/厚度未按 A08 改，保持原位。
+    const SHIJIA_PLAQUE_OUTWARD = 0.006;
+    const cz = dz + frameRadius + (spec.slug === 'shijia-ta' ? SHIJIA_PLAQUE_OUTWARD : 0);
     const w = spec.width;
     const h = spec.height;
-    const thisPlaque: Batch = [box(w, h, 0.022, cx, cy, cz)];
-    const border = 0.012;
-    thisPlaque.push(
-      box(w + border * 2, border, 0.032, cx, cy + h / 2 + border / 2, cz),
-      box(w + border * 2, border, 0.032, cx, cy - h / 2 - border / 2, cz),
-      box(border, h + border * 2, 0.032, cx - w / 2 - border / 2, cy, cz),
-      box(border, h + border * 2, 0.032, cx + w / 2 + border / 2, cy, cz),
-    );
+    const thisPlaque: Batch = [];
     if (spec.slug === 'shijia-ta') {
-      // 匾首、两侧下垂的匾带与匾舌（实物：匾 2.65 × 1.70 m；两带长 3.10 m；匾舌 1.98 × 0.41 m）
+      // A08：榆木六板拼成（每宽约 28 cm、厚 3.5 cm）；背两道幅 6×6 cm。
+      // 六板宽略不等（约 26—33 cm）以让中心线落在板内、避开板缝；总宽仍 1.70 m。
+      const boardWidths = [0.028, 0.026, 0.026, 0.033, 0.028, 0.029];
+      let boardLeft = cx - w / 2;
+      for (let bd = 0; bd < 6; bd++) {
+        const bw = boardWidths[bd];
+        const bx = boardLeft + bw / 2;
+        // 板间留 .0012u 缝，让“六板拼成”在可见面上成为真实分板（不是六块同面共边）。
+        thisPlaque.push(box(bw - 0.0012, h, 0.0035, bx, cy, cz));
+        boardLeft += bw;
+      }
+      for (const sy of [-h * 0.22, h * 0.22]) {
+        thisPlaque.push(box(w * 0.92, 0.060, 0.060, cx, cy + sy, cz - 0.03175));
+      }
+      // 匾身厚 3.5 cm；牌首 2.38×0.43 m；垂带各 3.10×0.39 m；匾舌 1.98×0.41 m。
       thisPlaque.push(
-        box(0.238, 0.030, 0.034, cx, cy + h / 2 + 0.030, cz),
-        box(0.198, 0.026, 0.034, cx, cy - h / 2 - 0.042, cz),
-        box(0.030, 0.36, 0.032, cx - w / 2 - 0.035, cy - 0.03, cz),
-        box(0.030, 0.36, 0.032, cx + w / 2 + 0.035, cy - 0.03, cz),
+        box(0.238, 0.043, 0.0035, cx, cy + h / 2 + 0.043 / 2, cz),
+        box(0.198, 0.041, 0.0035, cx, cy - h / 2 - 0.041 / 2, cz),
+        box(0.039, 0.310, 0.0035, cx - w / 2 - 0.039 / 2, cy + h / 2 - 0.310 / 2, cz),
+        box(0.039, 0.310, 0.0035, cx + w / 2 + 0.039 / 2, cy + h / 2 - 0.310 / 2, cz),
+      );
+    } else {
+      thisPlaque.push(box(w, h, 0.022, cx, cy, cz));
+      const border = 0.012;
+      thisPlaque.push(
+        box(w + border * 2, border, 0.032, cx, cy + h / 2 + border / 2, cz),
+        box(w + border * 2, border, 0.032, cx, cy - h / 2 - border / 2, cz),
+        box(border, h + border * 2, 0.032, cx - w / 2 - border / 2, cy, cz),
+        box(border, h + border * 2, 0.032, cx + w / 2 + border / 2, cy, cz),
       );
     }
-    plaqueGeos.push(...thisPlaque);
+    if (spec.slug === 'shijia-ta') shijiaPlaqueGeos.push(...thisPlaque);
+    else plaqueGeos.push(...thisPlaque);
     const size = new THREE.Box3();
     for (const g of thisPlaque) {
       g.computeBoundingBox();
@@ -684,6 +833,20 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
       center: [cx, cy, cz],
       size: size.getSize(new THREE.Vector3()).toArray(),
       ...(spec.measured ? { documentedWidthM: spec.slug === 'shijia-ta' ? 1.7 : 3.8, documentedHeightM: spec.slug === 'shijia-ta' ? 2.65 : 1.25 } : {}),
+      ...(spec.slug === 'shijia-ta' ? {
+        thicknessM: 0.035,
+        outwardShiftU: 0.006,
+        boardCount: 6,
+        boardWidthM: 0.2833,
+        boardWidthsM: [0.28, 0.26, 0.26, 0.33, 0.28, 0.29],
+        backBattenCount: 2,
+        backBattenSizeM: [0.06, 0.06],
+        attachments: {
+          top: { widthM: 2.38, heightM: 0.43 },
+          bands: { lengthM: 3.10, widthM: 0.39, count: 2 },
+          tongue: { widthM: 1.98, heightM: 0.41 },
+        },
+      } : {}),
     });
   }
 
@@ -705,15 +868,19 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
     [0.010, spireH],
   ];
   spireGeos.push(lathe(spireProfile, topDx, spireBaseY, topDz, 18));
-  spireGeos.push(sphere(0.068, topDx, spireBaseY + 0.88, topDz, 12, 10));
-  // 7 crisp stacked Xianglun iron discs (相轮) along the Tasha shaft + 8 lotus base petals
-  for (let rIdx = 0; rIdx < 7; rIdx++) {
-    const ry = spireBaseY + 0.34 + rIdx * 0.064;
-    const rad = THREE.MathUtils.lerp(0.145, 0.095, rIdx / 6);
+  // A04“刹”：宝珠四个；按现有芯轴段排 4 颗渐小（大小/标高为估算）。
+  for (const [dh, rad] of [[0.88, 0.055], [0.96, 0.048], [1.04, 0.041], [1.12, 0.034]] as const) {
+    spireGeos.push(sphere(rad, topDx, spireBaseY + dh, topDz, 12, 10));
+  }
+  // A04：相轮五重，层层向上渐小。5 crisp stacked Xianglun iron discs along the shaft.
+  for (let rIdx = 0; rIdx < 5; rIdx++) {
+    const ry = spireBaseY + 0.34 + rIdx * 0.08;
+    const rad = THREE.MathUtils.lerp(0.145, 0.10, rIdx / 4);
     spireGeos.push(cylinder(rad, rad * 0.92, 0.024, topDx, ry, topDz, 16));
   }
-  for (let p = 0; p < 8; p++) {
-    const a = (p / 8) * Math.PI * 2;
+  // A04：铁仰莲一周十八瓣。
+  for (let p = 0; p < 18; p++) {
+    const a = (p / 18) * Math.PI * 2;
     spireGeos.push(sphere(0.036, topDx + Math.cos(a) * 0.21, spireBaseY + 0.07, topDz + Math.sin(a) * 0.21, 6, 5));
   }
   // 宝盖 / 仰月 / 圆光：塔刹上部的鎏铁构件（官方记录：宝盖、仰月、圆光、宝珠）
@@ -731,36 +898,46 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
     spireGeos.push(halo);
   }
 
-  // 8 iron tension chains (八条铁链) with slight realistic catenary sag anchoring spire crown to
-  // the actual eight upturned roof corners (翼角) of the top eave.
-  const topStory = storyDefs[4];
-  const topEaveY0 = topStory.y0 + topStory.visH + 0.05;
-  const topCornerPoints: Point[] = [];
-  for (let i = 0; i < 8; i++) {
-    // corner at the start of face i on the apex roof surface (u = 0, v = 0)
-    topCornerPoints.push(
-      evalPagodaRoofPt(topStory.eaveR, 0.09, topEaveY0, 5.55, topDx, topDz, 0.09, 0.11, i, 0, 0),
-    );
-  }
+  // A04：1933 所见八链已不拉接，徒然垂挂于刹旁（原来才牵引塔顶八角）。不再接顶层八翼角。
   for (let i = 0; i < 8; i++) {
     const a = rot + (i / 8) * Math.PI * 2;
     const pHigh: Point = [topDx + Math.cos(a) * 0.055, spireBaseY + spireH * 0.72, topDz + Math.sin(a) * 0.055];
-    const pLow = topCornerPoints[i];
+    const pLow: Point = [topDx + Math.cos(a) * 0.13, spireBaseY + 0.18, topDz + Math.sin(a) * 0.13];
     const pMid: Point = [
-      (pHigh[0] + pLow[0]) * 0.5,
-      (pHigh[1] + pLow[1]) * 0.5 - 0.045,
-      (pHigh[2] + pLow[2]) * 0.5,
+      topDx + Math.cos(a) * 0.115,
+      spireBaseY + 0.46,
+      topDz + Math.sin(a) * 0.115,
     ];
     chainGeos.push(bar(pHigh, pMid, 0.013, 0.013), bar(pMid, pLow, 0.013, 0.013));
   }
 
   const wallsMesh = add('c03-octagonal-plaster-walls', wallGeos, plasterWall, 'facade', [0, 0.2, 0]);
   if (wallsMesh) wallsMesh.userData.storeyBands = wallBands;
+  const groundWallMesh = add('c03b-ground-storey-brick-walls', groundWallGeos, agedBrick, 'facade', [0, 0.2, 0]);
+  if (groundWallMesh) {
+    groundWallMesh.userData.groundStoreyBrickWall = {
+      storey: 1,
+      y0: 0.44,
+      y1: 1.16,
+      wallRadius: 1.24,
+      material: '砖砌厚墙（A04 木塔平面第9段、装修第1段）',
+    };
+  }
   const colsMesh = add('c04-timber-colonnade-pillars', colGeos, agedTimber, 'structure', [0, 0.35, 0]);
   if (colsMesh) {
     colsMesh.userData.columnCountsByStorey = columnCounts;
     colsMesh.userData.outerRingRadiiByStorey = storyDefs.map((s) => s.colR);
     colsMesh.userData.outerRingDiameterByStoreyM = storyDefs.map((s) => s.colR * 2 * 10);
+    colsMesh.userData.outerRingAcrossFlatsMByStorey = storyDefs.map((s) => s.colR * 2 * APOTHEM_K * 10);
+    colsMesh.userData.groundColumnRings = [
+      { role: 'veranda-outer', count: 24, vertexRadius: storyDefs[0].colR, acrossFlatsM: storyDefs[0].colR * 2 * APOTHEM_K * 10, topY: storyDefs[0].y0 + storyDefs[0].visH * 0.56, carries: 'veranda-lower-eave' },
+      { role: 'outer-ring', count: 24, vertexRadius: GROUND_OUTER_COL_R, acrossFlatsM: GROUND_OUTER_TOTAL_SPAN * 10, topY: storyDefs[0].y0 + storyDefs[0].visH, carries: 'first-storey-upper-eave' },
+    ];
+    colsMesh.userData.groundStoreyColumnRingCount = 2;
+    colsMesh.userData.groundOuterRingRadius = GROUND_OUTER_COL_R;
+    colsMesh.userData.visibleColumnDiameterCm = VISIBLE_COLUMN_DIAMETER_CM;
+    colsMesh.userData.visibleColumnDiameterRangeCm = { min: 51, max: 64, mode: [56, 57] };
+    colsMesh.userData.wallEmbeddedColumnDiametersMeasured = false;
   }
   add('c04-column-stone-bases', colBaseGeos, stonePlinth, 'structure', [0, 0.30, 0]);
   const dougongMesh = add('c05-dougong-bracket-tiers', dougongGeos, darkWood, 'facade', [0, 0.55, 0]);
@@ -768,10 +945,13 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
     dougongMesh.userData.dougong = {
       storeys: 5,
       clustersPerSide: 6,
-      tiersPerCluster: 3,
-      slantedXiaAngPerCluster: 1,
       documentedKinds: 54,
       eaveClusterCount: 8 * 6 * 5,
+      tiersByStorey: [7, 7, 6, 5, 4],
+      slantedXiaAngStoreys: [1, 2],
+      slantedClusterCount: 8 * 6 * 2,
+      verandaTierCount: 5,
+      verandaHasXiaAng: false,
     };
   }
   add('c05-eave-rafters', rafterGeos, agedTimber, 'facade', [0, 0.58, 0]);
@@ -784,6 +964,11 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
       douziPostCount: 3 * 8 * 4,
       plainHuaban: true,
       mezzanineBands,
+      deckStoreys: [2, 3, 4, 5],
+      deckBandsPerStorey: 8,
+      deckOuterRadiiByStorey: storyDefs.slice(1).map((s) => s.colR + 0.19),
+      mezzanineStepped: true,
+      mezzanineTopMeetsNextWall: true,
     };
   }
   const latticeMesh = add('c06-lattice-door-muntins', latticeGeos, darkWood, 'facade', [0, 0.28, 0]);
@@ -793,9 +978,10 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
       baysPerFace: 3,
       facesPerStorey: 8,
       baysBuilt: upperFacadeBays,
+      wallBaysBuilt: 4 * 8 * 3 - upperFacadeBays,
       cardinalLeafCount: 4,
-      diagonalLeafCount: 2,
-      diagonalCenterPost: true,
+      diagonalLeafCount: 0,
+      diagonalCenterPost: false,
       cardinalFaces: 4,
       diagonalFaces: 4,
       cardinalLeafTotal: upperCardinalLeafTotal,
@@ -806,7 +992,7 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
   if (windowMesh) {
     windowMesh.userData.openings = {
       upperStoreyCount: 4,
-      upperBaysPerStorey: 8 * 3,
+      upperBaysPerStorey: upperFacadeBays / 4,
       groundDoorFaces,
       groundOpenBayCount: groundDoorFaces.length,
     };
@@ -823,6 +1009,17 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
 
   // 匾额：全部成组命名，便于单独检查位置与尺寸
   add('c06-historic-plaques', plaqueGeos, plaqueGold, 'facade', [0, 0.52, 0], 'accent');
+  const shijiaPlaqueMesh = add('c06-historic-plaques-shijia', shijiaPlaqueGeos, plaqueTimber, 'facade', [0, 0.52, 0], 'accent');
+  if (shijiaPlaqueMesh) {
+    shijiaPlaqueMesh.userData.plaque = {
+      slug: 'shijia-ta',
+      text: '释迦塔',
+      material: 'elm-timber',
+      thicknessM: 0.035,
+      boardCount: 6,
+      backBattenCount: 2,
+    };
+  }
   const plaqueMesh = ctx.root.getObjectByName('yingxian-wooden-pagoda:c06-historic-plaques') as THREE.Mesh | undefined;
   if (plaqueMesh) plaqueMesh.userData.plaques = plaqueRecords;
 
@@ -841,14 +1038,18 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
       member: 'outer-ring north flat column',
       measuredHeightM: WORST_LEAN.heightM,
       measuredHeadOffsetM: WORST_LEAN.headOffsetM,
-      modelledHeightWorld: leanStoryDef.visH,
+      measuredBaseDiameterM: WORST_LEAN.baseDiameterM,
+      modelledHeightWorld: LEAN_HEIGHT,
       modelledHeadOffsetWorld: Math.hypot(leanTop.x - leanBase.x, leanTop.z - leanBase.z),
+      modelledBaseDiameterM: 0.600,
       leanRatio,
       direction: 'northeast',
       base: leanBase.toArray(),
       top: leanTop.toArray(),
     };
   }
+  const leaningUpperShaftMesh = add('c10-leaning-column-upper-shaft-schematic', leaningUpperShaftGeos, agedTimber, 'structure', [0, 0.42, 0]);
+  if (leaningUpperShaftMesh) leaningUpperShaftMesh.userData.schematicContinuation = true;
 
   ctx.registerNightGlow(lanternGlow, 0xffd28a, 1.05, 0.06);
 
@@ -862,15 +1063,26 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
     };
   }
   const ribMesh = add('c07-curved-tile-ribs', tileRibGeos, greyTile, 'crown', [0, 0.97, 0]);
-  if (ribMesh) ribMesh.userData.tileRibs = { ribsPerSide: 17, roofTiers: 6, totalRibs: roofRibTotal, tubeRadialSegments: 4 };
+  if (ribMesh) {
+    ribMesh.userData.tileRibs = {
+      intervalsByTier: eaveIntervalsByTier,
+      innerRibsByTier: eaveInnerRibsByTier,
+      roofTiers: 6,
+      totalRibs: roofRibTotal,
+      tubeRadialSegments: 4,
+      targetSpacingM: 0.30,
+    };
+  }
   add('c08-octagonal-hip-ridges', ridgeGeos, ridgeStone, 'crown', [0, 1.05, 0]);
 
   const spireMesh = add('c09-iron-tasha-spire-and-chains', spireGeos, ironSpire, 'crown', [0, 1.55, 0], 'accent');
   if (spireMesh) {
     spireMesh.userData.spire = {
       totalHeightM: 11.81,
-      xianglunCount: 7,
-      lotusPetals: 8,
+      xianglunCount: 5,
+      lotusPetals: 18,
+      baozhuCount: 4,
+      smallUmbrellaCount: 1,
       hasBaogai: true,
       hasYangyue: true,
       hasYuanguang: true,
@@ -882,16 +1094,20 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
   if (chainMesh) {
     chainMesh.userData.chains = {
       count: 8,
-      anchors: topCornerPoints,
-      sagWorld: 0.045,
-      attachesTo: 'eight top-eave upturned corner ridges',
+      dangling: true,
+      roofCornerAnchors: 0,
+      topY: spireBaseY + spireH * 0.72,
+      lowY: spireBaseY + 0.18,
+      lowRadius: 0.13,
+      attachesTo: 'spire side (dangling, 1933 survey)',
     };
   }
 
   ctx.root.userData.yingxian = {
     documented: {
       totalHeightM: 67.31,
-      groundDiameterM: 30.27,
+      groundTotalSpanM: 30.27,
+      groundOuterAcrossFlatsM: 23.36,
       lowerSquareTerraceSideM: 40.65,
       upperOctagonalTerraceWidthM: 35.47,
       plinthHeightM: 4.4,

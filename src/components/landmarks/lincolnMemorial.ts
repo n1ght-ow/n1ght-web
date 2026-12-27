@@ -6,7 +6,9 @@ import { bar, box, bunch, cylinder, gridSurface, lathe, pbrMat, relief, shape, s
  * 41. LINCOLN MEMORIAL · WASHINGTON, D.C. (林肯纪念堂)
  * Henry Bacon (1922). Dimensions are taken from the National Park Service building statistics,
  * the NPS "Exterior Features / Inscriptions" pages and HABS DC-3 (1993, sheets 13–16, 27):
- * - Doric peristyle: 57.8 m (189.7 ft) N–S × 36.2 m (118.8 ft) E–W, 30.2 m (99 ft) above grade.
+ * - Doric peristyle: 57.40 m (188'4") N–S × 36.12 m (118'6") E–W, 30.2 m (99 ft) above grade.
+ * - Widest point (A01): 201'10" × 132' = 61.52 × 40.23 m N–S × E–W, equal to the platform bottom
+ *   step; the cornice top ring, 36 lion heads and palmette cresting all stay inside this envelope.
  * - 36 exterior fluted Doric columns (12 E, 12 W, 6+6 N/S) + 2 entrance columns in antis;
  *   7 ft 5 in base diameter, 44 ft to the architrave, 20 flutes each (NPS building statistics).
  * - Platform under the colonnade: 8 ft divided into three steps, bottom step 201'10" × 132'.
@@ -16,16 +18,23 @@ import { bar, box, bunch, cylinder, gridSurface, lathe, pbrMat, relief, shape, s
  *   lion heads, carved scroll and palmette cresting. Attic frieze: 48 state names + dates above,
  *   a continuous garland strung between eagle wings and ribbon ends. (Arrangement per face is from
  *   HABS elevations 13–16; see the audit table in artifacts/.../lincoln-memorial/audit.md.)
- * - Interior: 60 ft high chamber, 8 fluted Ionic columns (50 ft, 24 flutes), pink Tennessee marble
- *   pedestal / floor, Georgia marble 19 ft seated Lincoln, three inscriptions (Gettysburg Address
+ * - Interior: 60 ft high chamber; central chamber 60 ft × 74 ft, side chambers 38 ft × 63 ft each
+ *   (136 ft total net width), 8 fluted Ionic columns (50 ft, 5 ft 6 in diameter, 24 flutes) forming
+ *   the screens between the chambers; pink Tennessee marble pedestal / floor, Georgia marble 19 ft
+ *   high × 19 ft wide seated Lincoln on a 1 ft 7 in plinth, three inscriptions (Gettysburg Address
  *   on the south wall, Second Inaugural on the north, "IN THIS TEMPLE…" behind the statue).
  * - Roof: three great glazed skylight wells (center 58'-10 3/8" wide, sides 38'-5 3/4" wide).
  * Scale: 10 m = 1.0 world unit (UNIT = 0.1). East front faces +Z. +X is north.
  */
 const UNIT = 0.1;
 const TOTAL_H = 30.2 * UNIT; // 3.02
-const COL_W = 57.8 * UNIT;   // 5.78 (long axis along X; east & west facades)
-const COL_D = 36.2 * UNIT;   // 3.62 (depth along Z; front entrance faces +Z)
+const COL_W = 57.40 * UNIT;  // 5.740 (long axis along X; NPS 188'4" = 57.40 m, column outer faces)
+const COL_D = 36.12 * UNIT;  // 3.612 (depth along Z; NPS 118'6" = 36.12 m, front entrance faces +Z)
+// A01 Exterior Statistics: total width north–south / depth east–west at the widest point are
+// 201'10" × 132' = 61.52 × 40.23 m, equal to the bottom step under the colonnade. Every c06
+// cornice/ornament component must stay inside this envelope.
+const ENVELOPE_W = 61.52 * UNIT; // 6.152 u
+const ENVELOPE_D = 40.23 * UNIT; // 4.023 u
 const TAU = Math.PI * 2;
 
 // HABS DC-3 east elevation heights (ft → world units at 10 m = 1 u).
@@ -478,8 +487,8 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
       heightMetres: 2.44,
       bottomStepWidthMetres: 61.52,
       bottomStepDepthMetres: 40.23,
-      colonnadeWidthMetres: 57.8,
-      colonnadeDepthMetres: 36.2,
+      colonnadeWidthMetres: 57.4,
+      colonnadeDepthMetres: 36.12,
     };
   }
   const stairMesh = add('c02-stepped-marble-stylobate-and-stairs', stairGeos, warmMarble, 'foundation', [0, -0.32, 0.28]);
@@ -504,8 +513,10 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
   const colRTop = 0.088;
   const shaftH = colH - 0.115;
 
-  const xSpan = COL_W - 0.24; // 5.54
-  const zSpan = COL_D - 0.24; // 3.38
+  // The NPS colonnade width/depth (188'4" × 118'6") are the outer faces of the corner shafts,
+  // so inset the column axes by the shaft bottom radius on each side.
+  const xSpan = COL_W - 2 * colRBot; // 5.514
+  const zSpan = COL_D - 2 * colRBot; // 3.386
   const hx = xSpan / 2;
   const hz = zSpan / 2;
 
@@ -560,19 +571,39 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
   const ionicGeos: Batch = [];
   const floorGeos: Batch = [];
   const pedestalGeos: Batch = [];
+  const plinthGeos: Batch = [];
   const statueGeos: Batch = [];
   const chamberLightGeos: Batch = [];
   const inscriptionGeos: Batch = [];
 
-  const cellaW = 4.46;
-  const cellaD = 2.46;
+  // A01 Interior Statistics: central chamber 60 ft × 74 ft, side chambers 38 ft × 63 ft each
+  // (136 ft = 41.45 m total net width). The box constants are wall centre lines; the 0.24 m walls
+  // leave inner faces at ±2.0725 u (41.45 m) and ±1.128 u (74 ft). HABS Sheet 08 confirms the
+  // three-chamber layout with 4 Ionic screen columns on each side between the central chamber
+  // and the north/south side chambers.
+  const cellaW = 4.385;
+  const cellaD = 2.496;
   const cellaH = 1.83; // NPS: chamber height 60 ft from floor to ceiling
+  const screenX = 0.9144; // 30 ft half width of the central chamber between the screen axes
+  const sideChamberHalfDepth = 0.96012; // 63 ft / 2 = 31.5 ft clear depth of each side chamber
   // Walls: back (-Z), north (+X), south (-X) and the east front wings leaving the central doorway.
   cellaGeos.push(box(cellaW, cellaH, 0.24, 0, STYLO_TOP + cellaH / 2, -cellaD / 2));
   cellaGeos.push(box(0.24, cellaH, cellaD, -cellaW / 2, STYLO_TOP + cellaH / 2, 0));
   cellaGeos.push(box(0.24, cellaH, cellaD, cellaW / 2, STYLO_TOP + cellaH / 2, 0));
   cellaGeos.push(box(1.46, cellaH, 0.24, -1.50, STYLO_TOP + cellaH / 2, cellaD / 2));
   cellaGeos.push(box(1.46, cellaH, 0.24, 1.50, STYLO_TOP + cellaH / 2, cellaD / 2));
+  // Side chambers stop 5.5 ft short of the central chamber's 74 ft depth on each end: 63 ft clear,
+  // closed by a 0.24 m wall whose inner face sits at z = ±0.96012 u.
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      cellaGeos.push(box(
+        (cellaW / 2 - 0.12) - screenX, cellaH, 0.24,
+        sx * (((cellaW / 2 - 0.12) + screenX) / 2),
+        STYLO_TOP + cellaH / 2,
+        sz * (sideChamberHalfDepth + 0.12),
+      ));
+    }
+  }
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
       cellaGeos.push(box(0.32, cellaH, 0.32, sx * (cellaW / 2), STYLO_TOP + cellaH / 2, sz * (cellaD / 2)));
@@ -601,15 +632,15 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
   const ionicBaseH = 0.06;
   const ionicCapH = 0.15;
   const ionicShaftH = ionicTotalH - ionicBaseH - ionicCapH;
-  for (const sx of [-0.96, 0.96]) {
+  for (const sx of [-screenX, screenX]) {
     for (let k = 0; k < 4; k++) {
       const cz = -0.78 + (k / 3) * 1.56;
       // Attic base: square plinth, lower torus, upper torus.
       ionicGeos.push(box(0.21, 0.03, 0.21, sx, STYLO_TOP + 0.015, cz));
       ionicGeos.push(cylinder(0.104, 0.104, 0.022, sx, STYLO_TOP + 0.03, cz, 16));
       ionicGeos.push(cylinder(0.090, 0.079, 0.022, sx, STYLO_TOP + 0.05, cz, 16));
-      // 24-flute shaft, 5 ft 6 in (1.68 m) diameter.
-      ionicGeos.push(flutedShaft(sx, cz, sx, cz, 0.079, 0.069, ionicShaftH, STYLO_TOP + ionicBaseH, 24, 0.006, 4));
+      // 24-flute shaft, 5 ft 6 in (1.6764 m) diameter at the base.
+      ionicGeos.push(flutedShaft(sx, cz, sx, cz, 0.08382, 0.0732, ionicShaftH, STYLO_TOP + ionicBaseH, 24, 0.006, 4));
       const capY = STYLO_TOP + ionicBaseH + ionicShaftH;
       // Pair of volute bolsters, echinus and abacus.
       ionicGeos.push(box(0.24, 0.025, 0.20, sx, capY + ionicCapH - 0.0125, cz));
@@ -620,8 +651,18 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
           .translate(sx + vs * 0.082, capY + 0.065, cz));
       }
     }
-    // Ionic entablature beam just above the 50-ft columns.
-    cellaGeos.push(box(0.18, 0.10, cellaD - 0.24, sx, STYLO_TOP + ionicTotalH + 0.05, 0));
+    // Ionic screen entablature above the 50-ft columns: architrave, frieze, cornice and the
+    // attic wall that closes the remaining 10 ft to the 60-ft ceiling (NPS Building Statistics:
+    // Ionic columns 50 ft, chamber floor to ceiling 60 ft). Without it the screen stopped at
+    // the beam and left an open gap under the ceiling.
+    const screenSpringY = STYLO_TOP + ionicTotalH; // 2.136, top of the 50-ft Ionic capitals
+    cellaGeos.push(box(0.18, 0.090, cellaD - 0.24, sx, screenSpringY + 0.045, 0));
+    cellaGeos.push(box(0.16, 0.065, cellaD - 0.24, sx, screenSpringY + 0.090 + 0.0325, 0));
+    cellaGeos.push(box(0.24, 0.030, cellaD - 0.20, sx, screenSpringY + 0.155 + 0.015, 0));
+    const screenAtticBase = screenSpringY + 0.185;
+    const screenCeilY = STYLO_TOP + cellaH - 0.055;
+    cellaGeos.push(box(0.15, screenCeilY - screenAtticBase, cellaD - 0.24, sx,
+      (screenAtticBase + screenCeilY) / 2, 0));
   }
 
   const ionicMesh = add('c04-eight-ionic-screen-columns', ionicGeos, limestoneInterior, 'facade', [0, 0.15, -0.25]);
@@ -636,9 +677,9 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
   }
 
   // Pink Tennessee marble chamber floor (NPS: pedestal and chamber floor—Tennessee pink marble).
-  floorGeos.push(box(cellaW - 0.28, 0.016, cellaD - 0.28, 0, STYLO_TOP + 0.008, 0));
+  floorGeos.push(box(cellaW - 0.24, 0.016, cellaD - 0.24, 0, STYLO_TOP + 0.008, 0));
   const floorMesh = add('c04-pink-tennessee-marble-chamber-floor', floorGeos, pinkMarble, 'foundation', [0, 0.05, 0]);
-  if (floorMesh) floorMesh.userData = { material: 'Tennessee pink marble', widthMetres: 41.8, depthMetres: 21.8 };
+  if (floorMesh) floorMesh.userData = { material: 'Tennessee pink marble', widthMetres: 41.45, depthMetres: 22.56 };
 
   // Interior ceiling: Alabama marble panels saturated with beeswax (translucent) over copper-alloy
   // beams. The chamber is 60 ft high; the panels glow warmly at night.
@@ -651,33 +692,64 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
     interiorCoffer.push(box(cellaW - 0.3, 0.035, 0.025, 0, chamberCeilY - 0.018, j * 0.24));
   }
   add('c04-interior-copper-alloy-ceiling-beams', interiorCoffer, copperBeam, 'facade', [0, 0.45, 0], 'accent');
-  chamberLightGeos.push(box(cellaW - 0.34, 0.018, cellaD - 0.34, 0, chamberCeilY + 0.02, 0));
+  // Cover the full net ceiling and overlap the walls by 2 cm so no slit exposes the attic.
+  chamberLightGeos.push(box(cellaW - 0.20, 0.018, cellaD - 0.20, 0, chamberCeilY + 0.02, 0));
   chamberLightGeos.push(box(0.9, 0.018, 0.55, 0, chamberCeilY + 0.02, 0));
   ctx.registerNightGlow(chamberGlow, 0xffd28a, 1.05, 0.06);
 
-  // Daniel Chester French's seated Lincoln: 19 ft Georgia marble statue on a 10 ft pink pedestal.
+  // Daniel Chester French's seated Lincoln: 19 ft Georgia marble statue on a 10 ft pink pedestal,
+  // separated by the NPS 1 ft 7 in Georgia marble plinth; the pedestal's 10 ft includes the
+  // 34'-5" × 28'-1" × 6" platform so that floor → pedestal → plinth → statue closes at 30 ft 7 in
+  // (A01: chamber floor to top of statue = 30 ft 7 in = 10 ft + 1 ft 7 in + 19 ft).
   const pedY = STYLO_TOP;
-  pedestalGeos.push(
-    box(1.04, 0.020, 0.85, 0, pedY + 0.010, -0.34),
-    box(0.68, 0.06, 0.62, 0, pedY + 0.03, -0.34),
-    box(0.58, 0.21, 0.52, 0, pedY + 0.165, -0.34),
-    box(0.64, 0.045, 0.58, 0, pedY + 0.292, -0.34),
-  );
-  const seatBaseY = pedY + 0.315;
+  const platformH = 6 * 0.0254 * UNIT;           // 6 in = 0.01524 u
+  const pedestalH = 10 * 0.3048 * UNIT;          // 10 ft = 0.3048 u (including the 6 in platform)
+  const plinthH = (1 + 7 / 12) * 0.3048 * UNIT;  // 1 ft 7 in = 0.04826 u
+  // A03: the extreme width of the seated Lincoln group equals its height, 19 ft = 5.7912 m.
+  // The 16 × 17 ft pedestal body stays as measured; the top cap and the 1 ft 7 in plinth are
+  // widened in X to 19 ft so the widened statue is fully carried (support LOD; A01/A03 give the
+  // plinth height but no plan dimensions).
+  const statueWidth = 19 * 0.3048 * UNIT;        // 0.57912 u
+  // The neck/body/cap courses keep their proportions and the 16 × 17 ft body (0.488 × 0.518 u);
+  // only the overall pedestal stack is brought from the old 0.315 u down to 0.3048 u.
+  const courseScale = (pedestalH - platformH) / (0.060 + 0.210 + 0.025);
+  const neckH = 0.060 * courseScale;
+  const bodyH = 0.210 * courseScale;
+  const capH = 0.025 * courseScale;
+  let pedestalY = pedY;
+  pedestalGeos.push(box(1.049, platformH, 0.856, 0, pedestalY + platformH / 2, -0.34));
+  pedestalY += platformH;
+  pedestalGeos.push(box(0.548, neckH, 0.578, 0, pedestalY + neckH / 2, -0.34));
+  pedestalY += neckH;
+  pedestalGeos.push(box(0.488, bodyH, 0.518, 0, pedestalY + bodyH / 2, -0.34));
+  pedestalY += bodyH;
+  pedestalGeos.push(box(statueWidth, capH, 0.558, 0, pedestalY + capH / 2, -0.34));
+  pedestalY += capH;
+  const pedestalTopY = pedestalY; // pedY + 0.3048 = 0.9208 u
+  // 1 ft 7 in Georgia white marble plinth between the pedestal cap and the statue; 19 ft wide
+  // in X to carry the 19-ft-wide statue.
+  plinthGeos.push(box(statueWidth, plinthH, 0.558, 0, pedestalTopY + plinthH / 2, -0.34));
+  const seatBaseY = pedestalTopY + plinthH;
+  // A03: extreme width 19 ft. The armchair (back/top/seat), armrests, fasces, flag and the arms/
+  // hands are widened so the chair back/armrests are the extreme parts; the figure's torso/head/
+  // legs keep their proportions. Pre-scale half-width 0.30055 u becomes 0.28956 u after the
+  // final 19 ft x-scale below, so the statue spans exactly 5.7912 m.
+  const chairHalf = 0.30055;
+  const armX = 0.25805;
   // Classical marble armchair with carved backrest, flag drapery fold & paired Roman fasces arm posts.
-  statueGeos.push(box(0.46, 0.40, 0.08, 0, seatBaseY + 0.20, -0.54));
-  statueGeos.push(box(0.48, 0.04, 0.10, 0, seatBaseY + 0.41, -0.54));
-  statueGeos.push(box(0.44, 0.18, 0.34, 0, seatBaseY + 0.09, -0.36));
+  statueGeos.push(box(2 * chairHalf, 0.40, 0.08, 0, seatBaseY + 0.20, -0.54));
+  statueGeos.push(box(2 * chairHalf, 0.04, 0.10, 0, seatBaseY + 0.41, -0.54));
+  statueGeos.push(box(0.58, 0.18, 0.34, 0, seatBaseY + 0.09, -0.36));
   for (const sx of [-1, 1]) {
-    statueGeos.push(box(0.065, 0.28, 0.34, sx * 0.20, seatBaseY + 0.14, -0.36));
-    statueGeos.push(box(0.085, 0.035, 0.38, sx * 0.20, seatBaseY + 0.285, -0.35));
+    statueGeos.push(box(0.065, 0.28, 0.34, sx * armX, seatBaseY + 0.14, -0.36));
+    statueGeos.push(box(0.085, 0.035, 0.38, sx * armX, seatBaseY + 0.285, -0.35));
     // Vertical carved Roman fasces bundle column on the front corner of each armrest.
-    statueGeos.push(cylinder(0.032, 0.032, 0.28, sx * 0.20, seatBaseY, -0.18, 10));
-    statueGeos.push(cylinder(0.038, 0.038, 0.022, sx * 0.20, seatBaseY + 0.25, -0.18, 10));
+    statueGeos.push(cylinder(0.032, 0.032, 0.28, sx * armX, seatBaseY, -0.18, 10));
+    statueGeos.push(cylinder(0.038, 0.038, 0.022, sx * armX, seatBaseY + 0.25, -0.18, 10));
     for (let rod = 0; rod < 9; rod++) {
       const a = (rod * Math.PI * 2) / 9;
       statueGeos.push(cylinder(0.006, 0.006, 0.232,
-        sx * 0.20 + 0.030 * Math.cos(a), seatBaseY + 0.018, -0.18 + 0.030 * Math.sin(a), 6));
+        sx * armX + 0.030 * Math.cos(a), seatBaseY + 0.018, -0.18 + 0.030 * Math.sin(a), 6));
     }
   }
   const carve = (radii: Point, origin: Point, pitch = 0, yaw = 0) =>
@@ -704,7 +776,7 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
   statueGeos.push(
     // American flag draped across the marble chair back behind Lincoln
     gridSurface(18, 8, (u, v) => [
-      (u - 0.5) * 0.44,
+      (u - 0.5) * 0.58,
       seatBaseY + 0.41 - 0.21 * v - 0.020 * Math.sin(u * Math.PI),
       -0.487 + 0.015 * Math.cos(u * Math.PI * 11) * v,
     ]),
@@ -736,16 +808,16 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
         .translate(0, 0, -0.0345).rotateY(-Math.PI / 2 + sx * 0.14)
         .translate(sx * 0.076, seatBaseY, -0.144 + forward),
       drape(
-        [[sx * 0.194, 0.312, -0.192], [sx * 0.170, 0.310, -0.264],
-          [sx * 0.156, 0.330, -0.335], [sx * 0.114, 0.425, -0.365]],
+        [[sx * armX, 0.312, -0.192], [sx * (armX - 0.024), 0.310, -0.264],
+          [sx * (armX - 0.038), 0.330, -0.335], [sx * 0.114, 0.425, -0.365]],
         [[0.020, 0.024], [0.026, 0.029], [0.033, 0.035], [0.037, 0.041]],
       ),
       relief(lapel.map(([x, y]): Plan => [sx * x, y]), 0.012).translate(0, seatBaseY, -0.312),
-      carve([0.021, sx > 0 ? 0.018 : 0.023, 0.022], [sx * 0.194, 0.314, -0.176]),
+      carve([0.021, sx > 0 ? 0.018 : 0.023, 0.022], [sx * armX, 0.314, -0.176]),
     );
     if (sx < 0) {
       for (let finger = 0; finger < 4; finger++) {
-        statueGeos.push(carve([0.0045, 0.007, 0.016], [sx * 0.194 + (finger - 1.5) * 0.009, 0.306, -0.151], -0.18));
+        statueGeos.push(carve([0.0045, 0.007, 0.016], [sx * armX + (finger - 1.5) * 0.009, 0.306, -0.151], -0.18));
       }
     }
   }
@@ -765,19 +837,66 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
     );
   }
 
+  // Scale the whole seated-Lincoln group (chair, flag, fasces, drapery) to the NPS 19 ft height,
+  // measured from the bottom of the group, and seat its lowest point exactly on the plinth top.
+  let statueMinY = Infinity;
+  let statueMaxY = -Infinity;
+  let statueMinX = Infinity;
+  let statueMaxX = -Infinity;
+  for (const geo of statueGeos) {
+    const pos = geo.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      if (x < statueMinX) statueMinX = x;
+      if (x > statueMaxX) statueMaxX = x;
+      if (y < statueMinY) statueMinY = y;
+      if (y > statueMaxY) statueMaxY = y;
+    }
+  }
+  const statueHeight = 19 * 0.3048 * UNIT; // 0.57912 u (19 ft)
+  const statueScale = statueHeight / (statueMaxY - statueMinY);
+  const statueScaleX = statueWidth / (statueMaxX - statueMinX);
+  for (const geo of statueGeos) {
+    const pos = geo.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      pos.setXYZ(i,
+        pos.getX(i) * statueScaleX,
+        seatBaseY + (pos.getY(i) - statueMinY) * statueScale,
+        -0.34 + (pos.getZ(i) + 0.34) * statueScale,
+      );
+    }
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+  }
+  const statueWidthMeasured = (statueMaxX - statueMinX) * statueScaleX; // 0.57912 u = 5.7912 m
+
+  const plinthMesh = add('c05-georgia-marble-plinth', plinthGeos, sculptureMarble, 'facade', [0, 0.27, 0.13]);
+  if (plinthMesh) plinthMesh.userData = { heightFeet: 1.583, heightMetres: plinthH * 10, widthFeet: 19, widthMetres: statueWidth * 10, material: 'Georgia white marble' };
   const pedestalMesh = add('c05-pink-tennessee-marble-pedestal', pedestalGeos, pinkMarble, 'facade', [0, 0.22, 0.06]);
-  if (pedestalMesh) pedestalMesh.userData = { heightFeet: 10, widthFeet: 16, depthFeet: 17, material: 'Tennessee pink marble' };
+  if (pedestalMesh) pedestalMesh.userData = { heightFeet: 10, widthFeet: 16, depthFeet: 17, platformHeightInches: 6, material: 'Tennessee pink marble' };
   const statueMesh = add('c05-seated-lincoln-monument', statueGeos, sculptureMarble, 'facade', [0, 0.30, 0.15]);
-  if (statueMesh) statueMesh.userData = { statueHeightFeet: 19, statueWidthFeet: 19, fascesCount: 2, material: 'Georgia white marble' };
+  if (statueMesh) {
+    statueMesh.userData = {
+      statueHeightFeet: +((statueHeight * 10) / 0.3048).toFixed(2),
+      statueHeightMetres: +(statueHeight * 10).toFixed(4),
+      statueWidthFeet: +((statueWidthMeasured * 10) / 0.3048).toFixed(2),
+      statueWidthMetres: +(statueWidthMeasured * 10).toFixed(4),
+      fascesCount: 2,
+      material: 'Georgia white marble',
+    };
+  }
 
   // "IN THIS TEMPLE…" — five-line inscription directly behind the statue (NPS Inscriptions).
   const quoteY = STYLO_TOP + 1.37;
+  // Back wall inner face is at z = -(cellaD / 2 - 0.12) = -1.128 u; keep the frame 1.5 cm proud.
+  const quoteZ = -(cellaD / 2 - 0.12) + 0.015;
   inscriptionGeos.push(
-    box(1.52, 0.60, 0.03, 0, quoteY, -1.095),
-    box(1.56, 0.03, 0.045, 0, quoteY + 0.30, -1.095),
-    box(1.56, 0.03, 0.045, 0, quoteY - 0.30, -1.095),
-    box(0.03, 0.60, 0.045, -0.765, quoteY, -1.095),
-    box(0.03, 0.60, 0.045, 0.765, quoteY, -1.095),
+    box(1.52, 0.60, 0.03, 0, quoteY, quoteZ),
+    box(1.56, 0.03, 0.045, 0, quoteY + 0.30, quoteZ),
+    box(1.56, 0.03, 0.045, 0, quoteY - 0.30, quoteZ),
+    box(0.03, 0.60, 0.045, -0.765, quoteY, quoteZ),
+    box(0.03, 0.60, 0.045, 0.765, quoteY, quoteZ),
   );
   const quoteMesh = add('c04-enshrined-forever-inscription', inscriptionGeos, reliefMarble, 'facade', [0, 0.18, -0.28]);
   if (quoteMesh) {
@@ -835,7 +954,7 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
         ink.fillText(ENSHRINED_LINES[i], W / 2, H * (0.15 + i * 0.175), W * 0.92);
       }
     }, 1024, 512);
-    if (quoteMat) addLetterPlane('c04-enshrined-forever-lettering', quoteMat, 1.36, 0.50, 0, quoteY, -1.074, 0);
+    if (quoteMat) addLetterPlane('c04-enshrined-forever-lettering', quoteMat, 1.36, 0.50, 0, quoteY, quoteZ + 0.021, 0);
 
     for (const item of chamberInscriptions) {
       const panelMat = inkMaterial((ink, W, H) => {
@@ -887,17 +1006,37 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
   const corniceH = ENTAB_H - architraveH - friezeH; // 0.103
   const entabTop = ENTAB_TOP;
 
+  // The exterior entablature must be a ring around the cella, not a full slab: the interior
+  // is 60 ft to the ceiling (NPS), so a solid architrave/frieze at 19.6–23.8 m would cut
+  // across the chamber at 43 ft and hide the Ionic screen and the ceiling. Each course keeps
+  // its HABS outer profile; its inner edge tucks 1 cm into the cella wall (no visible seam).
+  const hollowRing = (w: number, h: number, d: number, y: number): Batch => {
+    const innerW = cellaW - 0.02;
+    const innerD = cellaD - 0.02;
+    const zBand = (d - innerD) / 2;
+    const xBand = (w - innerW) / 2;
+    return [
+      box(w, h, zBand, 0, y, innerD / 2 + zBand / 2),
+      box(w, h, zBand, 0, y, -(innerD / 2 + zBand / 2)),
+      box(xBand, h, innerD, innerW / 2 + xBand / 2, y, 0),
+      box(xBand, h, innerD, -(innerW / 2 + xBand / 2), y, 0),
+    ];
+  };
+
   entabGeos.push(
-    box(COL_W + 0.08, architraveH, COL_D + 0.08, 0, entabY0 + architraveH / 2, 0),
-    box(COL_W + 0.15, 0.025, COL_D + 0.15, 0, entabY0 + architraveH - 0.0125, 0),
-    box(COL_W + 0.12, friezeH, COL_D + 0.12, 0, entabY0 + architraveH + friezeH / 2, 0),
+    ...hollowRing(COL_W + 0.08, architraveH, COL_D + 0.08, entabY0 + architraveH / 2),
+    ...hollowRing(COL_W + 0.15, 0.025, COL_D + 0.15, entabY0 + architraveH - 0.0125),
+    ...hollowRing(COL_W + 0.12, friezeH, COL_D + 0.12, entabY0 + architraveH + friezeH / 2),
   );
   const friezeBottom = entabY0 + architraveH;
   const friezeTop = friezeBottom + friezeH;
   entabGeos.push(
-    box(COL_W + 0.24, 0.028, COL_D + 0.24, 0, friezeTop + 0.014, 0),
-    box(COL_W + 0.36, 0.038, COL_D + 0.36, 0, friezeTop + 0.028 + 0.019, 0),
-    box(COL_W + 0.42, corniceH - 0.066, COL_D + 0.42, 0, entabTop - (corniceH - 0.066) / 2, 0),
+    ...hollowRing(COL_W + 0.24, 0.028, COL_D + 0.24, friezeTop + 0.014),
+    ...hollowRing(COL_W + 0.36, 0.038, COL_D + 0.36, friezeTop + 0.028 + 0.019),
+    // A01's widest point is 61.52 × 40.23 m (= the platform bottom step). Keep the cornice top
+    // ring at +0.36 u (61.00 × 39.72 m); the lion heads and palmette cresting carry the extreme
+    // envelope out to 61.52 × 40.23 m instead of projecting beyond it.
+    ...hollowRing(COL_W + 0.36, corniceH - 0.066, COL_D + 0.36, entabTop - (corniceH - 0.066) / 2),
   );
   const friezeMidY = friezeBottom + friezeH * 0.5;
   const corniceMidY = friezeTop + corniceH * 0.5;
@@ -942,6 +1081,12 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
   }
 
   // Lion heads on the cornice, one over each column axis; with mane tufts and a projecting muzzle.
+  // The head/muzzle geometry projects 0.050825 u beyond its placement plane. Place it so the
+  // outermost point lands exactly on the A01 envelope (61.52 × 40.23 m); the cornice top ring at
+  // +0.36 u stays inside, so the heads still read as projecting (~0.026 u beyond that ring).
+  const LION_PROJECTION = 0.050825;
+  const lionOffsetX = ENVELOPE_W / 2 - COL_W / 2 - LION_PROJECTION; // 0.155175
+  const lionOffsetZ = ENVELOPE_D / 2 - COL_D / 2 - LION_PROJECTION; // 0.154675
   const pushLion = (x: number, z: number, rotY: number) => {
     const y = corniceMidY;
     const face = new THREE.BoxGeometry(0.045, 0.030, 0.010).translate(0, 0, 0);
@@ -954,13 +1099,13 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
   };
   for (let i = 0; i < 12; i++) {
     const x = -hx + (i / 11) * xSpan;
-    pushLion(x, COL_D / 2 + 0.205, 0);
-    pushLion(x, -(COL_D / 2 + 0.205), Math.PI);
+    pushLion(x, COL_D / 2 + lionOffsetZ, 0);
+    pushLion(x, -(COL_D / 2 + lionOffsetZ), Math.PI);
   }
   for (let j = 1; j <= 6; j++) {
     const z = -hz + (j / 7) * zSpan;
-    pushLion(COL_W / 2 + 0.205, z, Math.PI / 2);
-    pushLion(-(COL_W / 2 + 0.205), z, -Math.PI / 2);
+    pushLion(COL_W / 2 + lionOffsetX, z, Math.PI / 2);
+    pushLion(-(COL_W / 2 + lionOffsetX), z, -Math.PI / 2);
   }
 
   // Palmette cresting along the upper edge of the cornice (NPS: "ornamented with palmetto cresting").
@@ -971,10 +1116,12 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
   const palmetteSpacing = 0.185;
   const palmetteCounts = { east: 0, west: 0, north: 0, south: 0 };
   for (const [label, horizontal, half, edge] of [
-    ['east', true, COL_W / 2 + 0.18, COL_D / 2 + 0.205],
-    ['west', true, COL_W / 2 + 0.18, COL_D / 2 + 0.205],
-    ['north', false, COL_D / 2 + 0.18, COL_W / 2 + 0.205],
-    ['south', false, COL_D / 2 + 0.18, COL_W / 2 + 0.205],
+    // The cresting sits on the cornice top ring face (+0.36 u), so its base touches that face and
+    // its 0.012 u extrusion stays inside the A01 envelope.
+    ['east', true, COL_W / 2 + 0.18, COL_D / 2 + 0.18],
+    ['west', true, COL_W / 2 + 0.18, COL_D / 2 + 0.18],
+    ['north', false, COL_D / 2 + 0.18, COL_W / 2 + 0.18],
+    ['south', false, COL_D / 2 + 0.18, COL_W / 2 + 0.18],
   ] as Array<[keyof typeof palmetteCounts, boolean, number, number]>) {
     const span = half * 2;
     const n = Math.max(2, Math.round(span / palmetteSpacing));
@@ -1035,10 +1182,23 @@ export function buildLincolnMemorial(ctx: ArchitectureBuilderContext) {
   const atticD = 2.76;
   const atticWallBottom = entabTop + 0.03;
   const atticWallTop = TOTAL_H - 0.06;
+  // The parapet cap is a ring, not a full slab: the roof deck and the three HABS skylight
+  // wells sit inside the 4.62 × 2.46 u open top (they were previously buried under the cap,
+  // so the 75°/90° views read a blank white roof with no skylights at all).
+  const capRingOuterW = atticW + 0.16;
+  const capRingOuterD = atticD + 0.16;
+  const capRingInnerW = atticW - 0.30;
+  const capRingInnerD = atticD - 0.30;
+  const capRingWidth = (capRingOuterW - capRingInnerW) / 2;
+  const capRingDepth = (capRingOuterD - capRingInnerD) / 2;
+  const capY = TOTAL_H - 0.03;
   atticGeos.push(
-    box(atticW + 0.10, 0.03, atticD + 0.10, 0, entabTop + 0.015, 0),
+    ...hollowRing(atticW + 0.10, 0.03, atticD + 0.10, entabTop + 0.015),
     box(atticW, atticWallTop - atticWallBottom, atticD, 0, (atticWallTop + atticWallBottom) / 2, 0),
-    box(atticW + 0.16, 0.06, atticD + 0.16, 0, TOTAL_H - 0.03, 0),
+    box(capRingOuterW, 0.06, capRingDepth, 0, capY, capRingInnerD / 2 + capRingDepth / 2),
+    box(capRingOuterW, 0.06, capRingDepth, 0, capY, -(capRingInnerD / 2 + capRingDepth / 2)),
+    box(capRingWidth, 0.06, capRingInnerD, capRingInnerW / 2 + capRingWidth / 2, capY, 0),
+    box(capRingWidth, 0.06, capRingInnerD, -(capRingInnerW / 2 + capRingWidth / 2), capY, 0),
   );
 
   const atticNameY = entabTop + 0.17;

@@ -53,8 +53,8 @@ function boxCenters(mesh: THREE.Mesh) {
   return centers;
 }
 
-/** 12 根柱位 —— 面阔 11 间的 11 个开间中心（由模型柱网几何反推，不是外立面宽度）。 */
-const BAY_CENTERS_X = [-2.883, -2.408, -1.878, -1.328, -0.738, 0, 0.738, 1.328, 1.878, 2.408, 2.883];
+/** 12 根柱位 —— 面阔 11 间的 11 个开间中心（由 A03 的 60.11 m 柱轴总宽反推，不是外立面宽度）。 */
+const BAY_CENTERS_X = [-2.7969, -2.3361, -1.8219, -1.2883, -0.716, 0, 0.716, 1.2883, 1.8219, 2.3361, 2.7969];
 
 function facadeHit(model: Built, x: number, y: number, fromSouth: boolean) {
   const raycaster = new THREE.Raycaster(
@@ -66,10 +66,21 @@ function facadeHit(model: Built, x: number, y: number, fromSouth: boolean) {
   return raycaster.intersectObjects(targets, true)[0];
 }
 
-test('平面十一开间五进深，通高保持 35.05 m 量级，三台高 8.13 m', () => {
+/** 从 y=5 向下射线到 c01 台基，量 (x,z) 的当地台面标高（A07 泛水坡后的落点基准）。 */
+function terraceSupportY(model: Built, x: number, z: number) {
+  const terrace = named(model, 'c01-three-tier-marble-terrace');
+  const raycaster = new THREE.Raycaster(new THREE.Vector3(x, 5, z), new THREE.Vector3(0, -1, 0));
+  const hit = raycaster.intersectObject(terrace, false)[0];
+  assert.ok(hit, `缺少 (${x},${z}) 的台面`);
+  return hit.point.y;
+}
+
+test('平面十一开间五进深，正脊 35.05 m、含正吻总高 37.44 m，台心高 8.13 m', () => {
   withModel((model) => {
     const full = bounds(model.root).getSize(new THREE.Vector3());
-    assert.ok(full.y > 3.5 && full.y <= 3.665, `通高应为 35.05 m 量级（场景 ${full.y.toFixed(3)}）`);
+    assert.ok(Math.abs(full.y * 10 - 37.44) <= 0.05, `含正吻总高应为 37.44 m（场景 ${(full.y * 10).toFixed(2)}）`);
+    const ridge = named(model, 'c10-glazed-roof-ridges-and-chiwen');
+    assert.ok(Math.abs(bounds(ridge).max.y * 10 - 35.05) <= 0.05, `正脊上沿应为 35.05 m（${(bounds(ridge).max.y * 10).toFixed(2)}）`);
     const terrace = named(model, 'c01-three-tier-marble-terrace');
     const terraceTop = bounds(terrace).max.y;
     assert.ok(Math.abs(terraceTop * 10 - 8.13) < 0.03, `三台实测 ${(terraceTop * 10).toFixed(2)} m，应为 8.13 m`);
@@ -77,10 +88,15 @@ test('平面十一开间五进深，通高保持 35.05 m 量级，三台高 8.13
     assert.equal(columns.userData.frontBays, 11, '面阔应为十一间');
     assert.equal(columns.userData.depthBays, 5, '进深应为五间');
     const cb = bounds(columns);
-    const planRatio = (cb.max.x - cb.min.x) / (cb.max.z - cb.min.z);
+    const spanX = (cb.max.x - cb.min.x - 0.104) * 10;
+    const spanZ = (cb.max.z - cb.min.z - 0.104) * 10;
     assert.ok(
-      Math.abs(planRatio - 63.96 / 37.2) < 0.08,
-      `柱网平面长宽比 ${planRatio.toFixed(3)} 应接近 63.96/37.20`,
+      Math.abs(spanX - 60.11) <= 0.05 && Math.abs(spanZ - 33.33) <= 0.05,
+      `柱轴通面阔×通进深应为 60.11×33.33 m，实测 ${spanX.toFixed(2)}×${spanZ.toFixed(2)}`,
+    );
+    assert.ok(
+      Math.abs(spanX / spanZ - 60.11 / 33.33) < 0.005,
+      `柱网平面长宽比 ${(spanX / spanZ).toFixed(3)} 应接近 60.11/33.33`,
     );
   });
 });
@@ -149,9 +165,14 @@ test('正脊两端一对大吻，13 块拼成，实测宽约 2.68 m、轮廓含�
     };
     const east = extents(1);
     const west = extents(-1);
-    assert.ok(Math.abs(east.width * 10 - 2.68) < 0.06, `东侧大吻宽 ${(east.width * 10).toFixed(2)} m 应接近 2.68 m`);
+    assert.ok(Math.abs(east.width * 10 - 2.68) <= 0.05, `东侧大吻宽 ${(east.width * 10).toFixed(2)} m 应接近 2.68 m`);
     assert.ok(Math.abs(east.width - west.width) < 0.02, '左右大吻应镜像等宽');
-    assert.ok(east.height * 10 > 2.8 && east.height * 10 < 3.1, `大吻模型高 ${(east.height * 10).toFixed(2)} m（受 35.05 m 包络限制）`);
+    assert.ok(Math.abs(east.height * 10 - 3.4) <= 0.05, `大吻模型高 ${(east.height * 10).toFixed(2)} m 应为 3.40 m`);
+    assert.ok(Math.abs(east.height - west.height) < 0.01, '左右大吻应镜像等高');
+    const cb = bounds(chiwen);
+    assert.ok(Math.abs((cb.max.z - cb.min.z) * 10 - 0.32) <= 0.05, `大吻厚度 ${((cb.max.z - cb.min.z) * 10).toFixed(2)} m 应为 0.32 m`);
+    assert.ok(Math.abs(cb.min.y * 10 - 34.04) <= 0.05, `大吻最低点 ${(cb.min.y * 10).toFixed(2)} m 应为 34.04 m`);
+    assert.ok(Math.abs(cb.max.y * 10 - 37.44) <= 0.05, `大吻卷尾顶 ${(cb.max.y * 10).toFixed(2)} m 应为 37.44 m`);
   });
 });
 
@@ -189,15 +210,16 @@ test('上下每条垂脊的走兽列上方各设一只垂兽，共 8 只', () =>
   });
 });
 
-test('南面七间隔扇门各四扇、四间槛窗；北面中央三间隔扇门、其余槛窗', () => {
+test('南面七间隔扇门各四扇、四间槛窗；北面中央三间隔扇门、其余八间为围护墙', () => {
   withModel((model) => {
     const doors = named(model, 'c06-lattice-doors-and-sills');
     assert.deepEqual(doors.userData.southDoorBays, [2, 3, 4, 5, 6, 7, 8]);
     assert.deepEqual(doors.userData.southWindowBays, [0, 1, 9, 10]);
     assert.deepEqual(doors.userData.northDoorBays, [4, 5, 6]);
-    assert.deepEqual(doors.userData.northWindowBays, [0, 1, 2, 3, 7, 8, 9, 10]);
+    assert.deepEqual(doors.userData.northWindowBays, []);
+    assert.deepEqual(doors.userData.northOmittedBays, [0, 1, 2, 3, 7, 8, 9, 10]);
     assert.equal(doors.userData.leavesPerBay, 4, '每间均为四扇，明间也不能是六扇');
-    assert.equal(doors.userData.totalLeaves, 88);
+    assert.equal(doors.userData.totalLeaves, 56);
 
     // 用几何射线核实南梢间（第 0 间）在 1.1 m 高处命中槛墙，而明间中段是通透格扇。
     const sillHit = facadeHit(model, BAY_CENTERS_X[0] + 0.03, 1.1, true);
@@ -213,22 +235,23 @@ test('南面七间隔扇门各四扇、四间槛窗；北面中央三间隔扇�
       const hit = facadeHit(model, BAY_CENTERS_X[bay] + 0.03, 1.1, false);
       assert.ok(hit && !/c06-lattice-doors-and-sills/.test(hit.object.name), `北面第 ${bay} 间应为格扇门`);
     }
-    for (const bay of [0, 2, 8, 10]) {
+    for (const bay of [0, 1, 2, 3, 7, 8, 9, 10]) {
       const hit = facadeHit(model, BAY_CENTERS_X[bay] + 0.03, 1.1, false);
-      assert.ok(hit, `北面第 ${bay} 间应有槛窗`);
-      assert.match(hit.object.name, /c06-lattice-doors-and-sills/, `北面第 ${bay} 间应为槛窗构造`);
+      assert.ok(hit, `北面第 ${bay} 间应有围护墙`);
+      assert.match(hit.object.name, /c06-vermilion-enclosure-walls/, `北面第 ${bay} 间不再是无据槛窗，应为素红围护墙`);
     }
   });
 });
 
-test('格心为三交六椀菱花：88 扇各五层菱形斜棂条，南北立面均有', () => {
+test('格心为三交六椀菱花：56 扇各五层菱形斜棂条，南北立面均有', () => {
   withModel((model) => {
     const lattice = named(model, 'c06-linghua-diagonal-lattice');
     assert.equal(lattice.userData.latticePattern, '三交六椀菱花');
-    assert.equal(lattice.userData.diagonalBarCount, 88 * 5 * 2);
-    assert.equal(triangleCount(lattice), 88 * 5 * 2 * 12, '每根菱形斜棂都是独立实体棂条');
+    assert.equal(lattice.userData.diagonalBarCount, 56 * 5 * 2);
+    assert.equal(triangleCount(lattice), 56 * 5 * 2 * 12, '每根菱形斜棂都是独立实体棂条');
     const b = bounds(lattice);
-    assert.ok(b.min.z < -1.3 && b.max.z > 1.3, '菱花格心应同时覆盖南、北两立面');
+    assert.ok(Math.abs(b.min.z + 1.2923) <= 0.01 && Math.abs(b.max.z - 1.2924) <= 0.01,
+      `菱花格心应同时覆盖南、北两立面（z ${b.min.z.toFixed(4)}..${b.max.z.toFixed(4)}）`);
     assert.ok(b.min.y > 1.0 && b.max.y < 1.6, '斜棂应位于格心高度区间');
   });
 });
@@ -259,7 +282,10 @@ test('12×6 满布柱网共 72 根大木柱，柱础与柱身一一对应', () =
     const bases = named(model, 'c05-column-bases');
     assert.equal(bases.userData.columnBaseCount, 72);
     const cb = bounds(columns);
-    assert.ok(cb.max.z - cb.min.z > 3.5 && cb.max.x - cb.min.x > 6.2);
+    const spanX = (cb.max.x - cb.min.x - 0.104) * 10;
+    const spanZ = (cb.max.z - cb.min.z - 0.104) * 10;
+    assert.ok(Math.abs(spanX - 60.11) <= 0.05, `柱轴通面阔 ${spanX.toFixed(2)} m 应为 60.11 m`);
+    assert.ok(Math.abs(spanZ - 33.33) <= 0.05, `柱轴通进深 ${spanZ.toFixed(2)} m 应为 33.33 m`);
   });
 });
 
@@ -275,7 +301,14 @@ test('月台铜鼎 18 座，东西各 9 座置于圆形石座，沿南沿一字�
     assert.ok(b.max.x - b.min.x > 6.5, '铜鼎应分布到月台东西两侧');
     assert.ok(b.min.z > 2.0, '铜鼎应位于月台南沿');
     const pedestals = named(model, 'c04-terrace-vessel-pedestals');
-    assert.ok(bounds(pedestals).max.y - 0.813 < 0.16, '铜鼎石座高约 0.6 m');
+    // 该合批也含铜鹤/铜龟/铜缸石座；只取南沿铜鼎的一排（z>2.1）量其石座高，不能拿
+    // 已被抬到台明顶面的铜缸石座（z=1.76）当铜鼎石座。
+    const pedestalPosition = pedestals.geometry.getAttribute('position');
+    let tripodPedestalTop = -Infinity;
+    for (let i = 0; i < pedestalPosition.count; i++) {
+      if (pedestalPosition.getZ(i) > 2.1) tripodPedestalTop = Math.max(tripodPedestalTop, pedestalPosition.getY(i));
+    }
+    assert.ok(tripodPedestalTop - terraceSupportY(model, 0.82, 2.17) < 0.16, '铜鼎石座高约 0.6 m');
   });
 });
 
@@ -291,8 +324,8 @@ test('日晷在东、嘉量在西：晷面倾角 50.08°，嘉量为四柱石亭
     assert.equal(jialiang.userData.side, 'west');
     assert.ok(Math.abs(sundial.userData.dialTiltDeg - 50.08) < 0.01);
     assert.equal(jialiang.userData.postCount, 4, '嘉量应有四柱开放石亭');
-    assert.ok(bounds(sundial).max.y - 0.813 > 0.3, '日晷应是高约 3 m 的立柱式石座，不是低矮圆盘');
-    assert.ok(bounds(jialiang).max.y - 0.813 > 0.3, '嘉量应立于带屋顶的高石亭上');
+    assert.ok(bounds(sundial).max.y - terraceSupportY(model, 1.86, 1.76) > 0.3, '日晷应是高约 3 m 的立柱式石座，不是低矮圆盘');
+    assert.ok(bounds(jialiang).max.y - terraceSupportY(model, -1.86, 1.76) > 0.3, '嘉量应立于带屋顶的高石亭上');
     assert.ok(named(model, 'c04-sundial-gnomon'), '日晷应有晷针');
   });
 });
@@ -310,7 +343,11 @@ test('铜鹤、铜龟各一对列于丹陛两侧，鹤高于龟，均为铜质',
     assert.ok(cb.max.y > tb.max.y + 0.05, `铜鹤（${cb.max.y.toFixed(2)}）应明显高于铜龟（${tb.max.y.toFixed(2)}）`);
     const craneMat = cranes.material as THREE.MeshStandardMaterial;
     assert.ok(craneMat.metalness > 0.5, '铜鹤应为金属铜质材质');
-    assert.ok(cb.max.y - 0.813 > 0.3 && tb.max.y - 0.813 > 0.2, '铜鹤铜龟应立在石须弥座上');
+    assert.ok(
+      cb.max.y - terraceSupportY(model, 0.84, 1.76) > 0.3 &&
+        tb.max.y - terraceSupportY(model, 1.48, 1.76) > 0.2,
+      '铜鹤铜龟应立在当地泛水台面上的石须弥座上',
+    );
   });
 });
 
@@ -378,11 +415,11 @@ test('南面三出陛：丹陛两侧两路踏跺 + 东西两路侧陛，共四�
     const stairs = named(model, 'c03-ceremonial-stair-treads');
     assert.equal(stairs.userData.southCeremonialStairGroups, 3);
     assert.equal(stairs.userData.southStairFlightCount, 4);
-    assert.equal(stairs.userData.stepRisersPerTier, 11);
+    assert.deepEqual(stairs.userData.stepRisersPerTier, [23, 9, 9]);
     assert.equal(stairs.userData.tierCount, 3);
     // 从合并几何里还原踏步盒中心：x 仅 4 组、且中轴对称。
     const centers = boxCenters(stairs);
-    assert.equal(centers.length, 231, '3 层 × 11 级 × （南 4 + 北 1 + 东西各 1）= 231 个踏步');
+    assert.equal(centers.length, 287, '（下 23 + 中 9 + 上 9）级 × 7 路 = 287 个踏步');
     const southX = [...new Set(
       centers.filter((c) => c.z > 2.3).map((c) => Math.round(c.x * 100) / 100),
     )].sort((a, b) => a - b);
@@ -408,6 +445,34 @@ test('月台四口鎏金铜缸，东西各二，金属度高于 0.8', () => {
   });
 });
 
+test('四只鎏金铜缸坐在台明顶面，完整露出不被 plinth 吞没', () => {
+  withModel((model) => {
+    const vats = named(model, 'c04-terrace-gilt-vats');
+    const plinth = named(model, 'c05-hall-floor-plinth');
+    const vb = bounds(vats);
+    const pb = bounds(plinth);
+    assert.equal(vats.userData.vatCount, 4);
+    assert.equal(triangleCount(vats), 384, '4 只缸体几何全部在场');
+    assert.ok(vb.min.y >= pb.max.y + 0.03, `缸体石座应落在台明顶面之上（min ${vb.min.y.toFixed(4)}，顶 ${pb.max.y.toFixed(4)}）`);
+    assert.ok(Math.abs((vb.max.y - pb.max.y) * 10 - 1.45) <= 0.05,
+      `缸连同石座应在台明顶面露出 1.45 m（实测 ${((vb.max.y - pb.max.y) * 10).toFixed(2)} m）`);
+    assert.ok(Math.abs(vb.max.y * 10 - 10.125) <= 0.05, `铜缸顶应约 10.125 m（实测 ${(vb.max.y * 10).toFixed(3)} m）`);
+    // 四只（东西×两重）分别检查：同一只的缸体/石座 bbox 都在台明顶面以上，且层级完整。
+    const position = vats.geometry.getAttribute('position');
+    for (const cx of [2.98, 3.24, -2.98, -3.24]) {
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (let i = 0; i < position.count; i++) {
+        if (Math.abs(position.getX(i) - cx) > 0.12) continue;
+        minY = Math.min(minY, position.getY(i));
+        maxY = Math.max(maxY, position.getY(i));
+      }
+      assert.ok(Number.isFinite(minY), `缺少 x=${cx} 的铜缸`);
+      assert.ok(minY > pb.max.y && maxY > pb.max.y + 0.14, `x=${cx} 的铜缸应完整露出台明顶面`);
+    }
+  });
+});
+
 test('屋面筒瓦垄、瓦当与滴水覆盖上下两重四坡檐口', () => {
   withModel((model) => {
     const ribs = named(model, 'c09-glazed-tile-ribs');
@@ -419,5 +484,120 @@ test('屋面筒瓦垄、瓦当与滴水覆盖上下两重四坡檐口', () => {
     assert.ok(rb.max.x > 3.5 && rb.max.y > 3.2, '瓦垄应覆盖至上层屋脊并伸到下层檐');
     assert.ok(eb.max.x > 3.5 && eb.min.y < 1.85, '瓦当滴水应同时出现在上下檐口');
     assert.ok(typeof ends.userData === 'object');
+  });
+});
+
+test('庭院地面至正脊脊顶 35.05 m、含正吻卷尾总高 37.44 m 的总体高度', () => {
+  withModel((model) => {
+    const ground = bounds(model.root).min.y;
+    const ridge = named(model, 'c10-glazed-roof-ridges-and-chiwen');
+    const chiwen = named(model, 'c10-chiwen-great-finials');
+    const ridgeTopM = (bounds(ridge).max.y - ground) * 10;
+    const tailTopM = (bounds(chiwen).max.y - ground) * 10;
+    const bboxTopM = (bounds(model.root).max.y - ground) * 10;
+    assert.ok(Math.abs(ridgeTopM - 35.05) <= 0.05, `正脊脊顶应为 35.05 m，实测 ${ridgeTopM.toFixed(2)}`);
+    assert.ok(Math.abs(tailTopM - 37.44) <= 0.05, `正吻卷尾应到 37.44 m，实测 ${tailTopM.toFixed(2)}`);
+    assert.ok(Math.abs(bboxTopM - 37.44) <= 0.05, `root 最高点应为 37.44 m，实测 ${bboxTopM.toFixed(2)}`);
+    const roofTop = bounds(named(model, 'c09-upper-glazed-hip-roof')).max.y;
+    assert.ok(roofTop < bounds(ridge).max.y, '上檐瓦面顶点应低于正脊上沿');
+  });
+});
+
+test('台基顶面有泛水：台心 8.13 m、顶层台边 7.12 m', () => {
+  withModel((model) => {
+    const center = terraceSupportY(model, 0, 0.12) * 10;
+    const eastEdge = terraceSupportY(model, 3.53, 0.12) * 10;
+    const southEdge = terraceSupportY(model, 0, 2.38) * 10;
+    const inner = terraceSupportY(model, 0, 1.25) * 10;
+    assert.ok(Math.abs(center - 8.13) <= 0.03, `台心应为 8.13 m，实测 ${center.toFixed(3)}`);
+    assert.ok(Math.abs(eastEdge - 7.12) <= 0.03, `顶层东侧台边应为 7.12 m，实测 ${eastEdge.toFixed(3)}`);
+    assert.ok(Math.abs(southEdge - 7.12) <= 0.03, `顶层南侧台边应为 7.12 m，实测 ${southEdge.toFixed(3)}`);
+    assert.ok(inner < center && inner > eastEdge, '台心到台边应为连续下坡（中间点应在 8.13 与 7.12 之间）');
+  });
+});
+
+test('踏跺按层为下重 23 级、中上重各 9 级，共 287 个踏步盒', () => {
+  withModel((model) => {
+    const stairs = named(model, 'c03-ceremonial-stair-treads');
+    assert.deepEqual(stairs.userData.stepRisersPerTier, [23, 9, 9]);
+    const centers = boxCenters(stairs);
+    assert.equal(centers.length, 287, '（23+9+9）级 × 7 路 = 287 个踏步盒');
+    const tiers: Array<[number, number, number]> = [
+      [0, 0.271, 23],
+      [0.271, 0.542, 9],
+      [0.542, 0.813, 9],
+    ];
+    for (const [lo, hi, risers] of tiers) {
+      const cs = centers.filter((c) => c.y >= lo - 1e-6 && c.y < hi);
+      assert.equal(cs.length, risers * 7, `${risers} 级 × 7 路应为 ${risers * 7} 个盒`);
+      const levels = new Set(cs.map((c) => Math.round(c.y * 10000)));
+      assert.equal(levels.size, risers, `该层应有 ${risers} 个不同的踏步高程`);
+    }
+  });
+});
+
+test('南面两端四间槛窗共 16 扇，北面只保留中央三间隔扇门，全殿 56 扇', () => {
+  withModel((model) => {
+    const doors = named(model, 'c06-lattice-doors-and-sills');
+    assert.deepEqual(doors.userData.southWindowBays, [0, 1, 9, 10]);
+    assert.deepEqual(doors.userData.northWindowBays, []);
+    assert.equal(doors.userData.leavesPerBay, 4);
+    const southWindows = doors.userData.southWindowBays.length * doors.userData.leavesPerBay;
+    const southDoors = doors.userData.southDoorBays.length * doors.userData.leavesPerBay;
+    const northDoors = doors.userData.northDoorBays.length * doors.userData.leavesPerBay;
+    assert.equal(southWindows, 16, '南面两端四间槛窗共 16 扇');
+    assert.equal(southDoors + northDoors, 40, '南 7 间 + 北 3 间隔扇门共 40 扇');
+    assert.equal(doors.userData.totalLeaves, 56, '全殿 40 隔扇 + 16 槛窗 = 56 扇');
+    for (const bay of [0, 1, 2, 3, 7, 8, 9, 10]) {
+      const hit = facadeHit(model, BAY_CENTERS_X[bay], 1.1, false);
+      assert.ok(hit, `北面第 ${bay} 间应为围护墙`);
+      assert.match(hit.object.name, /c06-vermilion-enclosure-walls/, `北面第 ${bay} 间不应再有格扇或槛窗`);
+    }
+  });
+});
+
+test('柱网通面阔 60.11 m、通进深 33.33 m，12×6 柱与 11×5 间不变', () => {
+  withModel((model) => {
+    const columns = named(model, 'c05-colonnade-columns');
+    assert.equal(columns.userData.frontBays, 11);
+    assert.equal(columns.userData.depthBays, 5);
+    assert.equal(columns.userData.columnCount, 72);
+    assert.deepEqual(columns.userData.columnGrid, [12, 6]);
+    const cb = bounds(columns);
+    const spanX = (cb.max.x - cb.min.x - 2 * 0.052) * 10;
+    const spanZ = (cb.max.z - cb.min.z - 2 * 0.052) * 10;
+    assert.ok(Math.abs(spanX - 60.11) <= 0.05, `柱轴通面阔应为 60.11 m，实测 ${spanX.toFixed(2)}`);
+    assert.ok(Math.abs(spanZ - 33.33) <= 0.05, `柱轴通进深应为 33.33 m，实测 ${spanZ.toFixed(2)}`);
+    assert.equal(triangleCount(columns), 72 * 64, '72 根柱几何仍在场');
+  });
+});
+
+test('大吻实测高 3.40 m、宽 2.68 m、厚 0.32 m，仍为 2 只 13 拼', () => {
+  withModel((model) => {
+    const chiwen = named(model, 'c10-chiwen-great-finials');
+    assert.equal(chiwen.userData.chiwenCount, 2);
+    assert.equal(chiwen.userData.blocksPerChiwen, 13);
+    const position = chiwen.geometry.getAttribute('position');
+    for (const side of [1, -1] as const) {
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      let minZ = Infinity;
+      let maxZ = -Infinity;
+      for (let i = 0; i < position.count; i++) {
+        if (position.getX(i) * side < 0.5) continue;
+        minX = Math.min(minX, position.getX(i));
+        maxX = Math.max(maxX, position.getX(i));
+        minY = Math.min(minY, position.getY(i));
+        maxY = Math.max(maxY, position.getY(i));
+        minZ = Math.min(minZ, position.getZ(i));
+        maxZ = Math.max(maxZ, position.getZ(i));
+      }
+      assert.ok(Math.abs((maxY - minY) * 10 - 3.4) <= 0.05, `大吻高应为 3.40 m，实测 ${((maxY - minY) * 10).toFixed(2)}`);
+      assert.ok(Math.abs((maxX - minX) * 10 - 2.68) <= 0.05, `大吻宽应为 2.68 m，实测 ${((maxX - minX) * 10).toFixed(2)}`);
+      assert.ok(Math.abs((maxZ - minZ) * 10 - 0.32) <= 0.05, `大吻厚应为 0.32 m，实测 ${((maxZ - minZ) * 10).toFixed(2)}`);
+      assert.ok(Math.abs(maxY * 10 - 37.44) <= 0.05, '大吻卷尾顶应为 37.44 m');
+    }
   });
 });

@@ -26,6 +26,25 @@ function bounds(object: THREE.Object3D) {
   return new THREE.Box3().setFromObject(object);
 }
 
+/** Wall-body footprint only (excludes the stone coping overhang above maxY). */
+function bodyFootprint(mesh: THREE.Mesh, maxY: number) {
+  const positions = mesh.geometry.getAttribute('position');
+  const point = new THREE.Vector3();
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (let index = 0; index < positions.count; index++) {
+    point.fromBufferAttribute(positions, index).applyMatrix4(mesh.matrixWorld);
+    if (point.y > maxY) continue;
+    minX = Math.min(minX, point.x);
+    maxX = Math.max(maxX, point.x);
+    minZ = Math.min(minZ, point.z);
+    maxZ = Math.max(maxZ, point.z);
+  }
+  return { width: maxX - minX, depth: maxZ - minZ };
+}
+
 function triangles(mesh: THREE.Mesh) {
   const geometry = mesh.geometry;
   return geometry.index ? geometry.index.count / 3 : geometry.getAttribute('position').count / 3;
@@ -37,12 +56,14 @@ function materialOf(mesh: THREE.Mesh) {
 
 function maxRadiusInSlab(mesh: THREE.Mesh, center: THREE.Vector3, yMin: number, yMax: number) {
   const positions = mesh.geometry.getAttribute('position');
+  const point = new THREE.Vector3();
   let max = 0;
   for (let index = 0; index < positions.count; index++) {
-    const y = positions.getY(index);
+    point.fromBufferAttribute(positions, index).applyMatrix4(mesh.matrixWorld);
+    const y = point.y;
     if (y < yMin || y > yMax) continue;
-    const x = positions.getX(index) - center.x;
-    const z = positions.getZ(index) - center.z;
+    const x = point.x - center.x;
+    const z = point.z - center.z;
     max = Math.max(max, Math.hypot(x, z));
   }
   return max;
@@ -149,7 +170,7 @@ test('穹顶以 12 道径向混凝土主肋按 30° 分区，并收至十二边�
     assert.ok(b.max.y > 2.92 && b.min.y < 2.78, '主肋应覆盖整座穹顶至顶口');
     assert.ok(triangles(ribs) > 1500, '十二道主肋、环梁与中心盖应为真实几何');
     const dome = named(model, 'c05-oculus-dome-skylight');
-    assert.ok(bounds(ribs).max.x > bounds(dome).max.x - 0.02, '混凝土肋应包住玻璃穹顶的外缘');
+    assert.ok(bounds(ribs).min.x < bounds(dome).min.x + 0.02, '混凝土肋应包住玻璃穹顶的外缘（镜像后 -X 侧）');
   });
 });
 
@@ -164,22 +185,23 @@ test('顶部白色屋台外留出环绕天窗的平面，并设三块小圆天�
     assert.equal(small.userData.count, 3);
     assert.equal(triangles(small), 36, '三块小圆天窗应为三块独立平板（3 × 12 三角）');
     const dome = named(model, 'c05-oculus-dome-skylight');
-    assert.ok(bounds(small).max.x > bounds(dome).max.x, '小天窗应落在穹顶外侧的环形屋台上');
+    assert.ok(bounds(small).min.x < bounds(dome).min.x, '小天窗应落在穹顶外侧的环形屋台上（镜像后 -X 侧）');
   });
 });
 
-test('1992 年石灰岩附楼为约 32×100 ft 的十层窄板，石墙到 135 ft 而不是横向宽墙', () => {
+test('1992 年石灰岩附楼为 35×100 ft 的十层窄板，石墙到 135 ft 而不是横向宽墙', () => {
   withModel((model) => {
     const annex = named(model, 'c07-1992-limestone-annex-tower');
     const size = bounds(annex).getSize(new THREE.Vector3());
-    const widthFeet = (size.x * 10) / 0.3048;
-    const depthFeet = (size.z * 10) / 0.3048;
+    const footprint = bodyFootprint(annex, 4.112); // 剔除石压顶出挑，只量墙体本体
+    const widthFeet = (footprint.width * 10) / 0.3048;
+    const depthFeet = (footprint.depth * 10) / 0.3048;
     const heightFeet = (size.y * 10) / 0.3048;
-    assert.ok(widthFeet > 30 && widthFeet < 36, `附楼西立面宽应约 32 ft，实际 ${widthFeet.toFixed(1)} ft`);
-    assert.ok(depthFeet > 95 && depthFeet < 104, `附楼南北向应约 100 ft，实际 ${depthFeet.toFixed(1)} ft`);
+    assert.ok(Math.abs(widthFeet - 35) <= 0.5, `附楼建筑本体宽应为 35 ft（A05 p.109），实际 ${widthFeet.toFixed(2)} ft`);
+    assert.ok(Math.abs(depthFeet - 100) <= 0.5, `附楼建筑本体长应为 100 ft（A05 p.109），实际 ${depthFeet.toFixed(2)} ft`);
     assert.ok(heightFeet > 130 && heightFeet < 137, `石墙顶应约 135 ft，实际 ${heightFeet.toFixed(1)} ft`);
     assert.ok(size.x < size.z * 0.4, '附楼必须是南北向窄板，不是占满转角的横墙');
-    assert.ok(size.y > size.x * 3.8, '附楼高度应为宽度的约 4 倍（135 ft : 32 ft）');
+    assert.ok(size.y > size.x * 3.5, '附楼高度应约为含压顶宽度的 3.7 倍（135 ft : 35 ft 本体）');
     assert.equal(annex.userData.stories, 10);
     assert.equal(annex.userData.year, 1992);
     assert.match(String(annex.userData.architect), /Gwathmey Siegel/);
@@ -198,18 +220,18 @@ test('附楼石墙顶 41.15 m（135 ft），屋顶设备间把全楼总高抬到
   });
 });
 
-test('附楼石灰岩幕墙按 8 ft 方格分缝：西面 4 列、南北侧面 12 列、约 17 皮', () => {
+test('附楼石灰岩幕墙按 8 ft 网格分缝：列数随 35×100 ft 尺寸重算，约 17 皮', () => {
   withModel((model) => {
     const annex = named(model, 'c07-1992-limestone-annex-tower');
     const grid = named(model, 'c07-annex-stone-grid-courses');
-    const size = bounds(annex).getSize(new THREE.Vector3());
+    const footprint = bodyFootprint(annex, 4.112);
     const moduleFeet = Number(grid.userData.moduleFeet);
     assert.equal(moduleFeet, 8);
     const moduleUnits = (8 * 0.3048) / 10;
-    assert.equal(grid.userData.frontColumns, Math.round(size.x / moduleUnits));
-    assert.equal(grid.userData.sideColumns, Math.round(size.z / moduleUnits));
-    assert.equal(grid.userData.frontColumns, 4, '西立面 32 ft ÷ 8 ft = 4 列方格');
-    assert.equal(grid.userData.sideColumns, 12, '南北向 100 ft ÷ 8 ft ≈ 12 列');
+    assert.equal(grid.userData.frontColumns, Math.round(footprint.width / moduleUnits));
+    assert.equal(grid.userData.frontColumns, 4, '西立面 35 ft ÷ 8 ft ≈ 4 列方格');
+    assert.ok(grid.userData.sideColumns === 12 || grid.userData.sideColumns === 13,
+      `进深 100 ft ÷ 8 ft = 12.5，模型按尺寸重算取整为 ${grid.userData.sideColumns} 列（未确认近似）`);
     assert.ok(grid.userData.panelCourses >= 16 && grid.userData.panelCourses <= 18,
       '135 ft ÷ 8 ft ≈ 17 皮石灰岩面板');
     assert.ok(triangles(grid) > 300, '分缝须是实体石格，不是贴图');
@@ -226,8 +248,8 @@ test('附楼西（第五大道）立面上部仅设四条板式窄横窗', () =>
     assert.ok(b.min.y > 2.9, '横窗位于塔楼 29 m 以上的上部，而非通高窗');
     assert.ok(b.max.y < 3.9);
     const annex = named(model, 'c07-1992-limestone-annex-tower');
-    assert.ok(b.max.x > bounds(annex).getCenter(new THREE.Vector3()).x + 0.1,
-      '横窗应偏向第五大道立面北侧（+x）');
+    assert.ok(b.min.x < bounds(annex).getCenter(new THREE.Vector3()).x - 0.1,
+      '横窗应偏向第五大道立面北侧（-X）');
   });
 });
 
@@ -298,14 +320,16 @@ test('Monitor 三四层之间为旋转 45° 的方形悬挑露台，四角正对
     // 旋转 45° 的方形，最外侧顶点落在 x/z 轴线上（z 应等于圆心 z）。
     const center = b.getCenter(new THREE.Vector3());
     const positions = terrace.geometry.getAttribute('position');
+    const point = new THREE.Vector3();
     let maxX = -Infinity;
     let zAtMaxX = 0;
     let yAtMaxX = 0;
     for (let index = 0; index < positions.count; index++) {
-      if (positions.getX(index) > maxX) {
-        maxX = positions.getX(index);
-        zAtMaxX = positions.getZ(index);
-        yAtMaxX = positions.getY(index);
+      point.fromBufferAttribute(positions, index).applyMatrix4(terrace.matrixWorld);
+      if (point.x > maxX) {
+        maxX = point.x;
+        zAtMaxX = point.z;
+        yAtMaxX = point.y;
       }
     }
     assert.ok(Math.abs(zAtMaxX - center.z) < 0.015, '旋转 45° 后的角点应落在圆心正 x 轴线上');
@@ -346,11 +370,11 @@ test('第五大道主入口真实凹入桥体 2.6 m：铝框玻璃门厅而不�
     assert.ok(Math.abs(bounds(glazing).getSize(new THREE.Vector3()).x - Number(bridge.userData.entranceBayWidth)) < 0.02);
 
     const meshes = allMeshes(model);
-    const doorHit = firstHit(meshes, [0.99, 0.3, 2.5], [0, 0, -1]);
+    const doorHit = firstHit(meshes, [-0.99, 0.3, 2.5], [0, 0, -1]);
     assert.ok(doorHit, '入口开间应可从第五大道看见');
     assert.ok(doorHit.point.z < 0.56, `门厅开间内不应有 z=0.75 的实墙，首个交点 z=${doorHit.point.z.toFixed(3)}`);
     assert.match(doorHit.object.name, /lobby-entrance-glazing|entrance-vestibule-frames/);
-    const lintelHit = firstHit(meshes, [0.99, 0.7, 2.5], [0, 0, -1]);
+    const lintelHit = firstHit(meshes, [-0.99, 0.7, 2.5], [0, 0, -1]);
     assert.ok(lintelHit && /base-drum-and-fifth-avenue-bridge/.test(lintelHit.object.name),
       '门厅上方应有桥体横梁');
     assert.ok(Math.abs(lintelHit.point.z - 0.75) < 0.02, '桥体前沿在 z=0.75');
@@ -382,12 +406,12 @@ test('桥面沿口是 27 个独立金属字 “THE SOLOMON R GUGGENHEIM MUSEUM�
     const b = bounds(lettering);
     assert.ok(b.min.y > 0.59 && b.max.y < 0.64, '字带贴在桥体前沿上部');
     assert.ok(b.min.z >= 0.75, '字是浮出墙面的独立金属字');
-    assert.ok(b.min.x > 0.45, '整句应落在第五大道可见的桥面上（左侧被圆厅遮挡）');
+    assert.ok(b.max.x < -0.45, '整句应落在第五大道可见的桥面上（右侧被圆厅遮挡）');
     assert.ok(triangles(lettering) > 2000, '每个字由小块拼出，不是一条空铭牌');
   });
 });
 
-test('入口右侧有 Frank Lloyd Wright 红方块签名板与 George N. Cohen 营造者铭牌', () => {
+test('入口旁有 Frank Lloyd Wright 红方块签名板与 George N. Cohen 营造者铭牌', () => {
   withModel((model) => {
     const plaque = named(model, 'c02-wright-cohen-signature-plaque');
     assert.equal(plaque.userData.architect, 'Frank Lloyd Wright');
@@ -400,7 +424,8 @@ test('入口右侧有 Frank Lloyd Wright 红方块签名板与 George N. Cohen �
       'Wright 签名应为红色方砖，实景照片中为此小色块');
     const redSize = bounds(red).getSize(new THREE.Vector3());
     assert.ok(redSize.x > 0.03 && redSize.x < 0.06 && redSize.y > 0.04 && redSize.y < 0.07);
-    assert.ok(bounds(red).min.x > bounds(plaque).min.x, '红方块在铭牌左侧');
+    assert.ok(bounds(red).min.x > bounds(plaque).min.x && bounds(red).max.x < bounds(plaque).max.x,
+      '红方块位于铭牌内偏北（-X）');
     const inscription = named(model, 'c02-wright-cohen-signature-inscription');
     assert.equal(inscription.userData.inscriptionLines, 4);
     assert.match(String(inscription.userData.inscription), /GEORGE N\. COHEN BUILDER/);
@@ -451,7 +476,7 @@ test('夜景模式下天窗与入口筒灯亮起暖光，但白天不应过曝',
   });
 });
 
-test('基座西南弧墙设 5 樘两分格落地窗（实景 133 号照片可见的弧墙窗）', () => {
+test('基座弧墙设 5 樘两分格落地窗（实景 133 号照片可见的弧墙窗）', () => {
   withModel((model) => {
     const windows = named(model, 'c02-base-drum-two-pane-windows');
     assert.equal(windows.userData.count, 5);
@@ -459,17 +484,133 @@ test('基座西南弧墙设 5 樘两分格落地窗（实景 133 号照片可见
     assert.equal(triangles(windows), 60, '五樘窗应为五块独立玻璃（5 × 12 三角）');
     const b = bounds(windows);
     assert.ok(b.min.y > 0.14 && b.max.y < 0.46, '落地窗位于基座弧墙下部');
-    assert.ok(b.max.x < -1.2 && b.min.z < 0.4, '窗位于圆厅西南侧的基座弧墙上');
+    assert.ok(b.min.x > 1.2 && b.min.z < 0.4, '窗位于圆厅基座弧墙上（镜像后 +X 侧）');
     const drumCenter = bounds(named(model, 'c03-inverted-ziggurat-spiral-rotunda')).getCenter(new THREE.Vector3());
     let minR = Infinity;
     let maxR = 0;
     const positions = windows.geometry.getAttribute('position');
+    const point = new THREE.Vector3();
     for (let i = 0; i < positions.count; i++) {
-      const r = Math.hypot(positions.getX(i) - drumCenter.x, positions.getZ(i) - drumCenter.z);
+      point.fromBufferAttribute(positions, i).applyMatrix4(windows.matrixWorld);
+      const r = Math.hypot(point.x - drumCenter.x, point.z - drumCenter.z);
       minR = Math.min(minR, r);
       maxR = Math.max(maxR, r);
     }
     assert.ok(minR > 1.16, `基座窗应贴在向外倾的基座弧墙外侧（最小半径 ${minR.toFixed(3)}）`);
     assert.ok(maxR < 1.23);
+  });
+});
+
+test('第五大道正面：Monitor 与附楼位于主圆厅北侧（-X），附楼在后（-Z）', () => {
+  withModel((model) => {
+    const monitor = bounds(named(model, 'c06-monitor-small-rotunda')).getCenter(new THREE.Vector3());
+    const rotunda = bounds(named(model, 'c03-inverted-ziggurat-spiral-rotunda')).getCenter(new THREE.Vector3());
+    const annex = bounds(named(model, 'c07-1992-limestone-annex-tower')).getCenter(new THREE.Vector3());
+    assert.ok(monitor.x < rotunda.x, `Monitor 应位于主圆厅北侧（-X），实际 x=${monitor.x.toFixed(3)} vs ${rotunda.x.toFixed(3)}`);
+    assert.ok(annex.x < rotunda.x, `附楼应位于主圆厅北侧（-X），实际 x=${annex.x.toFixed(3)} vs ${rotunda.x.toFixed(3)}`);
+    assert.ok(annex.z < rotunda.z, `附楼应位于主圆厅后方（-Z），实际 z=${annex.z.toFixed(3)} vs ${rotunda.z.toFixed(3)}`);
+  });
+});
+
+const FRIEZE_EXPECTED_TEXT = 'THE SOLOMON R GUGGENHEIM MUSEUM';
+const FRIEZE_EXPECTED_FONT: Record<string, string[]> = {
+  T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
+  H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
+  E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
+  S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
+  O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
+  L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
+  M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
+  N: ['10001', '11001', '10101', '10011', '10001', '10001', '10001'],
+  R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
+  G: ['01111', '10000', '10000', '10111', '10001', '10001', '01111'],
+  U: ['10001', '10001', '10001', '10001', '10001', '10001', '01110'],
+  I: ['11111', '00100', '00100', '00100', '00100', '00100', '11111'],
+};
+
+/** Rebuild the 5x7 glyph pixel maps from the merged world-space frieze boxes. */
+function reconstructFriezeGlyphs(mesh: THREE.Mesh) {
+  const geometry = mesh.geometry;
+  const positions = geometry.getAttribute('position');
+  const index = geometry.index;
+  const pixelW = 0.0035;
+  const pixelH = 0.0048;
+  const boxes: Array<{ x: number; y: number }> = [];
+  const point = new THREE.Vector3();
+  const boxCount = index ? index.count / 36 : positions.count / 36;
+  for (let box = 0; box < boxCount; box++) {
+    const bbox = new THREE.Box3();
+    if (index) {
+      for (let k = 0; k < 36; k++) {
+        point.fromBufferAttribute(positions, index.getX(box * 36 + k)).applyMatrix4(mesh.matrixWorld);
+        bbox.expandByPoint(point);
+      }
+    } else {
+      for (let k = 0; k < 36; k++) {
+        point.fromBufferAttribute(positions, box * 36 + k).applyMatrix4(mesh.matrixWorld);
+        bbox.expandByPoint(point);
+      }
+    }
+    const size = bbox.getSize(new THREE.Vector3());
+    assert.ok(Math.abs(size.x - pixelW) < 0.0002 && Math.abs(size.y - pixelH) < 0.0002,
+      '每个金属像素应是 3.5×4.8 mm 的独立盒子');
+    const center = bbox.getCenter(new THREE.Vector3());
+    boxes.push({ x: center.x, y: center.y });
+  }
+  const uniqueX = [...new Set(boxes.map((b) => b.x))].sort((a, b) => a - b);
+  const columns: number[][] = [];
+  for (const x of uniqueX) {
+    const last = columns[columns.length - 1];
+    if (!last || x - last[last.length - 1] > pixelW * 2) columns.push([x]);
+    else last.push(x);
+  }
+  const glyphs = columns.map((cols) => {
+    assert.equal(cols.length, 5, '每个字形应由 5 列像素组成');
+    const colSet = new Set(cols);
+    const glyphBoxes = boxes.filter((b) => [...colSet].some((c) => Math.abs(b.x - c) < pixelW * 0.5));
+    const ys = [...new Set(glyphBoxes.map((b) => b.y))].sort((a, b) => a - b);
+    assert.equal(ys.length, 7, '每个字形应由 7 行像素组成');
+    const bitmap: string[] = [];
+    for (let r = 0; r < 7; r++) {
+      let row = '';
+      for (let c = 0; c < 5; c++) {
+        const targetX = cols[0] + c * pixelW;
+        const targetY = ys[0] + (6 - r) * pixelH;
+        const present = glyphBoxes.some((b) => Math.abs(b.x - targetX) < pixelW * 0.5 && Math.abs(b.y - targetY) < pixelH * 0.5);
+        row += present ? '1' : '0';
+      }
+      bitmap.push(row);
+    }
+    return { bitmap, minX: cols[0], maxX: cols[cols.length - 1] };
+  });
+  return { boxes, glyphs };
+}
+
+test('第五大道正面 frieze 27 字正读：首字 T 在左、末字 M 在右，字形正常', () => {
+  withModel((model) => {
+    const lettering = named(model, 'c02-fifth-avenue-frieze-lettering');
+    const { boxes, glyphs } = reconstructFriezeGlyphs(lettering);
+    assert.equal(boxes.length, 444, 'frieze 应由 444 个金属像素盒子组成');
+    assert.equal(glyphs.length, 27, 'frieze 应重建出 27 个字形');
+    const letters = FRIEZE_EXPECTED_TEXT.replace(/ /g, '');
+    assert.equal(letters.length, 27);
+    for (let i = 0; i < glyphs.length; i++) {
+      const expected = FRIEZE_EXPECTED_FONT[letters[i]];
+      assert.ok(expected, `缺少字母 ${letters[i]} 的期望字形`);
+      assert.equal(glyphs[i].bitmap.join('|'), expected.join('|'),
+        `第 ${i + 1} 个字形应为 ${letters[i]}，实际 ${glyphs[i].bitmap.join('/')}`);
+    }
+    const first = glyphs[0];
+    const last = glyphs[glyphs.length - 1];
+    assert.equal(first.bitmap.join('|'), FRIEZE_EXPECTED_FONT.T.join('|'), '首字应为 T 的 5×7 图案');
+    assert.equal(last.bitmap.join('|'), FRIEZE_EXPECTED_FONT.M.join('|'), '末字应为 M 的 5×7 图案');
+    assert.ok(first.minX < last.minX, '首字 T 应位于末字 M 左侧');
+    assert.ok(first.maxX < last.minX, '首字 T 应整体位于末字 M 左侧');
+    assert.ok(first.minX < -1.5 && last.maxX > -0.55, 'T 在最左、M 在最右');
+    const b = bounds(lettering);
+    const center = b.getCenter(new THREE.Vector3());
+    assert.ok(Math.abs(center.x + 1.02) < 0.002, `字带中心应在 -1.02，实际 ${center.x.toFixed(4)}`);
+    assert.ok(Math.abs(b.min.x + 1.54525) < 0.002, `字带左缘应约 -1.5453，实际 ${b.min.x.toFixed(4)}`);
+    assert.ok(Math.abs(b.max.x + 0.49475) < 0.002, `字带右缘应约 -0.4948，实际 ${b.max.x.toFixed(4)}`);
   });
 });

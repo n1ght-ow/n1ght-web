@@ -17,7 +17,7 @@ function worldVertices(object: THREE.Object3D): THREE.Vector3[] {
   return result;
 }
 
-test('Taj Mahal minarets lean radially away from the mausoleum on all four axes', () => {
+test('Taj Mahal minarets follow the estimated 0.29° outward lean on all four axes', () => {
   const model = buildArchitectureModel('taj-mahal');
   try {
     model.root.updateMatrixWorld(true);
@@ -28,20 +28,25 @@ test('Taj Mahal minarets lean radially away from the mausoleum on all four axes'
         const points = worldVertices(minaret);
         const minY = Math.min(...points.map((point) => point.y));
         const maxY = Math.max(...points.map((point) => point.y));
-        const base = points.filter((point) => point.y < minY + .07);
-        const crown = points.filter((point) => point.y > maxY - .34);
+        // Direction is deferred (taj-mahal:48). The sign checks below only pin
+        // the provisional outward convention; the magnitude is A02's 1965
+        // maximum axis-displacement estimate, not a surveyed angle.
+        const base = points.filter((point) => point.y < minY + .03);
+        const crown = points.filter((point) => point.y > maxY - .03);
         const average = (values: THREE.Vector3[]) => ({
           x: values.reduce((sum, point) => sum + point.x, 0) / values.length,
+          y: values.reduce((sum, point) => sum + point.y, 0) / values.length,
           z: values.reduce((sum, point) => sum + point.z, 0) / values.length,
         });
         const foot = average(base);
         const head = average(crown);
         const offsetX = head.x - foot.x;
         const offsetZ = head.z - foot.z;
-        assert.ok(offsetX * sx > .035, `${sx},${sz} minaret must lean outward in x`);
-        assert.ok(offsetZ * sz > .035, `${sx},${sz} minaret must lean outward in z`);
-        const lean = Math.atan2(Math.hypot(offsetX, offsetZ), maxY - minY);
-        assert.ok(lean > .022 && lean < .03, `radial lean ${THREE.MathUtils.radToDeg(lean).toFixed(2)}°`);
+        assert.ok(offsetX * sx > .006, `${sx},${sz} minaret must lean outward in x`);
+        assert.ok(offsetZ * sz > .006, `${sx},${sz} minaret must lean outward in z`);
+        const lean = Math.atan2(Math.hypot(offsetX, offsetZ), head.y - foot.y);
+        assert.ok(Math.abs(THREE.MathUtils.radToDeg(lean) - .29) < .02,
+          `estimated lean should be 0.29° ± 0.02°, got ${THREE.MathUtils.radToDeg(lean).toFixed(3)}°`);
       }
     }
   } finally {

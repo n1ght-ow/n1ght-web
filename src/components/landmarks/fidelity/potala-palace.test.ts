@@ -23,6 +23,50 @@ const withPotala = (run: (model: BuiltPotala, mesh: MeshLookup) => void) => {
 const bounds = (mesh: THREE.Mesh) => new THREE.Box3().setFromObject(mesh);
 const vertexCount = (mesh: THREE.Mesh) => mesh.geometry.getAttribute('position').count;
 const standard = (mesh: THREE.Mesh) => mesh.material as THREE.MeshStandardMaterial;
+// The plan outline of a crown is measured on the actual merged geometry: the
+// convex hull of every x/z vertex is 4-corner for the existing rectangle-based
+// roofs and 6-corner for the two hexagonal crowns (not read from userData).
+const planHullCornerCount = (mesh: THREE.Mesh) => {
+  const position = mesh.geometry.getAttribute('position');
+  const points: [number, number][] = [];
+  for (let i = 0; i < position.count; i++) points.push([position.getX(i), position.getZ(i)]);
+  points.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const unique = points.filter((point, index) => index === 0
+    || Math.abs(point[0] - points[index - 1][0]) > 1e-6
+    || Math.abs(point[1] - points[index - 1][1]) > 1e-6);
+  const cross = (o: [number, number], a: [number, number], b: [number, number]) =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: [number, number][] = [];
+  for (const point of unique) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], point) <= 1e-10) lower.pop();
+    lower.push(point);
+  }
+  const upper: [number, number][] = [];
+  for (let i = unique.length - 1; i >= 0; i--) {
+    const point = unique[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], point) <= 1e-10) upper.pop();
+    upper.push(point);
+  }
+  const hull = [...lower.slice(0, -1), ...upper.slice(0, -1)];
+  // Curved/eased eave corners are sampled by a few very close hull vertices;
+  // group those corner fractions (<=.05 u apart) back into one corner before
+  // comparing 4-corner rectangles with 6-corner hexagons.
+  const visited = new Set<number>();
+  let corners = 0;
+  for (let i = 0; i < hull.length; i++) {
+    if (visited.has(i)) continue;
+    corners++;
+    visited.add(i);
+    for (let j = i + 1; j < hull.length; j++) {
+      if (!visited.has(j) && Math.hypot(hull[i][0] - hull[j][0], hull[i][1] - hull[j][1]) < .05) visited.add(j);
+    }
+  }
+  return corners;
+};
+const uniqueSorted = (values: number[], tolerance = 1e-5) => {
+  values.sort((a, b) => a - b);
+  return values.filter((value, index) => index === 0 || Math.abs(value - values[index - 1]) > tolerance);
+};
 
 test('南坡挡土墙只在朝南的可见坡面断成多段，端头回坡而不绕到北面', () => {
   withPotala((_, mesh) => {
@@ -160,9 +204,9 @@ test('窗套与窗楣只是浅浮墙皮的木作，不再外挑成近一米深�
   });
 });
 
-test('五座鎏金铜顶保持独立金属材质，中央主顶最高、最大并盖在红宫之上', () => {
+test('七座鎏金铜顶保持独立金属材质，中央主顶最高、最大并盖在红宫之上', () => {
   withPotala((_, mesh) => {
-    const roofs = [1, 2, 3, 4, 5].map((index) => mesh('c08-gilded-canopy-' + index));
+    const roofs = [1, 2, 3, 4, 5, 6, 7].map((index) => mesh('c08-gilded-canopy-' + index));
     const boxes = roofs.map(bounds);
     for (const roof of roofs) {
       const material = standard(roof);
@@ -173,16 +217,16 @@ test('五座鎏金铜顶保持独立金属材质，中央主顶最高、最大�
     const main = boxes[0];
     for (const other of boxes.slice(1)) assert.ok(main.max.y > other.max.y);
     const area = (b: THREE.Box3) => (b.max.x - b.min.x) * (b.max.z - b.min.z);
-    const others = boxes.slice(1).reduce((sum, b) => sum + area(b), 0) / 4;
-    assert.ok(area(main) > others * 1.7, '中央主殿金顶应明显大于四座配殿金顶');
+    const others = boxes.slice(1).reduce((sum, b) => sum + area(b), 0) / 6;
+    assert.ok(area(main) > others * 1.7, '中央主殿金顶应明显大于其余六座配殿金顶');
     assert.ok(main.min.x < -.3 && main.max.x > -.6);
   });
 });
 
-test('每座金顶有中央宝幢与两端脊刹，最高刹尖仍达 115.703 m', () => {
+test('七座金顶各有中央宝顶，五座歇山式另有两端脊刹，最高刹尖仍达 115.703 m', () => {
   withPotala((_, mesh) => {
     const finials = mesh('c08-ridge-caps-and-victory-finials');
-    assert.equal(finials.userData.centralFinialCount, 5);
+    assert.equal(finials.userData.centralFinialCount, 7);
     assert.equal(finials.userData.ridgeEndFinialCount, 10);
     assert.ok(vertexCount(finials) > 2000);
     const box = bounds(finials);
@@ -307,5 +351,116 @@ test('白浆、赭红泥墙、栗色边玛与鎏金铜顶四种材质在粗糙�
     assert.notEqual(red.color.getHex(), pema.color.getHex());
     assert.ok(gilt.metalness > .6 && gilt.roughness < .45);
     assert.ok(gilt.color.getHex() !== white.color.getHex());
+  });
+});
+
+test('顶层金顶总数为七座，五座歇山式加两座六角形', () => {
+  withPotala((_, mesh) => {
+    const canopies = Array.from({ length: 7 }, (_, index) => mesh(`c08-gilded-canopy-${index + 1}`));
+    for (const canopy of canopies) assert.ok(vertexCount(canopy) > 5000);
+    assert.equal(mesh('c08-gold-roof-pavilion-bodies').userData.pavilionCount, 7);
+    const finials = mesh('c08-ridge-caps-and-victory-finials');
+    assert.equal(finials.userData.centralFinialCount, 7);
+    assert.equal(finials.userData.ridgeEndFinialCount, 10);
+    assert.deepEqual(canopies.map(planHullCornerCount), [4, 4, 4, 4, 4, 6, 6],
+      '实体轮廓应为五座矩形顶 + 两座六角顶，不能只用 userData 冒充');
+  });
+});
+
+test('金顶群为五座歇山式与两座六角形金顶，后两座檐口为六边形', () => {
+  withPotala((_, mesh) => {
+    const planCorners = Array.from({ length: 7 }, (_, index) =>
+      planHullCornerCount(mesh(`c08-gilded-canopy-${index + 1}`)));
+    assert.equal(planCorners.filter((count) => count === 4).length, 5);
+    assert.equal(planCorners.filter((count) => count === 6).length, 2);
+    assert.deepEqual(planCorners, [4, 4, 4, 4, 4, 6, 6]);
+    for (const index of [6, 7]) {
+      const canopy = mesh(`c08-gilded-canopy-${index}`);
+      const box = bounds(canopy);
+      assert.ok(planHullCornerCount(canopy) === 6, `六角顶 ${index} 的檐口平面应为六边形`);
+      assert.ok(box.max.x - box.min.x > .35 && box.max.z - box.min.z > .35, '六角顶应有完整檐口平面');
+    }
+  });
+});
+
+test('白宫门前陡木梯为三排独立梯段，而非一整条宽踏步', () => {
+  withPotala((_, mesh) => {
+    const treads = mesh('c03-court-treads');
+    assert.equal(treads.userData.ladderRunCount, 3);
+    assert.equal(vertexCount(treads), 648, '3 排 × 9 级 × 24 顶点');
+    const position = treads.geometry.getAttribute('position');
+    const edges = uniqueSorted(Array.from({ length: position.count }, (_, i) => +position.getX(i).toFixed(4)));
+    assert.equal(edges.length, 6, '三排梯段应有六个独立梯边');
+    for (const lane of [0, 1, 2]) {
+      assert.ok(Math.abs((edges[lane * 2 + 1] - edges[lane * 2]) - .154) < .002,
+        `第 ${lane + 1} 排宽应约 .154 u`);
+    }
+    assert.ok(edges[2] - edges[1] > .015, '第一、二排之间应透空');
+    assert.ok(edges[4] - edges[3] > .015, '第二、三排之间应透空');
+    assert.ok(Math.abs((edges[2] + edges[3]) / 2 - 2.57) < .002, '中排应位于门道中线');
+    const box = bounds(treads);
+    assert.ok(box.min.x > 2.30 && box.max.x < 2.84);
+    assert.ok(Math.abs(box.min.z - 1.074) < .002 && Math.abs(box.max.z - 1.482) < .002);
+  });
+});
+
+test('红宫南立面中轴出现上下七层贯通竖向窗格', () => {
+  withPotala((_, mesh) => {
+    const bay = mesh('c07-red-central-seven-tier-windows');
+    assert.equal(bay.userData.sevenTierCount, 7);
+    const position = bay.geometry.getAttribute('position');
+    const ys = uniqueSorted(Array.from({ length: position.count }, (_, i) => +position.getY(i).toFixed(5)));
+    const openings = ys.slice(1).filter((y, i) => y - ys[i] > .05).length;
+    assert.equal(openings, 7, `中轴窗应有七个上下贯通的窗洞带（实测 ${openings}）`);
+    assert.ok(Math.abs(ys[0] - 2.8323) < .002);
+    assert.ok(Math.abs(ys[ys.length - 1] - 3.5269) < .002);
+    const box = bounds(bay);
+    assert.ok(Math.abs((box.min.x + box.max.x) / 2 + .37) < .002, '中轴应在红宫南立面 x=-.37');
+    assert.ok(box.max.x - box.min.x > .06);
+    assert.ok(mesh('c07-red-timber-casings').userData.windowCount === 326,
+      '中轴原四樘小窗应被替换，而不是叠放');
+    assert.equal(mesh('c07-white-timber-casings').userData.windowCount, 958);
+  });
+});
+
+test('南坡登阶最宽处达到十米余，不再停留在六点九二米', () => {
+  withPotala((_, mesh) => {
+    const treads = mesh('c02-south-switchback-tread-surfaces');
+    const route = treads.userData.routePoints as number[][];
+    assert.equal(route.length, 6);
+    assert.equal(treads.userData.switchbackLegCount, 5);
+    const position = treads.geometry.getAttribute('position');
+    const buckets: Array<Array<[number, number]>> = Array.from({ length: 5 }, () => []);
+    for (let k = 0; k < position.count; k++) {
+      const px = position.getX(k);
+      const pz = position.getZ(k);
+      let best = 0, bestD2 = Infinity, bestT = 0;
+      for (let i = 1; i < route.length; i++) {
+        const a = route[i - 1], b = route[i];
+        const dx = b[0] - a[0], dz = b[2] - a[2];
+        const l2 = dx * dx + dz * dz;
+        const t = ((px - a[0]) * dx + (pz - a[2]) * dz) / l2;
+        const tc = Math.max(0, Math.min(1, t));
+        const d2 = (px - (a[0] + tc * dx)) ** 2 + (pz - (a[2] + tc * dz)) ** 2;
+        if (d2 < bestD2) { bestD2 = d2; best = i - 1; bestT = t; }
+      }
+      if (bestT < .08 || bestT > .92 || Math.sqrt(bestD2) > .5) continue;
+      buckets[best].push([px, pz]);
+    }
+    const widths = buckets.map((points, leg) => {
+      const a = route[leg], b = route[leg + 1];
+      const dx = b[0] - a[0], dz = b[2] - a[2];
+      const run = Math.hypot(dx, dz);
+      const nx = dz / run, nz = -dx / run;
+      let low = Infinity, high = -Infinity;
+      for (const [x, z] of points) {
+        const offset = (x - a[0]) * nx + (z - a[2]) * nz;
+        low = Math.min(low, offset); high = Math.max(high, offset);
+      }
+      return high - low;
+    });
+    const maxWidthMeters = Math.max(...widths) * 28;
+    assert.ok(maxWidthMeters > 10.2 && maxWidthMeters < 11.4,
+      `南坡登殿路最大宽度应约 10.8±.6 m，实测 ${maxWidthMeters.toFixed(2)} m`);
   });
 });

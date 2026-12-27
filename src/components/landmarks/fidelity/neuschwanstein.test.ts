@@ -35,7 +35,7 @@ function rayHits(objects: THREE.Object3D[], origin: THREE.Vector3, direction: TH
   return ray.intersectObjects(objects, false);
 }
 
-test('Palas keeps two staggered palace blocks whose steep slate roofs rise 58-60 degrees', () => {
+test('Palas keeps two staggered palace blocks whose steep copper roofs rise 58-60 degrees', () => {
   withModel((model) => {
     const roofs = named(model, 'c08-palas-steep-roofs');
     const blocks = roofs.userData.palasRoofs as Array<{
@@ -82,9 +82,12 @@ test('Palas roof dormers are the small copper-hooded gablets, not the invented g
     const glazingBox = bounds(glazing);
     assert.ok(glazingBox.min.z < -.1 && glazingBox.max.z > .1, 'dormer windows exist on both long roof slopes');
     const copper = standard(hoods).color;
-    const slate = standard(roofs).color;
+    const roofCopper = standard(roofs).color;
     assert.ok(copper.r > copper.b * 1.4, 'hoods are warm weathered copper, not slate');
-    assert.ok(copper.r > slate.r * 1.5, 'copper hood contrast against blue-grey slate');
+    assert.equal(copper.getHex(), roofCopper.getHex(),
+      'copper hoods and the Palas main roofs share the same copper finish');
+    assert.ok(standard(hoods).metalness > standard(bodies).metalness + .2,
+      'copper hoods still read as metal against the limestone gablets');
   });
 });
 
@@ -99,8 +102,11 @@ test('Every Palas roof dormer carries the copper scroll crest that breaks its si
     const crestBox = bounds(crests);
     const hoodBox = bounds(hoods);
     assert.ok(crestBox.max.y >= hoodBox.max.y - .02, 'scroll crest sits at the very top of the hood');
-    assert.ok(standard(crests).metalness > standard(named(model, 'c08-palas-steep-roofs')).metalness,
-      'the copper scroll is more metallic than the slate');
+    const crestFinish = standard(crests);
+    assert.ok(crestFinish.metalness >= .2 && crestFinish.roughness <= .6,
+      'the copper scroll keeps a metallic weathered-copper finish');
+    assert.equal(crestFinish.color.getHex(), standard(named(model, 'c08-palas-steep-roofs')).color.getHex(),
+      'the copper scroll matches the copper family of the Palas main roofs');
   });
 });
 
@@ -116,12 +122,12 @@ test('Banded stone chimneys rise above both Palas roof ridges and are capped wit
     assert.ok(list.filter((item) => item.block === 'throne').length >= 2);
     assert.ok(list.filter((item) => item.block === 'residence').length >= 2);
     const roofBox = bounds(roofs);
-    assert.ok(bounds(chimneys).max.y > roofBox.max.y + .08, 'chimney shafts rise clearly above the slate ridge');
+    assert.ok(bounds(chimneys).max.y > roofBox.max.y + .08, 'chimney shafts rise clearly above the copper ridge');
     assert.ok(bounds(chimneys).min.y > roofBox.min.y + .5, 'chimneys start up on the roof, not beside the wall');
     assert.ok(bounds(caps).max.y > bounds(chimneys).max.y - .01, 'moulded cap crowns the stone shaft');
     assert.ok(bounds(flues).max.y > bounds(caps).max.y, 'iron flues top the chimney cap');
     const pale = standard(chimneys).color;
-    assert.ok(pale.r > .5 && pale.g > .45 && pale.b > .35, 'chimneys use the pale limestone, not slate');
+    assert.ok(pale.r > .5 && pale.g > .45 && pale.b > .35, 'chimneys use the pale limestone, not copper');
   });
 });
 
@@ -148,7 +154,7 @@ test('Both long Palas facades carry a continuous arcaded corbel frieze right bel
   });
 });
 
-test('Palas slate slopes show the long standing seams running from ridge to eave', () => {
+test('Palas copper slopes show the long standing seams running from ridge to eave', () => {
   withModel((model) => {
     const seams = named(model, 'c08-palas-standing-seams');
     const roofs = named(model, 'c08-palas-steep-roofs');
@@ -158,7 +164,13 @@ test('Palas slate slopes show the long standing seams running from ridge to eave
     assert.ok(box.min.y <= roofBox.min.y + .08, 'seams run down to the eave');
     assert.ok(box.min.z < -.3 && box.max.z > .3, 'seams on both roof slopes');
     assert.ok(seams.geometry.getAttribute('position').count > 1500, 'dozens of seam ribs, not two token lines');
-    assert.ok(standard(seams).metalness > standard(roofs).metalness, 'standing seams read as metal against slate');
+    const seamFinish = standard(seams);
+    const roofCopper = standard(roofs).color;
+    assert.ok(seamFinish.metalness >= .2, 'standing seams remain sheet metal on the copper roof');
+    assert.ok(seamFinish.color.b > seamFinish.color.r && roofCopper.r > seamFinish.color.r,
+      'cool sheet-metal seams read separately against the warm copper roof');
+    assert.notEqual(seamFinish.color.getHex(), roofCopper.getHex(),
+      'the standing seams stay a distinct material from the copper roof');
   });
 });
 
@@ -228,7 +240,7 @@ test('Palas upper windows are split by biforium mullions rather than being blank
     const origin = center.clone().addScaledVector(outward, .5);
     const all = rayHits([trim, glazing], origin, outward.clone().negate(), 1.2);
     assert.ok(all.length > 0);
-    assert.equal(all[0].object, trim, 'the stone colonnette is hit before the recessed leaded glass');
+    assert.ok(all[0].object === trim, 'the stone colonnette is hit before the recessed leaded glass');
   });
 });
 

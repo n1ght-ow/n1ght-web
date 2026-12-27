@@ -10,7 +10,8 @@ import { buildArchitectureModel, type BuiltArchitecture } from '../architectureB
  * - 仓库实景照片 artifacts/landmarks/local/us-monuments/ref/needle-full.jpg（2022-23 年，
  *   屋顶仍是 Galaxy Gold 的临时橙色）：
  *   · 塔身轮廓在 113.7 m 细腰处约 9.6 m 宽，飞碟下约 18.3 m 宽，向上的外张很克制；
- *   · 每对腿下部合拢为实腹白色宽翼缘钢柱，上部才叉开形成细长的透镜形开口（约 130–151 m）；
+ *   · 每对腿下部在 LOD 外观中合拢为白色条带，上部才叉开形成细长的透镜形开口（约 130–151 m）；
+ *     实腹宽翼缘截面、三面空管、18 梁与焊缝数均未证实为模型构造（:18/:19/:20/:24 defer）。
  *   · 飞碟下腹的放射肋在近侧约 23 根（全周 48 根），腹盘明显小于 42.1 m 最宽檐口；
  *   · 顶部有 25 个小避雷针、上翻光环碗、深色玻璃鼓形顶室及屋顶玻璃围栏。
  * - `src/data/landmarks.ts` 条目 39 的官方来源 https://www.spaceneedle.com/architecture 与
@@ -204,38 +205,91 @@ test('腿部在上部叉开：5.2 u 处水平截面只有 3 团，5.9 u 处分�
   withModel((model) => {
     const legs = part(model, 'c03-paired-tripod-steel-legs');
     assert.equal(legs.userData.legPairCount, 3);
-    assert.equal(legs.userData.legBladeCount, 6);
-    assert.equal(occupancyRuns(legs, 5.2), 3, '腰部下方每对腿应合拢，水平只切到 3 个实腹腿对');
+    assert.equal(legs.userData.legTubeCount, 6);
+    assert.equal(occupancyRuns(legs, 5.2), 3, '腰部下方每对腿应合拢，水平只切到 3 个腿对（LOD 外观）');
     assert.equal(occupancyRuns(legs, 5.9), 6, '靠近飞碟时每对腿应分成 2 片，水平切到 6 片独立腿臂');
   });
 });
 
-// ── 4. 腿是实腹宽翼缘钢柱，没有虚构的腿间交叉拉杆/腰环 ────────────────────────
-test('白色腿柱为实腹宽翼缘，带 6 条纵向焊缝；不存在虚构的腿间 X 腹杆和收腰钢环', () => {
+// ── 4. 腿的 LOD 外观：不把实腹截面/焊缝当成已证实构造 ─────────────────────────
+test('三组曲线腿的 LOD 条带不冒充实腹宽翼缘/6 条焊缝；不建虚构的腿间 X 拉杆和腰环', () => {
   withModel((model) => {
-    const seams = part(model, 'c03-leg-longitudinal-weld-seams');
-    assert.equal(seams.userData.weldSeamCount, 6, '3 对腿 × 每片 1 条外露面焊缝 = 6 条');
-    assert.ok(triangles(seams) >= 6 * 10 * 12, '纵焊缝应是沿整条曲线的连续凸条，而不是一个点');
-    const box = localBox(seams);
-    assert.ok(box.max.y > 5.9 && box.min.y < 0.2, '6 条焊缝应贯穿整条腿');
+    const legs = part(model, 'c03-paired-tripod-steel-legs');
+    assert.equal(legs.userData.legPairCount, 3);
+    assert.equal(legs.userData.legTubeCount, 6, '6 根三面管是 A05/A06 的构件数；网格仍只是 6 片 LOD 条带');
+    const strips = part(model, 'c03-leg-longitudinal-weld-seams');
+    assert.equal(strips.userData.lodSurfaceStripCount, 6, '6 条表面条带仅为 LOD 外观，不代表已证实焊缝数');
+    assert.ok(
+      !Object.keys(legs.userData).some((key) => /weld|beam|diaphragm/i.test(key)),
+      '腿的 userData 不应声称未证实的焊缝/梁/横隔板构造',
+    );
 
     const fabricated: string[] = [];
     model.root.traverse((object) => {
       if (object.name && /lacing|waist[- ]?ring/i.test(object.name)) fabricated.push(object.name);
     });
-    assert.deepEqual(fabricated, [], '旧模型的腿间 X 拉杆与腰部白色钢环在实景照片中不存在，应已删除');
+    assert.equal(fabricated.length, 0, '旧模型的腿间 X 拉杆与腰部白色钢环应已删除');
   });
 });
 
-// ── 5. 独立核心筒与 3 部外挂玻璃电梯 ─────────────────────────────────────────
-test('深色六柱核心筒独立贯通，3 部外挂全景玻璃电梯分列 120° 且高度错开', () => {
+// ── 5. 三条竖向钢桁架核心筒与 3 部外挂玻璃电梯（11 ft 中空） ──────────────────
+test('三条竖向钢桁架组成中空六边形核心筒，3 部外挂全景玻璃电梯分列 120° 且高度错开', () => {
   withModel((model) => {
     const core = part(model, 'c02-central-elevator-core');
-    assert.equal(core.userData.coreColumnCount, 6);
-    assert.equal(core.userData.elevatorTrackCount, 3);
     const coreBox = localBox(core);
     assert.ok(coreBox.min.y < 0.2 && coreBox.max.y > 6.0 && coreBox.max.y < 6.3, '核心筒应贯通到飞碟底面');
     assert.equal(standardMaterial(core).color.getHexString(), '454d56', '核心筒为深色钢构（原 Orbital Olive 深色系）');
+
+    // A06: 3 vertical steel trusses on faces 60/180/300°, tied by short horizontal
+    // pieces on the other faces 0/120/240° into a six-sided shape. Probe the mid-bay
+    // height from outside: truss faces have outer diagonal members at r≈0.13 u,
+    // while tie faces are open between tiers so the ray reaches the far inner truss.
+    const coreTopY = 6.12;
+    const midBayY = 0.10 + (8.5 / 16) * (coreTopY - 0.10);
+    const ray = new THREE.Raycaster();
+    const rayFromOutside = (y: number, azDeg: number) => {
+      const a = (azDeg * Math.PI) / 180;
+      ray.set(
+        new THREE.Vector3(0.5 * Math.cos(a), y, 0.5 * Math.sin(a)),
+        new THREE.Vector3(-Math.cos(a), 0, -Math.sin(a)),
+      );
+      ray.near = 0.0001;
+      ray.far = 2;
+      return ray.intersectObject(core, false)[0];
+    };
+    for (const az of [60, 180, 300]) {
+      const hit = rayFromOutside(midBayY, az);
+      assert.ok(hit, `${az}° 桁架面应有外弦/外斜腹杆`);
+      const r = Math.hypot(hit.point.x, hit.point.z);
+      assert.ok(r > 0.11 && r < 0.15, `${az}° 桁架面层间首命中应在外桁架 r≈0.13 u，实测 ${(r * 25).toFixed(2)} m`);
+    }
+    for (const az of [0, 120, 240]) {
+      const hit = rayFromOutside(midBayY, az);
+      assert.ok(hit, `${az}° 连接面层间应穿过中空命中对面桁架`);
+      const r = Math.hypot(hit.point.x, hit.point.z);
+      assert.ok(r > 0.06 && r < 0.09, `${az}° 连接面首命中应为远侧内桁架，实测 ${(r * 25).toFixed(2)} m`);
+    }
+
+    // No solid central shaft: at a tier (y=3.11) every horizontal ray from the axis
+    // meets an inner boundary at r≈1.68 m (the 11 ft hollow), not a solid column.
+    const tierY = 0.10 + (8 / 16) * (coreTopY - 0.10);
+    let minR = Infinity;
+    for (let az = 0; az < 360; az += 1) {
+      const a = (az * Math.PI) / 180;
+      ray.set(new THREE.Vector3(0, tierY, 0), new THREE.Vector3(Math.cos(a), 0, Math.sin(a)));
+      ray.near = 0.0001;
+      ray.far = 2;
+      const hit = ray.intersectObject(core, false)[0];
+      assert.ok(hit, `y=${tierY} / ${az}° 应命中核心内边界`);
+      minR = Math.min(minR, Math.hypot(hit.point.x, hit.point.z));
+    }
+    assert.ok(
+      minR * 25 > 1.60 && minR * 25 < 1.75,
+      `核心筒应为 11 ft 中空（内切半径 1.676 m），不得有实心柱；实测最小半径 ${(minR * 25).toFixed(3)} m`,
+    );
+    assert.equal(core.userData.coreTrussCount, 3);
+    assert.equal(core.userData.connectorFaceCount, 3);
+    assert.equal(core.userData.elevatorTrackCount, 3);
 
     const capsules = part(model, 'c02-elevator-capsules');
     assert.equal(capsules.userData.panoramicElevatorCount, 3);
@@ -246,32 +300,136 @@ test('深色六柱核心筒独立贯通，3 部外挂全景玻璃电梯分列 12
     for (const d of spacings) {
       assert.ok(Math.abs(d - 120) < 0.5, `3 部电梯应相隔 120°，实测相邻 ${d.toFixed(2)}°`);
     }
+    const centerAzimuths = centers
+      .map((c) => ((Math.atan2(c.z, c.x) * 180) / Math.PI + 360) % 360)
+      .sort((a, b) => a - b);
+    for (let i = 0; i < 3; i++) {
+      assert.ok(
+        Math.abs(centerAzimuths[i] - [60, 180, 300][i]) < 0.6,
+        `3 部电梯应分别位于 60/180/300° 三桁架外侧，实测 ${centerAzimuths.map((v) => v.toFixed(1)).join('/')}°`,
+      );
+    }
     const ys = centers.map((c) => c.y).sort((a, b) => a - b);
     assert.ok(ys[1] - ys[0] > 1.0 && ys[2] - ys[1] > 1.0, '3 部观光电梯应错开在不同标高（照片中分别可见）');
     assert.ok(standardMaterial(capsules).roughness < 0.2, '轿厢应为光滑玻璃材质');
   });
 });
 
-// ── 6. The Loupe 玻璃层是最宽圆环；上层观景幕墙内退 ──────────────────────────
-test('500 ft The Loupe 玻璃环是全塔最宽圆环（42.1 m），上方 520 ft 观景玻璃内退约 0.7–0.75 R', () => {
+test('太空针塔核心筒为 11 ft（3.353 m）中空六边形，保留三桁架与三外挂电梯', () => {
   withModel((model) => {
+    const core = part(model, 'c02-central-elevator-core');
+
+    // Measure the clear width directly from the built geometry: fire 360 horizontal
+    // rays from the axis at the y=3.11 tier and take the minimum first-hit radius.
+    // Old solid centre: r=0.083 u=2.075 m -> clear width 4.15 m (fails).
+    const coreTopY = 6.12;
+    const tierY = 0.10 + (8 / 16) * (coreTopY - 0.10);
+    const midBayY = 0.10 + (8.5 / 16) * (coreTopY - 0.10);
+    const ray = new THREE.Raycaster();
+    let minR = Infinity;
+    for (let az = 0; az < 360; az += 1) {
+      const a = (az * Math.PI) / 180;
+      ray.set(new THREE.Vector3(0, tierY, 0), new THREE.Vector3(Math.cos(a), 0, Math.sin(a)));
+      ray.near = 0.0001;
+      ray.far = 2;
+      const hit = ray.intersectObject(core, false)[0];
+      assert.ok(hit, `y=${tierY} / ${az}° 应命中核心内边界`);
+      minR = Math.min(minR, Math.hypot(hit.point.x, hit.point.z));
+    }
+    const clearWidth = minR * 2 * 25;
+    assert.ok(
+      Math.abs(clearWidth - 3.353) < 0.05,
+      `核心筒中空净宽应为 11 ft=3.353±0.05 m，实测 ${clearWidth.toFixed(3)} m`,
+    );
+    assert.ok(minR * 25 > 1.676 - 0.02, `中心不得有实心柱，实测最小内半径 ${(minR * 25).toFixed(3)} m`);
+
+    // The centre is open through the hollow: at mid-bay the three tie-face directions
+    // (0/120/240°) pass through the void and only hit the far inner truss (r≈1.9 m).
+    for (const az of [0, 120, 240]) {
+      const a = (az * Math.PI) / 180;
+      ray.set(
+        new THREE.Vector3(0.5 * Math.cos(a), midBayY, 0.5 * Math.sin(a)),
+        new THREE.Vector3(-Math.cos(a), 0, -Math.sin(a)),
+      );
+      ray.near = 0.0001;
+      ray.far = 2;
+      const hit = ray.intersectObject(core, false)[0];
+      assert.ok(hit, `${az}° 层间射线应穿过中空命中对面桁架`);
+      const r = Math.hypot(hit.point.x, hit.point.z);
+      assert.ok(r > 0.06 && r < 0.09, `${az}° 层间射线应命中远侧内桁架，实测 ${(r * 25).toFixed(2)} m`);
+    }
+    const capsules = part(model, 'c02-elevator-capsules');
+    assert.equal(core.userData.coreTrussCount, 3);
+    assert.equal(core.userData.connectorFaceCount, 3);
+    assert.equal(capsules.userData.panoramicElevatorCount, 3);
+  });
+});
+
+// ── 6. 520 ft 楼面与 500 ft The Loupe：真实几何标高 ───────────────────────────
+test('520 ft 观景楼面顶 158.496 m 与 500 ft The Loupe 旋转玻璃地板 152.4 m（真实几何）', () => {
+  withModel((model) => {
+    const shell = part(model, 'c05-top-house-saucer-shell');
     const glass = part(model, 'c06-century-project-observation-glass');
-    const pts = vertices(glass);
-    const loupeBand = pts.filter((p) => p.y > 6.25 && p.y < 6.42);
-    assert.ok(loupeBand.length > 50, 'Loupe 环应在 6.25–6.42 u 有完整采样');
-    const loupeMax = Math.max(...loupeBand.map(radiusOf));
-    assert.ok(Math.abs(loupeMax - 0.842) < 0.004, `Loupe 玻璃环应达飞碟最宽半径 0.842 u，实测 ${loupeMax.toFixed(4)}`);
-    const upperBand = pts.filter((p) => p.y > 6.55 && p.y < 6.62);
-    assert.ok(upperBand.length > 20, '上层观景玻璃应在 6.48–6.60 u');
-    const upperMax = Math.max(...upperBand.map(radiusOf));
+    const barrier = part(model, 'c06-open-air-leaning-glass-barrier');
+
+    // 520 ft 观景楼面：白色楼面盘顶面。从上方沿三个半径向下射线到 saucer shell。
+    const ray = new THREE.Raycaster();
+    const down = new THREE.Vector3(0, -1, 0);
+    for (const r of [0.60, 0.6525, 0.666]) {
+      ray.set(new THREE.Vector3(r, 7.2, 0), down);
+      ray.far = 4;
+      const hits = ray.intersectObject(shell, false).filter((hit) => hit.point.y > 6.30 && hit.point.y < 6.40);
+      assert.ok(hits.length > 0, `r=${r} 处应命中 520 ft 观景楼面`);
+      const topM = Math.max(...hits.map((hit) => hit.point.y)) * 25;
+      assert.ok(Math.abs(topM - 158.496) < 0.05, `520 ft 观景楼面顶应 158.496±0.05 m，实测 ${topM.toFixed(3)} m`);
+    }
+    // 外倾玻璃栏与上层观景玻璃落在同一 520 ft 楼面。
+    const barrierBottomM = localBox(barrier).min.y * 25;
+    assert.ok(Math.abs(barrierBottomM - 158.496) < 0.05, `玻璃栏底应落在 520 ft 楼面，实测 ${barrierBottomM.toFixed(3)} m`);
+    const upperGlass = vertices(glass).filter((p) => p.y > 6.33 && p.y < 6.49 && radiusOf(p) < 0.7);
+    assert.ok(upperGlass.length > 20, '上层观景玻璃应在 520 ft 楼面之上');
+    const upperMax = Math.max(...upperGlass.map(radiusOf));
     assert.ok(
       upperMax > 0.842 * 0.6 && upperMax < 0.842 * 0.82,
       `上层观景幕墙应内退到 0.70–0.745 R，实测 ${(upperMax / 0.842).toFixed(3)} R`,
     );
+
+    // 500 ft The Loupe 旋转玻璃地板：水平玻璃环的顶面。r=0.5 u 从上方射线应命中，
+    // 旧模型该半径在 6.05–6.15 u 无任何玻璃几何。
+    ray.set(new THREE.Vector3(0.5, 7.2, 0), down);
+    ray.far = 4;
+    const floorHit = ray
+      .intersectObject(glass, false)
+      .filter((hit) => hit.point.y > 6.05 && hit.point.y < 6.15)[0];
+    assert.ok(floorHit, '500 ft The Loupe 应在 152.4 m 处有水平玻璃楼面');
+    const floorTopM = floorHit.point.y * 25;
+    assert.ok(Math.abs(floorTopM - 152.4) < 0.1, `The Loupe 玻璃楼面顶应 152.4±0.1 m，实测 ${floorTopM.toFixed(3)} m`);
+    const floorBand = vertices(glass).filter((p) => p.y > 6.09 && p.y < 6.29);
+    const floorBandMaxR = Math.max(...floorBand.map(radiusOf));
+    assert.ok(Math.abs(floorBandMaxR - 0.842) < 0.004, `Loupe 玻璃环应达飞碟最宽半径 0.842 u，实测 ${floorBandMaxR.toFixed(4)}`);
+
+    // D5: no glass end caps or geometry inside r<0.20 u. The Loupe band and upper
+    // glazing are open-ended cylinders; the 0.22 u floor-ring hole clears the core.
+    const glassMinR = Math.min(...vertices(glass).map(radiusOf));
+    assert.ok(glassMinR > 0.20, `c06 玻璃在 r<0.20 u 不得有端盖/几何，实测最小半径 ${glassMinR.toFixed(4)} u`);
+    const core = part(model, 'c02-central-elevator-core');
+    const coreMaxR = Math.max(...vertices(core).map(radiusOf));
+    assert.ok(
+      glassMinR - coreMaxR > 0,
+      `核心与 Loupe 玻璃最小径向净距应 >0，实测 ${((glassMinR - coreMaxR) * 25).toFixed(3)} m`,
+    );
+    const capAtFloor = vertices(glass).filter((p) => Math.abs(p.y - 6.096) < 0.002 && radiusOf(p) < 0.20);
+    assert.equal(capAtFloor.length, 0, 'y=6.096 u 的 Loupe 楼面环孔 r<0.20 u 内不应有玻璃端盖');
+    const capAtBandTop = vertices(glass).filter((p) => Math.abs(p.y - 6.28784) < 0.002 && radiusOf(p) < 0.20);
+    assert.equal(capAtBandTop.length, 0, 'y=6.28784 u 的玻璃带顶盖应已删除');
+
     assert.equal(glass.userData.loupeGlassLayers, 10, '官方：The Loupe 旋转玻璃地板由 10 层玻璃组成');
     assert.equal(glass.userData.loupeRotationMinutes, 45, '官方：玻璃地板 45 分钟转一圈');
-    assert.equal(glass.userData.loupeAltitudeMetres, 152.4);
-    assert.equal(glass.userData.observationDeckAltitudeMetres, 158.5);
+    assert.ok(Math.abs(Number(glass.userData.loupeAltitudeMetres) - 152.4) < 0.1, 'userData Loupe 标高应 152.4 m');
+    assert.ok(
+      Math.abs(Number(glass.userData.observationDeckAltitudeMetres) - 158.496) < 0.05,
+      'userData 观景楼面标高应 158.496 m',
+    );
   });
 });
 
@@ -323,7 +481,7 @@ test('24 张外倾 Skyriser 玻璃长椅固定在交替围栏面板上，环向�
     assert.ok(Math.max(...radii) - Math.min(...radii) < 0.002, '24 张椅子应在同一半径圆上');
     assert.ok(radii[0] > 0.63 && radii[0] < 0.66, '长椅应贴着 0.652 u 的围栏底环内侧');
     const box = localBox(benches);
-    assert.ok(box.min.y > 6.48 && box.max.y < 6.56, '长椅应位于 520 ft 观景层地板高度');
+    assert.ok(box.min.y > 6.33 && box.max.y < 6.47, '长椅应位于 520 ft 观景层地板（158.496 m）高度');
   });
 });
 
@@ -343,7 +501,7 @@ test('飞碟腹部为 48 根放射状太阳光芒肋，腹盘外缘 0.90 R 明�
     const rMax = Math.max(...vertices(ribs).map(radiusOf));
     assert.ok(rMax > 0.842 * 0.84 && rMax < 0.842 * 0.93, `腹肋外缘应约 0.90 R（旧模型 0.97 R），实测 ${(rMax / 0.842).toFixed(3)} R`);
     const box = localBox(ribs);
-    assert.ok(box.max.y < 6.3 && box.min.y > 5.8, '放射肋应位于飞碟腹部（5.9–6.25 u）');
+    assert.ok(box.max.y < 6.3 && box.min.y > 5.8, '放射肋应位于飞碟腹部（5.90–6.084 u）');
   });
 });
 
@@ -375,7 +533,7 @@ test('光环之上有 16 窗格深色玻璃鼓室、白色顶盖，以及 24 根
     const drumBox = localBox(drum);
     const drumDiameter = toMetres(drumBox.max.x - drumBox.min.x);
     assert.ok(drumDiameter > 9.0 && drumDiameter < 10.6, `鼓室直径应约 9.7 m（照片 10.1 m），实测 ${drumDiameter.toFixed(2)} m`);
-    assert.ok(drumBox.min.y > 6.75, '鼓室应坐在光环顶面');
+    assert.ok(drumBox.min.y > 6.60 && drumBox.min.y < 6.75, '鼓室应坐在光环顶面');
 
     const rail = part(model, 'c06-rooftop-glass-railing');
     assert.equal(rail.userData.railingPostCount, 24);
@@ -396,7 +554,7 @@ test('屋顶外缘竖着 25 根带球头的小避雷针（照片里檐口上一�
     assert.equal(rods.userData.lightningRodCount, 25);
     assert.equal(azimuthClusterCount(rods, 2), 25, '绕屋顶应恰好找到 25 个独立的角向簇');
     const box = localBox(rods);
-    assert.ok(box.min.y > 6.6 && box.max.y < 6.7, '避雷针应立在光环屋顶外缘');
+    assert.ok(box.min.y > 6.45 && box.max.y < 6.60, '避雷针应立在光环屋顶外缘');
     const rMax = Math.max(...vertices(rods).map(radiusOf));
     assert.ok(rMax > 0.64 && rMax < 0.68, '避雷针环应在 0.78 R 的屋顶外缘');
   });
@@ -472,20 +630,73 @@ test('2000 年两层玻璃展馆：外壁下宽上窄、内壁倒锥，整体 52
 test('展馆内 1:22 螺旋坡道上升约 6 m、屋顶 24 根 1 in 斜拉杆，入口雨棚朝 +Z', () => {
   withModel((model) => {
     const ramp = part(model, 'c01-spiral-entry-ramp');
-    assert.equal(ramp.userData.rampInsideRadiusMetres, 17.6, '官方：坡道内半径 57\'-9" = 17.6 m');
-    assert.equal(ramp.userData.rampTurns, 1);
+    const rampPts = vertices(ramp);
+    const minR = Math.min(...rampPts.map(radiusOf));
+    assert.ok(
+      Math.abs(minR * 25 - 17.602) < 0.05,
+      `坡道实际内缘半径应 17.602±0.05 m，实测 ${(minR * 25).toFixed(3)} m`,
+    );
     const rampBox = localBox(ramp);
     const rise = rampBox.max.y - rampBox.min.y;
-    assert.ok(rise > 0.2 && rise < 0.29, `坡道应上升约 0.245 u（6.1 m），实测 ${rise.toFixed(3)}`);
+    assert.ok(rise > 0.2 && rise < 0.29, `坡道整体高差应约 0.25 u（6 m），实测 ${rise.toFixed(3)}`);
     assert.ok(rampBox.min.y > 0.09 && rampBox.max.y < 0.4, '坡道应位于展馆首层与二层之间');
     assert.ok(rampBox.max.x > 0.95 && rampBox.min.x < -0.95, '坡道应环绕包住三脚基座');
-    const midRadius = toMetres((0.72 + 1.0) / 2);
-    const slope = (2 * Math.PI * midRadius) / toMetres(rise);
-    assert.ok(slope > 18 && slope < 24, `坡度应接近官方 1:22，实测 1:${slope.toFixed(1)}`);
+
+    // Real slope from the 72 segment centres: adjacent centroid rise vs chord.
+    const rampGeometry = ramp.geometry;
+    const rampIndex = rampGeometry.index;
+    assert.ok(rampIndex, '坡道几何应为 indexed');
+    const rampPos = rampGeometry.getAttribute('position');
+    const centres: Vec[] = [];
+    for (let k = 0; k + 12 * 3 <= rampIndex.count; k += 12 * 3) {
+      let x = 0;
+      let y = 0;
+      let z = 0;
+      for (let j = 0; j < 12 * 3; j++) {
+        const vi = rampIndex.getX(k + j);
+        x += rampPos.getX(vi);
+        y += rampPos.getY(vi);
+        z += rampPos.getZ(vi);
+      }
+      centres.push({ x: x / 36, y: y / 36, z: z / 36 });
+    }
+    assert.equal(centres.length, 72, '坡道应由 72 段组成');
+    centres.sort((a, b) => a.y - b.y);
+    const segmentRise = centres[1].y - centres[0].y;
+    const segmentChord = Math.hypot(centres[1].x - centres[0].x, centres[1].z - centres[0].z);
+    const slope = segmentChord / segmentRise;
+    assert.ok(slope > 21.5 && slope < 22.5, `坡道真实段斜率应约 1:22，实测 1:${slope.toFixed(2)}`);
+    const totalRiseM = segmentRise * 72 * 25;
+    assert.ok(totalRiseM > 5.5 && totalRiseM < 6.5, `坡道一升程应约 6 m，实测 ${totalRiseM.toFixed(3)} m`);
 
     const rods = part(model, 'c01-pavilion-roof-diagonal-rods');
-    assert.equal(rods.userData.diagonalRodCount, 24);
-    assert.equal(rods.userData.rodDiameterInches, 1);
+    const rodGeometry = rods.geometry;
+    const rodIndex = rodGeometry.index;
+    assert.ok(rodIndex, '屋顶斜拉杆几何应为 indexed');
+    const rodPos = rodGeometry.getAttribute('position');
+    const thicknesses: number[] = [];
+    for (let k = 0; k + 12 * 3 <= rodIndex.count; k += 12 * 3) {
+      const vs: Vec[] = [];
+      for (let j = 0; j < 12 * 3; j++) {
+        const vi = rodIndex.getX(k + j);
+        vs.push({ x: rodPos.getX(vi), y: rodPos.getY(vi), z: rodPos.getZ(vi) });
+      }
+      let minDistance = Infinity;
+      for (let a = 0; a < vs.length; a++) {
+        for (let b = a + 1; b < vs.length; b++) {
+          const d = Math.hypot(vs[a].x - vs[b].x, vs[a].y - vs[b].y, vs[a].z - vs[b].z);
+          if (d > 1e-9 && d < minDistance) minDistance = d;
+        }
+      }
+      thicknesses.push(minDistance * 25);
+    }
+    assert.equal(thicknesses.length, 24, '屋顶斜拉杆应为 24 根');
+    for (const thickness of thicknesses) {
+      assert.ok(
+        Math.abs(thickness - 0.0254) < 0.002,
+        `屋顶斜拉杆截面最小边应为 1 in=0.0254 m，实测 ${thickness.toFixed(4)} m`,
+      );
+    }
     const rodBox = localBox(rods);
     assert.ok(rodBox.min.y > 0.47 && rodBox.max.y < 0.53, '斜拉杆应贴在展馆玻璃屋顶面内');
 
@@ -518,5 +729,37 @@ test('三组腿脚共 72 根 4 in. 地脚锚栓（1962 年记录），均布在�
       if (next - angles[i] > 20) groupGaps++;
     }
     assert.equal(groupGaps, 3, '72 根锚栓应分属相隔 120° 的 3 组腿脚');
+
+    // A06: 4 in. diameter = 0.1016 m. The old model drew 2 x 0.010 u = 0.5 m.
+    // Measure every 6-sided cylinder block (24 triangles): the maximum XZ distance
+    // between any two referenced vertices is the circum-diameter (2 x radius).
+    // (CylinderGeometry duplicates ring/cap vertices, so vertex averaging would bias.)
+    const geometry = bolts.geometry;
+    const index = geometry.index;
+    assert.ok(index, '锚栓几何应为 indexed');
+    const pos = geometry.getAttribute('position');
+    const diameters: number[] = [];
+    for (let k = 0; k + 24 * 3 <= index.count; k += 24 * 3) {
+      const vs: Vec[] = [];
+      for (let j = 0; j < 24 * 3; j++) {
+        const vi = index.getX(k + j);
+        vs.push({ x: pos.getX(vi), y: pos.getY(vi), z: pos.getZ(vi) });
+      }
+      let maxD = 0;
+      for (const a of vs) {
+        for (const b of vs) {
+          const d = Math.hypot(a.x - b.x, a.z - b.z);
+          if (d > maxD) maxD = d;
+        }
+      }
+      diameters.push(maxD * 25);
+    }
+    assert.equal(diameters.length, 72, '应按 24 面/根分出 72 根锚栓');
+    for (const diameter of diameters) {
+      assert.ok(
+        Math.abs(diameter - 0.1016) < 0.005,
+        `地脚锚栓直径应为 4 in（0.1016 m），实测 ${diameter.toFixed(4)} m`,
+      );
+    }
   });
 });

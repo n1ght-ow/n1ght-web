@@ -133,16 +133,39 @@ test('Sydney louvres sit behind the shell lip and the side-shell eaves lift and 
   }
 });
 
-test('Sydney south stairs rise toward the building and span an open lower concourse', (t) => {
+test('Sydney monumental stairs main flight is 86 m wide', (t) => {
   const model = buildArchitectureModel('sydney-opera');
   t.after(() => model.dispose());
   const stairs = model.root.getObjectByName('podium:monumental-stair-treads') as THREE.Mesh;
   model.root.updateMatrixWorld(true);
   const bounds = new THREE.Box3().setFromObject(stairs);
-  const width = bounds.max.x - bounds.min.x;
-  assert.ok(Math.abs(width * 22 - 100) < .001);
-  const heights: number[] = [];
+  assert.ok(Math.abs((bounds.max.x - bounds.min.x) * 22 - 86) < .001);
+  assert.ok(Math.abs((bounds.max.x + bounds.min.x) / 2 - .464876) < .001);
+});
+
+test('Sydney monumental stairs rise 5.49 m from the forecourt to the podium', (t) => {
+  const model = buildArchitectureModel('sydney-opera');
+  t.after(() => model.dispose());
+  model.root.updateMatrixWorld(true);
+  const deck = new THREE.Box3().setFromObject(
+    model.root.getObjectByName('podium:upper-deck') as THREE.Mesh);
+  const broadwalk = new THREE.Box3().setFromObject(
+    model.root.getObjectByName('podium:seawall-and-broadwalks') as THREE.Mesh);
+  const stairs = new THREE.Box3().setFromObject(
+    model.root.getObjectByName('podium:monumental-stair-treads') as THREE.Mesh);
+  assert.ok(Math.abs((deck.max.y - broadwalk.max.y) * 22 - 5.49) < .005);
+  assert.ok(Math.abs(broadwalk.max.y - stairs.min.y) * 22 < .01,
+    'the stair foot must meet the raised forecourt');
+});
+
+test('Sydney monumental stairs are one continuous full-width flight with only edge rails', (t) => {
+  const model = buildArchitectureModel('sydney-opera');
+  t.after(() => model.dispose());
+  const stairs = model.root.getObjectByName('podium:monumental-stair-treads') as THREE.Mesh;
+  model.root.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(stairs);
   const ray = new THREE.Raycaster();
+  const heights: number[] = [];
   const x = bounds.min.x + .15;
   for (let i = 0; i < 200; i++) {
     const z = THREE.MathUtils.lerp(bounds.min.z+.002, bounds.max.z-.002, i/199);
@@ -153,9 +176,27 @@ test('Sydney south stairs rise toward the building and span an open lower concou
   }
   assert.ok(heights.every((height, i) => i === 0 || height >= heights[i-1] - 1e-6));
   assert.equal(new Set(heights.map((height) => height.toFixed(5))).size, 49);
-  ray.set(new THREE.Vector3((bounds.max.x+bounds.min.x)/2, 1, bounds.min.z+.12), new THREE.Vector3(0,-1,0));
-  assert.equal(ray.intersectObject(stairs, false).length, 0);
-  assert.ok(model.root.getObjectByName('podium:concourse-soffit'));
+  for (const xFraction of [0, .25, .5, .75, 1]) {
+    const sampleX = THREE.MathUtils.lerp(bounds.min.x + .05, bounds.max.x - .05, xFraction);
+    for (const zFraction of [.1, .5, .9]) {
+      const sampleZ = THREE.MathUtils.lerp(bounds.min.z + .002, bounds.max.z - .002, zFraction);
+      ray.set(new THREE.Vector3(sampleX, 1, sampleZ), new THREE.Vector3(0, -1, 0));
+      assert.ok(ray.intersectObject(stairs, false)[0],
+        `the full-width flight has a gap at x=${sampleX}, z=${sampleZ}`);
+    }
+  }
+  for (const name of ['podium:concourse-edge-rails', 'podium:concourse-soffit',
+    'podium:lower-entry-glazing', 'podium:lower-entry-frames', 'podium:lower-entry-recess']) {
+    assert.equal(model.root.getObjectByName(name), undefined, `${name} must be removed`);
+  }
+  const edgeRails = model.root.getObjectByName('podium:bronze-edge-rails') as THREE.Mesh;
+  assert.ok(edgeRails);
+  const railPositions = edgeRails.geometry.getAttribute('position');
+  for (let i = 0; i < railPositions.count; i++) {
+    const railX = railPositions.getX(i);
+    assert.ok(railX < bounds.min.x + .3 || railX > bounds.max.x - .3,
+      'handrails must stay at the east and west edges, not across the flight');
+  }
 });
 
 test('Sydney roof maps alternate glossy and matte tiles around darker, rougher joints', (t) => {
@@ -309,7 +350,7 @@ test('Sydney south foyers add framed bronze door leaves and pull handles', (t) =
   }
 });
 
-test('Sydney podium has glazed belts, mullions and an enclosed lower foyer', (t) => {
+test('Sydney podium has glazed belts and bronze mullions over a solid granite base', (t) => {
   const model = buildArchitectureModel('sydney-opera');
   t.after(() => model.dispose());
   model.root.updateMatrixWorld(true);
@@ -323,27 +364,9 @@ test('Sydney podium has glazed belts, mullions and an enclosed lower foyer', (t)
   assert.equal((mullions.material as THREE.MeshStandardMaterial).userData.pbrSurface, 'bronze');
   assert.ok(mullions.geometry.getAttribute('position').count > 2000);
 
-  const glazing = meshes.get('podium:lower-entry-glazing')!;
-  const frames = meshes.get('podium:lower-entry-frames')!;
-  assert.equal(glazing.material, glassMat, 'lower foyer shares the recessed glazing material');
-  assert.equal(frames.material, mullions.material);
-  assert.equal(frames.castShadow, false);
-  const glazingBounds = new THREE.Box3().setFromObject(glazing);
-  const stairsBounds = new THREE.Box3().setFromObject(meshes.get('podium:monumental-stair-treads')!);
-  assert.ok((glazingBounds.max.x - glazingBounds.min.x) * 22 > 90, 'the glazed lower foyer spans the stair opening');
-  assert.ok((glazingBounds.max.y - glazingBounds.min.y) * 22 > 2, 'lower foyer reads as a full-height glazed wall');
-  assert.ok(glazingBounds.min.z < stairsBounds.max.z && glazingBounds.max.z > stairsBounds.min.z);
-
-  const origin = new THREE.Vector3(
-    (glazingBounds.min.x + glazingBounds.max.x) / 2 + (glazingBounds.max.x - glazingBounds.min.x) / 64,
-    (glazingBounds.min.y + glazingBounds.max.y) / 2,
-    stairsBounds.min.z - .1,
-  );
-  const ray = new THREE.Raycaster(origin, new THREE.Vector3(0, 0, 1));
-  const hit = ray.intersectObjects([glazing, frames, meshes.get('podium:lower-entry-recess')!], false)[0];
-  assert.ok(hit, 'a straight view under the stairs must meet the enclosed lower foyer');
-  assert.equal(hit.object, glazing, 'between mullions the first surface is glazing, not an open concourse');
-  assert.ok(Math.abs(hit.point.z - glazingBounds.max.z) < .01);
+  for (const name of ['podium:lower-entry-glazing', 'podium:lower-entry-frames', 'podium:lower-entry-recess']) {
+    assert.equal(meshes.has(name), false, `${name} must be removed`);
+  }
 });
 
 test('Sydney stair forecourt has six globe lamps that warm up for night lighting', (t) => {
@@ -395,7 +418,6 @@ test('Sydney display modes and explode vectors include every new part without lo
   }
   const movement = (name: string) => model.explodables
     .find((entry) => entry.object.name === name)?.explodeVec.toArray();
-  assert.deepEqual(movement('podium:lower-entry-glazing'), [0, .24, -.33]);
   assert.deepEqual(movement('podium:globe-lamp-globes'), [0, .17, -.22]);
   for (const shell of SYDNEY_SHELLS.filter((shell) => shell.facade === 'entry')) {
     const vector = movement(`${shell.id}:entry-door-frames`)!;
@@ -421,7 +443,7 @@ test('Sydney display modes and explode vectors include every new part without lo
   model.applyDisplayMode('standard');
   assert.equal(globe.material, original);
   for (const name of ['concert-high:ridge-closure', 'concert-high:louvre-fins',
-    'podium:lower-entry-frames', 'podium:window-belt-mullions']) {
+    'podium:bronze-edge-rails', 'podium:window-belt-mullions']) {
     const mesh = model.root.getObjectByName(name) as THREE.Mesh;
     assert.ok(mesh && !(mesh.material as THREE.Material & { wireframe?: boolean }).wireframe);
   }

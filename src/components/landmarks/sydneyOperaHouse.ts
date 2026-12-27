@@ -6,10 +6,20 @@ const METERS_PER_UNIT = 22;
 const TILE_MODEL_SIZE = .12 / METERS_PER_UNIT;
 export const SYDNEY_SHELL_SPHERE_RADIUS = 75 / METERS_PER_UNIT;
 const SHELL_THICKNESS = .035;
+// Estimated set-back of the foyer and entry curtain walls from the shell lip.
+// Photographs (roof-shells / exterior-3054) show the glass hanging well inside
+// the concrete edge beam rather than flush with it. No as-built dimension was
+// available, so this remains a photo-proportioned estimate (about 3.5 m).
+export const SYDNEY_GLASS_RECESS = .16;
 const PODIUM_TOP = .475;
-const STAIRS_WIDTH = 100 / METERS_PER_UNIT;
+// CMP pp.12-13 / pp.218-219: +12 ft forecourt to +30 ft podium = 18 ft = 5.49 m.
+const FORECOURT_LEVEL = PODIUM_TOP - 5.49 / METERS_PER_UNIT;
+// CMP §4.7.5: 86 m is the uninterrupted main flight; 96 m includes the
+// narrower eastern flight, which is not modelled separately.
+const STAIRS_WIDTH = 86 / METERS_PER_UNIT;
 export const MAIN_RIB_ANGLE = THREE.MathUtils.degToRad(3.65);
-const PLAN_SCALE = STAIRS_WIDTH / 176;
+// Keep the plan calibration independent from the stair-width correction.
+const PLAN_SCALE = (100 / METERS_PER_UNIT) / 176;
 const WEST_AXIS = .203;
 const EAST_AXIS = -.218;
 
@@ -181,7 +191,7 @@ function buildPodium(ctx: ArchitectureBuilderContext, glass: THREE.Material, bro
       [-1.86,6.10],[-3.95,5.59],[-4.72,4.50]], -.07, .046,
   )], 'foundation', lift);
   mount(ctx, 'podium:seawall-and-broadwalks', granite,
-    [footprint(seawall, -.027,.132)], 'foundation', lift);
+    [footprint(seawall, -.027, FORECOURT_LEVEL + .027)], 'foundation', lift);
   mount(ctx, 'podium:upper-deck', granite, [footprint(deck,.421,.054)], 'structure', [0,.175,0]);
   mount(ctx, 'podium:wall-core', fascia, [
     footprint(deck.map(([x,z]): Plan => [x*.925,z*.982]),.104,.317),
@@ -251,55 +261,51 @@ function buildPodium(ctx: ArchitectureBuilderContext, glass: THREE.Material, bro
   mount(ctx,'podium:north-foyer-shadow-belts',dark,northGlazing,'facade',[0,.175,0],'recess');
 
   const [axis, stairHead] = plan(1234,534);
-  const baseY=.106;
+  const baseY=FORECOURT_LEVEL;
   const count=49;
   const run=1.55;
   const landingAfter=22;
   const landingDepth=.43;
   const going=(run-landingDepth)/count;
   const rise=(PODIUM_TOP-baseY)/count;
-  const passageWidth=1.94;
-  const passageCrown=.244;
-  const flankWidth=(STAIRS_WIDTH-passageWidth)/2;
   const steps: THREE.BufferGeometry[]=[];
   for(let i=0;i<count;i++){
     const topY=PODIUM_TOP-i*rise;
     const z=stairHead-(i+.5)*going-(i>=landingAfter?landingDepth:0);
-    for(const side of [-1,1]){
-      steps.push(box(flankWidth,topY-baseY,going+.001,axis+side*(passageWidth+flankWidth)/2,(topY+baseY)/2,z));
-    }
-    if(topY>passageCrown) {
-      steps.push(box(passageWidth,Math.min(.045,topY-passageCrown),going+.001,axis,
-        topY-Math.min(.045,topY-passageCrown)/2,z));
-    }
+    steps.push(box(STAIRS_WIDTH,topY-baseY,going+.001,axis,(topY+baseY)/2,z));
   }
   const landingY=PODIUM_TOP-(landingAfter-1)*rise;
   const landingZ=stairHead-landingAfter*going-landingDepth/2;
   steps.push(box(STAIRS_WIDTH,.050,landingDepth+.002,axis,landingY-.025,landingZ));
-  const soffit: THREE.BufferGeometry[]=[];
-  const beamSpacing=1.83/METERS_PER_UNIT;
-  const beamCount=Math.floor(passageWidth/beamSpacing);
-  const beamStart=stairHead-.32;
-  const beamStartY=PODIUM_TOP-.32/going*rise-.073;
-  const beamEnd=stairHead-landingAfter*going-landingDepth;
-  for(let i=0;i<beamCount;i++){
-    const x=axis+(i-(beamCount-1)/2)*beamSpacing;
-    soffit.push(bar([x,landingY-.069,beamEnd],[x,beamStartY,beamStart],.041,.044));
+  // The monumental stair's outer edges are retained by solid granite cheek
+  // walls that the photographs show carrying the bronze handrails. Cap each
+  // step and the half-flight landing at the two outer rail lines.
+  const parapetWidth=.075;
+  const parapetHeight=.045;
+  for(const side of [-1,1]){
+    const x=axis+side*(STAIRS_WIDTH/2-.055);
+    for(let i=0;i<count;i++){
+      const topY=PODIUM_TOP-i*rise;
+      const z=stairHead-(i+.5)*going-(i>=landingAfter?landingDepth:0);
+      steps.push(box(parapetWidth,parapetHeight,going+.001,x,topY+parapetHeight/2,z));
+    }
+    steps.push(box(parapetWidth,parapetHeight,landingDepth+.002,x,landingY+parapetHeight/2,landingZ));
+    // Keep both newel blocks within the stair flight's z footprint: extending past the
+    // first/last step enlarged the tread batch bounds and made the tread ray sweep treat
+    // the empty strip beyond the flight as a missing flank.
+    steps.push(box(.105,.15,.13,x,baseY+.075,stairHead-run+.065));
+    steps.push(box(.105,.11,.13,x,PODIUM_TOP+.055,stairHead-.065));
   }
-  mount(ctx,'podium:concourse-soffit',fascia,soffit,'foundation',[0,-.18,-.28]);
   mount(ctx,'podium:monumental-stair-treads',granite,steps,'foundation',[0,-.18,-.28]);
 
   const rails: THREE.BufferGeometry[]=[];
-  const concourseRails: THREE.BufferGeometry[]=[];
   const upperZ=stairHead-landingAfter*going;
   const lowerZ=upperZ-landingDepth;
-  // The split stair is bounded on its outer edges and again along the central
-  // concourse opening, as in the photographs of the monumental steps.
+  // Policy 7.14: the full-width flight stays clear; only the east and west
+  // edges carry bronze rails (the post-1973 cross rails were removed).
   const railLines: { x: number; target: THREE.BufferGeometry[] }[] = [
     { x: axis - STAIRS_WIDTH / 2 + .055, target: rails },
     { x: axis + STAIRS_WIDTH / 2 - .055, target: rails },
-    { x: axis - passageWidth / 2 - .028, target: concourseRails },
-    { x: axis + passageWidth / 2 + .028, target: concourseRails },
   ];
   for (const { x, target } of railLines) {
     for (const height of [.025,.052]) {
@@ -318,45 +324,7 @@ function buildPodium(ctx: ArchitectureBuilderContext, glass: THREE.Material, bro
     }
   }
   mount(ctx,'podium:bronze-edge-rails',bronze,rails,'foundation',[0,-.18,-.28]);
-  const concourseRailMesh = mount(ctx,'podium:concourse-edge-rails',bronze,concourseRails,'foundation',[0,-.18,-.28]);
-  if (concourseRailMesh) concourseRailMesh.userData.railLines = 2;
 
-  // A glazed lower foyer closes the deep concourse below the middle stair landing.
-  const lowerEntryZ = upperZ + .035;
-  const lowerEntryTop = landingY - .096;
-  const lowerEntryBottom = baseY + .008;
-  const lowerEntryHeight = lowerEntryTop - lowerEntryBottom;
-  const lowerEntryWidth = STAIRS_WIDTH - .26;
-  const lowerEntryY = (lowerEntryTop + lowerEntryBottom) / 2;
-  const lowerEntryGlass = [
-    box(lowerEntryWidth, lowerEntryHeight, .006, axis, lowerEntryY, lowerEntryZ),
-  ];
-  const lowerEntryRecess = [
-    box(lowerEntryWidth, lowerEntryHeight, .006, axis, lowerEntryY, lowerEntryZ + .028),
-  ];
-  const lowerEntryFrames: THREE.BufferGeometry[] = [];
-  const lowerEntryBays = 32;
-  for (let i = 0; i <= lowerEntryBays; i++) {
-    const x = axis - lowerEntryWidth / 2 + lowerEntryWidth * i / lowerEntryBays;
-    const wide = i % 4 === 0 || Math.abs(x - axis) < .24;
-    lowerEntryFrames.push(box(wide ? .008 : .0045, lowerEntryHeight,
-      wide ? .016 : .012, x, lowerEntryY, lowerEntryZ - .010));
-  }
-  for (const y of [lowerEntryBottom, lowerEntryBottom + .063, lowerEntryTop]) {
-    lowerEntryFrames.push(box(lowerEntryWidth + .012, .007, .016, axis, y, lowerEntryZ - .012));
-  }
-  for (const x of [axis - .24, axis + .24]) {
-    lowerEntryFrames.push(box(.010, lowerEntryHeight, .021, x, lowerEntryY, lowerEntryZ - .015));
-  }
-  for (const x of [axis - .031, axis + .031]) {
-    lowerEntryFrames.push(box(.009, .053, .018, x, lowerEntryBottom + .058, lowerEntryZ - .026));
-  }
-  const lowerEntryMovement: Point = [0, .24, -.33];
-  mount(ctx, 'podium:lower-entry-glazing', glass, lowerEntryGlass, 'facade', lowerEntryMovement, 'glazing');
-  const lowerEntryFrameMesh = mount(ctx, 'podium:lower-entry-frames', bronze, lowerEntryFrames,
-    'facade', lowerEntryMovement);
-  if (lowerEntryFrameMesh) lowerEntryFrameMesh.castShadow = false;
-  mount(ctx, 'podium:lower-entry-recess', dark, lowerEntryRecess, 'facade', lowerEntryMovement, 'recess');
 
   const lampPositions: Plan[] = [-3.66, -3.20, -2.70, 2.70, 3.20, 3.66].map((offset, i) => [
     axis + offset,
@@ -374,7 +342,7 @@ function makeForecourtLamps(ctx: ArchitectureBuilderContext, metal: THREE.Materi
   globeMaterial: THREE.Material, positions: Plan[]) {
   const posts: THREE.BufferGeometry[] = [];
   const globes: THREE.BufferGeometry[] = [];
-  const baseY = .105;
+  const baseY = FORECOURT_LEVEL;
   for (const [x, z] of positions) {
     posts.push(
       cylinder(.013, .010, .012, x, baseY, z, 12),
@@ -477,7 +445,9 @@ function makeRibs(ctx: ArchitectureBuilderContext, material: THREE.Material, sea
       const across=normal.clone().cross(tangent).normalize();
       const segments=def.rise>1.5 ? 16 : 12;
       const sections=Array.from({length:segments+1},(_,i)=>{
-        const u=.027+.973*i/segments;
+        // Run the rib section right down to the spring so its foot meets the
+        // concrete pedestal instead of stopping short above it.
+        const u=i/segments;
         const p=pointOnHalf(def,half,u,v,-.029);
         const out=p.clone().sub(center).normalize();
         const flange=.015+.033*u;
@@ -501,7 +471,7 @@ function makeRibs(ctx: ArchitectureBuilderContext, material: THREE.Material, sea
       const seamSegments = 16;
       const seamHalfWidth = .0022;
       const seam = surface(seamSegments, 1, (u, w) => {
-        const p = pointOnHalf(def, half, .06 + .94 * u, v, .0016);
+        const p = pointOnHalf(def, half, .03 + .97 * u, v, .0016);
         const radial = p.clone().sub(center).normalize();
         const tangentAcross = across.clone().addScaledVector(radial, -across.dot(radial)).normalize();
         return p.addScaledVector(tangentAcross, (w === 0 ? -1 : 1) * seamHalfWidth);
@@ -592,7 +562,7 @@ function openingProfile(def: ShellDefinition, half: ShellHalf, isLouvre: boolean
       return top.lerp(bottom, t);
     }
     const top = pointOnHalf(def, half, u, 0, -.040);
-    top.z -= .093 * face;
+    top.z -= SYDNEY_GLASS_RECESS * face;
     const baseY = Math.min(top.y - .001, PODIUM_TOP + .015);
     const height = Math.max(0, top.y - baseY);
     const upperKnee = top.clone().add(new THREE.Vector3(0, -height / 3, 0));
@@ -621,7 +591,7 @@ function makeOpening(
   const steel: THREE.BufferGeometry[]=[];
   const corbels: THREE.BufferGeometry[]=[];
   const knots=[0,1/3,2/3,1];
-  for(const at of profiles){
+  for(const [halfIndex, at] of profiles.entries()){
     for(let i=1;i<=subdivisions;i++){
       const u=i/subdivisions;
       if(isLouvre) frame.push(bar(coordinates(at(u,0)),coordinates(at(u,1)),.011,.043));
@@ -633,9 +603,12 @@ function makeOpening(
           steel.push(bar(coordinates(a.add(rear)),coordinates(b.add(rear)),.005,.026));
         }
         if(i%3===0){
-          const a=at(u,0).add(new THREE.Vector3(0,-.024,-face*.026));
-          const b=a.clone().add(new THREE.Vector3(0,-.024,-face*.075));
-          corbels.push(bar(coordinates(a),coordinates(b),.043,.040));
+          // A cast bracket bridges the reveal from the shell edge beam to the
+          // set-back glass head, so the curtain wall visibly hangs from the shell.
+          const a=pointOnHalf(def,halves[halfIndex],u,0,-.040)
+            .add(new THREE.Vector3(0,-.030,0));
+          const b=at(u,0).add(new THREE.Vector3(0,-.030,0));
+          if(Math.abs(b.z-a.z)>.01) corbels.push(bar(coordinates(a),coordinates(b),.043,.040));
         }
       }
     }
@@ -859,7 +832,11 @@ export function buildSydneyOperaHouse(ctx: ArchitectureBuilderContext) {
     }
     const feet=halves.flatMap((half)=>{
       const base=toWorld(def,half.spring.clone());
-      return [box(.24,.12,.33,base.x,PODIUM_TOP+.022,base.z),box(.32,.052,.43,base.x,PODIUM_TOP-.018,base.z)];
+      // A stepped concrete shoe under each shell foot. The earlier single
+      // small block left the fan of main ribs visually unsupported; the
+      // photographs show a broader cast pedestal that wraps the spring.
+      return [box(.30,.145,.40,base.x,PODIUM_TOP+.0475,base.z),
+        box(.38,.055,.50,base.x,PODIUM_TOP-.0215,base.z)];
     });
     mount(ctx,`${def.id}:pedestals`,concrete,feet,'structure',[0,.14,0]);
   }

@@ -501,3 +501,42 @@ test('新补大理石比古石更亮、更细腻；风化旧石最暗最粗', ()
     model.dispose();
   }
 });
+
+test('东西山花三角区底边为 28.50m，不是柱廊台基的 30.88m', () => {
+  const model = load();
+  try {
+    const scale = scaleOf(model);
+    // The base of the triangle is the row of vertices at gable level; the Box3
+    // is wider because the raking geison section overhangs at both ends.
+    const gableY = boundsOf(meshNamed(model, 'parthenon:c08-west-tympanum-7')).min.y;
+    const gableBase = (name: string) => {
+      const mesh = meshNamed(model, name);
+      const positions = mesh.geometry.getAttribute('position');
+      const point = new THREE.Vector3();
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let count = 0;
+      for (let i = 0; i < positions.count; i++) {
+        point.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld);
+        if (Math.abs(point.y - gableY) < .01 * scale) {
+          minX = Math.min(minX, point.x);
+          maxX = Math.max(maxX, point.x);
+          count++;
+        }
+      }
+      assert.ok(count >= 16, `${name}: gable-height band has too few vertices`);
+      return (maxX - minX) / scale;
+    };
+    const west = gableBase('parthenon:c08-west-tympanum-backing');
+    const east = gableBase('parthenon:c08-east-fragmented-tympanum');
+    assert.ok(Math.abs(west - 28.5) <= .05, `west pediment gable base ${west.toFixed(3)} m, expected 28.50 m`);
+    assert.ok(Math.abs(east - 28.5) <= .05, `east pediment gable base ${east.toFixed(3)} m, expected 28.50 m`);
+    const stylobate = boundsOf(meshNamed(model, 'parthenon:c01-crepidoma-course-3'));
+    assert.ok(Math.abs((stylobate.max.x - stylobate.min.x) / scale - 30.88) < .05,
+      'stylobate stays 30.88 m');
+    assert.ok(Math.max(west, east) < 30.88 - 2.3,
+      'pediment gable base is 28.50 m, not the 30.88 m stylobate');
+  } finally {
+    model.dispose();
+  }
+});

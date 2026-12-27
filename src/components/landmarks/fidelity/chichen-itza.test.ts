@@ -3,8 +3,8 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { buildArchitectureModel } from '../architectureBuilders';
 
-// El Castillo is modelled at 6.5 scene units = 55.5 m on the long (east-west)
-// axis; the north-south axis is shortened to 50.5 m by the root z scale.
+// El Castillo is modelled at 6.5 scene units = 55.5 m; the current evidence
+// adopts the near-square 55.5 m outline instead of the unresolved 50.5 m axis.
 const METRES = 55.5 / 6.5;
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -46,16 +46,47 @@ function doorwayHalfWidth(temple: THREE.Mesh, floorY: number, side: number) {
   return .85;
 }
 
-test('nine battered tiers keep the 55.5 m by 50.5 m foundation plan', () => {
+test('nine battered tiers adopt the current near-square 55.5 m foundation plan', () => {
   const model = build();
   const tiers = model.root.children.filter((child) => /^Terrace \d+ \/ battered masonry/.test(child.name));
   assert.equal(tiers.length, 9, 'INAH describes nine stepped bodies');
   const base = sizeOf(tiers[0]);
-  assert.ok(Math.abs(base.x - 55.5 / METRES) < .01);
-  assert.ok(Math.abs(base.z / base.x - 50.5 / 55.5) < .003, '50.5 m depth versus 55.5 m width');
-  assert.ok(Math.abs(model.root.scale.z - 50.5 / 55.5) < 1e-6);
+  assert.ok(Math.abs(base.x * METRES - 55.5) < .05, `east-west width ${(base.x * METRES).toFixed(2)} m`);
+  assert.ok(Math.abs(base.z * METRES - 55.5) < .05, `north-south depth ${(base.z * METRES).toFixed(2)} m`);
+  assert.ok(Math.abs(base.z / base.x - 1) < .005, 'current evidence gives the base equal sides');
   const top = sizeOf(tiers[8]);
   assert.ok(top.x / base.x > .3 && top.x / base.x < .42, 'top terrace should be about a third of the base');
+  model.dispose();
+});
+
+function topSurfaceSpan(tier: THREE.Mesh) {
+  const geometry = tier.geometry;
+  const positions = geometry.getAttribute('position');
+  geometry.computeBoundingBox();
+  const maxY = geometry.boundingBox!.max.y;
+  let min = Infinity;
+  let max = -Infinity;
+  for (let i = 0; i < positions.count; i++) {
+    if (positions.getY(i) < maxY - .025) continue;
+    min = Math.min(min, positions.getX(i));
+    max = Math.max(max, positions.getX(i));
+  }
+  return max - min;
+}
+
+test('current outline adopts the 55.5 m near-square plan and the 15.11 m temple front width', () => {
+  const model = build();
+  const tiers = model.root.children.filter((child) => /^Terrace \d+ \/ battered masonry/.test(child.name));
+  const base = sizeOf(tiers[0]);
+  assert.ok(Math.abs(base.x * METRES - 55.5) < .05, `base east-west width ${(base.x * METRES).toFixed(2)} m`);
+  assert.ok(Math.abs(base.z * METRES - 55.5) < .05, `base north-south depth ${(base.z * METRES).toFixed(2)} m`);
+  const roof = find(model.root, 'Temple / continuous flat roof and double cornice');
+  const roofWidth = sizeOf(roof).x * METRES;
+  assert.ok(Math.abs(roofWidth - 15.11) < .12, `temple outer roof width ${roofWidth.toFixed(2)} m`);
+  const topSurfaceWidth = topSurfaceSpan(tiers[8] as THREE.Mesh) * METRES;
+  assert.ok(Math.abs(topSurfaceWidth - 19.041) < .15, `walkable top surface ${topSurfaceWidth.toFixed(2)} m`);
+  assert.ok(Math.abs(roofWidth / topSurfaceWidth - 15.11 / topSurfaceWidth) < .008,
+    'temple outer width ratio should follow the measured 15.11 m roof span, not the retired aerial estimate');
   model.dispose();
 });
 
@@ -144,14 +175,14 @@ test('the three non-north doors are narrow single openings over raised threshold
   model.dispose();
 });
 
-test('temple plan fits the 0.65-0.75 top-terrace aerial proportion and has an overhanging roof', () => {
+test('temple wall body stays covered by the widened roof and the parapet sits above it', () => {
   const model = build();
   const temple = find(model.root, 'Temple / four passages, lintels and interior partition');
   const roof = find(model.root, 'Temple / continuous flat roof and double cornice');
-  const terraceWidth = Number(temple.userData.topTerraceWidth);
   const bodySize = sizeOf(temple);
-  assert.ok(bodySize.x / terraceWidth > .65 && bodySize.x / terraceWidth < .75);
   const roofSize = sizeOf(roof);
+  assert.ok(bodySize.x < roofSize.x && bodySize.x > roofSize.x * .75,
+    'the 15.11 m outer roof covers the narrower wall body');
   assert.ok(roofSize.x > bodySize.x * 1.05, 'the cornice oversails the temple wall');
   const roofBox = new THREE.Box3().setFromObject(roof);
   const parapet = find(model.root, 'Temple / low roof parapet');
@@ -271,6 +302,23 @@ test('surviving serpent column shafts measure about 0.70 m across and 2.50 m tal
   assert.ok(Math.abs(box.getSize(new THREE.Vector3()).y * METRES - 2.52) < .2,
     'the mesh height matches the reported 2.5 m surviving shaft');
   assert.ok(box.getCenter(new THREE.Vector3()).x === 0 || Math.abs(box.getCenter(new THREE.Vector3()).x) < .01);
+  const positions = columns.geometry.getAttribute('position');
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i);
+    const y = positions.getY(i);
+    const z = positions.getZ(i);
+    if (x <= 0 || y <= box.min.y + .04 || y >= box.min.y + .20) continue;
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+    minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
+  }
+  assert.ok((maxX - minX) * METRES > .65 && (maxX - minX) * METRES < .75,
+    `actual surviving shaft x span ${((maxX - minX) * METRES).toFixed(2)} m`);
+  assert.ok((maxZ - minZ) * METRES > .65 && (maxZ - minZ) * METRES < .75,
+    `actual surviving shaft z span ${((maxZ - minZ) * METRES).toFixed(2)} m`);
   model.dispose();
 });
 
@@ -339,5 +387,35 @@ test('the completed temple reaches about 30 m above the plaza', () => {
   const height = box.max.y * METRES;
   assert.ok(height > 29.5 && height < 32, `model height ${height.toFixed(2)} m`);
   assert.ok(box.min.y > 0 && box.min.y < .12, 'the plaza sits on the ground datum');
+  model.dispose();
+});
+
+test('El Castillo north doorway clear opening is 20 ft (6.096 m) between the jambs', () => {
+  const model = build();
+  const temple = find(model.root, 'Temple / four passages, lintels and interior partition');
+  const floorY = new THREE.Box3().setFromObject(temple).min.y;
+  const width = doorwayHalfWidth(temple, floorY, 0) * 2 * METRES;
+  assert.ok(Math.abs(width - 6.096) < .06, `north clear width ${width.toFixed(3)} m`);
+  model.dispose();
+});
+
+test('El Castillo side doorways are 1.37 m wide clear openings', () => {
+  const model = build();
+  const temple = find(model.root, 'Temple / four passages, lintels and interior partition');
+  const floorY = new THREE.Box3().setFromObject(temple).min.y;
+  // Door height is left unasserted: A03 p.124 (6 ft 6 in), p.126 (7 ft 6 in)
+  // and Plate XIV (8 ft) conflict.
+  for (const side of [1, 2, 3]) {
+    const width = doorwayHalfWidth(temple, floorY, side) * 2 * METRES;
+    assert.ok(Math.abs(width - 1.37) < .05, `side ${side} width ${width.toFixed(3)} m`);
+  }
+  model.dispose();
+});
+
+test('El Castillo north stair serpent heads measure about 3 m long', () => {
+  const model = build();
+  const heads = find(model.root, 'North / two feathered serpent heads and open jaws');
+  const zLength = new THREE.Box3().setFromObject(heads).getSize(new THREE.Vector3()).z * METRES;
+  assert.ok(Math.abs(zLength - 3.0) < .45, `serpent head z length ${zLength.toFixed(2)} m`);
   model.dispose();
 });

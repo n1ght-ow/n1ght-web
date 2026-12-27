@@ -66,9 +66,21 @@ const CORE_LONG_RX = M(17 / 2);
 const CORE_SHORT_RZ = M(14 / 2);
 const CORE_LONG_AXIS = Math.PI - (18 * Math.PI) / 180; // ×Z is west of north
 
-/** Glazed zones sit just inside the lattice (curtain-wall clearance ≈ 5 m at the base). */
+/** A-zone glass sits inside its regular (untwisted-ellipse) cone at the old 0.88 ratio. */
 const GLASS_SETBACK = 0.88;
+/** A01 p.229 §3: the B-E inner curtain wall averages a 3 m setback from the steel outer
+ *  surface.  The section semi-axes are reduced by this inset plus the local CFT radius;
+ *  2.75 m + tube radius gives a measured (column-azimuth mean) setback of 3.00 m. */
+const GLASS_INSET_M = 2.75;
+const STOREY_HEIGHT_M = 5.2;
+const GLASS_HEIGHT_M = 3.4;
 const GLASS_SEGMENTS = 48;
+/**
+ * Chen Weiqun et al. (Guangzhou Design Institute, 2011) §2: standard storey 5.2 m =
+ * 3.4 m triangular glass + 1.8 m trapezoidal aluminium spandrel.  The earlier model
+ * only had a 0.11 m "ring" at each floor line, so the spandrel band was invisible.
+ */
+const SPANDREL_HEIGHT_M = 1.8;
 
 /**
  * Five functional zones from the Guangzhou Design Institute HVAC paper
@@ -196,6 +208,28 @@ function sectionAt(y: number): Section {
   return { cx, cz, rx: (uMax - uMin) / 2, rz: (vMax - vMin) / 2, angle };
 }
 
+/** Mean column interpolation parameter at one elevation (for the tapering CFT radius). */
+function columnTMean(y: number): number {
+  let sum = 0;
+  for (let i = 0; i < NUM_COLS; i += 1) {
+    const top = columnPoint(i, 1);
+    sum += THREE.MathUtils.clamp((y - BASE_Y) / (top[1] - BASE_Y), 0, 1);
+  }
+  return sum / NUM_COLS;
+}
+
+/**
+ * Curtain-wall half-axes for a section.  A keeps the regular-cone 0.88 ratio; B-E
+ * follow A01 §3: the inner curtain wall sits 3 m (measured mean) inside the steel
+ * outer surface.  The semi-axes are reduced by 2.75 m + the local CFT tube radius.
+ */
+function glassRadii(sec: Section, y: number, isMain: boolean): { rx: number; rz: number } {
+  if (!isMain) return { rx: sec.rx * GLASS_SETBACK, rz: sec.rz * GLASS_SETBACK };
+  const tubeR = M(1.0 + (0.6 - 1.0) * columnTMean(y));
+  const inset = M(GLASS_INSET_M) + tubeR;
+  return { rx: Math.max(M(0.25), sec.rx - inset), rz: Math.max(M(0.25), sec.rz - inset) };
+}
+
 /** The crown ellipse itself: 54 × 40.5 m, axes aligned in the model frame. */
 function crownSection(): Section {
   return { cx: TOP_CX, cz: TOP_CZ, rx: TOP_RX, rz: TOP_RZ, angle: 0 };
@@ -255,7 +289,26 @@ export function buildCantonTower(ctx: ArchitectureBuilderContext) {
         const d = a + cols;
         const e = d + 1;
         // Outward winding for x = cos(theta) * rx, z = sin(theta) * rz with theta increasing.
-        indices.push(a, d, b, b, d, e);
+        const pa = grid[r][c];
+        const pb = grid[r][c + 1];
+        const pd = grid[r + 1][c];
+        const pe = grid[r + 1][c + 1];
+        const area2 = (p: Point, q: Point, s: Point) => {
+          const ux = q[0] - p[0];
+          const uy = q[1] - p[1];
+          const uz = q[2] - p[2];
+          const vx = s[0] - p[0];
+          const vy = s[1] - p[1];
+          const vz = s[2] - p[2];
+          const cx = uy * vz - uz * vy;
+          const cy = uz * vx - ux * vz;
+          const cz = ux * vy - uy * vx;
+          return cx * cx + cy * cy + cz * cz;
+        };
+        // Crown-clipped rows can coincide; skip zero-area triangles instead of
+        // polluting the vertex normals with NaNs.
+        if (area2(pa, pd, pb) > 1e-18) indices.push(a, d, b);
+        if (area2(pb, pd, pe) > 1e-18) indices.push(b, d, e);
       }
     }
     const geometry = new THREE.BufferGeometry();
@@ -317,20 +370,29 @@ export function buildCantonTower(ctx: ArchitectureBuilderContext) {
       }
     }
 
-    const grid: Point[][] = rows.map((row) => {
-      const ca = Math.cos(row.sec.angle);
-      const sa = Math.sin(row.sec.angle);
-      return Array.from({ length: GLASS_SEGMENTS + 1 }, (_, j) => {
-        const theta = (j / GLASS_SEGMENTS) * Math.PI * 2;
-        const lx = Math.cos(theta) * row.sec.rx * GLASS_SETBACK;
-        const lz = Math.sin(theta) * row.sec.rz * GLASS_SETBACK;
-        const x = row.sec.cx + lx * ca - lz * sa;
-        const z = row.sec.cz + lx * sa + lz * ca;
-        let y = row.y;
-        if (row.crown) y = Math.min(y, crownPlaneY(x) - M(0.3));
-        return [x, y, z] as Point;
-      });
-    });
+    const isMain = zone.id !== 'a';
+    const glassPointAtY = (
+      y: number,
+      theta: number,
+      secOverride?: Section,
+      radialScale = 1.0,
+    ): Point => {
+      const sec = secOverride ?? sectionAt(y);
+      const r = glassRadii(sec, y, isMain);
+      const ca = Math.cos(sec.angle);
+      const sa = Math.sin(sec.angle);
+      const lx = Math.cos(theta) * r.rx * radialScale;
+      const lz = Math.sin(theta) * r.rz * radialScale;
+      const x = sec.cx + lx * ca - lz * sa;
+      const z = sec.cz + lx * sa + lz * ca;
+      const yy = zone.clipCrown ? Math.min(y, crownPlaneY(x) - M(0.3)) : y;
+      return [x, yy, z];
+    };
+    const grid: Point[][] = rows.map((row) =>
+      Array.from({ length: GLASS_SEGMENTS + 1 }, (_, j) =>
+        glassPointAtY(row.y, (j / GLASS_SEGMENTS) * Math.PI * 2, row.sec),
+      ),
+    );
 
     const glazing = add(
       `c03-zone-${zone.id}-glazed-skin`,
@@ -358,25 +420,59 @@ export function buildCantonTower(ctx: ArchitectureBuilderContext) {
         frameGeos.push(roundMember(grid[r][j], grid[r + 1][j], M(0.075), M(0.075), 5));
       }
     }
-    const floorTopM = zone.clipCrown ? 444 : zone.toM;
+    // B-E storey modules are the published 5.2 m (A01 p.229).  D closes at 350.0 m
+    // (3 x 5.2) under the 350.2 m skin; E runs 15 x 5.2 = 78 m from 376 to 454 m.
+    const floorTopM = zone.id === 'a' ? zone.toM : zone.fromM + STOREY_HEIGHT_M * zone.floors;
+    const storyM = (floorTopM - zone.fromM) / zone.floors;
+    // B–E use triangular glass over a 1.8 m trapezoidal aluminium spandrel.
+    // Zone A is the regular elliptical cone with the 7.2 m point-glazed lobby, so its
+    // thin floor-line ring stays as it was.
+    const bandHeightM =
+      zone.id === 'a' ? 0 : Math.min(SPANDREL_HEIGHT_M, storyM - GLASS_HEIGHT_M);
     for (let f = 0; f <= zone.floors; f += 1) {
-      const y = M(zone.fromM + ((floorTopM - zone.fromM) * f) / zone.floors);
-      const bandThickness = f === 0 || f === zone.floors ? M(0.34) : M(0.11);
-      const sec = sectionAt(y);
-      const edge = new THREE.CylinderGeometry(
-        1.006,
-        1.006,
-        bandThickness,
-        48,
-        1,
-        true,
-      );
-      edge
-        .scale(sec.rx * GLASS_SETBACK * 1.01, 1, sec.rz * GLASS_SETBACK * 1.01)
-        .rotateY(-sec.angle)
+      const y = M(zone.fromM + storyM * f);
+      let bandThickness: number;
+      let bandCentreY: number;
+      if (bandHeightM === 0) {
+        bandThickness = f === 0 || f === zone.floors ? M(0.34) : M(0.11);
         // Keep the grade-level band above the plaza instead of sinking half of it.
-        .translate(sec.cx, zone.fromM === 0 && f === 0 ? y + bandThickness / 2 : y, sec.cz);
-      frameGeos.push(edge);
+        bandCentreY = zone.fromM === 0 && f === 0 ? y + bandThickness / 2 : y;
+      } else if (f === zone.floors) {
+        // Thin parapet cap at the top of the zone; the 1.8 m spandrels start each storey.
+        bandThickness = M(0.34);
+        bandCentreY = y;
+      } else {
+        bandThickness = M(bandHeightM);
+        bandCentreY = y + bandThickness / 2;
+      }
+      if (!isMain) {
+        const sec = sectionAt(y);
+        const edge = new THREE.CylinderGeometry(
+          1.006,
+          1.006,
+          bandThickness,
+          48,
+          1,
+          true,
+        );
+        edge
+          .scale(sec.rx * GLASS_SETBACK * 1.01, 1, sec.rz * GLASS_SETBACK * 1.01)
+          .rotateY(-sec.angle)
+          .translate(sec.cx, bandCentreY, sec.cz);
+        frameGeos.push(edge);
+      } else {
+        // B-E bands loft the real (inset) glass section, so they stay attached to the
+        // skin; E's upper bands are clipped by the same crown plane as the skin.
+        const yb = bandCentreY - bandThickness / 2;
+        const yt = bandCentreY + bandThickness / 2;
+        const bottom = Array.from({ length: GLASS_SEGMENTS + 1 }, (_, j) =>
+          glassPointAtY(yb, (j / GLASS_SEGMENTS) * Math.PI * 2, undefined, 1.012),
+        );
+        const top = Array.from({ length: GLASS_SEGMENTS + 1 }, (_, j) =>
+          glassPointAtY(yt, (j / GLASS_SEGMENTS) * Math.PI * 2, undefined, 1.012),
+        );
+        frameGeos.push(loft([bottom, top]));
+      }
     }
     const frames = add(
       `c03-zone-${zone.id}-mullions-and-floor-bands`,
@@ -389,10 +485,220 @@ export function buildCantonTower(ctx: ArchitectureBuilderContext) {
       frames.userData.zoneId = zone.id.toUpperCase();
       frames.userData.mullionCount = mullionCount;
       frames.userData.floorCount = zone.floors + 1;
+      frames.userData.storyHeightM = +storyM.toFixed(3);
+      frames.userData.spandrelHeightM = +bandHeightM.toFixed(2);
+      if (bandHeightM > 0) frames.userData.glassPanelHeightM = +(storyM - bandHeightM).toFixed(3);
       zoneGroup.add(frames);
+    }
+
+    // Triangular glazing (B–E).  A01 §2: normal and inverted triangles alternate;
+    // each triangle's horizontal base is at most 2.12 m and its height is 3.4 m.
+    // The 24 structural bays are therefore split per storey into ceil(chord / 2.12)
+    // glazing sub-bays (secondary mullions + alternating diagonals).
+    if (bandHeightM > 0) {
+      const triGeos: THREE.BufferGeometry[] = [];
+      let diagonalCount = 0;
+      let subMullionCount = 0;
+      let maxTriangleBaseM = 0;
+      const chordOf = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+      for (let f = 0; f < zone.floors; f += 1) {
+        const yLo = M(zone.fromM + storyM * f + bandHeightM);
+        const yHi = M(Math.min(zone.fromM + storyM * (f + 1), 454));
+        if (yHi - yLo < M(0.5)) continue;
+        for (let i = 0; i < NUM_COLS; i += 1) {
+          const theta0 = (i / NUM_COLS) * Math.PI * 2;
+          const theta1 = ((i + 1) / NUM_COLS) * Math.PI * 2;
+          const lo0 = glassPointAtY(yLo, theta0, undefined, 1.004);
+          const lo1 = glassPointAtY(yLo, theta1, undefined, 1.004);
+          const hi0 = glassPointAtY(yHi, theta0, undefined, 1.004);
+          const hi1 = glassPointAtY(yHi, theta1, undefined, 1.004);
+          const maxChord = Math.max(chordOf(lo0, lo1), chordOf(hi0, hi1));
+          const n = Math.max(1, Math.ceil(maxChord / M(2.12)));
+          maxTriangleBaseM = Math.max(maxTriangleBaseM, maxChord / n / UNIT);
+          for (let s = 0; s < n; s += 1) {
+            const t0 = ((i + s / n) / NUM_COLS) * Math.PI * 2;
+            const t1 = ((i + (s + 1) / n) / NUM_COLS) * Math.PI * 2;
+            const bl = glassPointAtY(yLo, t0, undefined, 1.004);
+            const br = glassPointAtY(yLo, t1, undefined, 1.004);
+            const tl = glassPointAtY(yHi, t0, undefined, 1.004);
+            const tr = glassPointAtY(yHi, t1, undefined, 1.004);
+            if (chordOf(bl, tl) > M(0.02)) {
+              triGeos.push(roundMember(bl, tl, M(0.04), M(0.04), 4));
+              subMullionCount += 1;
+            }
+            if ((f + diagonalCount) % 2 === 0) {
+              if (chordOf(bl, tr) > M(0.02)) {
+                triGeos.push(roundMember(bl, tr, M(0.055), M(0.055), 5));
+                diagonalCount += 1;
+              }
+            } else if (chordOf(br, tl) > M(0.02)) {
+              triGeos.push(roundMember(br, tl, M(0.055), M(0.055), 5));
+              diagonalCount += 1;
+            }
+          }
+        }
+      }
+      const triangles = add(
+        `c03-zone-${zone.id}-triangular-glazing-diagonals`,
+        triGeos,
+        podMetal,
+        'facade',
+        [0, 0.22, 0],
+      );
+      if (triangles) {
+        triangles.userData.zoneId = zone.id.toUpperCase();
+        triangles.userData.diagonalCount = diagonalCount;
+        triangles.userData.trianglePanes = diagonalCount;
+        triangles.userData.subMullionCount = subMullionCount;
+        triangles.userData.maxTriangleBaseM = +maxTriangleBaseM.toFixed(3);
+        triangles.userData.trianglePattern = 'alternating-normal-inverted';
+        zoneGroup.add(triangles);
+      }
     }
   }
   ctx.registerNightGlow(glassPod, 0xffd28a, 1.05, 0.06);
+
+  // ── 3b. E-zone projections: two glazed viewing decks and the PV-glass damper band ──
+  // A01 §5 (Guangzhou Design Institute, 2011): one glass balcony projecting beyond the
+  // curtain wall sits at 428.0 m and another at 433.2 m (drawn in their Fig. 14); two
+  // tiers of amorphous-silicon PV glass occupy 438.4–443.6 m at the damper level.
+  // Azimuth and balcony depth are NOT published — south/north placement and 3.2 m depth
+  // are estimates, recorded as such in the audit.
+  const pvGlass = stone(ctx, 0x223748, 0.22, 0.36, 'architecturalGlass');
+  const viewDeckGlass: THREE.BufferGeometry[] = [];
+  const viewDeckSteel: THREE.BufferGeometry[] = [];
+  for (const spec of [
+    { id: '428', elevationM: 428.0, theta: 0 },
+    { id: '433', elevationM: 433.2, theta: Math.PI },
+  ]) {
+    const y = M(spec.elevationM);
+    const sec = sectionAt(y);
+    const deckGlass = glassRadii(sec, y, true);
+    const lx = Math.cos(spec.theta) * deckGlass.rx;
+    const lz = Math.sin(spec.theta) * deckGlass.rz;
+    const ca = Math.cos(sec.angle);
+    const sa = Math.sin(sec.angle);
+    const px = sec.cx + lx * ca - lz * sa;
+    const pz = sec.cz + lx * sa + lz * ca;
+    const nl = Math.hypot(px - sec.cx, pz - sec.cz);
+    const nx = (px - sec.cx) / nl;
+    const nz = (pz - sec.cz) / nl;
+    const tx = -nz;
+    const tz = nx;
+    const D = M(3.2);
+    const Wd = M(6.4);
+    const railH = M(1.15);
+    const railT = M(0.07);
+    const slabT = M(0.16);
+    const yaw = Math.atan2(-nz, nx);
+    const cx0 = px + nx * (D / 2 - M(0.2));
+    const cz0 = pz + nz * (D / 2 - M(0.2));
+    viewDeckGlass.push(
+      new THREE.BoxGeometry(D, slabT, Wd).rotateY(yaw).translate(cx0, y - slabT / 2, cz0),
+      new THREE.BoxGeometry(railT, railH, Wd)
+        .rotateY(yaw)
+        .translate(cx0 + nx * D / 2, y + railH / 2, cz0 + nz * D / 2),
+      new THREE.BoxGeometry(D, railH, railT)
+        .rotateY(yaw)
+        .translate(cx0 + tx * Wd / 2, y + railH / 2, cz0 + tz * Wd / 2),
+      new THREE.BoxGeometry(D, railH, railT)
+        .rotateY(yaw)
+        .translate(cx0 - tx * Wd / 2, y + railH / 2, cz0 - tz * Wd / 2),
+    );
+    const corner = (nSign: number, tSign: number): Point => [
+      cx0 + nx * nSign * D / 2 + tx * tSign * Wd / 2,
+      y + railH,
+      cz0 + nz * nSign * D / 2 + tz * tSign * Wd / 2,
+    ];
+    const outerL = corner(1, 1);
+    const outerR = corner(1, -1);
+    const innerL: Point = [outerL[0] - nx * D, outerL[1], outerL[2] - nz * D];
+    const innerR: Point = [outerR[0] - nx * D, outerR[1], outerR[2] - nz * D];
+    viewDeckSteel.push(
+      roundMember(outerL, outerR, M(0.06), M(0.06), 5),
+      roundMember(outerL, innerL, M(0.05), M(0.05), 5),
+      roundMember(outerR, innerR, M(0.05), M(0.05), 5),
+    );
+    for (const cornerPt of [outerL, outerR]) {
+      viewDeckSteel.push(
+        roundMember(
+          [cornerPt[0], y, cornerPt[2]],
+          [cornerPt[0], y + railH, cornerPt[2]],
+          M(0.04),
+          M(0.04),
+          5,
+        ),
+      );
+    }
+    // Two diagonal brackets carrying the cantilever back to the curtain wall.
+    for (const tSign of [-1, 1]) {
+      viewDeckSteel.push(
+        roundMember(
+          [px + tx * tSign * Wd * 0.3, y - M(2.3), pz + tz * tSign * Wd * 0.3],
+          [cx0 + nx * D * 0.42 + tx * tSign * Wd * 0.3, y - slabT, cz0 + nz * D * 0.42 + tz * tSign * Wd * 0.3],
+          M(0.07),
+          M(0.07),
+          5,
+        ),
+      );
+    }
+  }
+  const viewDeck = add(
+    'c11-e-zone-viewing-decks-glass',
+    viewDeckGlass,
+    bubbleGlass,
+    'facade',
+    [0, 0.24, 0],
+    'glazing',
+  );
+  if (viewDeck) {
+    viewDeck.userData.deckElevationsM = [428.0, 433.2];
+    viewDeck.userData.projectionM = 3.2;
+    viewDeck.userData.railHeightM = 1.15;
+    viewDeck.userData.azimuthEstimateDeg = [90, 270];
+  }
+  add(
+    'c11-e-zone-viewing-decks-frames',
+    viewDeckSteel,
+    deckRim,
+    'facade',
+    [0, 0.24, 0],
+    'accent',
+  );
+
+  const pvRows: Point[][] = [];
+  for (const elevationM of [438.4, 441.0, 443.6]) {
+    const sec = sectionAt(M(elevationM));
+    const ca = Math.cos(sec.angle);
+    const sa = Math.sin(sec.angle);
+    pvRows.push(
+      Array.from({ length: GLASS_SEGMENTS + 1 }, (_, j) => {
+        const theta = (j / GLASS_SEGMENTS) * Math.PI * 2;
+        const pvGlassSection = glassRadii(sec, M(elevationM), true);
+        const lx = Math.cos(theta) * pvGlassSection.rx * 1.012;
+        const lz = Math.sin(theta) * pvGlassSection.rz * 1.012;
+        return [
+          sec.cx + lx * ca - lz * sa,
+          M(elevationM),
+          sec.cz + lx * sa + lz * ca,
+        ] as Point;
+      }),
+    );
+  }
+  const pvCurtain = add(
+    'c11-e-zone-pv-glass-damper-band',
+    [loft(pvRows)],
+    pvGlass,
+    'facade',
+    [0, 0.24, 0],
+    'glazing',
+  );
+  if (pvCurtain) {
+    pvCurtain.userData.fromM = 438.4;
+    pvCurtain.userData.toM = 443.6;
+    pvCurtain.userData.tierCount = 2;
+    pvCurtain.userData.pv = 'amorphous-silicon';
+  }
 
   // ── 4. Spider Walk: 168.0 .. 334.4 m, 1088 treads, 16 turns, hugging the core ──
   const STAIR_STEPS = 1088;
@@ -605,6 +911,44 @@ export function buildCantonTower(ctx: ArchitectureBuilderContext) {
     nodes.userData.perColumn = NUM_RINGS;
   }
 
+  // ── 8b. Four floorless core-to-column connection-girder rings ──
+  // PolyU thesis §3.1 p.36: four levels of connection girders without floor at about
+  // 204, 230, 272 and 303 m join the inner tube to the outer tube.  Each level has 24
+  // radial girders, one per CFT column (the 37 floors have their own radial framing
+  // which is not modelled separately).
+  const GIRDER_LEVELS_M = [204, 230, 272, 303];
+  const girderGeos: THREE.BufferGeometry[] = [];
+  for (const elevationM of GIRDER_LEVELS_M) {
+    const y = M(elevationM);
+    for (let i = 0; i < NUM_COLS; i += 1) {
+      const topY = columnPoint(i, 1)[1];
+      const t = THREE.MathUtils.clamp((y - BASE_Y) / (topY - BASE_Y), 0, 1);
+      const outer = columnPoint(i, t);
+      const dx = outer[0] - CORE_CX;
+      const dz = outer[2] - CORE_CZ;
+      const c = Math.cos(CORE_LONG_AXIS);
+      const s = Math.sin(CORE_LONG_AXIS);
+      const ux = dx * c + dz * s;
+      const uz = -dx * s + dz * c;
+      // Distance fraction where the ray from the core centroid reaches the tube wall.
+      const boundary = 1 / Math.sqrt((ux / CORE_LONG_RX) ** 2 + (uz / CORE_SHORT_RZ) ** 2);
+      const corePoint: Point = [CORE_CX + dx * boundary, y, CORE_CZ + dz * boundary];
+      girderGeos.push(roundMember(corePoint, [outer[0], y, outer[2]], M(0.22), M(0.22), 6));
+    }
+  }
+  const connectionGirders = add(
+    'c10-core-to-column-connection-girders',
+    girderGeos,
+    outerSteel,
+    'structure',
+    [0, 0.46, 0],
+  );
+  if (connectionGirders) {
+    connectionGirders.userData.levelsM = GIRDER_LEVELS_M;
+    connectionGirders.userData.girderCount = GIRDER_LEVELS_M.length * NUM_COLS;
+    connectionGirders.userData.floorless = true;
+  }
+
   // ── 9. Tilted observation deck (15.5°, 15 m fall) + perimeter railing + 16 pods ──
   const deckGeos: THREE.BufferGeometry[] = [];
   const bubbleGeos: THREE.BufferGeometry[] = [];
@@ -619,6 +963,28 @@ export function buildCantonTower(ctx: ArchitectureBuilderContext) {
   deckSurface.setIndex(deckIndices);
   deckSurface.computeVertexNormals();
   deckGeos.push(deckSurface);
+  // The deck is a real floor plate, not a single-sided sheet: looking up from the
+  // lattice (E-crown-underside) must meet a soffit.  2.0 m slab depth is an estimate.
+  const DECK_SLAB_M = 2.0;
+  const deckSlabThickness = M(DECK_SLAB_M);
+  const soffitPositions: number[] = [TOP_CX, TOWER_H - deckSlabThickness, TOP_CZ];
+  for (let i = 0; i <= NUM_COLS; i += 1) {
+    const p = columnPoint(i % NUM_COLS, 1.0);
+    soffitPositions.push(p[0], p[1] - deckSlabThickness, p[2]);
+  }
+  const soffitIndices: number[] = [];
+  for (let i = 1; i <= NUM_COLS; i += 1) soffitIndices.push(0, i, i + 1);
+  const soffitSurface = new THREE.BufferGeometry();
+  soffitSurface.setAttribute('position', new THREE.Float32BufferAttribute(soffitPositions, 3));
+  soffitSurface.setIndex(soffitIndices);
+  soffitSurface.computeVertexNormals();
+  deckGeos.push(soffitSurface);
+  for (let i = 0; i < NUM_COLS; i += 1) {
+    const top = columnPoint(i, 1.0);
+    deckGeos.push(
+      roundMember(top, [top[0], top[1] - deckSlabThickness, top[2]], 0.012, 0.012, 5),
+    );
+  }
 
   for (let i = 0; i < NUM_COLS; i += 1) {
     const rIn0 = columnPoint(i, 1.0, 0.99);
@@ -660,6 +1026,8 @@ export function buildCantonTower(ctx: ArchitectureBuilderContext) {
     deck.userData.tiltDeg = RING_TILT_DEG;
     deck.userData.dropM = +((2 * TOP_RX * RING_TILT) / UNIT).toFixed(2);
     deck.userData.crownHighM = +((TOWER_H + TOP_RX * RING_TILT) / UNIT).toFixed(2);
+    deck.userData.hasSoffit = true;
+    deck.userData.slabThicknessM = DECK_SLAB_M;
   }
   ctx.registerNightGlow(bubbleGlass, 0xb8ecff, 1.15, 0.14);
   const bubble = add(
@@ -683,9 +1051,9 @@ export function buildCantonTower(ctx: ArchitectureBuilderContext) {
       const ang = Math.PI / 8 + (kk / 8) * Math.PI * 2;
       return [TOP_CX + Math.cos(ang) * M(radiusM), M(yM), TOP_CZ + Math.sin(ang) * M(radiusM)];
     };
-    const cageRadius = (y: number) => 5.0 + ((3.3 - 5.0) * (y - 454)) / 20;
+    const cageRadius = (y: number) => 6.5 + ((3.3 - 6.5) * (y - 454)) / 20;
     // 8 inclined cage posts, base ring, intermediate rings and 4 panels of X bracing.
-    mastGeos.push(roundMember(pt(k, 454, 5.0), pt(k, 474, 3.3), M(0.16), M(0.16), 8));
+    mastGeos.push(roundMember(pt(k, 454, 6.5), pt(k, 474, 3.3), M(0.16), M(0.16), 8));
     for (const y of [454, 459, 464, 469, 474]) {
       const r = cageRadius(y);
       mastGeos.push(roundMember(pt(k, y, r), pt(k + 1, y, r), M(0.08), M(0.08), 6));
@@ -758,7 +1126,7 @@ export function buildCantonTower(ctx: ArchitectureBuilderContext) {
     mast.userData.topM = 600;
     mast.userData.latticePostCount = 8;
     mast.userData.latticePanels = 4;
-    mast.userData.latticeBaseCircumradiusM = 5;
+    mast.userData.latticeBaseCircumradiusM = 6.5;
   }
 
   // 488 m outdoor "Cloud 488" lookout: annulus of 177 m² around the mast (ri 3 m, ro 8.08 m).

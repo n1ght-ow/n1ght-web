@@ -45,6 +45,10 @@ export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
   const pale = stone(ctx, 0xc3b19e, .83, 0, 'masonry');
   const bronze = stone(ctx, 0x574737, .63, .43, 'bronze');
   const gold = stone(ctx, 0xbc9c51, .32, .8, 'gildedMetal');
+  // S08 (2026-04-28): the northeast minaret's külah is timber and its alem is copper;
+  // the other three towers keep lead caps and gilded-metal finials.
+  const neKulahTimber = stone(ctx, 0x6b4a2f, .80, 0, 'timber');
+  const neCopperAlem = stone(ctx, 0x9a6a45, .45, .70, 'bronze');
   const lead = pbrMat(ctx, { color: 0x5d6465, roughness: .78, metalness: .2, surface: 'wroughtIron',
     side: THREE.DoubleSide });
   const lap = pbrMat(ctx, { color: 0x474f51, roughness: .8, metalness: .18, side: THREE.DoubleSide });
@@ -60,6 +64,7 @@ export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
   const trim: Geometry[] = [];
   const glazing: Geometry[] = [];
   const doors: Geometry[] = [];
+  const sideLattice: Geometry[] = [];
   const wallPanel = (wall: Geometry[], frames: Geometry[], panes: Geometry[], outer: Plan[],
     openings: Opening[], depth: number, angle: number, x: number, z: number) => {
     const place = (g: Geometry) => g.rotateY(angle).translate(x, 0, z);
@@ -99,6 +104,22 @@ export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
         holes.push([axis, 1.46, 2.2, 3.1], [axis, 1.78, 2.7, 9.35]);
       }
       wallPanel(walls, trim, glazing, rectangularProfile(b - a, .1, top), holes, 1.85, angle, middle, sign * 32.9);
+      // The tall high-gallery windows carry pierced stone transennae. Exterior
+      // photographs read as pale grids against the recessed glass; before this
+      // only the tympanum windows above had a full tracery.
+      const placeSide = (g: Geometry) => g.rotateY(angle).translate(middle, 0, sign * 32.9);
+      for (let i = 0; i < count; i++) {
+        const axis = ((i + .5) / count - .5) * (b - a);
+        for (const offset of [-1.78 * .24, 1.78 * .24]) {
+          const head = 9.35 + 2.7 + Math.sqrt(Math.max(0, .89 ** 2 - offset ** 2));
+          sideLattice.push(placeSide(box(.075, head - 9.35, .13,
+            axis + offset, (head + 9.35) / 2, 1.85 * .30)));
+        }
+        for (const fraction of [.32, .62, .88]) {
+          sideLattice.push(placeSide(box(1.78 * .95, .07, .13,
+            axis, 9.35 + 2.7 * fraction, 1.85 * .30)));
+        }
+      }
       trim.push(box(b - a + .2, .42, .5, middle, 8.47, sign * 34.8));
       roofs.push(box(b - a + .34, .52, 13.1, middle, top, sign * 28.26));
     }
@@ -113,6 +134,7 @@ export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
   }
   add('c01-side-gallery-walls', plaster, walls, 'structure', [0, .35, 0]);
   add('c01-reveals-and-sills', ashlar, trim, 'facade', [0, .35, 0]);
+  add('c01-side-gallery-stone-transenna', pale, sideLattice, 'facade', [0, .35, 0]);
   add('c01-recessed-glazing', glass, glazing, 'facade', [0, .35, 0], 'glazing');
 
   const mainPiers: Geometry[] = [];
@@ -253,7 +275,23 @@ export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
       .rotateY(ribAngle).translate(Math.sin(ribAngle) * drumX, 0, Math.cos(ribAngle) * drumZ));
   }
   const mainRoof = coveredDome(0, 0, 16.84, 17.36, 44.46, 11.79, 0, TURN, 40);
-  add('c03-forty-window-drum', plaster, drum, 'structure', [0, 1.12, 0]);
+  // Exterior photographs show the drum as a lead-clad band, not the pinkish
+  // rendering of the building walls. The continuous moulded lead corona
+  // below is the shoulder that ties the forty-window drum to the dome foot;
+  // the model previously jumped from the pale wall straight to 40 loose fins.
+  const shoulderProfile: Plan[] = [[16.05, 44.14], [16.78, 44.38], [17.20, 44.62],
+    [17.20, 44.82], [16.86, 44.98]];
+  const drumShoulder = gridSurface(40, 4, (u, v) => {
+    const a = u * TURN;
+    const f = v * (shoulderProfile.length - 1);
+    const k = Math.min(shoulderProfile.length - 2, Math.floor(f));
+    const t = f - k;
+    const radius = shoulderProfile[k][0] + (shoulderProfile[k + 1][0] - shoulderProfile[k][0]) * t;
+    const y = shoulderProfile[k][1] + (shoulderProfile[k + 1][1] - shoulderProfile[k][1]) * t;
+    return [Math.sin(a) * radius, y, Math.cos(a) * radius * (drumZ / drumX)];
+  });
+  add('c03-forty-window-drum', lead, drum, 'structure', [0, 1.12, 0]);
+  add('c03-drum-shoulder-cornice', lead, [drumShoulder], 'crown', [0, 1.12, 0], 'dark');
   // The ring of teeth above the forty windows is dark lead, continuous with
   // the lead corona at the foot of the dome (seen in all exterior photos).
   add('c03-drum-radial-spurs', lead, drumRibs, 'facade', [0, 1.12, 0]);
@@ -314,15 +352,18 @@ export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
   const turretDomes: Geometry[] = [];
   wallPanel(westScreen, westScreenTrim, westScreenGlass, rectangularProfile(23.8, 13.7, 27.1),
     [[-.13, 14.35, 1.10, 15.2]], 1.44, -Math.PI / 2, -33.4, 0);
-  for (let i = -7; i <= 7; i++) {
-    const z = i * .93;
+  // A dense transenna fills the great west lunette: photographs read about
+  // two dozen fine vertical bars crossed by a dozen rails, not the old 7x6
+  // coarse grid. Keep the 7.16 m radius and 16.3 m springing unchanged.
+  for (let i = -12; i <= 12; i++) {
+    const z = i * .56;
     const h = Math.sqrt(7.16 ** 2 - z ** 2) + 1.10;
-    westScreenTrim.push(box(.21, h, .115, -34.49, 15.2 + h / 2, z - .13));
+    westScreenTrim.push(box(.15, h, .075, -34.49, 15.2 + h / 2, z - .13));
   }
-  for (let i = 1; i <= 6; i++) {
-    const y = i * 1.10;
+  for (let i = 1; i <= 12; i++) {
+    const y = i * .56;
     const span = 2 * Math.sqrt(7.16 ** 2 - Math.max(0, y - 1.10) ** 2);
-    westScreenTrim.push(box(.21, .092, span, -34.49, 15.2 + y, -.13));
+    westScreenTrim.push(box(.15, .066, span, -34.49, 15.2 + y, -.13));
   }
   for (const side of [-1, 1]) {
     const z = side * 10.85;
@@ -364,7 +405,7 @@ export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
       // Nine doors open from the inner narthex into the nave; the central
       // Imperial Door is wider than the four paired side doors.
       for (let j = -4; j <= 4; j++) {
-        holes.push([j * narthexBay, j === 0 ? 3.70 : 2.60, j === 0 ? 4.35 : 3.05, .19]);
+        holes.push([j * narthexBay, j === 0 ? 5.20 : 2.60, j === 0 ? 4.21 : 3.76, .19]);
       }
     }
     wallPanel(narthex, narthexTrim, narthexGlass, rectangularProfile(width, .01, top), holes,
@@ -421,9 +462,9 @@ export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
     }
     add('c10-' + id + '-shaft', mat, [...shape, ...vertical], 'structure', lift);
     add('c10-' + id + '-single-balcony', ashlar, [railing, ...corbels], 'facade', lift);
-    add('c10-' + id + '-lead-cap', lead, [cylinder(shaft * .71, .12, h - cone - 1.03, x, cone, z, facets)],
-      'crown', lift, 'dark');
-    add('c10-' + id + '-gilt-finial', gold, [lathe([[.26, 0], [.11, .36], [.20, .56], [.06, 1.03]],
-      x, h - 1.03, z, 12)], 'crown', lift, 'accent');
+    add('c10-' + id + '-lead-cap', id === 'ne' ? neKulahTimber : lead,
+      [cylinder(shaft * .71, .12, h - cone - 1.03, x, cone, z, facets)], 'crown', lift, 'dark');
+    add('c10-' + id + '-gilt-finial', id === 'ne' ? neCopperAlem : gold,
+      [lathe([[.26, 0], [.11, .36], [.20, .56], [.06, 1.03]], x, h - 1.03, z, 12)], 'crown', lift, 'accent');
   }
 }

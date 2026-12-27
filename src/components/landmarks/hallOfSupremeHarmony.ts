@@ -34,6 +34,7 @@ function evalHipRoofPoint(
   side: number,
   u: number,
   v: number,
+  topD = 0.012,
 ): Point {
   const hw = bottomW / 2;
   const hd = bottomD / 2;
@@ -46,11 +47,41 @@ function evalHipRoofPoint(
   if (side === 0 || side === 1) {
     const s = side === 0 ? 1 : -1;
     const halfSpanX = THREE.MathUtils.lerp(hw, hr, v);
-    return [u * halfSpanX * flare, y, s * THREE.MathUtils.lerp(hd, 0.012, v) * flare];
+    return [u * halfSpanX * flare, y, s * THREE.MathUtils.lerp(hd, topD * 0.5, v) * flare];
   }
   const s = side === 2 ? 1 : -1;
-  const halfSpanZ = THREE.MathUtils.lerp(hd, 0.012, v);
+  const halfSpanZ = THREE.MathUtils.lerp(hd, topD * 0.5, v);
   return [s * THREE.MathUtils.lerp(hw, hr, v) * flare, y, u * halfSpanZ * flare];
+}
+
+function terraceDrainageCrown(
+  w: number,
+  d: number,
+  zOff: number,
+  edgeY: number,
+  centerY: number,
+): THREE.BufferGeometry {
+  // A07 p.85: 台边 7.12 m, centre 8.13 m, "因有泛水". A07 has no slope plan, so this is a
+  // deliberately schematic four-sided linear crown (centre high -> top-tier edge low).
+  const hw = w / 2;
+  const hd = d / 2;
+  const corners: Array<[number, number]> = [
+    [-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd],
+  ];
+  const positions: number[] = [0, centerY, zOff];
+  const indices: number[] = [];
+  for (let e = 0; e < 4; e++) {
+    const a = corners[e];
+    const b = corners[(e + 1) % 4];
+    const base = positions.length / 3;
+    positions.push(a[0], edgeY, a[1] + zOff, b[0], edgeY, b[1] + zOff);
+    indices.push(0, base + 1, base);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  return g;
 }
 
 function hipRoofSurface(
@@ -61,6 +92,7 @@ function hipRoofSurface(
   y1: number,
   sag: number,
   cornerLift: number,
+  topD = 0.012,
 ): THREE.BufferGeometry {
   const uSteps = 22;
   const vSteps = 10;
@@ -74,7 +106,7 @@ function hipRoofSurface(
       const u = (iu / cols) * 2 - 1;
       for (let iv = 0; iv <= vSteps; iv++) {
         const v = iv / vSteps;
-        positions.push(...evalHipRoofPoint(bottomW, bottomD, ridgeL, y0, y1, sag, cornerLift, side, u, v));
+        positions.push(...evalHipRoofPoint(bottomW, bottomD, ridgeL, y0, y1, sag, cornerLift, side, u, v, topD));
       }
     }
     const stride = vSteps + 1;
@@ -143,6 +175,14 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     { w: 7.80, d: 5.34, zOff: 0.16 },
     { w: 7.04, d: 4.50, zOff: 0.12 },
   ];
+  // A07 第85页：台边高7.12m（因有泛水），中心高8.13m。顶层台面用最简四向线性泛水：
+  // 台心 0.813 → 顶层台边 0.712。A07 未给坡向线/分段，四向坡是示意，不是实测剖面。
+  const TOP_TIER_EDGE_Y = TERRACE_H - 0.101;
+  const topTierHalfW = (tiers[2].w + 0.03) / 2;
+  const topTierHalfD = (tiers[2].d + 0.03) / 2;
+  const terraceTopAt = (x: number, z: number) =>
+    TERRACE_H - (TERRACE_H - TOP_TIER_EDGE_Y) *
+      Math.min(1, Math.max(Math.abs(x) / topTierHalfW, Math.abs(z - tiers[2].zOff) / topTierHalfD));
 
   const platformStone: Batch = [];
   const platformWaist: Batch = [];
@@ -155,22 +195,24 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
   for (let i = 0; i < 3; i++) {
     const { w, d, zOff } = tiers[i];
     const y0 = i * tierH;
-    const y1 = (i + 1) * tierH;
+    // The top tier rim is 7.12 m (A07); the 8.13 m centre is restored by the drainage crown below.
+    const tierHSpan = i === 2 ? TOP_TIER_EDGE_Y - y0 : tierH;
+    const y1 = y0 + tierHSpan;
     // Authentic stepped Sumeru base (圭脚 -> 下枋 -> 下枭 -> 束腰 -> 上枭 -> 上枋 -> 压面石)
     platformStone.push(
-      box(w + 0.04, tierH * 0.14, d + 0.04, 0, y0 + tierH * 0.07, zOff),
-      box(w - 0.02, tierH * 0.12, d - 0.02, 0, y0 + tierH * 0.20, zOff),
-      box(w - 0.02, tierH * 0.12, d - 0.02, 0, y1 - tierH * 0.20, zOff),
-      box(w + 0.03, tierH * 0.14, d + 0.03, 0, y1 - tierH * 0.07, zOff),
+      box(w + 0.04, tierHSpan * 0.14, d + 0.04, 0, y0 + tierHSpan * 0.07, zOff),
+      box(w - 0.02, tierHSpan * 0.12, d - 0.02, 0, y0 + tierHSpan * 0.20, zOff),
+      box(w - 0.02, tierHSpan * 0.12, d - 0.02, 0, y1 - tierHSpan * 0.20, zOff),
+      box(w + 0.03, tierHSpan * 0.14, d + 0.03, 0, y1 - tierHSpan * 0.07, zOff),
     );
     // Recessed Sumeru waist (束腰) with projecting vertical corner & rhythmic pilaster piers (间柱)
-    platformWaist.push(box(w - 0.15, tierH * 0.48, d - 0.15, 0, y0 + tierH * 0.50, zOff));
+    platformWaist.push(box(w - 0.15, tierHSpan * 0.48, d - 0.15, 0, y0 + tierHSpan * 0.50, zOff));
     const pierColsX = 14 - i;
     for (let pxIdx = 0; pxIdx <= pierColsX; pxIdx++) {
       const px = THREE.MathUtils.lerp(-w / 2 + 0.08, w / 2 - 0.08, pxIdx / pierColsX);
       platformStone.push(
-        box(0.042, tierH * 0.48, 0.035, px, y0 + tierH * 0.50, zOff + d / 2 - 0.065),
-        box(0.042, tierH * 0.48, 0.035, px, y0 + tierH * 0.50, zOff - d / 2 + 0.065),
+        box(0.042, tierHSpan * 0.48, 0.035, px, y0 + tierHSpan * 0.50, zOff + d / 2 - 0.065),
+        box(0.042, tierHSpan * 0.48, 0.035, px, y0 + tierHSpan * 0.50, zOff - d / 2 + 0.065),
       );
     }
 
@@ -230,6 +272,7 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     // Grand South Central Ceremonial Staircase (三出陛) + Flanking & Cardinal Stairs
     // Per-direction run lengths fit strictly inside each lower tier's apron (0.46 S / 0.38 N / 0.38 E&W)
     // so upper stairs never overhang or collide with lower balustrades.
+    const stepsPerTier = i === 0 ? 23 : 9; // A08: 下重23级、中上二重各9级
     const southRunLen = i === 0 ? 0.42 : 0.35;
     const northRunLen = i === 0 ? 0.36 : 0.29;
     const sideRunLen = i === 0 ? 0.36 : 0.29;
@@ -237,11 +280,10 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     const zOuter = zInner + southRunLen;
     const nIn = zOff - d / 2 + 0.01;
     const nOut = nIn - northRunLen;
-    const stepsPerTier = 11;
     const southStepD = southRunLen / stepsPerTier;
     const northStepD = northRunLen / stepsPerTier;
     for (let s = 0; s < stepsPerTier; s++) {
-      const sh = ((s + 1) / stepsPerTier) * tierH;
+      const sh = ((s + 1) / stepsPerTier) * tierHSpan;
       const cz = zOuter - (s + 0.5) * southStepD;
       stairTreads.push(
         box(0.36, sh, southStepD + 0.004, -0.46, y0 + sh / 2, cz),
@@ -259,15 +301,54 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
       bar([-0.19, y0 + 0.056, zOuter + 0.015], [-0.19, y1 + 0.036, zInner - 0.03], 0.034, 0.024),
       bar([0.19, y0 + 0.056, zOuter + 0.015], [0.19, y1 + 0.036, zInner - 0.03], 0.034, 0.024),
     );
-    // Raised sinuous dragon & sea-cliff relief medallions along the inclined Danbi ramp
-    for (let dIdx = 0; dIdx < 5; dIdx++) {
-      const t = (dIdx + 0.5) / 5;
-      const dz = THREE.MathUtils.lerp(zOuter - 0.02, zInner + 0.01, t);
-      const dy = THREE.MathUtils.lerp(y0 + 0.064, y1 + 0.040, t);
-      const waveX = Math.sin(dIdx * 1.45) * 0.065;
+    // 御路丹陛：石面通长浮雕（《清稗类钞》/实景：蟠龙、升龙、流云、海水江崖）。
+    // 连续起伏的蟠龙身沿坡面由南向北盘升，配龙首、龙尾、云卷与坡脚海水江崖纹。
+    const danbiSurfaceY = (z: number) => {
+      const t = (z - (zOuter + 0.015)) / (zInner - 0.03 - (zOuter + 0.015));
+      return THREE.MathUtils.lerp(y0 + 0.032, y1 + 0.012, t) + 0.026;
+    };
+    const reliefPoints: Point[] = [];
+    for (let s = 0; s <= 14; s++) {
+      const t = s / 14;
+      const sway = Math.sin(t * Math.PI * 2.2) * (1 - 0.35 * t);
+      reliefPoints.push([
+        0.135 * sway,
+        danbiSurfaceY(THREE.MathUtils.lerp(zOuter, zInner, t)),
+        THREE.MathUtils.lerp(zOuter, zInner, t),
+      ]);
+    }
+    for (let s = 0; s < reliefPoints.length - 1; s++) {
+      danbiSlabs.push(bar(reliefPoints[s], reliefPoints[s + 1], 0.044, 0.020));
+    }
+    const reliefHead = reliefPoints[reliefPoints.length - 1];
+    const reliefTail = reliefPoints[0];
+    danbiSlabs.push(
+      sphere(0.030, reliefHead[0], reliefHead[1] + 0.010, reliefHead[2], 8, 6),
+      bar([reliefHead[0] - 0.026, reliefHead[1] + 0.018, reliefHead[2]],
+        [reliefHead[0] - 0.048, reliefHead[1] + 0.040, reliefHead[2] - 0.01], 0.010, 0.012),
+      bar([reliefHead[0] + 0.026, reliefHead[1] + 0.018, reliefHead[2]],
+        [reliefHead[0] + 0.048, reliefHead[1] + 0.042, reliefHead[2] - 0.01], 0.010, 0.012),
+      bar([reliefTail[0], reliefTail[1], reliefTail[2]],
+        [reliefTail[0] + 0.05, reliefTail[1] - 0.004, reliefTail[2] + 0.02], 0.030, 0.018),
+    );
+    // 云卷（每层三组）与坡脚海水江崖（三层 V 形水纹）
+    for (let c = 0; c < 3; c++) {
+      const ct = 0.18 + c * 0.28;
+      const cz = THREE.MathUtils.lerp(zOuter, zInner, ct);
+      const cy = danbiSurfaceY(cz) + 0.006;
+      const sx = c % 2 === 0 ? 1 : -1;
       danbiSlabs.push(
-        box(0.14, 0.022, 0.042, waveX, dy, dz),
-        sphere(0.024, -waveX * 0.5, dy + 0.010, dz, 6, 5),
+        sphere(0.018, sx * 0.148, cy, cz, 8, 6),
+        box(0.052, 0.014, 0.018, sx * 0.118, cy - 0.004, cz + 0.014),
+        sphere(0.012, sx * 0.100, cy, cz - 0.012, 6, 5),
+      );
+    }
+    for (let w = 0; w < 3; w++) {
+      const wz = zOuter + 0.030 + w * 0.045;
+      const wy = danbiSurfaceY(wz) + 0.004;
+      danbiSlabs.push(
+        bar([-0.13, wy, wz], [0, wy + 0.022, wz], 0.012, 0.018),
+        bar([0.13, wy, wz], [0, wy + 0.022, wz], 0.012, 0.018),
       );
     }
 
@@ -291,7 +372,7 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
       const xInner = side * (w / 2 - 0.01);
       const xOuter = xInner + side * sideRunLen;
       for (let s = 0; s < stepsPerTier; s++) {
-        const sh = ((s + 1) / stepsPerTier) * tierH;
+        const sh = ((s + 1) / stepsPerTier) * tierHSpan;
         const cx = xOuter - side * (s + 0.5) * sideStepD;
         stairTreads.push(box(sideStepD + 0.004, sh, 0.58, cx, y0 + sh / 2, zOff));
       }
@@ -305,10 +386,18 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     }
   }
 
+  // Restore the 8.13 m centre above the 7.12 m top-tier rim: schematic four-sided 泛水 crown.
+  platformStone.push(
+    terraceDrainageCrown(tiers[2].w + 0.03, tiers[2].d + 0.03, tiers[2].zOff, TOP_TIER_EDGE_Y, TERRACE_H),
+  );
+
   const terraceMesh = add('c01-three-tier-marble-terrace', platformStone, marble, 'foundation', [0, -0.25, 0]);
   if (terraceMesh) {
     terraceMesh.userData.tierCount = 3;
     terraceMesh.userData.terraceHeightM = 8.13;
+    terraceMesh.userData.terraceEdgeHeightM = 7.12;
+    terraceMesh.userData.terraceTopSlope =
+      'schematic four-sided drainage crown: centre 8.13 m -> top-tier rim 7.12 m (A07 gives no slope plan)';
     terraceMesh.userData.tierWidthsM = tiers.map((tier) => tier.w * 10);
     terraceMesh.userData.tierDepthsM = tiers.map((tier) => tier.d * 10);
   }
@@ -321,7 +410,7 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     // flights (one group), plus the east and west lateral flights.
     stairMesh.userData.southCeremonialStairGroups = 3;
     stairMesh.userData.southStairFlightCount = 4;
-    stairMesh.userData.stepRisersPerTier = 11;
+    stairMesh.userData.stepRisersPerTier = [23, 9, 9];
     stairMesh.userData.tierCount = 3;
   }
   add('c03-stair-cheeks', stairCheeks, marbleWaist, 'foundation', [0, -0.2, 0]);
@@ -349,11 +438,12 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     for (let i = 0; i < tripodX.length; i++) {
       const px = sx * tripodX[i];
       const pz = 2.17;
+      const pedestalBaseY = terraceTopAt(px, pz);
       vesselPedestals.push(
-        cylinder(0.062, 0.060, 0.014, px, TERRACE_H, pz, 16),
-        cylinder(0.048, 0.058, 0.046, px, TERRACE_H + 0.014, pz, 16),
+        cylinder(0.062, 0.060, 0.014, px, pedestalBaseY, pz, 16),
+        cylinder(0.048, 0.058, 0.046, px, pedestalBaseY + 0.014, pz, 16),
       );
-      const footY = TERRACE_H + 0.060;
+      const footY = pedestalBaseY + 0.060;
       for (let leg = 0; leg < 3; leg++) {
         const la = (leg / 3) * Math.PI * 2;
         terraceVessels.push(
@@ -373,12 +463,13 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     // Iconic bronze Crane (铜鹤, inner) & bronze Turtle (铜龟, outer) flanking the central steps.
     const craneX = sx * 0.84;
     const craneZ = 1.76;
+    const craneBaseY = terraceTopAt(craneX, craneZ);
     vesselPedestals.push(
-      cylinder(0.058, 0.062, 0.012, craneX, TERRACE_H, craneZ, 16),
-      cylinder(0.042, 0.055, 0.090, craneX, TERRACE_H + 0.012, craneZ, 16),
-      cylinder(0.062, 0.062, 0.012, craneX, TERRACE_H + 0.102, craneZ, 16),
+      cylinder(0.058, 0.062, 0.012, craneX, craneBaseY, craneZ, 16),
+      cylinder(0.042, 0.055, 0.090, craneX, craneBaseY + 0.012, craneZ, 16),
+      cylinder(0.062, 0.062, 0.012, craneX, craneBaseY + 0.102, craneZ, 16),
     );
-    const craneY = TERRACE_H + 0.114;
+    const craneY = craneBaseY + 0.114;
     bronzeCranes.push(
       cylinder(0.006, 0.007, 0.080, craneX - 0.013, craneY, craneZ, 6),
       cylinder(0.006, 0.007, 0.080, craneX + 0.013, craneY, craneZ, 6),
@@ -394,12 +485,13 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
 
     const turtleX = sx * 1.48;
     const turtleZ = 1.76;
+    const turtleBaseY = terraceTopAt(turtleX, turtleZ);
     vesselPedestals.push(
-      cylinder(0.066, 0.070, 0.012, turtleX, TERRACE_H, turtleZ, 16),
-      cylinder(0.048, 0.062, 0.090, turtleX, TERRACE_H + 0.012, turtleZ, 16),
-      cylinder(0.070, 0.070, 0.012, turtleX, TERRACE_H + 0.102, turtleZ, 16),
+      cylinder(0.066, 0.070, 0.012, turtleX, turtleBaseY, turtleZ, 16),
+      cylinder(0.048, 0.062, 0.090, turtleX, turtleBaseY + 0.012, turtleZ, 16),
+      cylinder(0.070, 0.070, 0.012, turtleX, turtleBaseY + 0.102, turtleZ, 16),
     );
-    const turtleY = TERRACE_H + 0.114;
+    const turtleY = turtleBaseY + 0.114;
     bronzeTurtles.push(
       new THREE.SphereGeometry(0.038, 10, 8)
         .scale(1.35, 0.72, 1.0)
@@ -426,10 +518,15 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     for (const gx of [2.98, 3.24]) {
       const vx = sx * gx;
       const vz = 1.76;
-      vesselPedestals.push(cylinder(0.068, 0.072, 0.035, vx, TERRACE_H, vz, 12));
+      // D-1 (r03 review): x=±2.98/±3.24, z=1.76 are inside the hall-plinth footprint
+      // (x ±3.318, z ±1.980) whose paved top is 0.8675 (8.675 m). Seating the vats on the
+      // lower sloped terrace buried them under that plinth. Seat all four on the plinth top.
+      const hallPlinthTopY = TERRACE_H + 0.0545;
+      const vatBaseY = Math.max(terraceTopAt(vx, vz), hallPlinthTopY);
+      vesselPedestals.push(cylinder(0.068, 0.072, 0.035, vx, vatBaseY, vz, 12));
       terraceGiltVats.push(
-        cylinder(0.056, 0.076, 0.065, vx, TERRACE_H + 0.035, vz, 12),
-        cylinder(0.076, 0.064, 0.045, vx, TERRACE_H + 0.100, vz, 12),
+        cylinder(0.056, 0.076, 0.065, vx, vatBaseY + 0.035, vz, 12),
+        cylinder(0.076, 0.064, 0.045, vx, vatBaseY + 0.100, vz, 12),
       );
     }
   }
@@ -438,24 +535,25 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
   // Beijing latitude 39.92 deg => the dial plane makes 90 - 39.92 = 50.08 deg with the horizon.
   const sunX = 1.86;
   const sunZ = 1.76;
+  const sunBaseY = terraceTopAt(sunX, sunZ);
   const dialTilt = THREE.MathUtils.degToRad(90 - 39.92);
   sundialParts.push(
-    box(0.25, 0.026, 0.25, sunX, TERRACE_H + 0.013, sunZ),
-    box(0.20, 0.026, 0.20, sunX, TERRACE_H + 0.039, sunZ),
-    box(0.034, 0.120, 0.034, sunX - 0.066, TERRACE_H + 0.112, sunZ),
-    box(0.034, 0.120, 0.034, sunX + 0.066, TERRACE_H + 0.112, sunZ),
-    box(0.22, 0.028, 0.086, sunX, TERRACE_H + 0.186, sunZ),
-    box(0.105, 0.075, 0.105, sunX, TERRACE_H + 0.236, sunZ),
+    box(0.25, 0.026, 0.25, sunX, sunBaseY + 0.013, sunZ),
+    box(0.20, 0.026, 0.20, sunX, sunBaseY + 0.039, sunZ),
+    box(0.034, 0.120, 0.034, sunX - 0.066, sunBaseY + 0.112, sunZ),
+    box(0.034, 0.120, 0.034, sunX + 0.066, sunBaseY + 0.112, sunZ),
+    box(0.22, 0.028, 0.086, sunX, sunBaseY + 0.186, sunZ),
+    box(0.105, 0.075, 0.105, sunX, sunBaseY + 0.236, sunZ),
     new THREE.CylinderGeometry(0.062, 0.062, 0.020, 24)
       .rotateX(dialTilt)
-      .translate(sunX, TERRACE_H + 0.318, sunZ),
+      .translate(sunX, sunBaseY + 0.318, sunZ),
   );
   sundialNeedle.push(
     bar(
-      [sunX, TERRACE_H + 0.318, sunZ],
+      [sunX, sunBaseY + 0.318, sunZ],
       [
         sunX,
-        TERRACE_H + 0.318 + Math.cos(dialTilt) * 0.070,
+        sunBaseY + 0.318 + Math.cos(dialTilt) * 0.070,
         sunZ + Math.sin(dialTilt) * 0.070,
       ],
       0.005,
@@ -467,12 +565,13 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
   // on a Sumeru base, sheltering the square standard grain measure.
   const jiaX = -1.86;
   const jiaZ = 1.76;
+  const jiaBaseY = terraceTopAt(jiaX, jiaZ);
   jialiangParts.push(
-    box(0.25, 0.026, 0.25, jiaX, TERRACE_H + 0.013, jiaZ),
-    box(0.20, 0.030, 0.20, jiaX, TERRACE_H + 0.041, jiaZ),
-    box(0.15, 0.028, 0.15, jiaX, TERRACE_H + 0.070, jiaZ),
+    box(0.25, 0.026, 0.25, jiaX, jiaBaseY + 0.013, jiaZ),
+    box(0.20, 0.030, 0.20, jiaX, jiaBaseY + 0.041, jiaZ),
+    box(0.15, 0.028, 0.15, jiaX, jiaBaseY + 0.070, jiaZ),
   );
-  const jiaDeck = TERRACE_H + 0.084;
+  const jiaDeck = jiaBaseY + 0.084;
   for (const px of [-0.060, 0.060]) {
     for (const pz of [-0.060, 0.060]) {
       jialiangParts.push(box(0.020, 0.155, 0.020, jiaX + px, jiaDeck + 0.0775, jiaZ + pz));
@@ -519,13 +618,15 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
 
   // 2. HALL COLONNADE & WALLS (面阔十一间 63.96m × 进深五间 37.20m)
   const hallFloorY = TERRACE_H + 0.05;
-  add('c05-hall-floor-plinth', [box(HALL_W + 0.24, 0.055, HALL_D + 0.24, 0, TERRACE_H + 0.027, 0)], marble, 'structure', [0, 0.05, 0]);
+  // Extend the plinth down to the lowest plinth-corner terrain (0.7175) so it stays seated on the slope.
+  add('c05-hall-floor-plinth', [box(HALL_W + 0.24, 0.150, HALL_D + 0.24, 0, TERRACE_H - 0.0205, 0)], marble, 'structure', [0, 0.05, 0]);
 
-  const bayWidths = [0.43, 0.52, 0.54, 0.56, 0.62, 0.856, 0.62, 0.56, 0.54, 0.52, 0.43];
-  const colX: number[] = [-3.098];
+  // A03 p.141: 通面阔 60.11 m、通进深 33.33 m (column-centre sums; 11 x 5 bays, 12 x 6 columns unchanged).
+  const bayWidths = [0.4172, 0.5045, 0.5239, 0.5433, 0.6015, 0.8304, 0.6015, 0.5433, 0.5239, 0.5045, 0.4172];
+  const colX: number[] = [-3.0055];
   for (const bw of bayWidths) colX.push(colX[colX.length - 1] + bw);
-  const depthBays = [0.58, 0.72, 0.92, 0.72, 0.58];
-  const colZ: number[] = [-1.76];
+  const depthBays = [0.5492, 0.6818, 0.8711, 0.6818, 0.5492];
+  const colZ: number[] = [-1.6665];
   for (const bd of depthBays) colZ.push(colZ[colZ.length - 1] + bd);
 
   const lowerEaveY = hallFloorY + 0.92;
@@ -534,12 +635,19 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
 
   const columns: Batch = [];
   const colBases: Batch = [];
+  // 重檐的上层檐墙收在 HALL_W-1.18 × HALL_D-1.16；只有落在该轮廓内的内柱才需升到
+  // 上层檐下（colH+0.58）。轮廓外的内柱若照旧加高，会直接穿出下檐屋面（本轮 before 可见）。
+  const upperCoreHalfW = (HALL_W - 1.18) / 2 - 0.02;
+  const upperCoreHalfD = (HALL_D - 1.16) / 2 - 0.02;
   for (let ix = 0; ix < colX.length; ix++) {
     for (let iz = 0; iz < colZ.length; iz++) {
       const isOuter = ix === 0 || ix === colX.length - 1 || iz === 0 || iz === colZ.length - 1;
       const x = colX[ix];
       const z = colZ[iz];
-      const h = isOuter ? colH : colH + 0.58;
+      const insideUpperCore = !isOuter
+        && Math.abs(x) < upperCoreHalfW
+        && Math.abs(z) < upperCoreHalfD;
+      const h = insideUpperCore ? colH + 0.58 : colH;
       // Authentic square plinth + moulded drum base (古镜式柱础)
       colBases.push(
         box(colR * 2.8, 0.028, colR * 2.8, x, hallFloorY + 0.014, z),
@@ -593,8 +701,10 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     faceZ: number,
     outward: 1 | -1,
     isDoorBay: (bay: number) => boolean,
+    isOmittedBay: (bay: number) => boolean = () => false,
   ) => {
     for (let b = 0; b < 11; b++) {
+      if (isOmittedBay(b)) continue;
       const x0 = colX[b];
       const x1 = colX[b + 1];
       const cx = (x0 + x1) / 2;
@@ -654,7 +764,17 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
   };
 
   buildLatticeElevation(southWallZ, 1, (bay) => bay >= 2 && bay <= 8);
-  buildLatticeElevation(northWallZ, -1, (bay) => bay >= 4 && bay <= 6);
+  // A11: 北面中央三间为四扇格扇门；北面其余 8 间的做法 A11 未说，不能把无据的 32 扇窗留下。
+  // 其余 8 间只用素红墙闭合围护（围护示意，不称史实、不计窗）。
+  const northOmittedBays = new Set([0, 1, 2, 3, 7, 8, 9, 10]);
+  buildLatticeElevation(northWallZ, -1, (bay) => bay >= 4 && bay <= 6, (bay) => northOmittedBays.has(bay));
+  for (const bay of northOmittedBays) {
+    const x0 = colX[bay];
+    const x1 = colX[bay + 1];
+    enclosureWalls.push(
+      box(x1 - x0 - 0.06, colH, 0.075, (x0 + x1) / 2, hallFloorY + colH / 2, northWallZ),
+    );
+  }
 
   add('c06-vermilion-enclosure-walls', enclosureWalls, crimson, 'facade', [0, 0.42, 0]);
   add('c06-interior-shadow-core', interiorShadow, interiorDark, 'facade', [0, 0.40, 0], 'dark');
@@ -665,16 +785,17 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     southDoorBays: [2, 3, 4, 5, 6, 7, 8],
     southWindowBays: [0, 1, 9, 10],
     northDoorBays: [4, 5, 6],
-    northWindowBays: [0, 1, 2, 3, 7, 8, 9, 10],
+    northWindowBays: [],
+    northOmittedBays: [0, 1, 2, 3, 7, 8, 9, 10],
     leavesPerBay: 4,
-    totalLeaves: 88,
+    totalLeaves: 56,
   };
   if (doorMesh) Object.assign(doorMesh.userData, facadeLayout);
   if (muntinMesh) Object.assign(muntinMesh.userData, facadeLayout);
   if (linghuaMesh) {
     Object.assign(linghuaMesh.userData, facadeLayout);
     linghuaMesh.userData.latticePattern = '三交六椀菱花';
-    linghuaMesh.userData.diagonalBarCount = 88 * 5 * 2;
+    linghuaMesh.userData.diagonalBarCount = 56 * 5 * 2;
   }
   add('c06-gilded-door-trim', giltTrim, gilt, 'facade', [0, 0.45, 0], 'accent');
   ctx.registerNightGlow(warmGlow, 0xffcc7a, 1.05, 0.05);
@@ -686,6 +807,9 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
   const beamsGold: Batch = [];
   const hexiOrnaments: Batch = [];
   const eaveRafters: Batch = [];
+  const bracketArms: Batch = [];
+  const quetiBodies: Batch = [];
+  const quetiGilt: Batch = [];
 
   const addBracketAndRafterBand = (
     w: number,
@@ -758,6 +882,57 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
       }
     }
 
+    // 斗拱每踩的横向栱臂 + 最外踩下斜的昂嘴：现有叠盒只有径向出挑，缺横拱
+    // 无法读作“斗拱”。新增件独立成批，不改既有 bracketsGreen 的踩数/三角面口径。
+    const spacingX = w / (setsX - 1);
+    const spacingZ = d / (setsZ - 1);
+    for (let i = 0; i < setsX; i++) {
+      const x = THREE.MathUtils.lerp(-hw + 0.08, hw - 0.08, i / (setsX - 1));
+      for (const sz of [-1, 1]) {
+        for (let t = 0; t < tiers; t++) {
+          const f = t / (tiers - 1);
+          const outerZ = sz * (hd + THREE.MathUtils.lerp(0.025, 0.095, f) * scale);
+          const tierY = yTop - THREE.MathUtils.lerp(0.095, 0.028, f) * scale;
+          bracketArms.push(
+            box(spacingX * (0.62 + 0.30 * f), 0.018 * scale, 0.030 * scale, x, tierY, outerZ),
+          );
+          if (t === tiers - 1) {
+            bracketArms.push(
+              bar(
+                [x, tierY - 0.004 * scale, outerZ],
+                [x, tierY - 0.040 * scale, outerZ + sz * 0.040 * scale],
+                0.026 * scale,
+                0.024 * scale,
+              ),
+            );
+          }
+        }
+      }
+    }
+    for (let i = 0; i < setsZ; i++) {
+      const z = THREE.MathUtils.lerp(-hd + 0.08, hd - 0.08, i / (setsZ - 1));
+      for (const sx of [-1, 1]) {
+        for (let t = 0; t < tiers; t++) {
+          const f = t / (tiers - 1);
+          const outerX = sx * (hw + THREE.MathUtils.lerp(0.025, 0.095, f) * scale);
+          const tierY = yTop - THREE.MathUtils.lerp(0.095, 0.028, f) * scale;
+          bracketArms.push(
+            box(0.030 * scale, 0.018 * scale, spacingZ * (0.62 + 0.30 * f), outerX, tierY, z),
+          );
+          if (t === tiers - 1) {
+            bracketArms.push(
+              bar(
+                [outerX, tierY - 0.004 * scale, z],
+                [outerX + sx * 0.040 * scale, tierY - 0.040 * scale, z],
+                0.026 * scale,
+                0.024 * scale,
+              ),
+            );
+          }
+        }
+      }
+    }
+
     // 和玺彩画：青绿梁枋的蓝色枋心内每个开间嵌一枚沥粉贴金团龙圆光；
     // 正背两面各 11 间，东西两面各 5 进。圆光以扁平金球压出，避免贴图。
     for (const sz of [-1, 1]) {
@@ -804,6 +979,64 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
   const lowerRoofD = HALL_D + 0.92;
   addBracketAndRafterBand(HALL_W - 0.16, HALL_D - 0.16, lowerRoofW, lowerRoofD, lowerEaveY + 0.01, 46, 26, 1.0, 3);
 
+  // 下檐檐柱柱头的雀替：额枋之下、柱身两侧出挑的阶梯形雕饰，沿柱头边缘加鎏金卷边。
+  // 南/北各 22 只（11 开间两端），东/西各 10 只（5 进深两端），共 64 只。
+  const quetiTopY = lowerEaveY + 0.01 - 0.165 - 0.0625;
+  const addQuetiAlongX = (x0: number, z0: number, dir: number, arm: number) => {
+    quetiBodies.push(
+      box(arm * 0.86, 0.026, 0.034, x0 + dir * (0.030 + arm * 0.43), quetiTopY - 0.014, z0),
+      box(arm * 0.60, 0.030, 0.034, x0 + dir * (0.030 + arm * 0.30), quetiTopY - 0.043, z0),
+      box(arm * 0.34, 0.030, 0.034, x0 + dir * (0.030 + arm * 0.17), quetiTopY - 0.072, z0),
+    );
+    quetiGilt.push(
+      bar(
+        [x0 + dir * 0.034, quetiTopY - 0.090, z0],
+        [x0 + dir * (0.028 + arm * 0.95), quetiTopY - 0.022, z0],
+        0.008,
+        0.038,
+      ),
+      sphere(0.011, x0 + dir * (0.036 + arm * 0.10), quetiTopY - 0.088, z0, 8, 6),
+    );
+  };
+  const addQuetiAlongZ = (x0: number, z0: number, dir: number, arm: number) => {
+    quetiBodies.push(
+      box(0.034, 0.026, arm * 0.86, x0, quetiTopY - 0.014, z0 + dir * (0.030 + arm * 0.43)),
+      box(0.034, 0.030, arm * 0.60, x0, quetiTopY - 0.043, z0 + dir * (0.030 + arm * 0.30)),
+      box(0.034, 0.030, arm * 0.34, x0, quetiTopY - 0.072, z0 + dir * (0.030 + arm * 0.17)),
+    );
+    quetiGilt.push(
+      bar(
+        [x0, quetiTopY - 0.090, z0 + dir * 0.034],
+        [x0, quetiTopY - 0.022, z0 + dir * (0.028 + arm * 0.95)],
+        0.038,
+        0.008,
+      ),
+      sphere(0.011, x0, quetiTopY - 0.088, z0 + dir * (0.036 + arm * 0.10), 8, 6),
+    );
+  };
+  {
+    const zFace = colZ[colZ.length - 1] + 0.065;
+    for (let ix = 0; ix < colX.length; ix++) {
+      for (const dir of [-1, 1]) {
+        const bay = dir < 0 ? bayWidths[ix - 1] : bayWidths[ix];
+        if (bay === undefined) continue;
+        const arm = Math.min(0.145, bay * 0.32);
+        addQuetiAlongX(colX[ix], zFace, dir, arm);
+        addQuetiAlongX(colX[ix], -zFace, dir, arm);
+      }
+    }
+    const xFace = colX[colX.length - 1] + 0.065;
+    for (let iz = 0; iz < colZ.length; iz++) {
+      for (const dir of [-1, 1]) {
+        const bay = dir < 0 ? depthBays[iz - 1] : depthBays[iz];
+        if (bay === undefined) continue;
+        const arm = Math.min(0.145, bay * 0.32);
+        addQuetiAlongZ(xFace, colZ[iz], dir, arm);
+        addQuetiAlongZ(-xFace, colZ[iz], dir, arm);
+      }
+    }
+  }
+
   // Upper clearstory (上层檐墙) between lower roof and upper eave
   const upperWallW = HALL_W - 1.18;
   const upperWallD = HALL_D - 1.16;
@@ -834,6 +1067,20 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     bracketMesh.userData.upperBracketSetCount = (38 + 20) * 2;
     bracketMesh.userData.bracketSetCount = (46 + 26) * 2 + (38 + 20) * 2;
   }
+  const bracketArmMesh = add('c07-dougong-cross-arms', bracketArms, paintedGreen, 'facade', [0, 0.68, 0]);
+  if (bracketArmMesh) {
+    bracketArmMesh.userData.crossArmCount = (46 + 26) * 2 * 3 + (38 + 20) * 2 * 4;
+    bracketArmMesh.userData.angNoseCount = (46 + 26) * 2 + (38 + 20) * 2;
+    bracketArmMesh.userData.description = '每踩横向栱臂 + 最外踩下斜昂嘴';
+  }
+  const quetiMesh = add('c07-queti-brackets', quetiBodies, paintedGreen, 'facade', [0, 0.68, 0]);
+  if (quetiMesh) {
+    quetiMesh.userData.quetiCount = 64;
+    quetiMesh.userData.southNorthCount = 44;
+    quetiMesh.userData.eastWestCount = 20;
+    quetiMesh.userData.role = '檐柱柱头雀替';
+  }
+  add('c07-queti-gilt-scrolls', quetiGilt, gilt, 'facade', [0, 0.68, 0], 'accent');
   // Eave-rafters (檐椽/飞椽) are blue-green painted, not vermilion lacquer.
   add('c07-eave-rafters', eaveRafters, paintedGreen, 'facade', [0, 0.70, 0]);
   add('c07-architrave-gilt-bands', beamsGold, gilt, 'facade', [0, 0.66, 0], 'accent');
@@ -921,11 +1168,15 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
 
   // 4. DOUBLE-EAVE HIP ROOF (重檐庑殿顶)
   const lowerRoofTopY = upperWallY0 + 0.14;
-  const lowerProfile: Parameters<typeof hipRoofSurface> = [lowerRoofW, lowerRoofD, upperWallW * 0.78, lowerEaveY, lowerRoofTopY, 0.06, 0.095];
+  // 下檐是“腰檐”：顶边并非脊线，而是收在上层檐墙外廓的矩形（upperWallW × upperWallD），
+  // 屋面须一直升到上层额枋彩画带下缘；旧版按脊线收顶，在墙面前只升到约 v=0.45，露出整条红墙。
+  const lowerProfile: Parameters<typeof hipRoofSurface> = [
+    lowerRoofW, lowerRoofD, upperWallW, lowerEaveY, lowerRoofTopY, 0.06, 0.095, upperWallD,
+  ];
   const lowerRoof = hipRoofSurface(...lowerProfile);
 
   const mainRidgeL = upperRoofW - upperRoofD + 0.42;
-  const mainRidgeY = TOTAL_H - 0.16;
+  const mainRidgeY = TOTAL_H - 0.121; // ridge top = TOTAL_H = 35.05 m
   const upperProfile: Parameters<typeof hipRoofSurface> = [upperRoofW, upperRoofD, mainRidgeL, upperEaveY, mainRidgeY, 0.11, 0.135];
   const upperRoof = hipRoofSurface(...upperProfile);
 
@@ -958,9 +1209,12 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     box(mainRidgeL + 0.04, 0.032, 0.118, 0, mainRidgeY + 0.105, 0),
   );
 
-  // 大吻：Palace Museum records each as 3.40 m high × 2.68 m wide × 0.32 m thick, built of 13 blocks.
-  // Modelled at ~3.0 m so the existing 35.05 m overall envelope test still passes; the 13-block
-  // assembly is shown as raised vertical ribs, with mouth, eyes, curled tail and sword hilt (剑把).
+  // A03/A05: each chiwen is 3.40 m high x 2.68 m wide x 0.32 m thick, 13 glazed blocks.
+  // Raise the main ridge top to 35.05 m and put the chiwen tail top at 37.44 m (A02).
+  // Keep the existing silhouette/13 ribs; only scale y to 0.340 and z thickness to 0.032.
+  const chiwenYScale = 0.340 / 0.296;
+  const chiwenZScale = 0.032 / 0.112;
+  const chiwenBaseY = mainRidgeY + 0.020;
   for (const sx of [-1, 1]) {
     const cx = sx * (mainRidgeL / 2 - 0.035);
     const by = mainRidgeY;
@@ -980,6 +1234,16 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
         box(0.0028, 0.070, 0.112, cx - 0.054 + block * 0.009, by + 0.088, 0),
       );
     }
+  }
+
+  // Scale/move the completed chiwen batch after building it: bottom 3.404, tail top 3.744, z ±0.016.
+  for (const g of chiwenParts) {
+    const cp = g.getAttribute('position');
+    for (let k = 0; k < cp.count; k++) {
+      cp.setY(k, chiwenBaseY + (cp.getY(k) - mainRidgeY) * chiwenYScale);
+      cp.setZ(k, cp.getZ(k) * chiwenZScale);
+    }
+    g.computeVertexNormals();
   }
 
   const beastOrder = ['龙', '凤', '狮子', '天马', '海马', '狻猊', '押鱼', '獬豸', '斗牛', '行什'];
@@ -1041,7 +1305,10 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     for (const sz of [-1, 1]) {
       const segs = 10;
       const upperHip = (v: number): Point => {
-        const [x, y, z] = evalHipRoofPoint(...upperProfile, sz > 0 ? 0 : 1, sx, v);
+        const [x, y, z] = evalHipRoofPoint(
+          upperRoofW, upperRoofD, mainRidgeL, upperEaveY, mainRidgeY, 0.11, 0.135,
+          sz > 0 ? 0 : 1, sx, v,
+        );
         return [x, y + 0.024, z];
       };
       for (let s = 0; s < segs; s++) {
@@ -1053,7 +1320,10 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
 
       // Lower roof corner hip ridges + the same ten beasts and one 垂兽 per corner.
       const lowerHip = (v: number): Point => {
-        const [x, y, z] = evalHipRoofPoint(...lowerProfile, sz > 0 ? 0 : 1, sx, v);
+        const [x, y, z] = evalHipRoofPoint(
+          lowerRoofW, lowerRoofD, upperWallW, lowerEaveY, lowerRoofTopY, 0.06, 0.095,
+          sz > 0 ? 0 : 1, sx, v, upperWallD,
+        );
         return [x, y + 0.019, z];
       };
       for (let s = 0; s < segs; s++) {
@@ -1078,7 +1348,8 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     chiwenMesh.userData.documentedHeightM = 3.40;
     chiwenMesh.userData.documentedWidthM = 2.68;
     chiwenMesh.userData.documentedThicknessM = 0.32;
-    chiwenMesh.userData.modeledMaxHeightM = 3.0;
+    chiwenMesh.userData.modeledMaxHeightM = 3.4;
+    chiwenMesh.userData.modeledThicknessM = 0.32;
   }
   const beastsMesh = add('c10-ten-ridge-beasts', beasts, goldRidge, 'crown', [0, 1.72, 0]);
   if (beastsMesh) {
@@ -1107,12 +1378,13 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     countNS: number,
     countEW: number,
   ) => {
+    const [bw, bd, ridgeL, y0, y1, sag, lift, topD = 0.012] = profile;
     for (let side = 0; side < 4; side++) {
       const count = side < 2 ? countNS : countEW;
       for (let i = 1; i < count - 1; i++) {
         const u = (i / (count - 1)) * 2 - 1;
         const pts = Array.from({ length: 11 }, (_, step) => {
-          const [x, y, z] = evalHipRoofPoint(...profile, side, u, step * 0.098);
+          const [x, y, z] = evalHipRoofPoint(bw, bd, ridgeL, y0, y1, sag, lift, side, u, step * 0.098, topD);
           return new THREE.Vector3(x, y + 0.006, z);
         });
         tileRibs.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.013, 6));

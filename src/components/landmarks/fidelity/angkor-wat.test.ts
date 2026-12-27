@@ -85,12 +85,15 @@ test('三层围廊实测 215×187、115×100、60×60 m，并逐层向西偏 15.
   });
 });
 
-test('五塔按 65 m / 51 m 定高，四角塔轴位在中央塔 ±24.5 m 的梅花四角', () => {
+test('五塔按 62.2 m（自 Bakan 上层地面 42 m）/ 51 m 定高，四角塔轴位在中央塔 ±24.5 m 的梅花四角', () => {
   withAngkor((_, mesh) => {
     const central = mesh('c08-central-stepped-tower');
     const centralTop = metres(worldBox(central).max.y);
-    assert.ok(Math.abs(centralTop - 65) < .05, `中央塔顶实际 ${centralTop.toFixed(2)} m`);
-    assert.equal(central.userData.peakMeters, 65);
+    assert.ok(Math.abs(centralTop - 62.2) < .05, `中央塔顶实际 ${centralTop.toFixed(2)} m`);
+    assert.equal(central.userData.peakMeters, 62.2);
+    const bakanTop = metres(worldBox(mesh('c06-terrace')).max.y);
+    assert.ok(Math.abs((centralTop - bakanTop) - 42) < .5,
+      `中央塔自 Bakan 上层地面 ${(centralTop - bakanTop).toFixed(2)} m`);
     const centres = new Set<string>();
     for (let i = 1; i <= 4; i++) {
       const corner = mesh(`c09-corner-${i}-stepped-tower`);
@@ -135,7 +138,7 @@ test('四角塔的莲苞冠按 3.8 m 的高度比例收束，修复后塔尖不�
   });
 });
 
-test('Bakan 八道陡梯为四向轴梯加四对角梯，西轴 50° 的坡长约为 70° 角梯的 2.3 倍', () => {
+test('Bakan 十二道陡梯为四向轴梯加四对角梯（每向 1 轴 + 2 角），西轴 50° 的坡长约为 70° 角梯的 2.3 倍', () => {
   withAngkor((_, mesh) => {
     let axial = 0;
     let corner = 0;
@@ -379,7 +382,7 @@ test('第二围廊四角为约 30 m 的截塔，高于同层轴塔并占四角�
   });
 });
 
-test('两座藏经阁分列引道两侧并东西向展开，各自高约 18.5 m', () => {
+test('两座藏经阁分列引道两侧并东西向展开，现存大脊上端 13.5 m（基础顶面以上 10.3 m、两层基坛 2.1 m）', () => {
   withAngkor((_, mesh) => {
     const library = mesh('c10-libraries');
     const p = positions(library);
@@ -402,7 +405,7 @@ test('两座藏经阁分列引道两侧并东西向展开，各自高约 18.5 m'
       const centreX = (side.minX + side.maxX) / 2;
       assert.ok(Math.abs(Math.abs(centreX) - 69) < .2, `藏经阁中心 x=${centreX.toFixed(2)}`);
       assert.ok(Math.abs((side.minZ + side.maxZ) / 2 - 94.4) < .3);
-      assert.ok(Math.abs(side.maxY - 18.5) < .05, `藏经阁高 ${side.maxY.toFixed(2)} m 应约 18.5 m`);
+      assert.ok(Math.abs(side.maxY - 13.5) < .05, `藏经阁现存大脊上端 ${side.maxY.toFixed(2)} m 应约 13.5 m`);
       assert.ok(side.maxZ - side.minZ > side.maxX - side.minX, '藏经阁长轴应东西向');
       assert.ok(side.minY < 3.2 + .4, '藏经阁坐落在低台基上');
     }

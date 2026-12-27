@@ -333,6 +333,43 @@ test('外前厅至内前厅五道等距门，内前厅至中殿九道门（中�
   });
 });
 
+test('内前厅至中殿九门的帝王门洞高 7.00 m、宽 5.20 m，侧门高 5.25 m', () => {
+  withModel((model) => {
+    const wall = named(model, 'c07-double-narthex-and-ramp-hulls');
+    const scanAt = (height: number) =>
+      scanOpenings(wall, z => new THREE.Vector3(-40, height, z), [1, 0, 0], -30, 30, .02, 2.6);
+    const gaps = scanAt(1.0);
+    assert.equal(gaps.length, 9, '内前厅向中殿仍应开九道门');
+    const imperial = gaps.find(run => Math.abs(run.center) < 1);
+    assert.ok(imperial, '九门中应有居中的帝王门');
+    const sides = gaps.filter(run => run !== imperial);
+    assert.equal(sides.length, 8, '帝王门两侧应各四道侧门');
+    close(imperial.width, 5.20, .08, '帝王门洞净宽');
+    for (const side of sides) close(side.width, 2.60, .06, '侧门洞净宽');
+    close(imperial.width / sides[0].width, 2, .04, '帝王门宽应为侧门的两倍');
+
+    const ray = new THREE.Raycaster();
+    const topOf = (z: number) => {
+      for (let y = .2; y <= 12; y += .01) {
+        ray.set(new THREE.Vector3(-40 / M, y / M, z / M), new THREE.Vector3(1, 0, 0));
+        ray.far = 2.6 / M;
+        if (ray.intersectObject(wall, false).length) return y;
+      }
+      return NaN;
+    };
+    const imperialTop = topOf(0);
+    const sideTop = topOf(6.53);
+    close(imperialTop, 7.00, .10, '帝王门洞总高');
+    close(sideTop, 5.25, .08, '侧门洞总高');
+    close(imperialTop / sideTop, 4 / 3, .04, '帝王门高应比侧门多三分之一');
+
+    assert.equal(scanAt(5.0).length, 9, '侧门总高 5.25 m：5.0 m 高处九门都仍应打开');
+    const high = scanAt(6.5);
+    assert.equal(high.length, 1, '6.5 m 高处应只剩帝王门开洞');
+    assert.ok(Math.abs(high[0].center) < 1, '6.5 m 高处开洞应是居中的帝王门');
+  });
+});
+
 test('西端大圆拱窗配石栅，左右两座小圆顶楼梯塔夹峙', () => {
   withModel((model) => {
     const grille = named(model, 'c07-west-lunette-stone-grille');
@@ -427,7 +464,7 @@ test('四座宣礼塔分居四角，东南塔红砖身、其余浅色石身，�
   });
 });
 
-test('四座宣礼塔为铅皮锥顶加金色顶饰，最高点高过主穹顶的金色阿莱姆', () => {
+test('东北宣礼塔 külah 为木构、alem 为铜；其余三塔维持铅顶金饰', () => {
   withModel((model) => {
     const lead = named(model, 'c03-main-lead-shell').material;
     let tallest = 0;
@@ -436,12 +473,30 @@ test('四座宣礼塔为铅皮锥顶加金色顶饰，最高点高过主穹顶�
       const finial = named(model, `c10-${id}-gilt-finial`);
       const shaft = box(named(model, `c10-${id}-shaft`));
       const capBox = box(cap);
-      assert.equal(cap.material, lead, `${id} 锥顶应为铅皮`);
-      assert.ok(Math.abs(capBox.min.y - shaft.max.y) * M < .15, `${id} 铅顶应直接坐在塔身顶`);
+      const capMat = cap.material as THREE.MeshStandardMaterial;
+      const finialMat = finial.material as THREE.MeshStandardMaterial;
+      if (id === 'ne') {
+        assert.notEqual(cap.material, lead, '东北塔 külah 不应再使用主穹顶铅皮材质');
+        assert.equal(capMat.userData.pbrSurface, 'timber', '东北塔 külah 应为木构表面');
+        assert.ok(capMat.roughness >= .7 && capMat.metalness <= .05, '木构表面应高粗糙度、无金属性');
+        assert.equal(finialMat.userData.pbrSurface, 'bronze', '东北塔 alem 应为铜质');
+        assert.notEqual(finialMat.userData.pbrSurface, 'gildedMetal', '东北塔 alem 不得再标为镀金');
+        assert.ok(finialMat.metalness > .45 && finialMat.metalness < .85 && finialMat.color.r > finialMat.color.b * 1.4,
+          '东北塔铜顶饰应为暖铜色调的中高金属度');
+        close(capBox.min.y * M, 51.3, .08, '东北塔 külah 起点标高');
+        close(capBox.max.y * M, 61.57, .08, '东北塔 külah 顶点标高');
+        close(box(finial).max.y * M, 62.6, .08, '东北塔铜 alem 顶端标高');
+        assert.equal(cap.geometry.getAttribute('position').count, 124, '东北塔 külah 顶点数应不变');
+        assert.equal(finial.geometry.getAttribute('position').count, 52, '东北塔 alem 顶点数应不变');
+      } else {
+        assert.equal(cap.material, lead, `${id} 锥顶仍应为铅皮`);
+        assert.equal(finialMat.userData.pbrSurface, 'gildedMetal', `${id} 顶饰仍应为镀金`);
+        assert.ok(finialMat.metalness > .55 && finialMat.color.r > finialMat.color.b * 1.6,
+          `${id} 顶饰应为金色`);
+      }
+      assert.ok(Math.abs(capBox.min.y - shaft.max.y) * M < .15, `${id} 锥顶应直接坐在塔身顶`);
       assert.ok((capBox.max.y - capBox.min.y) * M > 6, `${id} 锥顶应有明显的收尖高度`);
-      const gold = finial.material as THREE.MeshStandardMaterial;
-      assert.ok(gold.metalness > .55 && gold.color.r > gold.color.b * 1.6, `${id} 顶饰应为金色`);
-      assert.ok(Math.abs(box(finial).min.y - capBox.max.y) * M < .15, `${id} 金饰应接在铅顶尖上`);
+      assert.ok(Math.abs(box(finial).min.y - capBox.max.y) * M < .15, `${id} 顶饰应接在锥顶尖上`);
       tallest = Math.max(tallest, box(finial).max.y * M);
     }
     const alemTop = box(named(model, 'c03-gilt-alem')).max.y * M;

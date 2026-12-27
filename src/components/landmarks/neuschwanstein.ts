@@ -297,7 +297,9 @@ export function buildNeuschwanstein(ctx: ArchitectureBuilderContext) {
       );
     }
   }
-  const palasRoofs = add('c08-palas-steep-roofs', slate, palasRoofPlanes, 'crown', [0, 1.12, 0], 'dark');
+  // A01 p.137: the 1958-1964 repair record names the Palas roof copper while the
+  // gateway roof stays slate, so the main Palas planes take the existing bronze material.
+  const palasRoofs = add('c08-palas-steep-roofs', bronze, palasRoofPlanes, 'crown', [0, 1.12, 0], 'dark');
   if (palasRoofs) {
     palasRoofs.userData.palasRoofs = palas.map(({ id, w, top, rise, l }) => ({ id, width: w, length: l, eave: top, rise }));
   }
@@ -366,7 +368,11 @@ export function buildNeuschwanstein(ctx: ArchitectureBuilderContext) {
     loggia.push(loggiaPlace(relief([[-.49, 34.11], [.49, 34.11], [.61, 36.5], [-.60, 36.5]], 1.51)
       .translate(x, 0, -.53)));
   }
-  slates.push(loggiaPlace(box(15.92, .26, 3.50, 0, 47.75, -.63).rotateX(-.08)));
+  // The loggia roof sheds towards the valley and has to seat on the top of
+  // the arcade. The old negative tilt lifted its outer edge about .25 m clear
+  // of the wall top, leaving an open slot under the west eave.
+  slates.push(loggiaPlace(box(15.92, .26, 3.50, 0, 0, 0).rotateX(.08).translate(0, 47.71, -.63)));
+  const loggiaCornice: Geometry[] = [loggiaPlace(box(15.92, .30, 1.10, 0, 47.30, .57))];
   const loggiaMesh = add('c09-west-two-storey-open-loggia', limestone, loggia, 'structure', [-.52, .52, 0]);
   if (loggiaMesh) {
     loggiaMesh.userData.bays = { storeys: 2, perStorey: 5 };
@@ -375,6 +381,15 @@ export function buildNeuschwanstein(ctx: ArchitectureBuilderContext) {
   }
   const loggiaColumnMesh = add('c09-loggia-biforium-colonettes', trimStone, loggiaColumns, 'facade', [-.52, .52, 0]);
   if (loggiaColumnMesh) loggiaColumnMesh.userData.count = loggiaColumns.length / 3;
+  const loggiaCorniceMesh = add('c09-loggia-roof-cornice', trimStone, loggiaCornice, 'facade', [-.52, .52, 0]);
+  if (loggiaCorniceMesh) {
+    loggiaCorniceMesh.userData.joint = {
+      wallTop: 47.5 / UNIT,
+      roofEave: 47.44 / UNIT,
+      eave: placedPoint(loggiaPlace, 0, 47.44, 1.05).multiplyScalar(1 / UNIT).toArray(),
+      inner: placedPoint(loggiaPlace, 0, 47.50, .50).multiplyScalar(1 / UNIT).toArray(),
+    };
+  }
 
   const court: Geometry[] = [footprint([[-13.0, -12.1], [34.7, -12.1], [35.7, -4.0], [39.3, .75],
     [36.6, 5.25], [34.5, 17.5], [-13, 17.5]], 13.94, 2.45),
@@ -488,8 +503,38 @@ export function buildNeuschwanstein(ctx: ArchitectureBuilderContext) {
   }
   const gatePinnacleMesh = add('c06-gatehouse-gable-pinnacles', trimStone, gatePinnacles, 'crown', [.60, .36, 0]);
   if (gatePinnacleMesh) gatePinnacleMesh.userData.count = gatePinnacles.length / 2;
+  // The flat shoulders either side of the crow-stepped gable end in a low
+  // battlement (visible on the 1870s photochrom and the roof-cornice text),
+  // not in the bare wall top the earlier model stopped at.
+  const gateParapet: Geometry[] = [];
+  for (const faceX of [gateOuter - .14, gateOuter - gateDepth + .14]) {
+    for (const sign of [-1, 1]) {
+      gateParapet.push(box(.80, .16, 6.6, faceX, gateTop + .08, gateZ + sign * 11.15));
+      for (const u of [8.85, 11.0, 13.15]) {
+        gateParapet.push(box(.60, .90, 1.10, faceX, gateTop + .61, gateZ + sign * u));
+      }
+    }
+  }
+  const gateParapetMesh = add('c06-gatehouse-crenellated-parapet', trimStone, gateParapet, 'crown', [.60, .36, 0]);
+  if (gateParapetMesh) {
+    gateParapetMesh.userData.parapet = { merlons: 12, perFace: 6, eaveY: gateTop / UNIT };
+  }
   add('c06-approach-and-threshold', paving, [loftPlans(steps, steps, 10.8, 14.28),
     footprint(steps.slice(0, 5), 14.25, .12), box(1.28, .21, 5.42, gateOuter - .34, 14.35, gateZ)], 'foundation', [.38, -.26, 0]);
+  // A low limestone parapet follows both flanks of the approach ramp (the
+  // gateway photochrom shows the wide rise framed by stone cheeks). Without
+  // them the ramp read as a bare slab hanging off the gate front.
+  const rampParapets: Geometry[] = [];
+  for (const [x1, z1, x2, z2] of [[gateOuter + .02, -3.28, gateOuter + 8.9, -3.28],
+    [gateOuter + 8.9, -3.3, gateOuter + 10.5, 0], [gateOuter + 7.2, 3.6, gateOuter + 10.5, 0],
+    [gateOuter + .02, 3.16, gateOuter + 7.2, 3.6]] as Array<[number, number, number, number]>) {
+    const dx = x2 - x1;
+    const dz = z2 - z1;
+    rampParapets.push(new THREE.BoxGeometry(Math.hypot(dx, dz), 1.0, .46)
+      .rotateY(-Math.atan2(dz, dx)).translate((x1 + x2) / 2, 14.28 + .5, (z1 + z2) / 2));
+  }
+  const gateRampParapetMesh = add('c06-approach-ramp-parapets', trimStone, rampParapets, 'foundation', [.38, -.26, 0]);
+  if (gateRampParapetMesh) gateRampParapetMesh.userData.count = 4;
 
   const squareX = 34.7;
   const squareZ = -15.45;

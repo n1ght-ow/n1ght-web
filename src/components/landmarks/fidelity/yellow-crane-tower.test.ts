@@ -106,7 +106,7 @@ function assertFourfold(mesh: THREE.Mesh, tolerance = 0.012) {
 }
 
 // 1 ────────────────────────────────────────────────────────────────────────────
-test('总高 51.4 m：5.2 m 鎏金宝顶从 46.2 m 结构高度处起，铜葫芦与红灯不突破总高', () => {
+test('总高 51.4 m：5.0 m 黄色琉璃宝顶从 46.2 m 结构高度处起，红灯顶到 51.4 m', () => {
   withModel((model) => {
     const all = bounds(model.root);
     assert.ok(Math.abs(all.max.y - 5.14) < 0.004, `总高应为 5.14 u，实际 ${all.max.y}`);
@@ -117,9 +117,15 @@ test('总高 51.4 m：5.2 m 鎏金宝顶从 46.2 m 结构高度处起，铜葫�
     const beacon = named(model, 'c11-red-aviation-obstruction-beacon');
     const finialBase = bounds(finial).min.y;
     assert.ok(Math.abs(finialBase - 4.62) < 0.012, `宝顶基座应为 46.2 m，实际 ${finialBase}`);
+    assert.equal(finial.userData.finialHeightM, 5.0);
+    assert.equal(finial.userData.documentedFinialHeightM, 5.0);
+    assert.ok(
+      Math.abs((bounds(finial).max.y - bounds(finial).min.y) * 10 - 5.0) <= 0.1,
+      '宝顶本体实测高应约 5.0 m（0.50u）',
+    );
     const combined = bounds(finial).union(bounds(beacon));
     assert.ok(Math.abs(combined.max.y - 5.14) < 0.004);
-    assert.ok(Math.abs(combined.max.y - combined.min.y - 0.52) < 0.015, '宝顶总高应为 5.2 m');
+    assert.ok(Math.abs(combined.max.y - combined.min.y - 0.52) < 0.015, '宝顶本体+红灯合计包络为 0.52u，不是宝顶本体 5.2 m');
   });
 });
 
@@ -289,15 +295,17 @@ test('每个飞檐翘角下悬 60 只青铜风铃：五层各 12 只，位于鱼
 });
 
 // 8 ────────────────────────────────────────────────────────────────────────────
-test('鎏金铜葫芦宝顶：葫芦形双球、荷叶边基座（12 瓣）、5.2 m 高且粗糙度符合金属鎏金', () => {
+test('黄色琉璃葫芦宝顶：葫芦形双球、荷叶边基座（12 瓣）、5.0 m 高且粗糙度符合琉璃釉面', () => {
   withModel((model) => {
     const finial = named(model, 'c08-gilded-copper-gourd-finial');
-    assert.equal(finial.userData.finialHeightM, 5.2);
+    assert.equal(finial.userData.finialHeightM, 5.0);
     assert.equal(finial.userData.lotusPetals, 12);
     assert.ok(vertexCount(finial) > 800, '宝顶应有车削葫芦、莲瓣与珠饰的实体几何');
     const material = standardMaterial(finial);
-    assert.ok(material.metalness > 0.7, '宝顶应为金属鎏金');
-    assert.ok(material.roughness <= 0.3, '鎏金铜应有低粗糙度');
+    assert.equal(material.userData.pbrSurface, 'glazedCeramic');
+    assert.notEqual(material.userData.pbrSurface, 'gildedMetal');
+    assert.ok(material.metalness < 0.1, '黄色琉璃应为低金属度釉面，而不是鎏金铜');
+    assert.ok(material.roughness >= 0.25 && material.roughness <= 0.45, '琉璃釉面粗糙度应在 0.25–0.45');
     assert.ok(material.color.r > material.color.g && material.color.g > material.color.b);
     const b = bounds(finial);
     assert.ok(Math.abs(b.min.y - 4.62) < 0.015);
@@ -408,15 +416,18 @@ test('绿色琉璃瓦当／滴水收檐：248 个端头沿各层檐口排布，�
 });
 
 // 13 ───────────────────────────────────────────────────────────────────────────
-test('高台基：5.6 m 汉白玉台座、双层线脚、望柱栏杆与四向踏道；红色台面以上才是主楼', () => {
+test('三层花岗岩台基：5.6 m 台座（高度仍为未确认口径）、望柱石栏与四向踏道；红色台面以上才是主楼', () => {
   withModel((model) => {
     const podium = named(model, 'c01-snake-hill-granite-base');
     const pb = bounds(podium);
     assert.ok(Math.abs(pb.max.y - 0.56) < 0.01, '台基顶面应为 5.6 m');
     assert.ok(Math.abs(pb.min.x + 2.25) < 0.02 && Math.abs(pb.max.y - 0.56) < 0.02);
     assert.equal(podium.userData.stairFlights, 4);
-    assert.equal(podium.userData.marbleTierCount, 2);
+    assert.equal(podium.userData.graniteTierCount, 3);
+    assert.equal(podium.userData.platformTiers, 3);
+    assert.equal('marbleTierCount' in podium.userData, false, '旧 marbleTierCount=2 应删除');
     assert.equal(podium.userData.terraceHeightM, 5.6);
+    assert.equal(standardMaterial(podium).userData.pbrSurface, 'masonry');
 
     // Four stair flights actually exist in the ground geometry (not just metadata).
     const attr = positions(podium);
@@ -440,11 +451,12 @@ test('高台基：5.6 m 汉白玉台座、双层线脚、望柱栏杆与四向�
     const bb = bounds(balustrade);
     assert.ok(bb.max.y > 0.7, '望柱与栏板应高出平台');
     // The compact foreground stairs end at 2.14 u; the rail itself still reaches
-    // 2.178 u on all four sides (4.36 m overall span), enclosing the 3.56 m marble terrace.
+    // 2.178 u on all four sides (4.36 m overall span), enclosing the 3.56 m granite terrace.
     assert.ok(bb.max.x > 2.15 && bb.max.z > 2.15, '栏杆应围绕整座石台');
-    const marble = standardMaterial(balustrade);
-    assert.ok(Math.abs(marble.color.r - marble.color.g) < 0.1 && Math.abs(marble.color.g - marble.color.b) < 0.15);
-    assert.ok(marble.roughness > 0.4, '汉白玉应为哑光石');
+    const stoneMat = standardMaterial(balustrade);
+    assert.equal(stoneMat.userData.pbrSurface, 'masonry');
+    assert.ok(Math.abs(stoneMat.color.r - stoneMat.color.g) < 0.1 && Math.abs(stoneMat.color.g - stoneMat.color.b) < 0.15);
+    assert.ok(stoneMat.roughness > 0.4, '花岗岩石栏应为哑光石');
   });
 });
 
@@ -478,13 +490,13 @@ test('四望如一：屋身、屋檐、彩画、匾额和翼角同时满足 X/Z 
       'c06-flying-yellow-roofs',
       'c05-painted-frieze-bands',
       'c05-gable-triangles-and-bargeboards',
-      'c10-eight-lacquer-imperial-plaques',
       'c09-golden-fishtail-corners-1',
       'c09-golden-fishtail-corners-5',
     ]) {
       assertFourfold(named(model, name));
     }
     const boards = named(model, 'c10-eight-lacquer-imperial-plaques');
+    // 西面底匾 3.5×1.5 m 是唯一有逐面尺寸的匾；另三面/顶层仍各自对称，由optimization专项测试逐块量。
     assert.equal((boards.userData.topPlaques as string[]).length, 4);
     assert.equal((boards.userData.groundPlaques as string[]).length, 4);
     assert.deepEqual(boards.userData.sides, ['west', 'north', 'east', 'south']);
@@ -516,11 +528,11 @@ test('外廊实测深度 3／3／2／2／2 m：首层抱厦门廊最宽，二层
 });
 
 // 17 ───────────────────────────────────────────────────────────────────────────
-test('格扇门窗：五层四面均有 3D 木窗棂，夜间玻璃透出暖色灯光', () => {
+test('钢制格扇门窗：五层四面钢/铸铁窗棂，夜间玻璃透出暖色灯光', () => {
   withModel((model) => {
     const muntins = named(model, 'c05-lattice-window-muntins');
     const windows = named(model, 'c05-lattice-gallery-windows');
-    assert.ok(vertexCount(muntins) > 1500, '窗棂应有立体木格条');
+    assert.ok(vertexCount(muntins) > 1500, '窗棂应有立体钢格条');
     assert.ok(vertexCount(windows) > 200, '玻璃窗应有实体面');
     assert.ok(bounds(windows).max.y > 4.0 && bounds(windows).min.y < 1.0, '五层均应开窗');
     assertFourfold(windows);
@@ -534,12 +546,16 @@ test('格扇门窗：五层四面均有 3D 木窗棂，夜间玻璃透出暖色�
     const night = glass.emissiveIntensity;
     assert.ok(night > day * 4, '夜间窗格应有暖光');
     assert.ok(night > 0.8 && glass.emissive.r > glass.emissive.b * 2, '夜景发光应为暖黄');
-    assert.ok(standardMaterial(muntins).color.r < 0.2, '窗棂应为深色木');
+    const steel = standardMaterial(muntins);
+    assert.equal(steel.userData.pbrSurface, 'wroughtIron');
+    assert.ok(steel.metalness >= 0.25 && steel.metalness <= 0.5, '钢/铸铁窗棂应有一定金属度');
+    assert.ok(steel.roughness >= 0.4 && steel.roughness <= 0.55, '赭红漆钢窗棂粗糙度应在 0.4–0.55');
+    assert.ok(steel.color.r > steel.color.g && steel.color.r > steel.color.b, '钢格扇应为赭红漆');
   });
 });
 
 // 18 ───────────────────────────────────────────────────────────────────────────
-test('现实材质：金色琉璃瓦、朱红髹漆柱、深红木墙、鎏金铜宝顶与青铜风铃', () => {
+test('现实材质：金色琉璃瓦、朱红髹漆柱、深红木墙、黄色琉璃宝顶与青铜风铃', () => {
   withModel((model) => {
     const tile = standardMaterial(named(model, 'c06-flying-yellow-roofs'));
     assert.equal(tile.userData.pbrSurface, 'glazedCeramic');
@@ -557,7 +573,10 @@ test('现实材质：金色琉璃瓦、朱红髹漆柱、深红木墙、鎏金�
 
     const bronze = standardMaterial(named(model, 'c09-bronze-eave-bells-1'));
     assert.ok(bronze.metalness > 0.5 && bronze.roughness < 0.5);
-    const gold = standardMaterial(named(model, 'c08-gilded-copper-gourd-finial'));
-    assert.ok(gold.metalness > bronze.metalness, '鎏金铜应比青铜更亮');
+    const glaze = standardMaterial(named(model, 'c08-gilded-copper-gourd-finial'));
+    assert.equal(glaze.userData.pbrSurface, 'glazedCeramic');
+    assert.ok(glaze.metalness < 0.1, '黄色琉璃宝顶应为低金属度釉面');
+    assert.ok(glaze.roughness >= 0.25 && glaze.roughness <= 0.45, '琉璃釉面粗糙度应在 0.25–0.45');
+    assert.ok(glaze.color.r > glaze.color.g && glaze.color.g > glaze.color.b, '宝顶应为黄色琉璃');
   });
 });

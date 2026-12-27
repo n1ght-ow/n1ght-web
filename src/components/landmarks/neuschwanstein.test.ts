@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { buildArchitectureModel } from './architectureBuilders';
 
-test('Neuschwanstein Palas roofs use the photograph-steep slate pitch and preserve the tower hierarchy', () => {
+test('Neuschwanstein Palas roofs use the photograph-steep copper pitch and preserve the tower hierarchy', () => {
   const model = buildArchitectureModel('neuschwanstein');
   try {
     model.root.updateWorldMatrix(true, true);
@@ -33,7 +33,7 @@ test('Neuschwanstein Palas roofs use the photograph-steep slate pitch and preser
     for (const roof of palasRoofs) {
       const pitch = THREE.MathUtils.radToDeg(Math.atan2(roof.rise, roof.width / 2));
       assert.ok(pitch >= 56 && pitch <= 63,
-        `${roof.id} slate pitch ${pitch.toFixed(1)}° must follow the steep reference roof, not a low Alpine gable`);
+        `${roof.id} copper pitch ${pitch.toFixed(1)}° must follow the steep reference roof, not a low Alpine gable`);
     }
 
     const roofBounds = new THREE.Box3().setFromObject(roofs);
@@ -44,9 +44,35 @@ test('Neuschwanstein Palas roofs use the photograph-steep slate pitch and preser
     assert.ok(dormerBounds.max.y > roofBounds.min.y + .12, 'roof dormers must break the roof silhouette');
     assert.ok(dormerGlazingBounds.min.z < -.1 && dormerGlazingBounds.max.z > .1,
       'dormer glazing must exist on both long roof faces');
-    assert.ok(turretBounds.max.y > roofBounds.max.y + .15, 'the ridge turret must rise above the slate ridge');
+    assert.ok(turretBounds.max.y > roofBounds.max.y + .15, 'the ridge turret must rise above the copper ridge');
     assert.ok(towerBounds.max.y > turretBounds.max.y + .18,
       'the north stair tower must dominate the roof turret as in the south reference photograph');
+  } finally {
+    model.dispose();
+  }
+});
+
+test('Neuschwanstein Palas main roof planes carry the recorded copper covering, not slate', () => {
+  const model = buildArchitectureModel('neuschwanstein');
+  try {
+    model.root.updateWorldMatrix(true, true);
+    const roofs = model.root.getObjectByName('neuschwanstein:c08-palas-steep-roofs') as THREE.Mesh;
+    assert.ok(roofs, 'named Palas roof batch');
+    const covering = roofs.material as THREE.MeshStandardMaterial;
+    assert.notEqual(covering.color.getHex(), 0x3c444d,
+      'the Palas main roofs must not reuse the blue-grey slate covering');
+    assert.ok(covering.metalness >= .2 && covering.color.r > covering.color.b,
+      'the recorded copper roof needs a warm metallic covering');
+    const slatePlanes = model.root.getObjectByName('neuschwanstein:c08-slate-roof-planes') as THREE.Mesh;
+    assert.ok(slatePlanes, 'named remaining slate roof batch');
+    assert.equal((slatePlanes.material as THREE.MeshStandardMaterial).color.getHex(), 0x3c444d,
+      'the gateway roof batch must stay slate');
+    assert.equal((roofs.userData.palasRoofs as Array<{ id: string }>).length, 2,
+      'the two Palas main roofs must stay separate');
+    const triangles = roofs.geometry.index
+      ? roofs.geometry.index.count / 3
+      : roofs.geometry.getAttribute('position').count / 3;
+    assert.equal(triangles, 48, 'changing the covering must not rebuild or merge away the two Palas main roofs');
   } finally {
     model.dispose();
   }

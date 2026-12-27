@@ -9,7 +9,10 @@ type Section = [y: number, a: number, b: number, c: number, angle?: number];
 
 // Levels in 100 m units. The profile is calibrated to the published typical
 // plans, selected elevations and façade photography. Intermediate levels are
-// estimates. Rows 0–26 describe a base section and 26 changes of envelope.
+// estimates. Rows 0–17 describe the three-wing sequence; rows 18–26 are the
+// single-leaf spine tiers above level 139 (tiers 12–20 in the published
+// floor-plate diagram). The upper plan does not rotate: one rounded nose
+// survives on the same axis while stepping inward.
 const SECTIONS: Section[] = [
   [.274, .548, .548, .548],
   [.716, .459, .548, .548],
@@ -26,19 +29,26 @@ const SECTIONS: Section[] = [
   [3.750, .194, .194, .194],
   [4.002, .113, .194, .194],
   [4.262, .113, .113, .194],
-  [4.517, .145, .145, .145, Math.PI / 3],
-  [4.785, .100, .145, .145, Math.PI / 3],
-  [5.076, .100, .100, .145, Math.PI / 3],
-  [5.296, .097, .097, .097, Math.PI / 3],
-  [5.55, .069, .097, .097, Math.PI / 3],
-  [5.763, .069, .069, .097, Math.PI / 3],
-  [6.016, .076, .076, .076],
-  [6.260, .045, .076, .076],
-  [6.453, .045, .046, .076],
-  [6.649, .044, .043, .045, Math.PI / 3],
-  [6.872, .022, .044, .043, Math.PI / 3],
-  [7.163, .022, .022, .043, Math.PI / 3],
+  [4.517, .113, .113, .113],
+  [4.785, .071, .113, .113],
+  [5.076, .071, .071, .113],
+  [5.296, 0, 0, 0],
+  [5.550, 0, 0, 0],
+  [5.763, 0, 0, 0],
+  [6.016, 0, 0, 0],
+  [6.260, 0, 0, 0],
+  [6.453, 0, 0, 0],
+  [6.649, 0, 0, 0],
+  [6.872, 0, 0, 0],
+  [7.163, 0, 0, 0],
 ];
+const SPINE_START = 18;
+// Exact single-leaf lengths are not published. These estimates keep the
+// nine spine tiers monotonic and match the relative plate sizes in the
+// dimetric floor diagram (tiers 12–20). The spine axis continues the longest
+// arm of the last three-wing tier, so the plan no longer twists 60°.
+const SPINE_ANGLE = -.092 + 2 * (Math.PI * 2 / 3);
+const SPINE_LENGTHS = [.113, .098, .086, .076, .068, .061, .055, .050, .045];
 const MECHANICAL: [number, number][] = [[.624, .705], [1.539, 1.616], [2.870, 2.950],
   [3.699, 3.775], [4.620, 4.699], [5.161, 5.235], [5.821, 5.897]];
 const AZIMUTH = -.092;
@@ -79,6 +89,32 @@ function outline(lengths: readonly number[], root: number, angle = 0): Plan[] {
   });
 }
 
+/**
+ * One rounded leaf (the central hexagonal hub plus a single protruding wing)
+ * replaces the Y plan above level 139. The hub is drawn with ten-degree steps
+ * so the top tier still has enough panel bays for its coping and rail posts.
+ */
+function spineOutline(length: number, root: number, angle: number): Plan[] {
+  const hub = Math.max(root, .031);
+  const r = Math.min(hub * .73, length * .58);
+  const front = length - r * .85;
+  const shoulder = hub * .5;
+  const v32 = THREE.MathUtils.lerp(shoulder, front, .32);
+  const v65 = THREE.MathUtils.lerp(shoulder, front, .65);
+  const points: Plan[] = [];
+  for (let deg = 390; deg >= 150; deg -= 10) {
+    const a = deg * Math.PI / 180;
+    points.push([Math.cos(a) * hub, Math.sin(a) * hub]);
+  }
+  points.push([-r * 1.13, v32], [-r * 1.03, v65]);
+  for (let s = 0; s <= 8; s++) {
+    const theta = (s / 8 - .5) * Math.PI;
+    points.push([r * Math.sin(theta), front + r * .85 * Math.cos(theta)]);
+  }
+  points.push([r * 1.03, v65], [r * 1.13, v32]);
+  return points.map(p => rotate(p, angle));
+}
+
 export function buildBurjKhalifa(ctx: ArchitectureBuilderContext) {
   const stonework = stone(ctx, 0xaa9f91, .83, 0, 'sandstone');
   const pale = stone(ctx, 0xc9c0b2, .84, 0, 'sandstone');
@@ -111,7 +147,14 @@ export function buildBurjKhalifa(ctx: ArchitectureBuilderContext) {
       .map(([bottom, top]) => [Math.max(y0, bottom), Math.min(y1, top)] as const)
       .filter(([bottom, top]) => top - bottom > .0001);
     skin.backing.push(footprint(plan.map(([x, z]): Plan => [x * .986, z * .986]), y0, h));
-    const levels = Math.ceil(h / (steelStage ? .049 : .039));
+    // A03 pp.3–4 §5.3: typical storey height 3.2 m. Ordinary tiers place their
+    // spandrel lines on one global 3.2 m grid so the rhythm continues across
+    // tier boundaries; steel crown tiers keep their calibrated 4.9 m approximation.
+    const step = steelStage ? h / Math.max(1, Math.ceil(h / .049)) : .032;
+    const levels = steelStage
+      ? Math.max(1, Math.ceil(h / .049))
+      : Math.max(0, Math.ceil(y1 / step) - Math.ceil(y0 / step));
+    const first = steelStage ? y0 + step * .07 : Math.ceil(y0 / step) * step;
     for (const [i, [x0, z0]] of plan.entries()) {
       const [x1, z1] = plan[(i + 1) % plan.length];
       const dx = x1 - x0;
@@ -145,8 +188,8 @@ export function buildBurjKhalifa(ctx: ArchitectureBuilderContext) {
         if (cursor < y1) finRun(cursor, y1);
       }
       for (let row = 0; row < levels; row++) {
-        const y = y0 + h * (row + .50) / levels;
-        skin.belts.push(panel(len + .001, (h / levels) * .178, .0030, .5, y - (h / levels) * .43, .0015));
+        const y = first + step * row;
+        skin.belts.push(panel(len + .001, step * .178, .0030, .5, y, .0015));
       }
       for (const [bottom, top] of MECHANICAL) {
         const a = Math.max(y0, bottom);
@@ -196,6 +239,8 @@ export function buildBurjKhalifa(ctx: ArchitectureBuilderContext) {
   const canopies: Geometry[] = [];
   const podiumTrim: Geometry[] = [];
   const doors: Geometry[] = [];
+  const portalRecesses: Geometry[] = [];
+  const portalSurrounds: Geometry[] = [];
   for (const [i, angle] of [AZIMUTH + Math.PI / 3, AZIMUTH + Math.PI, AZIMUTH + Math.PI * 5 / 3].entries()) {
     const place = (g: Geometry) => g.rotateY(angle);
     const z = [.336, .318, .338][i];
@@ -214,31 +259,47 @@ export function buildBurjKhalifa(ctx: ArchitectureBuilderContext) {
       canopies.push(place(box(.0021, .028, .0031, x - .010, frontY + .017, z + .041)));
     }
     podiumTrim.push(place(box(w * .77, .0075, .021, 0, frontY + .037, z + .039)));
+    // The three canopy plates used to stand in front of an unbroken glass
+    // wall: the seven door leaves sat at their rear edge and were hidden. A
+    // stone portal (two piers and a lintel) with a dark lobby plane behind
+    // the glazed doors gives each entrance a readable, deep opening inside
+    // the canopy instead of a table-like floating slab.
+    const pw = w * .45;
+    const portalY = (frontY + roofY) / 2;
+    const portalH = roofY - frontY - .004;
+    portalRecesses.push(place(box(w * .92, roofY - frontY - .003, .0012, 0, portalY, z + .032)));
+    for (const side of [-1, 1]) {
+      portalSurrounds.push(place(box(.010, portalH, .035, side * pw, portalY - .001, z + .051)));
+    }
+    portalSurrounds.push(place(box(pw * 2 + .010, .0065, .035, 0, roofY - .007, z + .051)));
   }
   add('c07-three-entry-canopies-and-frames', stainless, canopies, 'crown', [0, .45, 0]);
   add('c07-podium-approaches-posts-and-sills', pale, podiumTrim, 'structure', [0, .32, 0]);
+  add('c07-entry-portal-recesses', louver, portalRecesses, 'facade', [0, .32, 0], 'dark');
+  add('c07-entry-portal-stone-surrounds', pale, portalSurrounds, 'structure', [0, .32, 0]);
   add('c07-entry-deep-glass', vision[1], doors, 'facade', [0, .32, 0], 'glazing');
 
+  const roots = SECTIONS.map((_, i) => Math.max(.027, .185 - .0212 * Math.floor(i / 3)));
+  const plans = SECTIONS.map(([, l0, l1, l2, angle], i) => i >= SPINE_START
+    ? spineOutline(SPINE_LENGTHS[i - SPINE_START], roots[i], SPINE_ANGLE)
+    : outline([l0, l1, l2], roots[i], angle));
   const clusters = Array.from({ length: 9 }, makeSkin);
-  for (const [i, [y0, l0, l1, l2, angle]] of SECTIONS.entries()) {
+  for (const [i, [y0]] of SECTIONS.entries()) {
     const upper = SECTIONS[i + 1]?.[0] ?? 7.339;
     const phase = Math.floor(i / 3);
-    const root = Math.max(.027, .185 - .0212 * phase);
-    const profile = outline([l0, l1, l2], root, angle);
     // The glass crown of the last tier terminates in the same stainless
     // coping and short parapet posts visible at the base of the spire.
-    envelope(clusters[phase], profile, y0, upper, i, i === SECTIONS.length - 1);
+    envelope(clusters[phase], plans[i], y0, upper, i, i === SECTIONS.length - 1);
   }
   clusters.forEach((skin, i) => finishSkin('c03-terraces-' + (i * 3 + 1), skin, [0, .39 + i * .145, 0]));
 
   const terraces: Geometry[] = [];
   const terraceFascias: Geometry[] = [];
-  for (const [i, [y, l0, l1, l2, angle]] of SECTIONS.entries()) {
-    if (i === 0) continue;
-    const [, prev0, prev1, prev2, prevAngle] = SECTIONS[i - 1];
-    const radius = Math.max(.027, .185 - .0212 * Math.floor((i - 1) / 3));
+  for (let i = 1; i < SECTIONS.length; i++) {
+    const y = SECTIONS[i][0];
+    const radius = roots[i - 1];
     // A slab covers the previous footprint; the adjoining upper wall crosses it.
-    const plan = outline([prev0, prev1, prev2], radius, prevAngle);
+    const plan = plans[i - 1];
     terraces.push(footprint(plan, y - .0031, .0042));
     // A slightly proud brushed-metal rim catches the sun along each exposed
     // terrace edge, instead of leaving the slab as a plain white plate.
@@ -246,11 +307,7 @@ export function buildBurjKhalifa(ctx: ArchitectureBuilderContext) {
     const cz = plan.reduce((sum, [, z]) => sum + z, 0) / plan.length;
     const rim: Plan[] = plan.map(([x, z]) => [cx + (x - cx) * 1.008, cz + (z - cz) * 1.008]);
     terraceFascias.push(footprint(rim, y - .0043, .0049));
-    if (angle !== prevAngle) continue;
-    for (const [j, length] of [l0, l1, l2].entries()) {
-      const previous = [prev0, prev1, prev2][j];
-      if (previous - length < .014) continue;
-      const yaw = AZIMUTH + j * WING_ANGLE + (angle ?? 0);
+    const railNose = (yaw: number, previous: number) => {
       for (let k = -3; k < 3; k++) {
         const r = Math.min(radius * .41, previous * .33);
         const endpoint = (s: number): Point => [r * Math.sin(s * Math.PI / 6), y + .009,
@@ -258,12 +315,32 @@ export function buildBurjKhalifa(ctx: ArchitectureBuilderContext) {
         terraces.push(bar(endpoint(k), endpoint(k + 1), .0013).rotateY(yaw),
           bar([endpoint(k)[0], y + .0009, endpoint(k)[2]], endpoint(k), .0013).rotateY(yaw));
       }
+    };
+    if (i < SPINE_START) {
+      const [, prev0, prev1, prev2, prevAngle] = SECTIONS[i - 1];
+      const [, l0, l1, l2, angle] = SECTIONS[i];
+      if ((angle ?? 0) !== (prevAngle ?? 0)) continue;
+      for (const [j, length] of [l0, l1, l2].entries()) {
+        const previous = [prev0, prev1, prev2][j];
+        if (previous - length < .014) continue;
+        railNose(AZIMUTH + j * WING_ANGLE + (angle ?? 0), previous);
+      }
+    } else if (i === SPINE_START) {
+      // The single-leaf tier uncovers all three short wing noses below it.
+      const [, prev0, prev1, prev2] = SECTIONS[i - 1];
+      for (const [j, previous] of [prev0, prev1, prev2].entries()) {
+        if (previous > .014) railNose(AZIMUTH + j * WING_ANGLE, previous);
+      }
+    } else {
+      const previous = SPINE_LENGTHS[i - 1 - SPINE_START];
+      const length = SPINE_LENGTHS[i - SPINE_START];
+      if (previous - length >= .006) railNose(SPINE_ANGLE, previous);
     }
   }
   add('c03-twenty-six-setback-slabs-and-railings', pale, terraces, 'facade', [0, .98, 0]);
   add('c03-setback-terrace-brushed-edge-fascias', stainless, terraceFascias, 'facade', [0, .98, 0]);
 
-  const deckProfile = outline([.069, .092, .092], .056, Math.PI / 3);
+  const deckProfile = plans[19];
   const glassDeck: Geometry[] = [];
   for (const [i, p] of deckProfile.entries()) {
     const q = deckProfile[(i + 1) % deckProfile.length];
@@ -305,6 +382,19 @@ export function buildBurjKhalifa(ctx: ArchitectureBuilderContext) {
     cylinder(.0128, .0128, .005, 0, 7.460, 0, 24), cylinder(.0111, .0111, .004, 0, 7.683, 0, 24),
     cylinder(.0098, .0098, .004, 0, 7.931, 0, 24), cylinder(.0081, .0081, .0035, 0, 8.154, 0, 24),
     cylinder(.0056, .0056, .0035, 0, 8.270, 0, 24)], 'crown', [0, 2.44, 0]);
+  // The needle does not spring straight out of the roof: in the reference
+  // photograph the telescoping mast rises from a wider, stepped crown drum
+  // sitting on the last spine tier. Three welded rings step from 5.7 m down
+  // to the 2.48 m mast, with dark joints between them.
+  add('c08-spire-crown-stepped-pedestal', stainless, [
+    cylinder(.0285, .0262, .009, 0, 7.339, 0, 24),
+    cylinder(.0216, .0206, .013, 0, 7.348, 0, 24),
+    cylinder(.0164, .0160, .014, 0, 7.361, 0, 24),
+  ], 'crown', [0, 2.44, 0]);
+  add('c08-spire-crown-pedestal-joints', louver, [
+    cylinder(.0288, .0288, .0018, 0, 7.343, 0, 24),
+    cylinder(.0219, .0219, .0016, 0, 7.3645, 0, 24),
+  ], 'crown', [0, 2.44, 0], 'dark');
   const beacon = ctx.registerNightGlow(stone(ctx, 0xc76558, .27, .14), 0xff4334, 1.20, .10);
   add('c09-top-service-cap-and-light', beacon, [cylinder(.0056, .0046, .007, 0, 8.273, 0, 12)], 'crown', [0, 2.44, 0], 'accent');
 }

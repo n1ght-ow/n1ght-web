@@ -6,22 +6,22 @@
 - 截图、相机参数、实景下载件、浏览器测量及验收结论留在生成它们的本地工作区。已有档案的本地索引为本目录的 `QA-LOCAL.md`。
 - 复拍工具仍在仓库。运行 `python artifacts/landmarks/capture-batch.py -h` 查看固定机位，运行 `python artifacts/landmarks/pisa-tower/acceptance.py -h` 查看真实控件复验。对照脚本需要在对应目录准备其引用的实景图。
 
-## 整体复验
+## 当前建模与复验
 
-项目根目录运行以下命令。浏览器脚本使用本机 Chrome 和 Python Playwright。生产预览须以 Vite 构建的 `dist/` 提供 `/night-web/` 子路径。
+按[新版工作流](matrix/WORKFLOW.md)逐栋操作。每栋 49 个远景、24 个中景、96 个近景，按实景证据和遮挡补拍。脚本校验来源、实拍文件、相机状态与测试，独立复核者逐项记录判定。历史记录以下按原轮次保留。
+
+**流程是默认闭环，不需用户再次提醒**：证据 → 修前基线 → 修改 → 同机位复拍 → 实景三联对照 → 不一致返工 → 独立复核 → `review.py accept` 通过才算完成。只拍前后图或把差异写进 `remaining` 不算完成。`review.json` 的 `comparisons` 必须为每个 `change` 附三联图路径；`review.py accept` 返回 `ok: true` 且 `summary.json` 的 `accepted: true` 才是完成。轮次状态见各轮次 `STATUS.md`（`in-loop`／`paused`／`accepted`）；用户明确要求暂停时才可停。
 
 ```text
 npm test
+npm run test:landmarks
 npm run lint
 npm run build
-npx --yes tsx --test src/components/landmarks/*.test.ts
-npx --yes tsx --test src/components/landmarks/fidelity/*.test.ts
-python artifacts/landmarks/verify-catalogue.py --production http://127.0.0.1:4187/night-web/
+python artifacts/landmarks/verify-catalogue.py --research-only
+python artifacts/landmarks/verify-catalogue.py --browser-only --production http://127.0.0.1:4187/night-web/
 ```
 
-`verify-catalogue.py` 检查研究目录与地标 ID、构件引用、来源网址格式和本地证据的 Git 边界。在桌面、390 px 和 320 px 的生产页面逐栋从地球索引进入，等待 WebGL 绘制并检查溢出，桌面同时切换三种显示模式。使用 `--research-only` 可单独核对资料。运行报告写入本目录下忽略的 `local/catalogue-verification.json`。细节交互和性能复测使用单栋脚本的 `--output` 写到新的本地目录。
-
-当前基线为 19 项站点测试、869 项地标专项测试（64 项既有 + 805 项现实细节测试）；每栋新增 14–23 项独立测试，覆盖现实尺寸、层级、开口、装饰与材质差异。46 栋在 1440、390、320 px 三个视口全部完成 WebGL 绘制与零溢出检查；逐栋审计和前后同机位截图保存在本地 `local/fidelity-20261218/`，总表见 [现实建筑细节专项测试（2026-12-18）](FIDELITY-2026-12-18.md)。
+历史研究卡片缺项单独列出，三档浏览器验证可独立运行。正式验收按工作流将浏览器报告写到对应轮次的 `production-verification.json`。对照工具使用实际构建产物和本地参考图。新执行时选择新的 `LANDMARK_RUN`，避免历史版本混入。
 
 ## 现实建筑细节专项（2026-12-18）
 

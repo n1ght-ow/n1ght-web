@@ -58,6 +58,42 @@ function wsBox(object: THREE.Object3D): THREE.Box3 {
   return new THREE.Box3().setFromObject(object);
 }
 
+function opaqueMeshes(model: BuiltArchitecture): THREE.Mesh[] {
+  const out: THREE.Mesh[] = [];
+  model.root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const mat = o.material as THREE.MeshStandardMaterial;
+    if (!(mat.transparent && mat.opacity < 0.98)) out.push(o);
+  });
+  return out;
+}
+
+/** Unoccluded samples of an object's vertices from an eye (same test as independent review). */
+function visibleSamples(
+  model: BuiltArchitecture,
+  object: THREE.Mesh,
+  eye: [number, number, number],
+  stride: number,
+): [number, number] {
+  const opaque = opaqueMeshes(model);
+  const pos = object.geometry.getAttribute('position');
+  const eyeV = new THREE.Vector3(...eye);
+  const p = new THREE.Vector3();
+  let visible = 0;
+  let total = 0;
+  for (let i = 0; i < pos.count; i += stride) {
+    p.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+    const dir = p.clone().sub(eyeV);
+    const d = dir.length();
+    if (d < 1e-6) continue;
+    dir.normalize();
+    const ray = new THREE.Raycaster(eyeV, dir, 0, d - 0.0015);
+    total++;
+    if (!ray.intersectObjects(opaque, false).length) visible++;
+  }
+  return [visible, total];
+}
+
 function radiusOf(v: Vec): number {
   return Math.hypot(v.x, v.z);
 }
@@ -115,24 +151,55 @@ test('632.0 m 总高与 36.9 m 五层裙房在同一 0.015 比例尺下对齐', 
   });
 });
 
-test('塔底为三瓣圆角三角形：三个叶瓣相隔 120°，只有一个被 V 形槽切深', () => {
-  const bins = bottomProfile();
-  const peaks: number[] = [];
-  for (let i = 0; i < 72; i++) {
-    if (bins[i] > bins[(i + 71) % 72] + 0.0005 && bins[i] > bins[(i + 1) % 72] + 0.0005) peaks.push(i * 5);
-  }
-  assert.equal(peaks.length, 3, `应恰好三个圆角叶瓣，实际峰值在 ${peaks.join(', ')}°`);
-  peaks.sort((a, b) => a - b);
-  const expected = [0, 120, 240];
-  for (let i = 0; i < 3; i++) {
-    assert.ok(Math.abs(deltaDeg(peaks[i], expected[i])) <= 5, `第 ${i + 1} 个叶瓣应近 ${expected[i]}°`);
-  }
-  const peakRadii = peaks.map((a) => bins[Math.round(a / 5) % 72]);
-  assert.ok(Math.max(...peakRadii) / Math.min(...peakRadii) < 1.01, '三个叶瓣应等半径（120° 三重对称）');
-  // 单个 V 形槽在 60° 方向切得最深；其余两个叶瓣谷底保留圆角三角的浅凹。
-  assert.equal(bins.indexOf(Math.min(...bins)), 12, '最深凹点应在 60°');
-  assert.ok(bins[12] / Math.max(...bins) < 0.65, `V 槽底半径 ${bins[12].toFixed(3)} 应明显小于叶瓣顶 ${bins[0].toFixed(3)}`);
-  assert.ok(bins[12] < bins[36] * 0.9 && bins[12] < bins[60] * 0.9, '只有 60° 的槽被切深，另两处谷底不能同深');
+test('外幕墙平面按 R88.38/R19.453 两圆弧圆角三角形重建，45 m 基准吻合', () => {
+  withModel((model) => {
+    const skin = part(model, 'c05-outer-twisting-curtain-wall');
+    const ray = new THREE.Raycaster();
+    const twist = -(0.675 / 9.48) * ((120 * Math.PI) / 180);
+    const radiusMetresAt = (thetaDeg: number) => {
+      const a = (thetaDeg * Math.PI) / 180 + twist;
+      ray.set(
+        new THREE.Vector3(Math.cos(a) * 3, 0.675, Math.sin(a) * 3),
+        new THREE.Vector3(-Math.cos(a), 0, -Math.sin(a)),
+      );
+      const hit = ray.intersectObject(skin, false)[0];
+      assert.ok(hit, `45 m 基准 θ=${thetaDeg}° 应有外皮交点`);
+      return Math.hypot(hit.point.x, hit.point.z) / UNIT;
+    };
+    // 45 m 基准平面：θ=0/120/240 是 R88.38 大弧的边中点（40.815 m）；
+    // θ=180/300 是未切 V 的 R19.453 小弧圆角（50.9345 m）。
+    for (const theta of [0, 120, 240]) {
+      assert.ok(Math.abs(radiusMetresAt(theta) - 40.815) < 0.5, `45 m θ=${theta}° 边中点应为 40.815 m，实测 ${radiusMetresAt(theta).toFixed(2)} m`);
+    }
+    for (const theta of [180, 300]) {
+      assert.ok(Math.abs(radiusMetresAt(theta) - 50.9345) < 0.5, `45 m θ=${theta}° 圆角应为 50.9345 m，实测 ${radiusMetresAt(theta).toFixed(2)} m`);
+    }
+    // θ=60 是 V 口所在的圆角：半径显著小于未切 V 的 50.9345 m，不应是旧 lobe 谷。
+    assert.ok(radiusMetresAt(60) < 50.9345 - 5, `45 m θ=60° 应在 V 口内，实测 ${radiusMetresAt(60).toFixed(2)} m`);
+
+    // 底环 taper(0)=0.55^(−45/632)=1.043486：底环/45 m 的比为该值（实测底环半径 = 边 42.590 m、角 53.149 m）。
+    const ring = bottomRing(skin);
+    assert.equal(ring.length, 144, '底环应仍有 144 个方位采样');
+    const bottomAt = (thetaDeg: number) => {
+      const p = ring.reduce((best, q) =>
+        Math.abs(deltaDeg(q.a, thetaDeg)) < Math.abs(deltaDeg(best.a, thetaDeg)) ? q : best,
+      );
+      assert.ok(Math.abs(deltaDeg(p.a, thetaDeg)) < 2.6, `底环应覆盖 θ=${thetaDeg}°`);
+      return p.r;
+    };
+    for (const theta of [0, 120, 240]) {
+      assert.ok(Math.abs(toMetres(bottomAt(theta)) - 42.590) < 0.6, `底环 θ=${theta}° 边中点应约 42.590 m，实测 ${toMetres(bottomAt(theta)).toFixed(2)} m`);
+    }
+    for (const theta of [180, 300]) {
+      assert.ok(Math.abs(toMetres(bottomAt(theta)) - 53.149) < 0.6, `底环 θ=${theta}° 圆角应约 53.149 m，实测 ${toMetres(bottomAt(theta)).toFixed(2)} m`);
+    }
+    assert.ok(Math.abs(bottomAt(60) / bottomAt(180) - (1 - 0.245)) < 0.01, 'θ=60 的 V 口底环半径应比完整圆角低 24.5%（估算深度）');
+
+    // 仍保留 144 点环的 5° 剖面（旧 lobe 测试的 helper 沿用），检查 V 口是唯一最深方位。
+    const bins = bottomProfile();
+    assert.equal(bins.length, 72);
+    assert.equal(bins.indexOf(Math.min(...bins)), 12, '最深凹点仍应落在 60° 的 V 口');
+  });
 });
 
 test('外幕墙从塔底到塔顶连续顺时针扭转约 120°，槽脊方位随高度线性变化', () => {
@@ -338,7 +405,7 @@ test('九道空中花园/避难设备腰带位于九个分区顶部，深色百�
   });
 });
 
-test('128 道楼层窗间墙环：层高约 4.3 m，从 36.9 m 裙房顶排到约 581 m', () => {
+test('128 道楼层窗间墙环：层高约 4.3 m，从 36.9 m 裙房顶排到 583.4 m', () => {
   withModel((model) => {
     const rings = part(model, 'c09-hundred-twenty-eight-floor-spandrels');
     assert.equal(rings.userData.floorRingCount, 128);
@@ -355,7 +422,7 @@ test('128 道楼层窗间墙环：层高约 4.3 m，从 36.9 m 裙房顶排到�
     const spacing = (centers[127] - centers[0]) / 127;
     assert.ok(Math.abs(toMetres(spacing) - 4.3) < 0.2, `标准层间距应约 4.3 m，实测 ${toMetres(spacing).toFixed(2)} m`);
     assert.ok(Math.abs(toMetres(centers[0]) - 37.2) < 1, '首道窗间墙环应位于 36.9 m 裙房顶附近');
-    assert.ok(Math.abs(toMetres(centers[127]) - 581.7) < 3, '末道窗间墙环应在约 581 m（冠部之前）');
+    assert.ok(Math.abs(toMetres(centers[127]) - 583.07) < 0.5, '末道窗间墙环应在 583.4 m 顶标高之下（冠部之前）');
   });
 });
 
@@ -395,13 +462,15 @@ test('塔冠斜口：外皮顶缘高差 0.72 u ≈ 48 m，最高点位于 260° 
   });
 });
 
-test('塔冠顶部是封闭斜屋面盖板（24 道径向立缝），不再是开敞碗口', () => {
+test('塔冠顶部为带中心 TMD 洞口的封闭斜屋面盖板（24 道径向立缝）', () => {
   withModel((model) => {
     const cap = part(model, 'c08-crown-oblique-roof-cap');
     assert.equal(cap.userData.roofCapSeamCount, 24);
     const pts = vertices(cap);
     const radii = pts.map(radiusOf);
-    assert.ok(Math.min(...radii) < 0.005, '盖板必须收拢到中心（有 r≈0 的顶点），才是封闭顶');
+    // The r01 TMD was buried below a closed cap fan. The deck now has a central
+    // 0.14 u opening so the L125 damper on the core top is visible from above.
+    assert.ok(Math.abs(Math.min(...radii) - 0.14) < 0.01, `盖板应有 r≈0.14 u 的中心洞口，实测最小半径 ${Math.min(...radii).toFixed(3)}`);
     assert.ok(Math.max(...radii) > 0.3, '盖板应伸展到斜口边缘');
     const b = wsBox(cap);
     assert.ok(b.min.y > 8.7 && b.max.y < 9.5, '盖板应位于塔冠斜口高度内');
@@ -510,5 +579,216 @@ test('夜景：外幕墙与内筒在夜间被暖金色 emissive 激活，白天�
     assert.equal(inner.emissive.getHexString(), 'ffd28a');
     model.applyNightGlow(0);
     assert.ok(Math.abs(outer.emissiveIntensity - dayOuter) < 1e-6, '夜光关闭应能完整回到白天强度');
+  });
+});
+
+test('占用层顶 583.4 m 与观光层 562.1 m 的标高在几何上成立', () => {
+  withModel((model) => {
+    const spandrels = part(model, 'c09-hundred-twenty-eight-floor-spandrels');
+    const topY = Math.max(...vertices(spandrels).map((p) => p.y));
+    assert.ok(Math.abs(toMetres(topY) - 583.4) < 0.5, `末道窗间环顶应为 583.4 m，实测 ${toMetres(topY).toFixed(2)} m`);
+    const band = part(model, 'c11-observatory-band');
+    const bandBox = wsBox(band);
+    const center = bandBox.getCenter(new THREE.Vector3());
+    assert.ok(Math.abs(toMetres(center.y) - 562.1) < 0.5, `观景层带中心应为 562.1 m，实测 ${toMetres(center.y).toFixed(2)} m`);
+    assert.ok(bandBox.max.y - bandBox.min.y > 0.005, '观光层带应有可读的几何高度，而不是贴面');
+    assert.equal(band.userData.observatoryLevelMetres, 562.1);
+    assert.ok(Math.max(...vertices(band).map(radiusOf)) > 0.35, '观景层带应移到外幕墙外侧（不再埋在第 9 道不透明腰带内）');
+    const stride = Math.max(1, Math.floor(band.geometry.getAttribute('position').count / 48));
+    for (const [name, eye] of [
+      ['X-obs562-a', [1.602, 9.23, 0.925]],
+      ['X-obs562-b', [-0.479, 9.13, 1.787]],
+    ] as Array<[string, [number, number, number]]>) {
+      const [visible, total] = visibleSamples(model, band, eye, stride);
+      assert.ok(visible > 0, `${name} 应能看到观景层带，实测 ${visible}/${total}`);
+    }
+  });
+});
+
+test('幕墙悬挂支撑按 Φ356 环梁、Φ219 径撑与 8 道 56 mm 伸缩缝补齐', () => {
+  withModel((model) => {
+    const support = part(model, 'c11-curtain-wall-support');
+    assert.equal(support.userData.ringBeamDiameterMm, 356);
+    assert.equal(support.userData.radialStrutDiameterMm, 219);
+    assert.deepEqual(support.userData.hangerDiameterMm, [60, 80]);
+    assert.equal(support.userData.radialSpacingZone2M, 10);
+    assert.equal(support.userData.radialSpacingZone8M, 7);
+    assert.equal(support.userData.controlPointOffsetMm, 400);
+    assert.ok(support.userData.ringBeamCount > 100, '4.5/4.3 m 节距应在全塔形成 100 道以上环梁');
+    const sb = wsBox(support);
+    assert.ok(Math.abs(toMetres(sb.min.y) - 44.8) < 1.5, `环梁系应从 45 m 基准附近起，实测 ${toMetres(sb.min.y).toFixed(1)} m`);
+    assert.ok(sb.max.y > 8.3, '环梁系应升到塔冠前');
+    assert.ok(triangles(support) > 20000, '悬挂支撑应有真实环梁/杆件几何（非只有元数据）');
+
+    const joint = part(model, 'c11-curtain-wall-expansion-joints');
+    assert.equal(joint.userData.expansionJointCount, 8);
+    assert.equal(joint.userData.expansionJointGapMm, 56);
+    const jointYs = [...new Set(vertices(joint).map((p) => p.y.toFixed(4)))];
+    assert.equal(jointYs.length, 16, '8 道缝各应有上下两条几何边（16 个 y 层）');
+
+    // r02: the 400 mm offset is real geometry, the 117 rings are cut at the 8 joints,
+    // rigid/hinge joints exist, and the 114 mm recording is present.
+    assert.equal(support.userData.zone2BaseCumulativeVerticalMovementMm, 114);
+    assert.ok(Math.abs(support.userData.controlPointOffsetU - 0.4 * UNIT) < 1e-9, '400 mm 外偏应使用 0.006 u 常量');
+    assert.ok(support.userData.radialStrutCount > 0);
+    assert.equal(support.userData.rigidJointCount, support.userData.radialStrutCount);
+    assert.equal(support.userData.hingeJointCount, support.userData.radialStrutCount);
+    assert.ok(triangles(part(model, 'c11-curtain-wall-rigid-joints')) > 0, '应有环梁—径撑刚接节点几何');
+    assert.ok(triangles(part(model, 'c11-curtain-wall-hinge-joints')) > 0, '应有楼板边铰接节点几何');
+
+    const bands = support.userData.ringBeamBandsU as number[][];
+    const jointLevels = support.userData.expansionJointLevelsU as number[];
+    assert.equal(jointLevels.length, 8);
+    for (const j of jointLevels) {
+      assert.ok(
+        !bands.some(([lo, hi]) => lo < j - 1e-6 && hi > j + 1e-6),
+        `环梁不得跨过 y=${j.toFixed(4)} 的水平伸缩缝`,
+      );
+      assert.ok(bands.some(([, hi]) => Math.abs(hi - (j - 0.028 * UNIT)) < 1e-5), '缝下应有一道到缝边的环梁端');
+      assert.ok(bands.some(([lo]) => Math.abs(lo - (j + 0.028 * UNIT)) < 1e-5), '缝上应有一道从缝边起的环梁端');
+    }
+  });
+});
+
+test('巨型框架按 8 巨柱、4 斜柱、8 组环带与 6 组伸臂补齐', () => {
+  withModel((model) => {
+    const frame = part(model, 'c11-mega-frame');
+    assert.equal(frame.userData.megaColumnCount, 8);
+    assert.equal(frame.userData.diagonalColumnCount, 4);
+    assert.equal(frame.userData.beltTrussCount, 8);
+    assert.equal(frame.userData.outriggerTrussCount, 6);
+    assert.equal(frame.userData.beltTrussLevelsU.length, 8);
+    assert.equal(frame.userData.outriggerTrussLevelsU.length, 6);
+    assert.ok(Math.abs(frame.userData.megaColumnTopU - 7.4933) < 0.01, '巨柱应到第 8 区顶');
+    assert.ok(Math.abs(frame.userData.diagonalColumnTopU - 4.7133) < 0.01, '斜柱应到第 5 区顶');
+    const b = wsBox(frame);
+    assert.ok(b.min.y < 0.12 && b.max.y > 7.4, `巨型框架应自底部升至 8 区，实测 y ${b.min.y.toFixed(2)}–${b.max.y.toFixed(2)}`);
+    assert.ok(triangles(frame) > 500, '巨型框架应有真实柱/桁架几何（非只有元数据）');
+
+    // r02: the columns now sit outside the opaque c03 inner drum (atrium/corridor side).
+    assert.ok(Math.abs(frame.userData.megaColumnOffsetU - 0.08) < 1e-9);
+    const zoneRadii = [0.4788, 0.4486, 0.4203, 0.3937, 0.3679, 0.3411, 0.3147, 0.2886, 0.2628];
+    const zb = 0.08;
+    const zh = (8.42 - 0.08) / 9;
+    const topMega = zb + 8 * zh;
+    const topDiag = zb + 5 * zh;
+    const opaque = opaqueMeshes(model);
+    const firstOpaqueHit = (eye: THREE.Vector3, x: number, y: number, z: number) => {
+      const p = new THREE.Vector3(x, y, z);
+      const dir = p.clone().sub(eye);
+      const d = dir.length();
+      dir.normalize();
+      const hits = new THREE.Raycaster(eye, dir, 0, d - 0.0015).intersectObjects(opaque, false);
+      return hits.length ? hits[0].object.name : '';
+    };
+    for (const [name, eyeArr] of [
+      ['X-mega-mid-a', [1.504, 5.25, 0.547]],
+      ['X-mega-mid-b', [0.139, 5.05, 1.594]],
+      ['L-close-hot-sht-zones-a', [-2.4225, 3.39, 2.7625]],
+    ] as Array<[string, [number, number, number]]>) {
+      const eye = new THREE.Vector3(...eyeArr);
+      let megaVisible = 0;
+      let megaTotal = 0;
+      let diagVisible = 0;
+      let diagTotal = 0;
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        for (let f = 0.02; f < 1; f += 0.05) {
+          const yy = zb + f * (topMega - zb);
+          const zo = Math.min(7, Math.floor((yy - zb) / zh));
+          const rr = zoneRadii[zo] + frame.userData.megaColumnOffsetU;
+          megaTotal++;
+          // "visible" = the first opaque hit on the ray to the column centre line
+          // is the column/mega-frame itself (the sample point is inside the solid).
+          if (firstOpaqueHit(eye, Math.cos(a) * rr, yy, Math.sin(a) * rr) === 'shanghai-tower:c11-mega-frame') megaVisible++;
+        }
+      }
+      for (let i = 0; i < 4; i++) {
+        const a = Math.PI / 4 + (i / 4) * Math.PI * 2;
+        for (let f = 0.02; f < 1; f += 0.06) {
+          const yy = zb + f * (topDiag - zb);
+          const zo = Math.min(4, Math.floor((yy - zb) / zh));
+          const rr = zoneRadii[zo] + frame.userData.megaColumnOffsetU;
+          diagTotal++;
+          if (firstOpaqueHit(eye, Math.cos(a) * rr, yy, Math.sin(a) * rr) === 'shanghai-tower:c11-mega-frame') diagVisible++;
+        }
+      }
+      assert.ok(megaVisible > 0, `${name} 应看见外移后的 8 巨柱，实测 ${megaVisible}/${megaTotal}`);
+      assert.ok(diagVisible > 0, `${name} 应看见外移后的 4 斜柱，实测 ${diagVisible}/${diagTotal}`);
+    }
+  });
+});
+
+test('九个分区顶部各有一对叠置外挑的三角形避难/设备楼层', () => {
+  withModel((model) => {
+    const lobby = part(model, 'c11-sky-lobby-floor-pairs');
+    assert.equal(lobby.userData.skyLobbyFloorPairCount, 9);
+    assert.equal(lobby.userData.skyLobbyFloorLayerCount, 18);
+    assert.equal(lobby.userData.skyLobbyFloorLayerYs.length, 18);
+    const ys = [...new Set(vertices(lobby).map((p) => p.y.toFixed(3)))].map(Number).sort((a, b) => a - b);
+    assert.equal(ys.length, 36, '9 区×2 层、每层上下两边 → 36 个 y 层');
+    for (let i = 1; i < ys.length; i += 4) {
+      assert.ok(Math.abs(ys[i] - ys[i - 1] - 0.008) < 0.002, '每块楼板应有约 0.008 u 厚');
+      assert.ok(Math.abs(ys[i + 2] - ys[i]) > 0.02, '每区两层楼板应叠置（不同标高）');
+    }
+    const layerYs = lobby.userData.skyLobbyFloorLayerYs as number[];
+    for (let i = 1; i < layerYs.length; i += 2) {
+      assert.ok(Math.abs(layerYs[i] - layerYs[i - 1] - 0.0645) < 0.002, '每区一对楼层应相隔约 4.3 m');
+    }
+    for (const y of [3.7867, 4.7133]) {
+      const near = vertices(lobby).filter((p) => Math.abs(p.y - y) < 0.01);
+      assert.ok(near.length > 50, `y=${y} 附近应有楼层顶点`);
+      assert.ok(Math.max(...near.map((p) => Math.hypot(p.x, p.z))) > 0.3, '楼层应外挑超出内筒');
+    }
+  });
+});
+
+test('塔冠 L125 调谐质量阻尼器、L128 冷却塔与顶面擦窗机轨道按层位落座', () => {
+  withModel((model) => {
+    const tmd = part(model, 'c12-crown-tmd-l125');
+    assert.equal(tmd.userData.tmdMassTonnes, 1100);
+    assert.equal(tmd.userData.tmdLevel, 'L125');
+    const tb = wsBox(tmd);
+    assert.ok(Math.abs(toMetres(tb.min.y) - 577.3) < 2, `L125 TMD 应落在核心筒顶 577.3 m 以上，实测底部 ${toMetres(tb.min.y).toFixed(1)} m`);
+    assert.ok(tb.max.y - tb.min.y > 0.04, 'TMD 应是有体积的几何体');
+    // The r01 TMD was fully enclosed by the solid core and the closed crown fan.
+    // Now the core-top TMD is seen through the new central deck opening.
+    const stride = Math.max(1, Math.floor(tmd.geometry.getAttribute('position').count / 40));
+    for (const [name, eye] of [
+      ['X-crown-eq-a', [1.065, 10.1, 0.746]],
+      ['X-crown-eq-b', [-0.746, 9.95, 1.065]],
+      ['X-obs562-b', [-0.479, 9.13, 1.787]],
+    ] as Array<[string, [number, number, number]]>) {
+      const [visible, total] = visibleSamples(model, tmd, eye, stride);
+      assert.ok(visible > 0, `${name} 应能看到核心筒顶 TMD，实测 ${visible}/${total}`);
+    }
+
+    const cooling = part(model, 'c12-cooling-tower-l128');
+    const cb = wsBox(cooling);
+    assert.ok(Math.abs(toMetres(cb.getCenter(new THREE.Vector3()).y) - 583.4) < 10, '冷却塔应在 L128/583.4 m 附近');
+    assert.ok(cb.getSize(new THREE.Vector3()).x > 0.25, '冷却塔应环绕 TMD 中心');
+    assert.equal(cooling.userData.coolingTowerLevel, 'L128');
+
+    const rail = part(model, 'c12-cleaning-rail');
+    assert.equal(rail.userData.cleaningRail, true);
+    assert.equal(rail.userData.railFollowsDeckRim, true);
+    const rb = wsBox(rail);
+    assert.ok(rb.max.y > 8.72 && rb.max.y < 8.75, '擦窗机轨道应在塔冠顶面（约 8.73 u）');
+    assert.ok(rb.getSize(new THREE.Vector3()).x > 0.5, '轨道应环向展开');
+    // r02: the rail follows the actual (non-circular) deck rim at every azimuth;
+    // the r01 r=0.3635 Torus did not (rim is 0.3317–0.4401 u).
+    const cap = part(model, 'c08-crown-oblique-roof-cap');
+    const rim = vertices(cap)
+      .filter((p) => Math.abs(p.y - 8.72) < 0.002)
+      .map((p) => ({ a: normDeg(angleDeg(p)), r: radiusOf(p) }));
+    assert.ok(rim.length >= 96, '应能读到甲板外缘顶点');
+    const nearestRim = (a: number) => rim.reduce((best, q) => (Math.abs(deltaDeg(q.a, a)) < Math.abs(deltaDeg(best.a, a)) ? q : best));
+    for (const p of vertices(rail)) {
+      const a = normDeg(angleDeg(p));
+      assert.ok(
+        Math.abs(radiusOf(p) - nearestRim(a).r) < 0.02,
+        `轨道应在甲板外缘；方位 ${a.toFixed(1)}° 偏离 ${(Math.abs(radiusOf(p) - nearestRim(a).r) * 100).toFixed(1)} cm`,
+      );
+    }
   });
 });

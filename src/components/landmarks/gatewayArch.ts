@@ -6,6 +6,7 @@ import {
   bunch,
   cylinder,
   footprint,
+  pbrMat,
   shape,
   sphere,
   stone,
@@ -365,8 +366,29 @@ export function buildGatewayArch(ctx: ArchitectureBuilderContext) {
   const seamSteel = stone(ctx, 0xbcc4cc, 0.44, 0.78, 'brushedMetal');
   const windowFrameSteel = stone(ctx, 0xbac2c9, 0.28, 0.82, 'brushedMetal');
   const darkTrim = stone(ctx, 0x2c343d, 0.40, 0.68, 'wroughtIron');
-  const plazaGranite = stone(ctx, 0xa79c8a, 0.78, 0.04, 'masonry');
-  const curbGranite = stone(ctx, 0x82796c, 0.80, 0.05, 'masonry');
+  // A05 (NPS Cultural Landscape Report 2010, p.129)：内部步道与大河阶为米棕色露骨料混凝土，伸缩缝用红木垫条；
+  // CMP p.100 的 granite paving 只指拱脚附近排水铺装，保留给局部/西入口弧阶。
+  const exposedAggregateConcrete = pbrMat(ctx, {
+    color: 0x9c907e,
+    roughness: 0.88,
+    metalness: 0.02,
+    surface: 'masonry',
+    scale: 9.0,
+    bumpStrength: 0.007,
+  });
+  const granitePaving = stone(ctx, 0x9c907e, 0.82, 0.03, 'masonry');
+  // A05 p.130：北腿入口坡道 2005、南腿入口坡道 2007 以 granite pavers 重铺；参考照为冷灰色花岗岩板。
+  // 该色/粗糙度为 LOD 视觉近似（2005/2007 的逐段替换范围未证），与西入口花岗岩 #9c907e 分开成同系材质。
+  const entranceGranite = stone(ctx, 0x7f8b96, 0.78, 0.03, 'masonry');
+  const redwoodSpacer = pbrMat(ctx, {
+    color: 0x7a4a33,
+    roughness: 0.82,
+    metalness: 0.0,
+    surface: 'timber',
+    scale: 12,
+    bumpStrength: 0.006,
+  });
+  const brownMetalRail = stone(ctx, 0x6b4b34, 0.50, 0.55, 'wroughtIron');
   const lawnEarth = stone(ctx, 0x6c7963, 0.90, 0.0, 'plaster');
   const poolWater = stone(ctx, 0x3a5c6d, 0.12, 0.26, 'water');
   const pondCoping = stone(ctx, 0xb1aca2, 0.86, 0.02, 'masonry');
@@ -393,6 +415,68 @@ export function buildGatewayArch(ctx: ArchitectureBuilderContext) {
   const WEST_COURT_Z = -0.66; // 半圆形西入口圆心；完全落在 z=-2.05 的公园边界以内
   const WEST_COURT_R = 1.20;
   const WEST_GLASS_R = 0.95;
+  // 两片水池（保持原模型几何）；:49 铺装带向西扩到 z=−2.358 后会覆盖水面（0.084 u）/池缘（0.095 u），
+  // 必须在铺装上开出与水池实际范围对应的孔，不能把池埋在新铺装下面。
+  const pondCenterX = 4.40;
+  const pondCenterZ = -0.63;
+  const pondSemiLong = 1.25; // 2 * 1.25 u = 62.5 m（现实 220 ft ≈ 67 m；在 diorama 边界内取 93%）
+  const pondSemiShort = 0.38; // 2 * 0.38 u = 19.0 m（现实 65 ft ≈ 19.8 m）
+  const pondTilt = 0.33;
+  const pondWaterPlans: Plan[][] = [-1, 1].map((sx) =>
+    pondPlan(sx * pondCenterX, pondCenterZ, pondSemiLong, pondSemiShort, sx * pondTilt),
+  );
+  const pondOuterPlans: Plan[][] = [-1, 1].map((sx) =>
+    pondPlan(sx * pondCenterX, pondCenterZ, pondSemiLong + 0.055, pondSemiShort + 0.05, sx * pondTilt),
+  );
+  const pondMinZ = Math.min(...pondOuterPlans.flat().map(([, z]) => z));
+  const pondMaxZ = Math.max(...pondOuterPlans.flat().map(([, z]) => z));
+  const pondJointCut: [number, number] = [pondMinZ - 0.02, pondMaxZ + 0.02];
+  // 矩形孔留在 x ±4.44 u 内，避免与 4.45 u 的铺装外边重合而破坏三角化；池外露的其余部分仍在公园上方。
+  const pondHoles: Plan[][] = [
+    [[-4.44, pondJointCut[0]], [-3.55, pondJointCut[0]], [-3.55, pondJointCut[1]], [-4.44, pondJointCut[1]]],
+    [[3.55, pondJointCut[0]], [4.44, pondJointCut[0]], [4.44, pondJointCut[1]], [3.55, pondJointCut[1]]],
+  ];
+
+  // 东侧密西西比大河阶：NPS 约 65 级；1974 年 HB&A 重做后踢面 6 in、踏面 1 ft 3 in 并加两处平台；
+  // 设计宽度上宽下窄（顶部 500 ft → 底部 291 ft），两边各一条坡道（A03 / A05 p.166）。
+  // 台地总高仍受 diorama 底座基准与旧测试（阶梯 y≥0）限制，压到 0.096 u；级数、踏面、收分、两平台按资料恢复。
+  const STAIR_COUNT = GATEWAY_ARCH_FACTS.grandStairStepCount;
+  const STAIR_TOP = 0.10;
+  const STAIR_BOTTOM = 0.004;
+  const STAIR_RISE = (STAIR_TOP - STAIR_BOTTOM) / STAIR_COUNT;
+  const STAIR_TREAD = 1.25 * FT_UNIT; // 1 ft 3 in -> 0.381 m
+  const STAIR_FIRST_Z = 0.69;
+  const STAIR_W_TOP = 500 * FT_UNIT; // 152.4 m
+  const STAIR_W_BOTTOM = 291 * FT_UNIT; // 88.7 m
+  const STAIR_LANDING_DEPTH = 0.07;
+  const STAIR_LANDINGS_AFTER = [22, 44];
+  const STAIR_RAMP_WIDTH = 0.46;
+  const STAIR_RAMP_GAP = 0.03;
+  const STAIR_CHEEK_WIDTH = 0.045;
+  const STAIR_BOW = 0.48; // 平面两侧二次弧线系数：中段单侧外凸 0.12 u = 3.0 m（LOD 估计）
+  const STAIR_ENV_MARGIN = STAIR_RAMP_GAP + STAIR_RAMP_WIDTH + STAIR_CHEEK_WIDTH + 0.01;
+  const STAIR_RUN = STAIR_COUNT * STAIR_TREAD + STAIR_LANDINGS_AFTER.length * STAIR_LANDING_DEPTH;
+  const STAIR_END_Z = STAIR_FIRST_Z + STAIR_RUN;
+  const stairHalfWidthAt = (z: number) => {
+    const tRaw = (z - STAIR_FIRST_Z) / STAIR_RUN;
+    const t = Math.max(0, Math.min(1, tRaw));
+    const linear = (STAIR_W_TOP + (STAIR_W_BOTTOM - STAIR_W_TOP) * tRaw) / 2;
+    return linear + STAIR_BOW * t * (1 - t);
+  };
+  const stairEnvBottom = stairHalfWidthAt(STAIR_END_Z) + STAIR_ENV_MARGIN;
+  // 拱脚铺装带：东西向（z）从台阶顶 0.69 u 向西 250 ft = 76.2 m；x ±4.45 u 是沿步道长度（222.5 m）。
+  const PAVING_X_HALF = 4.45;
+  const PAVING_Z_EAST = STAIR_FIRST_Z;
+  const PAVING_Z_WEST = PAVING_Z_EAST - 250 * FT_UNIT;
+  // 两腿入口小院（今为出口）：x 内侧 2.30→外侧 3.26 u（腿基座内缘 3.272 u 以外留 0.3 m），z ±0.62 u。
+  const LEG_CUT_X_IN = 2.30;
+  const LEG_CUT_X_OUT = 3.26;
+  const LEG_CUT_Z = 0.62;
+  const LEG_APRON_Z = 0.26;
+  const LEG_APRON_Y = 0.02;
+  const LEG_RAMP_X0 = 2.62;
+  const LEG_RAMP_X1 = 3.08;
+  const LEG_STEP_ROWS = 6;
 
   const parkGeos: Batch = [];
   const plazaGeos: Batch = [];
@@ -405,31 +489,43 @@ export function buildGatewayArch(ctx: ArchitectureBuilderContext) {
   const stairCheekGeos: Batch = [];
   const westCourtStepGeos: Batch = [];
   const westCourtFloorGeos: Batch = [];
+  const stairLandingGeos: Batch = [];
   const museumGlassGeos: Batch = [];
   const mullionGeos: Batch = [];
   const canopyGeos: Batch = [];
   const benchGeos: Batch = [];
   const westWallGeos: Batch = [];
   const legRampGeos: Batch = [];
+  const legSeatGeos: Batch = [];
   const legRailGeos: Batch = [];
   const legPortalGeos: Batch = [];
   const legWallGeos: Batch = [];
   const capsuleGeos: Batch = [];
 
-  // 草坪：东侧中央留 4.4 m 宽的河阶缺口；西侧在草坪上挖出半圆形西入口下沉庭院；
-  // 步道下的两处南北拱脚入口槽也必须切穿草坪，否则草坪平面会盖住下沉台阶。
+  // 草坪：东侧中央河阶缺口按同一条弧线 halfWidth 采样；西侧挖西入口半圆庭院；
+  // 两腿入口按新入口小院切穿草坪/铺装；公园台地西界随拱脚铺装带外扩。
   const westCourtHole: Plan[] = arcPlan(WEST_COURT_R, Math.PI, Math.PI * 2, 0, WEST_COURT_Z, 40);
   const legEntranceHoles: Plan[][] = [-1, 1].map((sign) => [
-    [sign * 2.48, -0.28],
-    [sign * 2.48, 0.28],
-    [sign * 3.20, 0.28],
-    [sign * 3.20, -0.28],
+    [sign * LEG_CUT_X_IN, -LEG_CUT_Z],
+    [sign * LEG_CUT_X_IN, LEG_CUT_Z],
+    [sign * LEG_CUT_X_OUT, LEG_CUT_Z],
+    [sign * LEG_CUT_X_OUT, -LEG_CUT_Z],
   ]);
+  const STAIR_CUT_SAMPLES = 20;
+  const stairCutSamples: Plan[] = Array.from({ length: STAIR_CUT_SAMPLES + 1 }, (_, i) => {
+    const z = STAIR_END_Z + ((STAIR_FIRST_Z - STAIR_END_Z) * i) / STAIR_CUT_SAMPLES;
+    return [stairHalfWidthAt(z) + STAIR_ENV_MARGIN, z] as Plan;
+  });
+  const stairCut: Plan[] = [
+    ...stairCutSamples,
+    ...stairCutSamples.slice().reverse().map(([x, z]) => [-x, z] as Plan),
+  ];
   parkGeos.push(
     footprintWithHoles(
       [
-        [-5.25, -2.05], [5.25, -2.05], [5.25, 2.05], [2.20, 2.05],
-        [2.20, 0.69], [-2.20, 0.69], [-2.20, 2.05], [-5.25, 2.05],
+        [-5.25, PAVING_Z_WEST], [5.25, PAVING_Z_WEST], [5.25, 2.05], [stairEnvBottom, 2.05],
+        ...stairCut,
+        [-stairEnvBottom, 2.05], [-5.25, 2.05],
       ],
       [westCourtHole, ...legEntranceHoles],
       0,
@@ -437,87 +533,169 @@ export function buildGatewayArch(ctx: ArchitectureBuilderContext) {
     ),
   );
 
-  // 中央花岗岩步道：在南北两拱脚内侧切出下沉入口槽。
+  // 中央米棕露骨料混凝土铺装：东西向 z 深 76.2 m，x ±4.45 u 沿南北步道长度 222.5 m；
+  // 切出两腿入口与 2018 西入口半圆孔。
   plazaGeos.push(
     footprintWithHoles(
-      [[-4.45, -0.69], [4.45, -0.69], [4.45, 0.69], [-4.45, 0.69]],
-      legEntranceHoles,
+      [
+        [-PAVING_X_HALF, PAVING_Z_WEST], [PAVING_X_HALF, PAVING_Z_WEST],
+        [PAVING_X_HALF, PAVING_Z_EAST], [-PAVING_X_HALF, PAVING_Z_EAST],
+      ],
+      [westCourtHole, ...legEntranceHoles, ...pondHoles],
       0,
       0.10,
     ),
   );
-  // 步道伸缩缝/铺装分缝；避让两处入口槽。
+  // 步道伸缩缝/铺装分缝：沿 x 仍 13 条线；随 z 向新铺装延伸，并在西入口半圆孔、水池孔处断开。
   for (let p = -8; p <= 8; p++) {
     if (Math.abs(p) === 5 || Math.abs(p) === 6) continue;
-    curbGeos.push(box(0.022, 0.012, 1.38, p * 0.52, 0.104, 0));
+    const x = p * 0.52;
+    const cuts: Array<[number, number]> = [];
+    if (Math.abs(x) < WEST_COURT_R - 1e-6) {
+      const zHoleStart = WEST_COURT_Z - Math.sqrt(WEST_COURT_R * WEST_COURT_R - x * x);
+      cuts.push([zHoleStart, WEST_COURT_Z]);
+    }
+    if (Math.abs(x) >= 3.55 && Math.abs(x) <= 4.44) cuts.push(pondJointCut);
+    let spans: Array<[number, number]> = [[PAVING_Z_WEST, PAVING_Z_EAST]];
+    for (const [c0, c1] of cuts) {
+      const next: Array<[number, number]> = [];
+      for (const [a, b] of spans) {
+        if (c1 <= a || c0 >= b) {
+          next.push([a, b]);
+        } else {
+          if (c0 > a + 1e-6) next.push([a, c0]);
+          if (c1 < b - 1e-6) next.push([c1, b]);
+        }
+      }
+      spans = next;
+    }
+    for (const [z0, z1] of spans) {
+      const len = z1 - z0;
+      if (len > 0.08) curbGeos.push(box(0.006, 0.004, len, x, 0.102, (z0 + z1) / 2));
+    }
   }
 
-  // 东侧中央河阶台地（原草坪缺口内的整体台基）
-  plazaGeos.push(box(4.40, 0.03, 1.36, 0, 0.015, 1.37));
-
-  // 东侧密西西比大河阶：NPS 记载约 65 级，外缘两侧各一道扶手，两翼各一条坡道。
-  const STAIR_COUNT = GATEWAY_ARCH_FACTS.grandStairStepCount; // 65
-  const STAIR_TOP = 0.10;
-  const STAIR_RISE = 0.001; // 台地总高在模型中压缩，踏步每级 2.5 cm；固定的是 65 级这一事实
-  const STAIR_TREAD = 0.014;
-  const STAIR_FIRST_Z = 0.69;
+  // 东侧中央河阶：65 级（1974 年重做后踢面 6 in、踏面 1 ft 3 in + 两处平台），平面按 CLR
+  // “顶部 500 ft、底部 291 ft”收分；两侧坡道、外缘扶手、颊墙都随同一条收分线走。
+  const stairStepSpans: Array<{ z0: number; z1: number; top: number }> = [];
+  let stairCursor = STAIR_FIRST_Z;
   for (let i = 0; i < STAIR_COUNT; i++) {
     const top = STAIR_TOP - (i + 1) * STAIR_RISE;
-    stairGeos.push(
-      box(3.30, top, STAIR_TREAD + 0.0008, 0, top / 2, STAIR_FIRST_Z + (i + 0.5) * STAIR_TREAD),
-    );
+    const zc = stairCursor + STAIR_TREAD / 2;
+    stairGeos.push(box(stairHalfWidthAt(zc) * 2, top, STAIR_TREAD + 0.001, 0, top / 2, zc));
+    stairStepSpans.push({ z0: stairCursor, z1: stairCursor + STAIR_TREAD, top });
+    stairCursor += STAIR_TREAD;
+    if (STAIR_LANDINGS_AFTER.includes(i + 1)) {
+      const zl = stairCursor + STAIR_LANDING_DEPTH / 2;
+      stairLandingGeos.push(box(stairHalfWidthAt(zl) * 2, top, STAIR_LANDING_DEPTH, 0, top / 2, zl));
+      stairStepSpans.push({ z0: stairCursor, z1: stairCursor + STAIR_LANDING_DEPTH, top });
+      stairCursor += STAIR_LANDING_DEPTH;
+    }
   }
-  const stairEndZ = STAIR_FIRST_Z + STAIR_COUNT * STAIR_TREAD;
-  const stairDrop = STAIR_COUNT * STAIR_RISE;
+  // 台阶脚下的河岸平台（顶部与最后一级同高）接到公园东边界；取代原先那块 0.03 高的整片台基。
+  plazaGeos.push(
+    footprint(
+      [
+        [stairEnvBottom, STAIR_END_Z],
+        [stairEnvBottom, 2.05],
+        [-stairEnvBottom, 2.05],
+        [-stairEnvBottom, STAIR_END_Z],
+      ],
+      0,
+      STAIR_BOTTOM,
+    ),
+  );
 
-  // 两翼坡道：自广场 0.10 降至河岸台地 0.03。
-  const rampLength = Math.hypot(stairEndZ - STAIR_FIRST_Z, 0.07);
-  const rampTilt = Math.atan2(0.07, stairEndZ - STAIR_FIRST_Z);
+  /** 平面按收分线走的薄矩形斜板：上下口为水平切边，顶面 y 从 y0 线性降到 y1。 */
+  const taperedSlab = (
+    z0: number,
+    z1: number,
+    x0: number,
+    x1: number,
+    y0: number,
+    y1: number,
+    width: number,
+    thickness: number,
+  ) => {
+    const geo = new THREE.BoxGeometry(1, 1, 1);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const sx = pos.getX(i) >= 0 ? 1 : -1;
+      const top = pos.getY(i) >= 0;
+      const t = pos.getZ(i) >= 0 ? 1 : 0;
+      pos.setXYZ(
+        i,
+        x0 + (x1 - x0) * t + sx * width / 2,
+        y0 + (y1 - y0) * t - (top ? 0 : thickness),
+        z0 + (z1 - z0) * t,
+      );
+    }
+    geo.computeVertexNormals();
+    return geo;
+  };
+
+  // 两翼坡道：自广场 0.10 降至河岸平台 0.004，贴着阶梯弧线外边各一条；沿 z 固定 16 段采样。
+  const STAIR_SIDE_SAMPLES = 16;
   for (const sx of [-1, 1]) {
-    stairRampGeos.push(
-      new THREE.BoxGeometry(0.46, 0.012, rampLength)
-        .rotateX(rampTilt)
-        .translate(sx * 1.92, 0.059, (STAIR_FIRST_Z + stairEndZ) / 2),
-    );
+    const rampXAt = (z: number) => sx * (stairHalfWidthAt(z) + STAIR_RAMP_GAP + STAIR_RAMP_WIDTH / 2);
+    for (let k = 0; k < STAIR_SIDE_SAMPLES; k += 1) {
+      const z0 = STAIR_FIRST_Z + ((STAIR_END_Z - STAIR_FIRST_Z) * k) / STAIR_SIDE_SAMPLES;
+      const z1 = STAIR_FIRST_Z + ((STAIR_END_Z - STAIR_FIRST_Z) * (k + 1)) / STAIR_SIDE_SAMPLES;
+      const t0 = (z0 - STAIR_FIRST_Z) / STAIR_RUN;
+      const t1 = (z1 - STAIR_FIRST_Z) / STAIR_RUN;
+      const y0 = STAIR_TOP + (STAIR_BOTTOM + 0.012 - STAIR_TOP) * t0;
+      const y1 = STAIR_TOP + (STAIR_BOTTOM + 0.012 - STAIR_TOP) * t1;
+      stairRampGeos.push(taperedSlab(z0, z1, rampXAt(z0), rampXAt(z1), y0, y1, STAIR_RAMP_WIDTH, 0.012));
+    }
   }
 
-  // 河阶外缘扶手（每侧 1 道，5 根立柱）与两侧矮挡墙
+  // 河阶外缘扶手（每侧 1 道，5 根立柱）与两侧颊墙：都沿同一条弧线 halfWidth 从顶部走到河岸平台。
   for (const sx of [-1, 1]) {
-    const x = sx * 1.66;
-    stairRailGeos.push(
-      bar(
-        [x, STAIR_TOP + 0.045, STAIR_FIRST_Z + 0.01],
-        [x, STAIR_TOP - stairDrop + 0.045, stairEndZ - 0.01],
-        0.0065,
-        0.0065,
-      ),
-    );
+    const zRailTop = STAIR_FIRST_Z + 0.01;
+    const zRailEnd = STAIR_END_Z - 0.01;
+    for (let k = 0; k < STAIR_SIDE_SAMPLES; k += 1) {
+      const za = zRailTop + ((zRailEnd - zRailTop) * k) / STAIR_SIDE_SAMPLES;
+      const zb = zRailTop + ((zRailEnd - zRailTop) * (k + 1)) / STAIR_SIDE_SAMPLES;
+      const ya = STAIR_TOP + ((STAIR_BOTTOM - STAIR_TOP) * (za - STAIR_FIRST_Z)) / STAIR_RUN + 0.045;
+      const yb = STAIR_TOP + ((STAIR_BOTTOM - STAIR_TOP) * (zb - STAIR_FIRST_Z)) / STAIR_RUN + 0.045;
+      stairRailGeos.push(
+        bar(
+          [sx * (stairHalfWidthAt(za) + 0.02), ya, za],
+          [sx * (stairHalfWidthAt(zb) + 0.02), yb, zb],
+          0.0065,
+          0.0065,
+        ),
+      );
+    }
     for (let p = 0; p < 5; p++) {
-      const z = STAIR_FIRST_Z + 0.03 + (p / 4) * (stairEndZ - STAIR_FIRST_Z - 0.08);
-      const stepIndex = Math.min(STAIR_COUNT - 1, Math.floor((z - STAIR_FIRST_Z) / STAIR_TREAD));
-      const surface = STAIR_TOP - (stepIndex + 1) * STAIR_RISE;
-      const railY = STAIR_TOP - ((z - STAIR_FIRST_Z) / (stairEndZ - STAIR_FIRST_Z)) * stairDrop + 0.045;
+      const z = STAIR_FIRST_Z + 0.03 + (p / 4) * (STAIR_RUN - 0.08);
+      const x = sx * (stairHalfWidthAt(z) + 0.02);
+      const span = stairStepSpans.find((s) => z >= s.z0 && z <= s.z1) ?? stairStepSpans[stairStepSpans.length - 1];
+      const surface = span.top;
+      const railY = STAIR_TOP - ((z - STAIR_FIRST_Z) / STAIR_RUN) * (STAIR_TOP - STAIR_BOTTOM) + 0.045;
       const h = Math.max(0.012, railY - surface);
       stairRailGeos.push(box(0.006, h, 0.006, x, surface + h / 2, z));
     }
-    stairCheekGeos.push(
-      box(0.045, 0.09, stairEndZ - STAIR_FIRST_Z, sx * 2.185, 0.075, (STAIR_FIRST_Z + stairEndZ) / 2),
-    );
+    const cheekY0 = STAIR_TOP + 0.095;
+    const cheekY1 = STAIR_BOTTOM + 0.095;
+    const cheekXAt = (z: number) =>
+      sx * (stairHalfWidthAt(z) + STAIR_RAMP_GAP + STAIR_RAMP_WIDTH + STAIR_CHEEK_WIDTH / 2 + 0.02);
+    for (let k = 0; k < STAIR_SIDE_SAMPLES; k += 1) {
+      const z0 = STAIR_FIRST_Z + ((STAIR_END_Z - STAIR_FIRST_Z) * k) / STAIR_SIDE_SAMPLES;
+      const z1 = STAIR_FIRST_Z + ((STAIR_END_Z - STAIR_FIRST_Z) * (k + 1)) / STAIR_SIDE_SAMPLES;
+      const t0 = (z0 - STAIR_FIRST_Z) / STAIR_RUN;
+      const t1 = (z1 - STAIR_FIRST_Z) / STAIR_RUN;
+      const y0 = cheekY0 + (cheekY1 - cheekY0) * t0;
+      const y1 = cheekY0 + (cheekY1 - cheekY0) * t1;
+      stairCheekGeos.push(taperedSlab(z0, z1, cheekXAt(z0), cheekXAt(z1), y0, y1, STAIR_CHEEK_WIDTH, 0.09));
+    }
   }
 
-  // 两片 65 ft × 220 ft 水池（约 19.8 m × 67 m），位于拱门西侧、自拱脚向西偏南／北伸展。
-  // 用旋转椭圆 + 轻微波动模拟 Dan Kiley 的连续曲线池岸；两片镜像布置，均收在草坪边界内。
-  const pondCenterX = 4.40;
-  const pondCenterZ = -0.63;
-  const pondSemiLong = 1.25; // 2 * 1.25 u = 62.5 m（现实 220 ft ≈ 67 m；在 diorama 边界内取 93%）
-  const pondSemiShort = 0.38; // 2 * 0.38 u = 19.0 m（现实 65 ft ≈ 19.8 m）
-  const pondTilt = 0.33;
+  // 两片旋转椭圆水池（参数/平面在 §1 已定义；保留原水面/池缘几何，铺装已开孔避让）。
   for (const sx of [-1, 1]) {
-    const cx = sx * pondCenterX;
-    const water = pondPlan(cx, pondCenterZ, pondSemiLong, pondSemiShort, sx * pondTilt);
-    poolGeos.push(footprint(water, 0.081, 0.003));
-    const outer = pondPlan(cx, pondCenterZ, pondSemiLong + 0.055, pondSemiShort + 0.05, sx * pondTilt);
-    copingGeos.push(footprintWithHoles(outer, [water], 0.079, 0.016));
+    const idx = sx < 0 ? 0 : 1;
+    poolGeos.push(footprint(pondWaterPlans[idx], 0.081, 0.003));
+    copingGeos.push(footprintWithHoles(pondOuterPlans[idx], [pondWaterPlans[idx]], 0.079, 0.016));
   }
 
   // 2018 年西入口：半圆形下沉庭院（圆心 z=-0.70；开口朝西，正对 Old Courthouse）。
@@ -572,52 +750,96 @@ export function buildGatewayArch(ctx: ArchitectureBuilderContext) {
     westWallGeos.push(box(0.06, 0.07, 0.40, sx * 1.225, 0.115, -0.90));
   }
 
-  // 南北拱腿内侧的下沉入口槽与台阶（今为出口）：每腿 5 级 + 两侧黑色扶手 + 深色门洞。
-  const LEG_STEPS = 5;
+  // 南北拱腿入口（今为出口）：每腿一个下沉入口小院，南北两翼花岗岩坡道汇入门前平台；
+  // 坡道两侧（x 向内/外）各一组阶梯坐墙，自斜墙伸出、向坡顶逐级变长；8 道棕色金属栏杆（每翼两侧各 1 道）。
   for (const sign of [-1, 1]) {
-    // 槽底
-    plazaGeos.push(box(0.72, 0.012, 0.56, sign * 2.84, 0.006, 0));
-    for (let k = 0; k < LEG_STEPS; k++) {
-      const top = 0.090 - k * 0.015;
-      legRampGeos.push(box(0.115, top, 0.52, sign * (2.53 + k * 0.11), top / 2, 0));
+    const cutMidX = (sign * (LEG_CUT_X_IN + LEG_CUT_X_OUT)) / 2;
+    // 门前低平台（入口小院底部）
+    legRampGeos.push(box(LEG_CUT_X_OUT - LEG_CUT_X_IN, LEG_APRON_Y, 2 * LEG_APRON_Z, cutMidX, LEG_APRON_Y / 2, 0));
+    // 南北两翼坡道：高口 |z|=0.62 接广场 y=0.10，低口 |z|=0.26 汇入平台 y=0.02。
+    const rampX = (sign * (LEG_RAMP_X0 + LEG_RAMP_X1)) / 2;
+    const rampW = LEG_RAMP_X1 - LEG_RAMP_X0;
+    legRampGeos.push(taperedSlab(LEG_APRON_Z, LEG_CUT_Z, rampX, rampX, LEG_APRON_Y, STAIR_TOP, rampW, 0.02));
+    legRampGeos.push(taperedSlab(-LEG_CUT_Z, -LEG_APRON_Z, rampX, rampX, STAIR_TOP, LEG_APRON_Y, rampW, 0.02));
+    // 两侧阶梯坐墙：每翼 6 级，顶步最长；阶梯盒体从地面 y=0 到各自踏面，不悬空。
+    const stepDepthTotal = LEG_CUT_Z - LEG_APRON_Z;
+    const stepWeightSum = (LEG_STEP_ROWS * (LEG_STEP_ROWS + 1)) / 2;
+    const sideStrips: Array<[number, number]> = [
+      [sign * LEG_CUT_X_IN, sign * LEG_RAMP_X0],
+      [sign * LEG_RAMP_X1, sign * LEG_CUT_X_OUT],
+    ];
+    for (const [xa, xb] of sideStrips) {
+      const xc = (xa + xb) / 2;
+      const xw = Math.abs(xb - xa);
+      let cursor = LEG_CUT_Z;
+      for (let k = 0; k < LEG_STEP_ROWS; k += 1) {
+        const len = (stepDepthTotal * (LEG_STEP_ROWS - k)) / stepWeightSum;
+        const top = STAIR_TOP - (k * (STAIR_TOP - LEG_APRON_Y)) / LEG_STEP_ROWS;
+        legSeatGeos.push(box(xw, top, len, xc, top / 2, cursor - len / 2));
+        legSeatGeos.push(box(xw, top, len, xc, top / 2, -cursor + len / 2));
+        cursor -= len;
+      }
     }
-    // 槽侧石挡墙
-    for (const sz of [-1, 1]) {
-      legWallGeos.push(box(0.72, 0.10, 0.028, sign * 2.84, 0.05, sz * 0.286));
+    // 斜墙（坡道两侧，随坡降下）：台阶从斜墙外侧伸出。
+    for (const edgeX of [sign * LEG_RAMP_X0, sign * LEG_RAMP_X1]) {
+      legWallGeos.push(taperedSlab(LEG_APRON_Z, LEG_CUT_Z, edgeX, edgeX, LEG_APRON_Y + 0.035, STAIR_TOP + 0.035, 0.03, 0.05));
+      legWallGeos.push(taperedSlab(-LEG_CUT_Z, -LEG_APRON_Z, edgeX, edgeX, STAIR_TOP + 0.035, LEG_APRON_Y + 0.035, 0.03, 0.05));
     }
-    // 槽端挡墙 + 深色门洞（接向地下访客中心）
-    legWallGeos.push(box(0.05, 0.12, 0.60, sign * 3.225, 0.07, 0));
-    legPortalGeos.push(box(0.02, 0.084, 0.42, sign * 3.196, 0.062, 0));
-    // 门洞内暗部的 8 个白色胶囊舱舱头（每腿 8 个、直径 5 ft）
-    for (let k = 0; k < GATEWAY_ARCH_FACTS.tramCapsulesPerTram; k++) {
-      const z = -0.175 + (k / (GATEWAY_ARCH_FACTS.tramCapsulesPerTram - 1)) * 0.35;
+    // 深色门洞（位置不变）与门内 8 个胶囊舱头
+    legPortalGeos.push(box(0.02, 0.084, 0.52, sign * 3.196, 0.062, 0));
+    const capsuleHeadRadius = (GATEWAY_ARCH_FACTS.tramCapsuleDiameterM * UNIT) / 2;
+    for (let k = 0; k < GATEWAY_ARCH_FACTS.tramCapsulesPerTram; k += 1) {
+      const z = (k - 3.5) * 0.062;
       capsuleGeos.push(
-        new THREE.SphereGeometry(0.017, 10, 7)
+        new THREE.SphereGeometry(capsuleHeadRadius, 10, 7)
           .scale(0.55, 1, 1)
           .translate(sign * 3.180, 0.062, z),
       );
     }
-    // 两侧扶手：斜向不锈钢/深色扶手 + 每侧 3 根立柱
+    // 8 道棕色金属栏杆：每腿 4 道 = 南北两翼 × 坡道与两侧阶梯交界各 1 道；每道 3 根立柱。
+    // 两侧阶梯坐墙带位于 |x|=2.30–2.62 / 3.08–3.26 u，栏杆贴在交界 x=sign·2.62 / sign·3.08 u，与台阶相接。
     for (const sz of [-1, 1]) {
-      const z = sz * 0.24;
-      legRailGeos.push(
-        bar([sign * 2.48, 0.128, z], [sign * 3.05, 0.068, z], 0.006, 0.006),
-      );
-      for (const [px, py] of [
-        [2.50, 0.09],
-        [2.75, 0.064],
-        [3.02, 0.032],
-      ] as const) {
-        const railY = 0.128 - ((px - 2.48) / 0.57) * 0.06;
-        legRailGeos.push(box(0.006, railY - py, 0.006, sign * px, (railY + py) / 2, z));
+      const zTop = sz * LEG_CUT_Z;
+      const zBot = sz * LEG_APRON_Z;
+      const railSegs = 8;
+      for (const edgeX of [sign * LEG_RAMP_X0, sign * LEG_RAMP_X1]) {
+        for (let k = 0; k < railSegs; k += 1) {
+          const za = zBot + ((zTop - zBot) * k) / railSegs;
+          const zb = zBot + ((zTop - zBot) * (k + 1)) / railSegs;
+          const ya = LEG_APRON_Y + ((STAIR_TOP - LEG_APRON_Y) * (Math.abs(za) - LEG_APRON_Z)) / (LEG_CUT_Z - LEG_APRON_Z) + 0.045;
+          const yb = LEG_APRON_Y + ((STAIR_TOP - LEG_APRON_Y) * (Math.abs(zb) - LEG_APRON_Z)) / (LEG_CUT_Z - LEG_APRON_Z) + 0.045;
+          legRailGeos.push(bar([edgeX, ya, za], [edgeX, yb, zb], 0.006, 0.006));
+        }
+        for (const frac of [0.06, 0.5, 0.94]) {
+          const z = zBot + (zTop - zBot) * frac;
+          const surf = LEG_APRON_Y + ((STAIR_TOP - LEG_APRON_Y) * (Math.abs(z) - LEG_APRON_Z)) / (LEG_CUT_Z - LEG_APRON_Z);
+          legRailGeos.push(box(0.006, 0.045, 0.006, edgeX, surf + 0.0225, z));
+        }
       }
     }
   }
 
   add('c01-riverfront-park-terrace', parkGeos, lawnEarth, 'foundation', [0, -0.42, 0]);
-  const promenade = add('c01-granite-promenade-and-paving', plazaGeos, plazaGranite, 'foundation', [0, -0.32, 0.18]);
-  if (promenade) promenade.userData = { promenadeWidthM: 222.5, paving: 'brown aggregate granite' };
-  add('c01-granite-curbs-and-paving-joints', curbGeos, curbGranite, 'foundation', [0, -0.28, 0.15]);
+  const promenade = add('c01-exposed-aggregate-promenade', plazaGeos, exposedAggregateConcrete, 'foundation', [0, -0.32, 0.18]);
+  if (promenade) {
+    promenade.userData = {
+      paving: 'beige-brown exposed aggregate concrete',
+      northSouthPavingLengthM: (PAVING_X_HALF * 2) / UNIT,
+      archFootPavingDepthM: 250 * FT_TO_M,
+      typicalWalkWidthM: 18 * FT_TO_M,
+      directionNote: 'walks run north-south (x); width measured east-west (z)',
+      jointMaterial: 'redwood spacers',
+      source: 'NPS Cultural Landscape Report 2010 p.129',
+    };
+  }
+  const joints = add('c01-redwood-paving-joints', curbGeos, redwoodSpacer, 'foundation', [0, -0.28, 0.15]);
+  if (joints) {
+    joints.userData = {
+      jointMaterial: 'redwood spacers',
+      source: 'NPS Cultural Landscape Report 2010 p.129',
+      whiteCaulkReplacement: 'not located (no positions/counts in source)',
+    };
+  }
   add('c01-reflecting-ponds', poolGeos, poolWater, 'foundation', [0, -0.30, 0.25], 'glazing');
   const pondMesh = ctx.root.getObjectByName('gateway-arch:c01-reflecting-ponds');
   if (pondMesh) {
@@ -634,18 +856,39 @@ export function buildGatewayArch(ctx: ArchitectureBuilderContext) {
   const copingMesh = ctx.root.getObjectByName('gateway-arch:c01-pond-coping');
   if (copingMesh) copingMesh.userData = { ringCount: 2, edge: 'curved concrete' };
 
-  const stairs = add('c01-east-grand-staircase', stairGeos, plazaGranite, 'foundation', [0, -0.32, 0.3]);
-  if (stairs) stairs.userData = { stepCount: STAIR_COUNT, source: 'NPS Rise to the West' };
+  const stairs = add('c01-east-grand-staircase', stairGeos, exposedAggregateConcrete, 'foundation', [0, -0.32, 0.3]);
+  if (stairs) {
+    stairs.userData = {
+      stepCount: STAIR_COUNT,
+      source: 'NPS Rise to the West; NPS Cultural Landscape Report 2010 p.166',
+      treadM: 1.25 * FT_TO_M,
+      riserM: STAIR_RISE / UNIT,
+      plan: 'tapers from 500 ft (top) to 291 ft (bottom)',
+      topWidthM: STAIR_W_TOP / UNIT,
+      bottomWidthM: STAIR_W_BOTTOM / UNIT,
+      landingCount: STAIR_LANDINGS_AFTER.length,
+      riseCompressed: true,
+    };
+  }
+  const stairLandings = add('c01-east-grand-staircase-landings', stairLandingGeos, exposedAggregateConcrete, 'foundation', [0, -0.3, 0.3]);
+  if (stairLandings) {
+    stairLandings.userData = {
+      landingCount: STAIR_LANDINGS_AFTER.length,
+      afterSteps: STAIR_LANDINGS_AFTER,
+      depthM: STAIR_LANDING_DEPTH / UNIT,
+      source: 'NPS Cultural Landscape Report 2010 p.166 (1974 redesign)',
+    };
+  }
   const stairRails = add('c01-grand-staircase-handrails', stairRailGeos, darkTrim, 'foundation', [0, -0.3, 0.3]);
   if (stairRails) stairRails.userData = { railCount: 2, postsPerRail: 5 };
-  const stairRamps = add('c01-east-grand-staircase-ramps', stairRampGeos, plazaGranite, 'foundation', [0, -0.3, 0.3]);
-  if (stairRamps) stairRamps.userData = { rampCount: 2 };
+  const stairRamps = add('c01-east-grand-staircase-ramps', stairRampGeos, exposedAggregateConcrete, 'foundation', [0, -0.3, 0.3]);
+  if (stairRamps) stairRamps.userData = { rampCount: 2, followsStairTaper: true };
   const stairCheeks = add('c01-east-grand-staircase-cheek-walls', stairCheekGeos, concreteWall, 'foundation', [0, -0.3, 0.3]);
-  if (stairCheeks) stairCheeks.userData = { wallCount: 2 };
+  if (stairCheeks) stairCheeks.userData = { wallCount: 2, followsStairTaper: true };
 
   const courtFloorMesh = add('c01-west-entry-sunken-court-floor', westCourtFloorGeos, courtFloor, 'foundation', [0, -0.3, -0.25]);
   if (courtFloorMesh) courtFloorMesh.userData = { sunkenCourt: true, plan: 'semicircular', radiusM: WEST_COURT_R / UNIT };
-  const courtSteps = add('c01-west-entry-sunken-court-steps', westCourtStepGeos, plazaGranite, 'foundation', [0, -0.3, -0.25]);
+  const courtSteps = add('c01-west-entry-sunken-court-steps', westCourtStepGeos, granitePaving, 'foundation', [0, -0.3, -0.25]);
   if (courtSteps) courtSteps.userData = { stepCount: 3, plan: 'semicircular' };
   const westGlass = add('c01-west-museum-entrance-glazing', museumGlassGeos, obsGlass, 'foundation', [0, -0.22, -0.18], 'glazing');
   if (westGlass) westGlass.userData = { bayCount: WEST_BAYS, plan: 'semicircular', sunken: true };
@@ -658,14 +901,40 @@ export function buildGatewayArch(ctx: ArchitectureBuilderContext) {
   const westWalls = add('c01-west-entry-retaining-walls', westWallGeos, concreteWall, 'foundation', [0, -0.26, -0.25]);
   if (westWalls) westWalls.userData = { wallCount: 2 };
 
-  const legRamps = add('c01-leg-entrance-steps', legRampGeos, concreteWall, 'foundation', [0, -0.28, 0]);
-  if (legRamps) legRamps.userData = { entranceCount: 2, stepsPerEntrance: LEG_STEPS };
-  const legRails = add('c01-leg-entrance-handrails', legRailGeos, darkTrim, 'foundation', [0, -0.28, 0]);
-  if (legRails) legRails.userData = { entranceCount: 2, railCount: 4 };
+  const legRamps = add('c01-leg-entrance-ramps', legRampGeos, entranceGranite, 'foundation', [0, -0.28, 0]);
+  if (legRamps) {
+    legRamps.userData = {
+      entranceCount: 2,
+      rampsPerEntrance: 2,
+      apronCount: 2,
+      material: 'grey granite pavers (north ramp replaced 2005; south ramp 2007; A05 p.130; LOD color)',
+      scheme: 'wrap-around inboard ramp wings with central apron (schematic; dimensions unconfirmed)',
+    };
+  }
+  const legSeats = add('c01-leg-entrance-seatwall-steps', legSeatGeos, concreteWall, 'foundation', [0, -0.28, 0]);
+  if (legSeats) {
+    legSeats.userData = {
+      entranceCount: 2,
+      runsPerEntrance: 4,
+      stepsPerRun: LEG_STEP_ROWS,
+      monotonicGrowthToTop: true,
+    };
+  }
+  const legRails = add('c01-leg-entrance-handrails', legRailGeos, brownMetalRail, 'foundation', [0, -0.28, 0]);
+  if (legRails) {
+    legRails.userData = {
+      entranceCount: 2,
+      railCount: 8,
+      railsPerEntrance: 4,
+      railsPerWing: 2,
+      positions: 'both sides of each ramp at the step boundary: |x|=2.62 / 3.08 u',
+      material: 'brown metal',
+    };
+  }
   const legPortals = add('c01-leg-entrance-portals', legPortalGeos, obsGlass, 'foundation', [0, -0.26, 0], 'glazing');
   if (legPortals) legPortals.userData = { portalCount: 2 };
   const legWalls = add('c01-leg-entrance-retaining-walls', legWallGeos, concreteWall, 'foundation', [0, -0.28, 0]);
-  if (legWalls) legWalls.userData = { entranceCount: 2 };
+  if (legWalls) legWalls.userData = { entranceCount: 2, wallRuns: 8, kind: 'slanted concrete cheeks' };
 
   const capsules = add('c09-tram-capsule-berths', capsuleGeos, capsuleIvory, 'foundation', [0, -0.2, 0]);
   if (capsules) {
@@ -673,6 +942,8 @@ export function buildGatewayArch(ctx: ArchitectureBuilderContext) {
       tramCount: GATEWAY_ARCH_FACTS.tramCount,
       capsulesPerTram: GATEWAY_ARCH_FACTS.tramCapsulesPerTram,
       capsuleDiameterM: GATEWAY_ARCH_FACTS.tramCapsuleDiameterM,
+      capsuleHeadDiameterM: GATEWAY_ARCH_FACTS.tramCapsuleDiameterM,
+      arrangement: '8 capsule heads shown in a row behind each leg portal (schematic)',
     };
   }
 
@@ -768,7 +1039,8 @@ export function buildGatewayArch(ctx: ArchitectureBuilderContext) {
           .applyQuaternion(quat)
           .translate(pWin.x, pWin.y, pWin.z),
       );
-      // 3/4 in 夹胶玻璃观景窗（0.69 m × 0.18 m，顺时针 90° 长边沿拱的切线）
+      // 观景窗 0.69 m × 0.18 m（7 in × 27 in），长边沿拱的切线；原为 3/4 in 平板玻璃，
+      // NPS FAQ 记 2012/2013 年已更换为 3/4 in Lexan 聚碳酸酯（仍按透光玻璃表现）。
       windowGeos.push(
         new THREE.BoxGeometry(0.0276, 0.0072, 0.006)
           .applyQuaternion(quat)
@@ -804,6 +1076,9 @@ export function buildGatewayArch(ctx: ArchitectureBuilderContext) {
       panesPerSide: GATEWAY_ARCH_FACTS.windowPerSide,
       paneWidthM: GATEWAY_ARCH_FACTS.windowWidthM,
       paneHeightM: GATEWAY_ARCH_FACTS.windowHeightM,
+      glazing: 'Lexan polycarbonate (replaced 2012/2013)',
+      glazingOriginal: '3/4 in plate glass',
+      glazingThicknessM: 0.75 * 0.0254,
       sideCount: 2,
     };
   }

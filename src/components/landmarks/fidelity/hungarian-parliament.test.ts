@@ -351,3 +351,35 @@ test('夜景窗玻璃发光、白模/线框/实体显示与五层拆解向量均
     assert.ok(layers.size >= 4, '台地/结构/立面/屋顶/穹顶分层保留');
   });
 });
+
+test('东入口中央山花国徽两侧有两尊石雕天使', () => {
+  withParliament((root) => {
+    const relief = named(root, 'c10-east-pediment-heraldic-relief');
+    assert.equal(relief.userData.angels, 2);
+
+    const p = positions(relief);
+    assert.ok(p.count > 250, '48-vertex shield plus two angel clusters');
+    let left = 0, right = 0;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      if (y > 1.42 && y < 1.60 && z < -3.23) {
+        if (x < -0.075) left++;
+        if (x > 0.075) right++;
+      }
+    }
+    assert.ok(left >= 24 && right >= 24, 'two angel clusters flank the coat of arms');
+    assert.ok(Math.abs(left - right) <= Math.max(4, (left + right) * .1), 'left/right angel clusters balanced');
+
+    const bounds = boundsOf(relief);
+    assert.ok(bounds.min.x < -0.085 && bounds.max.x > 0.085, 'relief extends past the ±0.067 shield');
+    assert.ok(Math.abs(bounds.min.x + bounds.max.x) < 0.01, 'two angels mirror across the long axis');
+    assert.ok(bounds.min.y > 1.42 && bounds.max.y < 1.60, 'angels stay in the crown-gable band');
+    assert.ok(bounds.min.z > -3.28 && bounds.max.z < -3.23, 'relief stays attached to the east gable front');
+
+    const ray = new THREE.Raycaster(new THREE.Vector3(0, 1.48, -6), new THREE.Vector3(0, 0, 1));
+    const shieldHit = ray.intersectObject(relief, false)[0];
+    assert.ok(shieldHit && Math.abs(shieldHit.point.z + 3.262) < .01, 'shield stays centred');
+    assert.equal(standardMaterial(relief).userData.pbrSurface, 'sandstone');
+    assert.equal(named(root, 'c08-roof-gablets-rosettes-and-parapet-statues').userData.parapetStatues, 38);
+  });
+});

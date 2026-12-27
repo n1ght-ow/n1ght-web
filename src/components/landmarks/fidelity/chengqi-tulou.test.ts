@@ -151,7 +151,7 @@ test('外环每层 72 开间：底层至四层 72 根通高木廊柱按 5° 均�
 
     const pts = vertices(gallery);
     // 柱是六棱柱，顶点只在上下端面：在四层顶部 y>1.58 处，半径 2.99..3.03 只应有 72 根木廊柱柱头。
-    const columns = angularBins(pts, 5, (v) => v.y > 1.58 && radius(v) > 2.98 && radius(v) < 3.03);
+    const columns = angularBins(pts, 5, (v) => v.y > 1.58 && radius(v) > 3.31 && radius(v) < 3.36);
     assert.equal(columns.size, 72, `72 根通高木廊柱应均匀占据 72 个 5° 开间，实测 ${columns.size}`);
     const galleryBox = new THREE.Box3().setFromObject(gallery);
     assert.ok(galleryBox.max.y > 1.55 && galleryBox.min.y < 0.12, '通廊木构应贯穿四层（0.08..1.60）');
@@ -423,7 +423,7 @@ test('外环底层内通廊以 8 道青砖拱门隔墙分卦（可穿行拱券�
 
     // 在其中一个卦位（22.5°）沿切向穿过通廊：拱洞高度应可通过，墙顶应挡住。
     const a = Math.PI / 8;
-    const centre = new THREE.Vector3(Math.cos(a) * 3.15, 0.2, Math.sin(a) * 3.15);
+    const centre = new THREE.Vector3(Math.cos(a) * 3.42, 0.2, Math.sin(a) * 3.42);
     const tangent = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));
     const crossings = (y: number) => {
       let hit = 0;
@@ -482,10 +482,11 @@ test('中心祖堂：青砖门墙、“笔花庐”匾与两端上翘的燕尾�
 
     const ridge = named(root, 'c08-ancestral-swallowtail-ridge');
     const rpts = vertices(ridge);
-    const endY = Math.max(...rpts.filter((v) => Math.abs(v.x) > 0.68).map((v) => v.y));
+    const endY = Math.max(...rpts.filter((v) => Math.abs(v.x) > 0.47).map((v) => v.y));
     const midY = Math.max(...rpts.filter((v) => Math.abs(v.x) < 0.2).map((v) => v.y));
     assert.ok(endY > midY + 0.02, `燕尾脊两端应上翘（端部 ${endY.toFixed(3)} vs 中段 ${midY.toFixed(3)}）`);
-    assert.ok(bounds(rpts).max.x - bounds(rpts).min.x > 1.4, '燕尾脊应显著长于祖堂面阔');
+    const ridgeSpan = bounds(rpts).max.x - bounds(rpts).min.x;
+    assert.ok(Math.abs(ridgeSpan - 1.043) < 0.02, `燕尾脊通宽应约 1.043 u（A03 33.83 m² 平面缩放），实测 ${ridgeSpan.toFixed(3)}`);
   });
 });
 

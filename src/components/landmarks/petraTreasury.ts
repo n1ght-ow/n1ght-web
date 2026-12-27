@@ -31,8 +31,10 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
   const rockLift: Point = [0, -.12, -.58];
   const lowerLift: Point = [0, .23, .22];
   const upperLift: Point = [0, .87, .28];
-  const rockTop = (x: number) => 43.05 + 1.28 * Math.sin(x * .20) + .58 * Math.cos(x * .57 + 1)
-    + .43 * Math.sin(x * 1.37 + .72) + .21 * Math.cos(x * 2.61 - .33);
+  // The crest read as a row of dunes: four high-frequency sines added together.
+  // Real cliff tops above the Treasury are broader, so keep long swell only.
+  const rockTop = (x: number) => 44.28 + 1.05 * Math.sin(x * .17 + .4) + .42 * Math.cos(x * .37 + 1.2)
+    + .16 * Math.sin(x * .79 + .72) + .07 * Math.cos(x * 1.51 - .33);
   const rearZ = (x: number, v: number) => -15.1 + .76 * Math.sin(x * .23 + v * 7.5);
   const frontZ = (x: number, y: number) => {
     const a = Math.abs(x);
@@ -56,7 +58,9 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
   const cap = gridSurface(37, 22, (u, v) => {
     const x = -25 + 50.9 * u;
     const y = rockTop(x);
-    return [x, y + Math.sin(v * Math.PI) * Math.cos(x * .3) * .63,
+    const swell = (.22 + .10 * Math.sin(x * .23 + .7)) * Math.sin(v * Math.PI);
+    const pan = -.85 * Math.exp(-Math.pow((x - 18.5) / 5.2, 2)) * Math.sin(v * Math.PI);
+    return [x, y + swell + pan,
       THREE.MathUtils.lerp(rearZ(x, 1), frontZ(x, y), v)];
   });
   const rockFace = (sign: number) => gridSurface(36, 58, (u, v) => {
@@ -127,15 +131,19 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
   add('c01-deep-weathering-fissures', sootRock, fissures, 'foundation', rockLift);
 
   const vest: Geometry[] = [
-    box(14.0, .52, 5.93, 0, .79, -2.99),
-    box(5.45, 13.65, 6.01, -9.72, 7.2, -3.05),
-    box(5.45, 13.65, 6.01, 9.72, 7.2, -3.05),
+    // Continuous podium from the ground to the 1.05 m forecourt. It now also
+    // carries the two three-quarter shafts beyond the 14 m approach stairs.
+    box(24.9, .87, 5.93, 0, .615, -2.99),
+    box(5.45, 13.65, 4.715, -9.72, 7.2, -3.6975),
+    box(5.45, 13.65, 4.715, 9.72, 7.2, -3.6975),
     box(24.9, .79, 6.32, 0, 13.92, -3.14),
   ];
   // Three portal openings are surrounded by continuous, recessed rock walls.
   const back = shape(rect(-7, 7, .6, 13.8));
-  const door = rect(-2.55, 2.55, 2.55, 10.45);
-  back.holes.push(shape(door));
+  // A02 p.103: below 4.05 m, above 3.85 m wide, 7.95 m high; retaining the
+  // 2.55 m sill this puts the head at 10.50 m.
+  const portalOpening: Plan[] = [[-2.025, 2.55], [2.025, 2.55], [1.925, 10.50], [-1.925, 10.50]];
+  back.holes.push(shape(portalOpening));
   vest.push(new THREE.ExtrudeGeometry(back, { depth: 1.13, bevelEnabled: false }).translate(0, 0, -7.13),
     box(24.9, 39.27, 5.80, 0, 19.77, -10.72));
   const openingTrim: Geometry[] = [];
@@ -162,18 +170,21 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
   add('c03-portal-dark-returns', shadow, openingRecess, 'facade', rockLift, 'recess');
 
   // Petra is not a building placed in front of a cliff: the orders are cut
-  // directly into a continuous, solid rock face. A separate shadowed backing
-  // closes the lower storey behind the six columns while the existing vestibule
-  // still supplies the deep portal through it.
+  // directly into a continuous, solid rock face. The old backing face at
+  // z=-0.23 ran through the shafts, hiding the whole rear half of every
+  // column (and the 0.47 m returns entirely). Set it 1.09 m further back,
+  // which leaves the four round shafts standing clear and turns the 2nd/5th
+  // axes into visible rock bands again; the vestibule behind still closes the
+  // deep portal.
   const lowerFace = shape(rect(-12.45, 12.45, .52, 14.22));
-  lowerFace.holes.push(shape(rect(-2.55, 2.55, 2.55, 10.45)));
+  lowerFace.holes.push(shape(portalOpening));
   const lowerBacking = new THREE.ExtrudeGeometry(lowerFace, { depth: 2.18, bevelEnabled: false })
-    .translate(0, 0, -2.41);
+    .translate(0, 0, -3.50);
   const wallJoints: Geometry[] = [];
   for (let y = 1.38; y < 13.9; y += 1.16) {
-    wallJoints.push(box(24.62, .022 + .009 * hash(y * 17), .022, 0, y, -.224),
-      box(.020, .024, .021, -12.21, y + .04, -.222),
-      box(.020, .024, .021, 12.21, y + .04, -.222));
+    wallJoints.push(box(24.62, .022 + .009 * hash(y * 17), .022, 0, y, -1.314),
+      box(.020, .024, .021, -12.21, y + .04, -1.312),
+      box(.020, .024, .021, 12.21, y + .04, -1.312));
   }
   add('c03-carved-continuous-lower-wall', carvedBack, [lowerBacking], 'structure', rockLift);
   add('c03-bedding-joints-behind-the-orders', sootRock, wallJoints, 'facade', rockLift, 'recess');
@@ -195,9 +206,14 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
   // the terrace (Universes, lower level); only the seven portal steps narrow.
   for (let i = 0; i < 4; i++) steps.push(box(14.0, .24 * (i + 1), .32, 0,
     .18 + .12 * (i + 1), 1.45 - .31 * i));
+  // The rear of the top approach tread stopped at z=0.36 while the forecourt
+  // started at z=-0.025: a 0.385 m wide hole fell straight to the ground.
+  steps.push(box(14.0, .87, .385, 0, .615, .1675));
   for (let i = 0; i < 7; i++) steps.push(box(5.52, .253 * (i + 1), .385, 0,
     1.05 + .1265 * (i + 1), -3.21 - .38 * i));
-  const threshold = shape(rect(-2.84, 2.84, 5.88, 6.49));
+  // Extend the threshold plate forward to meet the last portal step; the old
+  // 0.20 m slot between them dropped 1.77 m to the vestibule floor.
+  const threshold = shape(rect(-2.84, 2.84, 5.68, 6.49));
   const cavity = Array.from({ length: 32 }, (_, i): Plan => [.165 * Math.cos(i * TURN / 32),
     6.13 + .165 * Math.sin(i * TURN / 32)]);
   threshold.holes.push(shape(cavity));
@@ -210,25 +226,38 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
 
   const orderTrim: Geometry[] = [];
   const leafwork: Geometry[] = [];
-  const column = (x: number, z: number, base: number, top: number, r: number, kind: 'full' | 'three-quarter' | 'quarter', rot = 0) => {
+  const column = (x: number, z: number, base: number, top: number, r: number,
+    kind: 'full' | 'three-quarter' | 'quarter', rot = 0,
+    style: { crown?: number; topRatio?: number; plinth?: boolean; base?: 'two-tori' | 'one-torus' } = {}) => {
     const sweep = { full: TURN, 'three-quarter': TURN * .75, quarter: TURN * .25 }[kind];
     const start = -sweep / 2 + rot;
-    const chamfer = r * .75;
-    const plinth = r * .36;
-    const crown = r * 1.52;
+    // A02 pp.102-106: lower shafts 1.40->1.30 m with no entasis and a 1.40 m
+    // capital; upper shafts 1.10->1.00 m and a ~0.75 m capital. Both bases are
+    // round mouldings only (no square plinths); the upper base is one torus
+    // and an astragal.
+    const plinth = style.plinth ?? false;
+    const baseHeight = r * (plinth ? .75 : .39);
+    const crown = style.crown ?? r * 1.52;
+    const topRatio = style.topRatio ?? .863;
+    const shaftTop = top - crown;
     const shaft = gridSurface(13, kind === 'quarter' ? 24 : 96, (u, v) => {
       const a = start + sweep * v;
-      const entasis = 1.0 - .137 * u + Math.sin(Math.PI * u) * .012;
+      const taper = 1 - (1 - topRatio) * u;
       const flutes = 1 - .030 * (.5 - .5 * Math.cos(24 * a)) - .004 * Math.sin(u * 15 + a * 2);
-      const volume = r * entasis * flutes;
-      return [x + volume * Math.sin(a), base + chamfer + u * (top - base - chamfer - crown), z + volume * Math.cos(a)];
+      const volume = r * taper * flutes;
+      return [x + volume * Math.sin(a), base + baseHeight + u * (shaftTop - base - baseHeight), z + volume * Math.cos(a)];
     });
-    orderTrim.push(box(r * 2.66, plinth, r * 2.7, x, base + plinth / 2, z),
-      lathe([[r * 1.23, 0], [r * 1.22, r * .16], [r * .98, r * .22], [r * .95, r * .28], [r, r * .39]],
-        x, base + plinth, z, 24),
+    if (plinth) orderTrim.push(box(r * 2.66, r * .36, r * 2.7, x, base + r * .18, z));
+    orderTrim.push(
+      style.base === 'one-torus'
+        ? lathe([[r * 1.24, 0], [r * 1.22, r * .12], [r * 1.04, r * .20], [r * 1.12, r * .27], [r, r * .39]],
+            x, base, z, 24)
+        : lathe([[r * 1.10, 0], [r * 1.22, r * .05], [r * 1.26, r * .13], [r * 1.09, r * .20],
+            [r * 1.23, r * .31], [r * 1.24, r * .35], [r, r * .39]],
+            x, base + (plinth ? r * .36 : 0), z, 24),
       lathe([[r * .84, 0], [r * 1.02, crown * .45], [r * 1.22, crown * .78], [r * 1.26, crown]],
-        x, top - crown, z, 24),
-      box(r * 2.74, r * .195, r * 2.72, x, top - r * .056, z));
+        x, shaftTop, z, 24),
+      box(r * 2.74, r * .195, r * 2.72, x, top - r * .0975, z));
     for (let i = 0; i < 9; i++) {
       const a = start + (i + .5) * sweep / 9;
       const leaf: Plan[] = [[-.20, top - crown * .83], [.20, top - crown * .83], [.36, top - crown * .37],
@@ -242,18 +271,21 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
   const attachments: Geometry[] = [];
   for (const [i, x] of [-11.39, -6.83, -2.91, 3.08, 6.91, 11.46].entries()) {
     const outside = i === 0 || i === 5;
-    lowerShafts.push(column(x, -.12, 1.02, 14.10, .725, outside ? 'three-quarter' : 'full'));
-    if ([0, 1, 4, 5].includes(i)) attachments.push(box(outside ? 1.48 : .47, 12.79, outside ? 1.77 : 1.02,
-      x, 7.47, outside ? -.91 : -.74));
+    lowerShafts.push(column(x, -.12, 1.02, 13.67, .70, outside ? 'three-quarter' : 'full', 0,
+      { crown: 1.40, topRatio: 1.30 / 1.40, base: 'two-tori', plinth: false }));
+    // Returns reach the recessed rock face (z=-1.32) from inside the shaft.
+    // The narrow inner pair was previously buried flush behind the old face.
+    if ([0, 1, 4, 5].includes(i)) attachments.push(box(outside ? 1.48 : .47, 12.65, 1.05,
+      x, 7.345, -.79));
   }
   add('c02-six-lower-shafts', cut, lowerShafts, 'structure', lowerLift);
   add('c02-outer-shafts-and-four-rock-returns', cut, attachments, 'structure', lowerLift);
   add('c02-third-shaft-1962-patch', repair, [gridSurface(5, 13, (u, v) => {
     const a = -.93 + v * 1.84;
-    const r = .708;
+    const r = .684;
     return [-2.91 + r * Math.sin(a), 4.17 + 1.55 * u, -.12 + r * Math.cos(a)];
   })], 'facade', lowerLift);
-  const niches = [-9.16, 9.16].map(x => box(3.4, 9.1, 1.08, x, 6.3, -1.04));
+  const niches = [-9.16, 9.16].map(x => box(3.4, 9.1, 1.08, x, 6.3, -2.13));
   add('c05-weathered-relief-bays', cut, niches, 'facade', lowerLift);
   const dioscuri: Geometry[] = [];
   for (const sign of [-1, 1]) {
@@ -275,12 +307,12 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
       box(.11, .85, .07, x + reach * .05, 4.55, -.35),
     );
   }
-  for (const geometry of dioscuri) geometry.translate(0, 4.0, 0);
+  for (const geometry of dioscuri) geometry.translate(0, 4.0, -1.09);
   add('c05-dioscuri-horse-and-rider-reliefs', accent, dioscuri, 'facade', lowerLift);
 
   const lowerCrown: Geometry[] = [];
-  for (const [w, h, y, z] of [[24.9, .37, 14.32, .49], [24.67, .69, 14.84, .48], [24.74, .53, 15.46, .67],
-    [25.02, .30, 15.89, .82], [24.93, .22, 16.10, .93], [24.86, .32, 16.36, .78]]) {
+  for (const [w, h, y, z] of [[24.9, .465, 13.9025, .49], [24.9, .37, 14.32, .49], [24.67, .69, 14.84, .48],
+    [24.74, .53, 15.46, .67], [25.02, .30, 15.89, .82], [24.93, .22, 16.10, .93], [24.86, .34, 16.37, .78]]) {
     lowerCrown.push(box(w, h, z + 1.69, 0, y, (z - 1.69) / 2));
   }
   for (let i = -26; i <= 26; i++) lowerCrown.push(box(.17, .165, .21, i * .46, 15.81, .82));
@@ -308,6 +340,41 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
   add('c02-lower-bases-capitals-and-abaci', accent, orderTrim.splice(0), 'facade', lowerLift);
   add('c02-lower-worn-acanthus', cut, leafwork.splice(0), 'facade', lowerLift);
 
+  // A02 p.105 §7: the lower frieze repeats canthari between winged panthers
+  // ending in scrollwork seven times, with Medusa blocks at the ends; the
+  // attic terminates with a single band of 32 rosettes. Keep these as simple
+  // low-relief silhouettes and counts rather than inventing the lost carving.
+  const friezeRepeats: Geometry[] = [];
+  for (let k = 0; k < 7; k++) {
+    const cx = -12.45 + 24.9 * (k + .5) / 7;
+    friezeRepeats.push(
+      relief([[cx - .34, 15.34], [cx + .34, 15.34], [cx + .24, 15.57], [cx - .24, 15.57]], .055)
+        .translate(0, 0, .67),
+      relief([[cx - .05, 15.15], [cx + .05, 15.15], [cx + .08, 15.35], [cx - .08, 15.35]], .045)
+        .translate(0, 0, .67));
+    for (const s of [-1, 1]) {
+      friezeRepeats.push(relief([[cx + s * .38, 15.47], [cx + s * 1.25, 15.57],
+        [cx + s * 1.35, 15.43], [cx + s * .62, 15.34]], .045).translate(0, 0, .655));
+    }
+  }
+  for (const s of [-1, 1]) {
+    friezeRepeats.push(relief([[s * 12.05, 15.32], [s * 12.4, 15.32], [s * 12.4, 15.58],
+      [s * 12.05, 15.58]], .08).translate(0, 0, .66));
+  }
+  add('c06-lower-frieze-seven-repeats', accent, friezeRepeats, 'facade', lowerLift);
+
+  const rosettes: Geometry[] = [];
+  for (let k = 0; k < 32; k++) {
+    const cx = -12.45 + 24.9 * (k + .5) / 32;
+    const petals: Plan[] = Array.from({ length: 16 }, (_, j): Plan => {
+      const a = j * TURN / 16;
+      const rr = j % 2 ? .055 : .115;
+      return [cx + Math.cos(a) * rr, 19.82 + Math.sin(a) * rr];
+    });
+    rosettes.push(relief(petals, .055).translate(0, 0, .27));
+  }
+  add('c06-attic-rosettes-thirty-two', accent, rosettes, 'facade', lowerLift);
+
   const upper: Geometry[] = [box(24.90, .81, 4.9, 0, 19.82, -2.18),
     box(24.90, 25.56, 2.12, 0, 27.0, -5.62)];
   const wings: Geometry[] = [];
@@ -318,8 +385,11 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
     // pediment base and silently filled the central break of the ruined
     // pediment; the frieze and raking fragments are separate pieces above it.
     upper.push(box(6.05, 10.06, 3.05, x, 25.06, -1.97));
-    upperShafts.push(column(sign * 11.54, -.36, 20.39, 30.05, .52, 'three-quarter'),
-      column(sign * 6.7, -.34, 20.40, 30.05, .56, 'quarter', -sign * .42));
+    upperShafts.push(
+      column(sign * 11.54, -.36, 20.39, 30.05, .55, 'three-quarter', 0,
+        { crown: .75, topRatio: 1.00 / 1.10, base: 'one-torus', plinth: false }),
+      column(sign * 6.7, -.34, 20.40, 30.05, .55, 'quarter', -sign * .42,
+        { crown: .75, topRatio: 1.00 / 1.10, base: 'one-torus', plinth: false }));
     wings.push(box(6.55, .74, 2.27, x, 30.46, -1.23),
       box(6.75, .31, 2.57, x, 31.0, -1.13),
       // The two upper pediments survive as separate outer and inner fragments.
@@ -357,11 +427,17 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
     }
   }
   const tholosZ = -2.04;
-  upper.push(cylinder(3.34, 3.15, 10.0, 0, 20.35, tholosZ, 56));
+  // A02 p.101 §3: the round pavilion is 4.70 m across without its columns.
+  // Shrink the drum to r=2.35 and carry the column ring, roof and cornice in
+  // with the same relative overhang (column axis 2.35 + .33 = 2.68).
+  const THOLOS_RING = 2.68;
+  const ROOF_SCALE = THOLOS_RING / 3.48;
+  upper.push(cylinder(2.35, 2.35, 10.0, 0, 20.35, tholosZ, 56));
   for (let i = 0; i < 6; i++) {
     const a = (i - 2.5) * .65;
-    upperShafts.push(column(3.48 * Math.sin(a), tholosZ + 3.48 * Math.cos(a), 20.58, 30.37,
-      .47, 'three-quarter', a));
+    upperShafts.push(column(THOLOS_RING * Math.sin(a), tholosZ + THOLOS_RING * Math.cos(a), 20.58, 30.37,
+      .55, 'three-quarter', a,
+      { crown: .75, topRatio: 1.00 / 1.10, base: 'one-torus', plinth: false }));
   }
   const roof: Geometry[] = [
     cylinder(4.09, 4.16, .78, 0, 30.39, tholosZ, 56),
@@ -377,15 +453,21 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
       return [edge * Math.sin(a), 35.27 + 3.5 * u, tholosZ + edge * Math.cos(a)];
     }),
   ];
+  for (const g of roof) g.translate(0, 0, -tholosZ).scale(ROOF_SCALE, 1, ROOF_SCALE).translate(0, 0, tholosZ);
+  // Five illustrative pockmarks only: the sources give neither a count nor a
+  // diameter (row :37 stays deferred). They sit on the front of the urn body
+  // at the measured surface z. Scale about the sphere's own centre first,
+  // then translate; scaling already-translated world coordinates was the
+  // r01 bug that put them on the capital.
   const urnPocks: Geometry[] = [];
   for (const [x, y, z, r] of [
-    [-.21, 36.20, -.91, .055],
-    [.18, 36.55, -.89, .043],
-    [.04, 37.01, -.82, .036],
-    [-.30, 36.72, -.88, .028],
-    [.28, 35.93, -.93, .031],
+    [-.21, 36.20, -1.403, .055],
+    [.18, 36.55, -1.346, .043],
+    [.04, 37.01, -1.390, .036],
+    [-.30, 36.72, -1.388, .028],
+    [.28, 35.93, -1.496, .031],
   ] as const) {
-    urnPocks.push(sphere(r, x, y, tholosZ + z, 10, 8).scale(1.1, .82, .36));
+    urnPocks.push(sphere(r, 0, 0, 0, 10, 8).scale(1.1, .82, .36).translate(x, y, z));
   }
   add('c08-five-urn-pockmarks', shadow, urnPocks, 'crown', upperLift, 'recess');
 
@@ -413,9 +495,13 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
   const isisRelief: Geometry[] = [];
   const isisPedestal: Geometry[] = [];
   const isisNiche: Geometry[] = [];
+  const tholosSideAmazons: Geometry[] = [];
+  const tholosSidePedestals: Geometry[] = [];
   for (const sign of [-1, 1]) {
     const cx = sign * 9.08;
     const base = 22.27;
+    const reliefStart = amazonRelief.length;
+    const pedestalStart = amazonPedestal.length;
     amazonPedestal.push(
       box(2.1, .72, .44, cx, 21.3, -.26),
       box(2.46, .26, .54, cx, 21.79, -.22),
@@ -441,6 +527,24 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
       carvedFigure(amazonShield, cx, base, -.4, sign,
         [[-.88, 1.28], [-.42, 1.28], [-.32, 1.52], [-.32, 2.72], [-.42, 2.98],
           [-.78, 2.98], [-.88, 2.72], [-.88, 1.52]], .24);
+    }
+    // A02 p.106 §8 counts four wing Amazons (two per side pavilion) and two
+    // at the sides of the central pavilion. S05 locates the extra wing pair
+    // on the side walls of the two niches. Reuse the same relief group rather
+    // than inventing another figure type.
+    const reliefEnd = amazonRelief.length;
+    const pedestalEnd = amazonPedestal.length;
+    for (let j = reliefStart; j < reliefEnd; j++) {
+      const g = amazonRelief[j].clone().translate(-cx, 0, .33)
+        .rotateY(-sign * Math.PI / 2).translate(sign * 5.86, 0, -1.9);
+      amazonRelief.push(g);
+      tholosSideAmazons.push(amazonRelief[j].clone().translate(sign * 1.5 - cx, 0, .43));
+    }
+    for (let j = pedestalStart; j < pedestalEnd; j++) {
+      const g = amazonPedestal[j].clone().translate(-cx, 0, .33)
+        .rotateY(-sign * Math.PI / 2).translate(sign * 5.86, 0, -1.9);
+      amazonPedestal.push(g);
+      tholosSidePedestals.push(amazonPedestal[j].clone().translate(sign * 1.5 - cx, 0, .38));
     }
   }
   for (const sign of [-1, 1]) {
@@ -484,11 +588,17 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
     bar([.34, isisBase + 4.0, 1.45], [.48, isisBase + 3.0, 1.45], .13, .16),
     box(.26, .36, .2, .5, isisBase + 2.84, 1.43), // situla
   );
+  // The smaller r=2.35 drum puts its front face at z=0.31 (was 1.30); pull
+  // the Isis niche/pedestal/relief back with it so the group stays on the
+  // tholos instead of floating in front.
+  for (const g of [...isisNiche, ...isisPedestal, ...isisRelief]) g.translate(0, 0, -1.0);
   add('c07-upper-amazon-reliefs', accent, amazonRelief, 'facade', upperLift);
   add('c07-upper-amazon-pedestals', cut, amazonPedestal, 'facade', upperLift);
   add('c07-upper-amazon-shield-right', accent, amazonShield, 'facade', upperLift);
   add('c07-upper-nike-reliefs', accent, nikeRelief, 'facade', upperLift);
   add('c07-upper-nike-pedestals', cut, nikePedestal, 'facade', upperLift);
+  add('c08-tholos-side-amazons', accent, tholosSideAmazons, 'facade', upperLift);
+  add('c08-tholos-side-amazon-pedestals', cut, tholosSidePedestals, 'facade', upperLift);
   add('c08-tholos-isis-relief', accent, isisRelief, 'facade', upperLift);
   add('c08-tholos-isis-pedestal', cut, isisPedestal, 'facade', upperLift);
   add('c08-tholos-isis-niche', shadow, isisNiche, 'facade', upperLift, 'recess');
@@ -498,7 +608,7 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
   const crest: Geometry[] = [];
   for (let i = 0; i < 30; i++) {
     const a = i * TURN / 30;
-    crest.push(box(.3, .34, .36, 0, 31.48, 4.24).rotateY(a).translate(0, 0, tholosZ));
+    crest.push(box(.3, .34, .36, 0, 31.48, 4.24 * ROOF_SCALE).rotateY(a).translate(0, 0, tholosZ));
   }
   add('c08-tholos-cornice-cresting', accent, crest, 'crown', upperLift);
 
@@ -527,27 +637,49 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
     pinecones.push(lathe([[.001, 0], [.13, .05], [.17, .18], [.13, .33],
       [.07, .44], [.001, .52]], x, y, z, 9));
   };
-  for (const [x, z, r] of [[-11.54, -.36, .52], [11.54, -.36, .52],
-    [6.7, -.34, .56], [-6.7, -.34, .56]] as const) {
+  for (const [x, z, r] of [[-11.54, -.36, .55], [11.54, -.36, .55],
+    [6.7, -.34, .55], [-6.7, -.34, .55]] as const) {
     pinecone(x, 30.03, z + r * 1.36 + .01);
   }
   for (let i = 0; i < 6; i++) {
     const a = (i - 2.5) * .65;
-    pinecone(3.48 * Math.sin(a), 30.35, tholosZ + 3.48 * Math.cos(a) + .47 * 1.36 + .01);
+    pinecone(THOLOS_RING * Math.sin(a), 30.35, tholosZ + THOLOS_RING * Math.cos(a) + .55 * 1.36 + .01);
   }
   add('c08-upper-pinecone-abacus-bosses', accent, pinecones, 'facade', upperLift);
 
-  // Rows of square scaffold sockets cut into the rock slot on both sides of
-  // the upper order (clear in the 2009 front photo and the forecourt photo).
+  // A01 (2007): 59 slots on the left wall and 30 on the right, one vertical
+  // column per side. They start 12 m above the floor, are spaced 15-40 cm
+  // apart, alternate laterally by 20-35 cm, and are wedge-shaped (deeper at
+  // the bottom, zero depth at the top). Positions come from a deterministic
+  // pseudo-random walk inside the measured ranges.
   const socketGrid: Geometry[] = [];
-  for (const sign of [-1, 1]) {
-    for (let col = 0; col < 3; col++) {
-      for (let row = 0; row < 14; row++) {
-        const x = sign * (13.28 + col * .62 + (col === 1 ? .1 : 0));
-        const y = 19.6 + row * .92 + (col % 2) * .24;
-        const w = .27 + .06 * hash(row * 5 + col * 31);
-        socketGrid.push(box(w, w * .92, .1, x, y, frontZ(x, y) + .1));
-      }
+  for (const [sign, count] of [[-1, 59], [1, 30]] as const) {
+    const wMin = sign < 0 ? .20 : .15;
+    const dMin = sign < 0 ? .08 : .09;
+    const dSpan = sign < 0 ? .12 : .05;
+    const stepSpan = sign < 0 ? .10 : .15;
+    const pitchMin = sign < 0 ? .30 : .22;
+    const pitchSpan = sign < 0 ? .05 : .18;
+    let cy = 0;
+    let ax = 13.78;
+    let direction = 1;
+    for (let i = 0; i < count; i++) {
+      const s = (k: number) => hash(i * 17.17 + k * 43.7 + sign * 101.3 + 7.1);
+      const h = .15 + .25 * s(1);
+      if (i === 0) cy = 12 + h / 2;
+      else cy += pitchMin + pitchSpan * s(5);
+      const w = wMin + .20 * s(2);
+      const depth = dMin + dSpan * s(3);
+      const dx = .20 + stepSpan * s(4);
+      if (ax + direction * dx > 14.55 || ax + direction * dx < 13.25) direction = -direction;
+      ax += direction * dx;
+      const x = sign * ax;
+      const z0 = frontZ(x, cy) + .015;
+      socketGrid.push(gridSurface(1, 1, (u, v) => [
+        x + (v - .5) * w,
+        cy - h / 2 + u * h,
+        z0 - depth * (1 - u),
+      ]));
     }
   }
   add('c01-scaffold-socket-grids-both-sides', sootRock, socketGrid, 'foundation', rockLift);

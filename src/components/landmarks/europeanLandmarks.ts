@@ -100,12 +100,18 @@ const CLOCK_PANE_RINGS = [
   [.580, .775, 50], [.775, .838, 36], [.838, .925, 60], [.925, 1, 36],
 ] as const;
 const CLOCK_PANE_GAP = .0022;
+// The opal dial is glazed behind the stone/gilt square frame: the whole glass
+// plane (panes, leading, bluework and hands) sits this far behind the frame
+// face. Values are builder units (1 u = 12.43 m); .03 u ≈ 0.37 m. The gilded
+// rim torus stays on the front plane and therefore reads as the outer bead
+// around a genuine recess instead of a shuffle of coplanar ornaments.
+const ELIZABETH_DIAL_RECESS = .03;
 
 function elizabethClockGlazing() {
   const panes: THREE.BufferGeometry[] = [];
   const leading: THREE.BufferGeometry[] = [];
   let innerPaneCount = 0;
-  const front = .557;
+  const front = .557 - ELIZABETH_DIAL_RECESS;
   for (const [ringIndex, [inner, outer, count]] of CLOCK_PANE_RINGS.entries()) {
     const step = TAU / count;
     const rosette = inner > 0 && outer <= .580;
@@ -158,10 +164,11 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
   const red = stone(ctx, 0x922f22, .57, .03, 'plaster');
   const paleShield = pbrMat(ctx, { surface: 'plaster', color: 0xdedbd1, roughness: .66, bumpStrength: .0001 });
   // Restoration colours: the eaves carry Minton-style green enamel heraldic
-  // shields inside gilded iron friezes, and the lead-covered roofs read as a
-  // pale warm grey, much lighter than the painted iron of the lantern.
+  // shields inside gilded iron friezes, and the painted galvanised cast-iron
+  // roof plates read as a pale warm grey, much lighter than the lantern iron.
   const mintonGreen = pbrMat(ctx, { surface: 'glazedCeramic', color: 0x1e4c37, roughness: .3, metalness: .16, bumpStrength: .0001 });
-  const roofLead = pbrMat(ctx, { surface: 'plaster', color: 0x5d656b, roughness: .56, metalness: .26, scale: 26, bumpStrength: .00018 });
+  const galvanisedCastIronRoof = pbrMat(ctx, { surface: 'plaster', color: 0x5d656b, roughness: .56, metalness: .26, scale: 26, bumpStrength: .00018 });
+  galvanisedCastIronRoof.name = 'elizabeth-tower-roof-painted-galvanised-cast-iron';
   const ayrtonLight = ctx.registerNightGlow(stone(ctx, 0xfff0c8, 0.12, 0.12, 'architecturalGlass'), 0xffe49e, 1.55, 0.15);
 
   // Base Westminster plinth
@@ -350,7 +357,8 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
     const leadBacking = bunch(
       ctx,
       dialLead,
-      [turn(new THREE.CircleGeometry(DIAL_RADIUS - .0015, 64).translate(0, dialY, .555))],
+      [turn(new THREE.CircleGeometry(DIAL_RADIUS - .0015, 64)
+        .translate(0, dialY, .555 - ELIZABETH_DIAL_RECESS))],
       'facade',
       dialMove,
       'glazing',
@@ -360,7 +368,8 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
       leadBacking.userData = {
         face,
         radius: DIAL_RADIUS - .0015,
-        backingDepth: .555,
+        backingDepth: .555 - ELIZABETH_DIAL_RECESS,
+        frontRecess: ELIZABETH_DIAL_RECESS,
       };
     }
     const aperture: Plan[] = Array.from({ length: 96 }, (_, i) =>
@@ -417,7 +426,8 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
       turn(new THREE.TorusGeometry(DIAL_RADIUS + .029, .0035, 6, 92).translate(0, dialY, .564)),
     );
     for (const r of [.565, .596, .789, .816, .887, .957, .993]) {
-      blueWork.push(turn(new THREE.TorusGeometry(r * DIAL_RADIUS, .0026, 5, 68).translate(0, dialY, .568)));
+      blueWork.push(turn(new THREE.TorusGeometry(r * DIAL_RADIUS, .0026, 5, 68)
+        .translate(0, dialY, .568 - ELIZABETH_DIAL_RECESS)));
     }
     for (let i = 0; i < 60; i++) {
       const p = (i * TAU) / 60;
@@ -425,16 +435,17 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
         turn(
           box(i % 5 === 0 ? .0046 : .0026, i % 5 === 0 ? .047 : .027, .0035, 0, DIAL_RADIUS * .914, 0)
             .rotateZ(-p)
-            .translate(0, dialY, .571),
+            .translate(0, dialY, .571 - ELIZABETH_DIAL_RECESS),
         ),
       );
-      if (i < 12) blueWork.push(...clockMarks(i, DIAL_RADIUS * .699, dialY, .572).map(turn));
+      if (i < 12) blueWork.push(...clockMarks(i, DIAL_RADIUS * .699, dialY, .572 - ELIZABETH_DIAL_RECESS).map(turn));
     }
     // Shared display pose. The advertised hand lengths include the counterweights.
     blueWork.push(
-      turn(elizabethClockHand(4.2 * ELIZABETH_METRES, .013, .062, TAU * 43 / 60, .592)),
-      turn(elizabethClockHand(2.7 * ELIZABETH_METRES, .023, .045, TAU * (5 + 43 / 60) / 12, .580)),
-      turn(cylinder(.023, .023, .021, 0, 0, 0, 16).rotateX(Math.PI / 2).translate(0, dialY, .606)),
+      turn(elizabethClockHand(4.2 * ELIZABETH_METRES, .013, .062, TAU * 43 / 60, .592 - ELIZABETH_DIAL_RECESS)),
+      turn(elizabethClockHand(2.7 * ELIZABETH_METRES, .023, .045, TAU * (5 + 43 / 60) / 12, .580 - ELIZABETH_DIAL_RECESS)),
+      turn(cylinder(.023, .023, .021, 0, 0, 0, 16).rotateX(Math.PI / 2)
+        .translate(0, dialY, .606 - ELIZABETH_DIAL_RECESS)),
     );
   }
   for (const geometry of [...glazing.panes, ...glazing.leading]) geometry.dispose();
@@ -497,24 +508,47 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
     for (let i = 0; i < 6; i++) {
       const x = (i - 2.5) * .144;
       const wall: Plan[] = [[-.072, 5.03], [.072, 5.03], [.072, 6.13], [-.072, 6.13]];
-      const opening = pointed(.105, 5.14, 5.94, 6.075);
+      const opening = pointed(.116, 5.14, 5.94, 6.075);
       belfryStone.push(
-        turn(frameWithHole(wall, opening, .086).translate(x, 0, .411)),
-        turn(box(.016, .83, .022, x + .059, 5.58, .504)),
-        turn(bar([x - .05, 5.82, .504], [x, 6.00, .504], .010)),
-        turn(bar([x + .05, 5.82, .504], [x, 6.00, .504], .010)),
+        turn(frameWithHole(wall, opening, .050).translate(x, 0, .447)),
+        turn(box(.012, .83, .022, x + .065, 5.58, .504)),
+        turn(bar([x - .055, 5.82, .504], [x, 6.00, .504], .010)),
+        turn(bar([x + .055, 5.82, .504], [x, 6.00, .504], .010)),
         turn(bar([x, 5.87, .502], [x, 5.45, .502], .012)),
+      );
+      // Each cusped opening carries a crocketed stone gable, as on the
+      // restored belfry lights. These sit below the gilded eave frieze.
+      const gable: Plan[] = [[x - .052, 6.060], [x + .052, 6.060], [x, 6.158]];
+      belfryStone.push(
+        turn(relief(gable, .014).translate(0, 0, .480)),
+        turn(sphere(.0085, x, 6.104, .496, 6, 4)),
       );
       for (let slat = 0; slat < 12; slat++) {
         belfryLouvers.push(turn(new THREE.BoxGeometry(.107, .018, .045).rotateX(-.40)
           .translate(x, 5.16 + slat * .063, .414)));
       }
     }
+    // A dark, unmodelled bell-chamber interior lies behind the louvres; it
+    // stops the thin screen from showing sky through the open gable heads.
+    belfryLouvers.push(turn(box(.88, .98, .012, 0, 5.52, .365)));
   }
   const alignBelfry = (parts: THREE.BufferGeometry[]) => parts.map((part) =>
     part.translate(0, -5.03, 0).scale(1, .38, 1).translate(0, 4.87, 0));
   const belfry = bunch(ctx, brightStone, alignBelfry(belfryStone), 'structure', belfryMove);
-  if (belfry) belfry.name = 'elizabeth-tower:c06-lancet-stone-screen';
+  if (belfry) {
+    belfry.name = 'elizabeth-tower:c06-lancet-stone-screen';
+    belfry.userData = {
+      screenThickness: .050,
+      screenThicknessMetres: +(.050 * 12.43).toFixed(2),
+      openingWidth: .116,
+      openingCount: 24,
+      openingsPerFace: 6,
+      gableCount: 24,
+      gablesPerFace: 6,
+      gableBase: 6.06,
+      gableApex: 6.158,
+    };
+  }
   const louvers = bunch(ctx, castIron, alignBelfry(belfryLouvers), 'facade', [0, 2.02, 0], 'recess');
   if (louvers) louvers.name = 'elizabeth-tower:c06-recessed-louvers';
 
@@ -529,7 +563,7 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
   ];
   const roof = bunch(
     ctx,
-    roofLead,
+    galvanisedCastIronRoof,
     [...squareLoft(lowerRoofRings), ...squareLoft(upperSpireRings)],
     'crown',
     crownMove,
@@ -538,7 +572,11 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
   if (roof) {
     roof.name = 'elizabeth-tower:c08-cast-iron-roof';
     roof.userData = {
-      leadCovered: true,
+      leadCovered: false,
+      plateMaterial: 'painted galvanised cast iron',
+      galvanised: true,
+      castIron: true,
+      wroughtIron: true,
       lowerSlopeRings: lowerRoofRings.length,
       spireSlopeRings: upperSpireRings.length,
     };
@@ -571,6 +609,17 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
   let lowerHipCrocketCount = 0;
   let cornerCrocketCount = 0;
   let cornerFinialCount = 0;
+  let spireLucarneCount = 0;
+  // The upper cast-iron spire carries its own smaller gabled lucarnes, in
+  // four descending rows (4/4/3/2 per face on this regularised count). They
+  // run from just above the eave gallery to about 2/3 of the spire height;
+  // the source photographs show the same dense field on all four faces.
+  const spireLucarneRows: Array<[number, number[]]> = [
+    [6.385, [-.158, -.053, .053, .158]],
+    [6.525, [-.128, -.043, .043, .128]],
+    [6.660, [-.085, 0, .085]],
+    [6.800, [-.050, .050]],
+  ];
   const widthAt = (y: number, rings: Array<[number, number]>) => {
     const i = rings.findIndex(([height]) => height >= y);
     if (i < 1) return rings[0][1];
@@ -591,7 +640,7 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
         goldTrim.push(bar([xa, ya, za], [xb, yb, zb], .008));
       }
     }
-    // The lower lead roof has gilded leaf crockets climbing all four hips.
+    // The lower cast-iron roof has gilded leaf crockets climbing all four hips.
     // They are absent from the otherwise smooth hip ribs of the previous model.
     for (let i = 0; i < lowerRoofRings.length - 1; i++) {
       const [ya, wa] = lowerRoofRings[i];
@@ -636,6 +685,17 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
         goldTrim.push(turn(frameWithHole(profile, opening, .013).translate(dx, dy, dz + .020)));
         lucarneDark.push(turn(relief(opening, .011).translate(dx, dy, dz + .016)),
           turn(new THREE.ConeGeometry(.052, .057, 4).rotateY(Math.PI / 4).translate(dx, dy + .055, dz - .013)));
+      }
+    }
+    for (const [dy, xs] of spireLucarneRows) {
+      const dz = widthAt(dy, upperSpireRings) / 2;
+      for (const dx of xs) {
+        const opening = pointed(.025, -.020, .013, .032);
+        const profile = pointed(.040, -.030, .016, .050);
+        goldTrim.push(turn(frameWithHole(profile, opening, .010).translate(dx, dy, dz + .018)));
+        lucarneDark.push(turn(relief(opening, .009).translate(dx, dy, dz + .014)),
+          turn(new THREE.ConeGeometry(.042, .040, 4).rotateY(Math.PI / 4).translate(dx, dy + .028, dz - .012)));
+        spireLucarneCount++;
       }
     }
     for (const [floor, w] of [[5.329, .999], [5.872, .57], [6.315, .536]]) {
@@ -822,6 +882,9 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
       lanternCornerPinnacles,
       eaveGoldPlaqueCount: 20,
       spireGoldPlaqueCount: 12,
+      spireLucarneCount,
+      spireLucarnePerFace: spireLucarneCount / CARDINALS.length,
+      spireLucarneRows: spireLucarneRows.length,
     };
   }
   const eaveGreenMesh = bunch(ctx, mintonGreen, eaveGreen, 'crown', crownMove, 'accent');
@@ -839,7 +902,17 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
     eaveRedMesh.name = 'elizabeth-tower:c09-lower-eave-red-roundels';
     eaveRedMesh.userData = { roundelCount: 8, roundelsPerFace: 2, friezeY: 5.300 };
   }
-  bunch(ctx, recess, lucarneDark, 'crown', crownMove, 'recess');
+  const lucarneDarkMesh = bunch(ctx, recess, lucarneDark, 'crown', crownMove, 'recess');
+  if (lucarneDarkMesh) {
+    lucarneDarkMesh.name = 'elizabeth-tower:c08-roof-lucarnes-and-plate-joints';
+    lucarneDarkMesh.userData = {
+      lowerLucarneCount: 44,
+      lowerLucarnesPerFace: 11,
+      spireLucarneCount,
+      spireLucarnesPerFace: spireLucarneCount / CARDINALS.length,
+      spireLucarneRows: spireLucarneRows.length,
+    };
+  }
   bunch(ctx, recess, tileLines, 'crown', crownMove, 'recess');
   const ayrton = bunch(ctx, castIron, lanternFrame, 'crown', crownMove);
   if (ayrton) ayrton.name = 'elizabeth-tower:c07-ayrton-frame';

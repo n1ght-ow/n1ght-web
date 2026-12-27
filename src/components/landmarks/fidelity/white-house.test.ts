@@ -68,7 +68,7 @@ test('南北主立面各十一开间、三层高窗，开窗为真实贯通窗�
     for (const y of [.34, .84, 1.56]) {
       const hit = firstHit([reveal, glass], [-2.27, y, 4], [0, 0, -1]);
       assert.ok(hit, `南立面端开间 y=${y} 应有窗洞`);
-      assert.equal(hit.object, glass, `y=${y} 应从窗洞看到退入玻璃而不是实墙`);
+      assert.ok(hit.object === glass, `y=${y} 应从窗洞看到退入玻璃而不是实墙`);
       assert.ok(hit.point.z > 1.15 && hit.point.z < 1.31);
     }
   });
@@ -382,10 +382,10 @@ test('东西立面各五开间，仅上层中央一樘为拱窗', () => {
     assert.equal(reveal.userData.eastWestCenterArchLevel, 2);
     const archedCorner = firstHit([reveal, glass], [5, 1.79, .06], [-1, 0, 0]);
     assert.ok(archedCorner, '东立面中央拱窗在窗头两角收进');
-    assert.equal(archedCorner.object, reveal, '拱窗两角为实墙，拱腹以上才收进');
+    assert.ok(archedCorner.object === reveal, '拱窗两角为实墙，拱腹以上才收进');
     const flatNeighbour = firstHit([reveal, glass], [5, 1.79, .59], [-1, 0, 0]);
     assert.ok(flatNeighbour, '东立面相邻平头窗同高度仍应有玻璃');
-    assert.equal(flatNeighbour.object, glass, '相邻平头窗为平头窗洞');
+    assert.ok(flatNeighbour.object === glass, '相邻平头窗为平头窗洞');
   });
 });
 

@@ -41,6 +41,20 @@ function part(model: BuiltArchitecture, suffix: string): THREE.Mesh {
   return object;
 }
 
+function rayHitOn(
+  mesh: THREE.Mesh,
+  origin: [number, number, number],
+  direction: [number, number, number],
+) {
+  const caster = new THREE.Raycaster(
+    new THREE.Vector3(...origin),
+    new THREE.Vector3(...direction).normalize(),
+    0,
+    20,
+  );
+  return caster.intersectObject(mesh, false)[0] ?? null;
+}
+
 function boundsOf(object: THREE.Object3D): THREE.Box3 {
   return new THREE.Box3().setFromObject(object);
 }
@@ -309,6 +323,52 @@ test('32–61 层每面三条竖窗（264 樘）、24 根连续大理石壁柱�
     assert.equal(bands.userData.corners, 4);
     assert.equal(bands.userData.bandRows, 22);
     assert.equal(triangleCount(bands), 4 * 2 * 22 * 12, '22 black brick bands on both faces of all 4 corner piers');
+  });
+});
+
+/* 12b. 塔身窗间板：灰白砖交替竖向砖条（LPC LP-0992 p.4） ------------------- */
+test('32–61 层塔身窗间板为灰白交替竖向砖条，每窗带 3 条且外廓不变', () => {
+  withModel((model) => {
+    const gray = part(model, 'c03-shaft-spandrel-panels');
+    const light = part(model, 'c03-shaft-spandrel-panels-light');
+    const gm = standardMaterial(gray);
+    const lm = standardMaterial(light);
+    assert.equal(gm.userData.pbrSurface, 'masonry');
+    assert.equal(lm.userData.pbrSurface, 'masonry');
+    assert.equal(gm.metalness, 0);
+    assert.equal(lm.metalness, 0);
+    const gl = luminance(gm.color);
+    const ll = luminance(lm.color);
+    assert.ok(gl > 0.2 && gl < 0.55, `gray brick should read mid gray, got luminance ${gl}`);
+    assert.ok(ll > 0.65, `white brick should read light, got luminance ${ll}`);
+    assert.ok(gl < ll * 0.8, 'alternating stripes must contrast: gray darker than white');
+
+    // 4 faces × 3 window strips × 22 rows = 264 bays; white–gray–white = 1 gray + 2 white stripes per bay.
+    assert.equal(triangleCount(gray), 264 * 12, '264 gray centre stripes (12 tris per box)');
+    assert.equal(triangleCount(light), 528 * 12, '528 white edge stripes (12 tris per box)');
+    assert.equal(triangleCount(gray) + triangleCount(light), 9504, '264 + 528 alternating vertical stripes in total');
+
+    // The panel envelope/position is unchanged from the earlier single dark panel:
+    // measured before this change at y 125.42–226.16 m and |x|/|z| 16.24 m (±0.01 u).
+    const tol = 0.01 * METRES;
+    const ub = boundsOf(gray).clone().union(boundsOf(light));
+    assert.ok(Math.abs(ub.min.y * METRES - 125.42) <= tol, `spandrel bottom at ${ub.min.y * METRES} m`);
+    assert.ok(Math.abs(ub.max.y * METRES - 226.16) <= tol, `spandrel top at ${ub.max.y * METRES} m`);
+    assert.ok(Math.abs(ub.max.x * METRES - 16.24) <= tol, `spandrel outer x at ${ub.max.x * METRES} m`);
+    assert.ok(Math.abs(ub.max.z * METRES - 16.24) <= tol, `spandrel outer z at ${ub.max.z * METRES} m`);
+
+    // +Z face row 0: bay centre ray hits the gray centre stripe; ±1/3 bay rays hit the white edge stripes.
+    const rowH = (H61 - H31 - 0.12) / 22;
+    const row0 = H31 + 0.06 + 0.5 * rowH - 0.36 * rowH;
+    const stripe = 0.115 / 3;
+    const centre = rayHitOn(gray, [-0.19, row0, 2], [0, 0, -1]);
+    const left = rayHitOn(light, [-0.19 - stripe, row0, 2], [0, 0, -1]);
+    const right = rayHitOn(light, [-0.19 + stripe, row0, 2], [0, 0, -1]);
+    assert.ok(centre && left && right, 'gray centre and white edge stripes must all be present');
+    assert.ok(Math.abs(centre.point.z * METRES - 16.24) <= 0.05, `spandrel face at ${centre.point.z * METRES} m`);
+    assert.ok(Math.abs(left.point.z - centre.point.z) <= 0.002, 'white and gray stripes share the same face plane');
+    assert.ok(Math.abs(right.point.z - centre.point.z) <= 0.002, 'white and gray stripes share the same face plane');
+    assert.equal(rayHitOn(light, [-0.19, row0, 2], [0, 0, -1]), null, 'bay centre must stay gray, not white');
   });
 });
 

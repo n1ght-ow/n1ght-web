@@ -95,7 +95,7 @@ export function buildPetronasTowers(ctx: ArchitectureBuilderContext) {
   add('c02-plaza-and-podium', granite, [
     footprint(roundedRectPlan(212, 118, 15, 7), 0, .8),
     footprint(roundedRectPlan(165, 69, 12, 7), .8, 13.4).translate(0, 0, -10),
-    footprint(roundedRectPlan(117, 61, 12, 7), 14.2, 11.25).translate(0, 0, -9),
+    footprint(roundedRectPlan(117, 61, 12, 7), 14.2, 18.8).translate(0, 0, -9),
     footprint(roundedRectPlan(101, 28, 9, 9), 13.8, 4.2).translate(0, 0, 26.8),
   ], 'foundation', [0, -6, 0]);
   const lobbyGlazing: Geometry[] = [];
@@ -195,6 +195,9 @@ export function buildPetronasTowers(ctx: ArchitectureBuilderContext) {
       const h = floorY(floor + 1) - y;
       body.push(cylinder(bustleR, bustleR, h, 0, y, offset, 28));
       bands.push(cylinder(bustleR + .31, bustleR + .24, .47, 0, y + 1.0, offset, 28));
+      // The neck to the main tower shares the annex's storey rhythm, so its
+      // visor bands are carried across the link at the same heights.
+      bands.push(box(12.50, .34, 13.00, 0, y + 1.10, 29.3));
       for (let k = 0; k < 28; k++) {
         const a = k * TAU / 28;
         bands.push(box(.12, h - .15, .16, Math.sin(a) * bustleR, y + h / 2, offset + Math.cos(a) * bustleR));
@@ -205,10 +208,12 @@ export function buildPetronasTowers(ctx: ArchitectureBuilderContext) {
       posts.push(cylinder(.40, .37, 11.7, Math.sin(a) * (bustleR - .55), .80,
         offset + Math.cos(a) * (bustleR - .55), 12));
     }
-    const connectors = [
-      box(12.0, floorY(45) - .8, 12.5, 0, (floorY(45) + .8) / 2, 29.3),
-      cylinder(10.65, 7.4, 5.3, 0, floorY(45), offset, 28),
-    ];
+    // The 44-storey bustle joins the main tower through a glass-clad neck. A
+    // full-height solid steel block there read as a blank white slab from the
+    // park side; the real link is glazed like the rest of the annex and only
+    // its tapered metal cap is solid.
+    body.push(box(12.0, floorY(45) - .8, 12.5, 0, (floorY(45) + .8) / 2, 29.3));
+    const connectors = [cylinder(10.65, 7.4, 5.3, 0, floorY(45), offset, 28)];
     const bustleLift: Point = [side * 12, 6, 20];
     const bustle = add('c09-' + label + '-bustle-glass', darkGlass, body.map(place), 'structure', bustleLift, 'glazing');
     if (bustle) bustle.userData = { ...bustle.userData, floors: 44, side: 'park' };
@@ -242,6 +247,18 @@ export function buildPetronasTowers(ctx: ArchitectureBuilderContext) {
         footprint(scaledPlan(skinTop + .02), drumTop, .10),
         loftPlans(scaledPlan(skinTop + .22), scaledPlan(r1 + .02), drumTop + h * .22, y + h),
       );
+      // The four lower tiers carry a stainless terrace balustrade: posts at
+      // the plan vertices and a continuous top rail, as seen in the crown
+      // close-ups. The shallow fifth tier has no room for a rail.
+      if (k < 4) {
+        const railR = skinTop + .455;
+        const railBase = drumTop + h * .16;
+        const railTop = railBase + Math.min(.62, h * .26);
+        crownMetal.push(footprint(scaledPlan(railR), railTop, .055));
+        for (const [x, z] of plan) {
+          crownMetal.push(box(.06, railTop - railBase, .06, x * railR, (railTop + railBase) / 2, z * railR));
+        }
+      }
       for (const [x, z] of plan) {
         crownMetal.push(bar([x * r0 * .985, y, z * r0 * .985],
           [x * skinTop * .985, drumTop, z * skinTop * .985], .17, .17));
@@ -252,8 +269,14 @@ export function buildPetronasTowers(ctx: ArchitectureBuilderContext) {
     if (crownGlass) crownGlass.userData = { ...crownGlass.userData, tiers: 5, plan: 'rub-el-hizb-lobes' };
     const crownLattice = add('c10-' + label + '-crown-lattice', steel, crownMetal.map(place), 'crown', liftTop);
     if (crownLattice) crownLattice.userData = { ...crownLattice.userData, tiers: 5, cornices: 5, starRibs: true };
-    const mast = lathe([[3.87, 0], [3.41, 4], [1.32, 15.7], [.71, 24.5], [.55, 55], [.42, 66.0], [.28, 72.6]],
-      tx, PINNACLE_BASE, 0, 22);
+    // Reference close-ups show a slender steel shaft above a short base
+    // flange, not a 16 m tall cone. The flange keeps the 3.87 m seat radius
+    // that meets the crown cap; above 0.4 m the shaft is about 1.1-1.4 m
+    // across all the way up to the 14-ring ball.
+    const mast = lathe([
+      [3.87, 0], [3.87, .10], [1.08, .34], [.74, 1.6], [.60, 6.0], [.54, 15.7],
+      [.50, 24.5], [.42, 55], [.34, 66.0], [.22, 72.6],
+    ], tx, PINNACLE_BASE, 0, 22);
     const ringBall: Geometry[] = [];
     const pipeRadii = [1.80, 2.06, 2.35, 2.56, 2.74, 2.84, 2.90];
     for (let k = 0; k < 14; k++) {
@@ -291,6 +314,21 @@ export function buildPetronasTowers(ctx: ArchitectureBuilderContext) {
       }
     }
   }
+  // Each glazed link terminates in a deep steel portal at the tower face:
+  // head, sill and two jambs frame the opening and give the slip bearing a
+  // readable seat. Previously the glass simply ran into the shaft.
+  for (const side of [-1, 1]) {
+    const faceX = side * (SPAN / 2 - .17);
+    // Keep the portal inside the documented 5.29 × 9.45 m bridge envelope and
+    // inside the existing mullion/slip-bearing cage, so it frames the glazing
+    // without enlarging the measured span, width or height.
+    for (const zSide of [-1, 1]) {
+      steelwork.push(box(.42, BRIDGE_TOP - DECK + .08, .14, faceX,
+        (BRIDGE_TOP + DECK) / 2, zSide * (WIDTH / 2 + .045)));
+    }
+    steelwork.push(box(.44, .26, WIDTH + .22, faceX, BRIDGE_TOP - .13, 0));
+    steelwork.push(box(.44, .24, WIDTH + .22, faceX, DECK + .10, 0));
+  }
 
   const struts: Geometry[] = [];
   const bearings: Geometry[] = [];
@@ -302,7 +340,7 @@ export function buildPetronasTowers(ctx: ArchitectureBuilderContext) {
     for (const z of [-2.06, 2.06]) {
       const point: Point = [footX, footY, z];
       const tip: Point = [tipX, topY, z * .91];
-      struts.push(bridgeTube(point, tip, .88, .71));
+      struts.push(bridgeTube(point, tip, .5334, .5334)); // 3½ ft = 1.0668 m diameter (A03 print p.98)
       bearings.push(sphere(.97, ...point, 14, 9),
         box(2.25, 2.86, 2.26, footX + side * .82, footY, z));
       steelwork.push(bar([tipX, topY, z * .91], [0, topY + .32, z * .9], .42, .57));

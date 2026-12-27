@@ -10,7 +10,8 @@ import { bar, box, bunch, cylinder, lathe, sphere, stone, type Plan, type Point 
  * Reality-checked against the Wuhan municipal archive report (2026-08-26), the Hubei
  * Department of Housing and Urban-Rural Development "数字黄鹤楼", the 黄鹤楼志
  * engineering chapter, and the Huanghelou Park's own description of 《黄鹤归来》.
- * - Total height 51.4 m (incl. 5.2 m gilded copper gourd finial); structure height 46.2 m.
+ * - Total height 51.4 m to red beacon top; 5.0 m yellow glazed ceramic gourd finial
+ *   (schematic inner steel frame) starts at the 46.2 m structure height.
  * - Outer column grids: 30 m (ground), 22 m on floors 2-4 (the middle section does NOT
  *   taper storey by storey), 18 m on floor 5. Gallery width 3 m / 3 m / 2 m / 2 m / 2 m.
  * - Floor levels above the ground-floor datum: 0 / 12.3 / 19.4 / 26.0 / 32.6 m.
@@ -25,8 +26,8 @@ import { bar, box, bunch, cylinder, lathe, sphere, stone, type Plan, type Point 
  *   tortoise entwined by a snake (5.1 m high, Liu Zhengde & Li Zhengwen, 1985).
  *
  * Model convention: +Z is the principal (west) front; 10 m = 1.0 world unit (UNIT = 0.1).
- * The 5.6 m marble terrace is included inside the 51.4 m envelope, keeping the legacy
- * silhouette while the 5-floor datum is matched to the documented floor heights.
+ * The 5.6 m granite terrace (height still unconfirmed in :5) is included inside the 51.4 m
+ * envelope, keeping the legacy silhouette while the 5-floor datum is matched to the documented floor heights.
  */
 const UNIT = 0.1;
 const TOTAL_H = 51.4 * UNIT; // 5.14
@@ -39,6 +40,8 @@ const FLOOR_LEVELS_M = [0, 12.3, 19.4, 26.0, 32.6];
 const COLUMN_AXES_M = [30, 22, 22, 22, 18];
 /** Gallery depth at each storey, metres. */
 const GALLERY_DEPTHS_M = [3, 3, 2, 2, 2];
+/** 《黄鹤楼志》1983 年施工记录：每层翼角下椽子 500 多根。4 面 × 128 = 512 根/层。 */
+const RAFTERS_PER_SIDE = 128;
 
 // Side order used throughout the model: +Z (west/front), +X (north), -Z (east), -X (south).
 const TOP_INSCRIPTIONS = ['黄鹤楼', '北斗平临', '楚天极目', '南维高拱'];
@@ -191,7 +194,8 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
   const graniteBase = stone(ctx, 0xa8a096, 0.84, 0.02, 'masonry');
   const vermilion = stone(ctx, 0x9a3b2b, 0.55, 0.04, 'lacquer');
   const facadeRed = stone(ctx, 0x722f26, 0.68, 0.03, 'lacquer');
-  const darkWood = stone(ctx, 0x3d2219, 0.66, 0.03, 'timber');
+  const steelLattice = stone(ctx, 0x7b3226, 0.46, 0.35, 'wroughtIron');
+  const concreteRail = stone(ctx, 0x9a3b2b, 0.76, 0.0, 'masonry');
   const dougongBlue = stone(ctx, 0x22564f, 0.60, 0.05, 'lacquer');
   const paintedJade = stone(ctx, 0xbecbb2, 0.62, 0.02, 'plaster');
   const yellowTile = stone(ctx, 0xbd7d16, 0.38, 0.04, 'glazedCeramic');
@@ -230,11 +234,23 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
     box(1.96, 0.24, 0.56, 0, 0.12, 2.50),
     box(2.04, 0.04, 0.60, 0, 0.24, 2.50),
   );
-  marbleGeos.push(
-    box(3.56, 0.06, 3.56, 0, 0.27, 0),
-    box(3.44, 0.18, 3.44, 0, 0.39, 0),
-    box(3.56, 0.08, 3.56, 0, 0.52, 0),
-  );
+  // 三层花岗岩平台（《黄鹤楼志·今楼雄姿》：“基座为三层花岗岩平台，四周石雕栏围护”）。
+  // 顶面仍为既有的 0.56 u（5.6 m），逐层退台 + 出挑压顶线脚，共 3 层可读。
+  {
+    let tierY = 0.24;
+    const tiers: Array<[number, number]> = [
+      [3.66, 0.086],
+      [3.58, 0.086],
+      [3.5, 0.106],
+    ];
+    for (const [tw, th] of tiers) {
+      marbleGeos.push(
+        box(tw, th, tw, 0, tierY + th / 2, 0),
+        box(tw + 0.06, 0.014, tw + 0.06, 0, tierY + th + 0.007, 0),
+      );
+      tierY += th + 0.014;
+    }
+  }
 
   const balR = 1.72;
   const addPodiumRail = (x0: number, z0: number, x1: number, z1: number, count: number) => {
@@ -410,10 +426,14 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
       terraceHeightM: 5.6,
       stairFlights: 4,
       baseWidthM: 45,
-      marbleTierCount: 2,
+      graniteTierCount: 3,
+      platformTiers: 3,
+      podiumStone: 'granite',
+      balustradeStone: 'carved granite',
     };
   }
-  add('c02-white-marble-podium-balustrade', marbleGeos, marblePodium, 'foundation', [0, -0.35, 0]);
+  // 旧 mesh 名保留给既有 fidelity 测试；材质按 A03 改为花岗岩，不再用汉白玉。
+  add('c02-white-marble-podium-balustrade', marbleGeos, graniteBase, 'foundation', [0, -0.35, 0]);
   const craneMesh = add('c02-forecourt-bronze-crane', bronzeGeos, bronze, 'foundation', [0, -0.25, 0.25], 'accent');
   if (craneMesh) {
     craneMesh.userData = {
@@ -492,14 +512,26 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
       sphere(0.011, ...P(0.086, -0.002), 5, 4),
     );
     // Bronze wind bell under the flying eave.
+    // 《黄鹤楼志·今楼雄姿》：铃高 33 cm、口沿直径 22 cm、约 10 kg；铃锤带四面风叶。
     const bx = x + dx * 0.04;
     const bz = z + dz * 0.04;
     const top = y - 0.012;
+    const bellLipY = top - 0.018;
+    const bellBottom = bellLipY - 0.033;
     eaveBellGeos[tier].push(
-      bar([bx, top, bz], [bx, top - 0.035, bz], 0.006, 0.006),
-      cylinder(0.021, 0.01, 0.045, bx, top - 0.08, bz, 8),
-      sphere(0.009, bx, top - 0.094, bz, 6, 4),
+      bar([bx, top, bz], [bx, bellLipY, bz], 0.005, 0.005),
+      // 钟体：上收口小、下口沿 Ø0.22 m，高 0.33 m（1 u = 10 m）。
+      cylinder(0.011, 0.007, 0.033, bx, bellBottom, bz, 8),
+      sphere(0.0055, bx, bellBottom - 0.006, bz, 6, 4),
     );
+    // 铃锤四面风叶：四片径向叶片挂在铃舌下端，仰视可读。
+    for (let k = 0; k < 4; k++) {
+      eaveBellGeos[tier].push(
+        box(0.0022, 0.014, 0.012, 0, 0, 0.007)
+          .rotateY(k * (Math.PI / 2))
+          .translate(bx, bellBottom - 0.016, bz),
+      );
+    }
     cornerCounts[tier] += 1;
   };
 
@@ -690,7 +722,7 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
 
     roofGeos.push(squareConcaveRoof(st.eaveW, nextCoreW, eaveY0, eaveY1, sag, lift));
 
-    // Radial golden roof tile ribs (筒瓦), green glazed eave tile ends (瓦当) and rafters
+    // Radial golden roof tile ribs (筒瓦) and green glazed eave tile ends (瓦当)
     const ribN = Math.max(8, Math.round(st.eaveW * 4.7));
     for (let side = 0; side < 4; side++) {
       const roofPoint = (u: number, v: number, offset: number) => {
@@ -703,9 +735,15 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
         tileRibGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(course), 14, 0.009, 4));
         const eave = course[0];
         eaveTileEndGeos.push(box(0.022, 0.022, 0.022, eave.x, eave.y, eave.z));
+      }
+
+      // 檐椽：每层 4 × 128 = 512 根（《黄鹤楼志》1983 年“每层翼角下椽子 500 多根”）。
+      // 不与筒瓦肋共用数量：筒瓦肋/瓦当仍为既有的 248 根，避免改变已核计数。
+      for (let r = 0; r < RAFTERS_PER_SIDE; r++) {
+        const u = -1 + (r + 0.5) * (2 / RAFTERS_PER_SIDE);
         const underEave = roofPoint(u, 0.008, -0.028);
         const underRoof = roofPoint(u, 0.26, -0.048);
-        rafterGeos.push(bar(underEave.toArray(), underRoof.toArray(), 0.015, 0.019));
+        rafterGeos.push(bar(underEave.toArray(), underRoof.toArray(), 0.011, 0.014));
       }
 
       // Each facet owns its first corner, keeping the ridge on the curved hip.
@@ -789,8 +827,10 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
 
         // top-tier (楼匾) and ground-tier entrance plaques, 4 each
         if (addPlaqueForTier) {
-          const w = isTop ? 0.55 : 0.5;
-          const h = w * (2.7 / 5.5);
+          // A03 只给西面（side 0）底层匾 3.5×1.5 m；另三面未逐面给数，保留旧示意尺寸。
+          const isWestGround = !isTop && side === 0;
+          const w = isTop ? 0.55 : isWestGround ? 0.35 : 0.5;
+          const h = isTop ? 0.27 : isWestGround ? 0.15 : w * (2.7 / 5.5);
           const text = isTop ? TOP_INSCRIPTIONS[side] : GROUND_INSCRIPTIONS[side];
           // the board must sit in front of the recessed 山花 face (at z = 0.78 * gableD)
           const zLocal = dist + gableD * 0.8 + 0.02;
@@ -838,8 +878,8 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
     };
   }
   add('c04-column-marble-bases', colBaseGeos, marblePodium, 'structure', [0, 0.34, 0]);
-  add('c04-perimeter-balconies', balconyGeos, vermilion, 'facade', [0, 0.42, 0]);
-  add('c04-carved-meander-balustrade-frets', railPatternGeos, vermilion, 'facade', [0, 0.42, 0]);
+  add('c04-perimeter-balconies', balconyGeos, concreteRail, 'facade', [0, 0.42, 0]);
+  add('c04-carved-meander-balustrade-frets', railPatternGeos, concreteRail, 'facade', [0, 0.42, 0]);
   const dougongMesh = add(
     'c05-painted-dougong-eaves',
     dougongGeos,
@@ -867,8 +907,15 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
   add('c05-painted-frieze-green-borders', friezeBorderGeos, dougongBlue, 'facade', [0, 0.58, 0], 'accent');
   add('c05-gable-triangles-and-bargeboards', gableWallGeos, vermilion, 'facade', [0, 0.66, 0]);
   add('c05-gilt-xuanyu-pendants', pendantGeos, gourdGold, 'facade', [0, 0.68, 0], 'accent');
-  add('c05-eave-rafters', rafterGeos, vermilion, 'facade', [0, 0.62, 0]);
-  add('c05-lattice-window-muntins', latticeGeos, darkWood, 'facade', [0, 0.30, 0]);
+  const rafterMesh = add('c05-eave-rafters', rafterGeos, vermilion, 'facade', [0, 0.62, 0]);
+  if (rafterMesh) {
+    rafterMesh.userData = {
+      raftersPerSide: RAFTERS_PER_SIDE,
+      raftersPerTier: RAFTERS_PER_SIDE * 4,
+      rafterTotal: RAFTERS_PER_SIDE * 4 * stories.length,
+    };
+  }
+  add('c05-lattice-window-muntins', latticeGeos, steelLattice, 'facade', [0, 0.30, 0]);
   add('c05-lattice-gallery-windows', windowGeos, darkWindow, 'facade', [0, 0.28, 0], 'glazing');
 
   // Plaques: lacquer boards + gilt frames (geometry exists in Node; lettering texture in browser).
@@ -902,6 +949,7 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
       groundTier: 1,
       sides: SIDE_NAMES,
       topPlaqueSizeM: [5.5, 2.7],
+      groundWestPlaqueSizeM: [3.5, 1.5],
       inscriptionsAtTier3: false,
     };
   }
@@ -994,22 +1042,43 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
       'accent',
     );
     if (bellMesh) {
-      bellMesh.userData = { tier: si + 1, bellCount: cornerCounts[si] };
+      bellMesh.userData = {
+        tier: si + 1,
+        bellCount: cornerCounts[si],
+        bellHeightM: 0.33,
+        bellDiameterM: 0.22,
+        windLeaves: 4,
+      };
     }
   }
 
-  // ── 3. Gilded Copper Gourd Finial (鎏金铜葫芦宝顶) with lotus-leaf base ──
+  // ── 3. Yellow-glazed gourd finial with lotus-leaf base and schematic steel armature ──
+  // A04/A07：成品高 5 m、底径 4.4 m、中部最大直径 2 m，外为黄色琉璃板壳、内用钢架。
+  // 5.0 m 已到实测 bbox；旧 5.2 m 元数据与鎏金铜旧断言在本轮同步清理。
   const finialGeos: Batch = [];
   const finialProfile: Plan[] = [
-    [0.15, 0.0],
-    [0.18, 0.045],
-    [0.10, 0.10],
-    [0.145, 0.185],
-    [0.062, 0.265],
-    [0.102, 0.345],
-    [0.036, 0.40],
-    [0.03, 0.44],
-    [0.017, 0.47],
+    [0.215, 0.0],
+    [0.22, 0.016],
+    [0.205, 0.034],
+    [0.17, 0.052],
+    [0.128, 0.074],
+    [0.1, 0.098],
+    [0.094, 0.12],
+    [0.1, 0.15],
+    [0.092, 0.18],
+    [0.068, 0.205],
+    [0.052, 0.228],
+    [0.06, 0.25],
+    [0.078, 0.275],
+    [0.09, 0.3],
+    [0.081, 0.325],
+    [0.06, 0.348],
+    [0.044, 0.372],
+    [0.033, 0.4],
+    [0.027, 0.43],
+    [0.023, 0.46],
+    [0.016, 0.485],
+    [0.01, 0.5],
   ];
   finialGeos.push(lathe(finialProfile, 0, FINIAL_BASE_Y, 0, 22));
   finialGeos.push(sphere(0.058, 0, FINIAL_BASE_Y + 0.34, 0, 12, 10));
@@ -1018,31 +1087,62 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
     const a = (p / 12) * Math.PI * 2;
     finialGeos.push(
       new THREE.SphereGeometry(1, 7, 4)
-        .scale(0.042, 0.014, 0.022)
+        .scale(0.034, 0.014, 0.024)
         .rotateY(a)
-        .translate(Math.cos(a) * 0.158, FINIAL_BASE_Y + 0.012, -Math.sin(a) * 0.158),
+        .translate(Math.cos(a) * 0.182, FINIAL_BASE_Y + 0.012, -Math.sin(a) * 0.182),
     );
   }
   for (let p = 0; p < 8; p++) {
     const a = (p / 8) * Math.PI * 2;
-    finialGeos.push(sphere(0.028, Math.cos(a) * 0.145, FINIAL_BASE_Y + 0.05, Math.sin(a) * 0.145, 6, 5));
+    finialGeos.push(sphere(0.024, Math.cos(a) * 0.19, FINIAL_BASE_Y + 0.05, Math.sin(a) * 0.19, 6, 5));
+  }
+  // 琉璃板壳的经向分缝（A04/A07：由黄色琉璃板拼装并包覆内部钢架）。
+  for (let s = 0; s < 16; s++) {
+    const a = (s / 16) * Math.PI * 2;
+    const seamCourse = finialProfile.map(
+      ([r, h]) =>
+        new THREE.Vector3(Math.cos(a) * (r + 0.0024), FINIAL_BASE_Y + h, -Math.sin(a) * (r + 0.0024)),
+    );
+    finialGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seamCourse), 28, 0.0024, 4));
   }
   const finialMesh = add(
     'c08-gilded-copper-gourd-finial',
     finialGeos,
-    gourdGold,
+    yellowTile,
     'crown',
     [0, 1.65, 0],
     'accent',
   );
   if (finialMesh) {
     finialMesh.userData = {
-      finialHeightM: 5.2,
+      finialHeightM: 5.0,
       finialBaseY: FINIAL_BASE_Y,
       lotusPetals: 12,
-      gilding: 'gilded copper double-gourd with lotus-leaf base',
+      shellMaterial: 'yellow glazed ceramic',
+      frameMaterial: 'wroughtIron',
+      documentedFinialHeightM: 5.0,
+      baseDiameterM: 4.4,
+      maxDiameterM: 2.0,
+      shellPanelSeams: 16,
+      shellPanelSeamsNote: 'schematic only; panel count 200 vs 102 unresolved (:49)',
     };
   }
+
+  // 内钢架示意：原文只记“用钢架支承”，未给杆件数/截面/节点，全部藏于壳内。
+  const finialFrameGeos: Batch = [];
+  finialFrameGeos.push(cylinder(0.016, 0.016, 0.36, 0, FINIAL_BASE_Y + 0.03, 0, 8));
+  // Lower collar shrunk from .105 to .085 (r03): the 22-segment shell at y=4.68u has radius ~.1458u,
+  // while the old square-collar corner reached r=.15135u. Every frame vertex must be inside the real shell.
+  for (const [hy, half] of [[0.06, 0.08], [0.24, 0.03]] as Array<[number, number]>) {
+    const yy = FINIAL_BASE_Y + hy;
+    finialFrameGeos.push(
+      box(half * 2, 0.008, 0.008, 0, yy, half),
+      box(half * 2, 0.008, 0.008, 0, yy, -half),
+      box(0.008, 0.008, half * 2, half, yy, 0),
+      box(0.008, 0.008, half * 2, -half, yy, 0),
+    );
+  }
+  add('c08-finial-internal-steel-frame', finialFrameGeos, steelLattice, 'crown', [0, 1.65, 0], 'accent');
 
   // Red spherical aviation obstruction light, 0.8 m diameter, on the very tip.
   const beacon = add(

@@ -234,6 +234,7 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
   const apseZ = -24;
   const apseR = 21;
   const apseMosaic: Geometry[][] = [[], [], [], []];
+  const apseFigures: Geometry[] = [];
   const boundary: Plan[] = Array.from({ length: 8 }, (_, index) => {
     const a = Math.PI * index / 7;
     return [apseR * Math.cos(a), apseZ - apseR * Math.sin(a)];
@@ -269,6 +270,15 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
     crockets.push(sphere(.48, px, 34.9, pz, 8, 5));
     const fan: Plan[] = [boundary[index], boundary[index + 1], [0, apseZ]];
     tops.push(footprint(fan.map(([x, z]) => [x * .93, apseZ + (z - apseZ) * .93]), 30, .65));
+    // North-apse photograph: a white figure crowns each upper gable. Add a
+    // representative standing figure (body + head + arms) on the 54.8 m apex.
+    apseFigures.push(
+      lathe([[.34, 0], [.40, .38], [.31, 1.05], [.20, 1.52], [.09, 1.78]],
+        inner[0], 54.86, inner[1], 10),
+      sphere(.25, inner[0], 54.86 + 2.02, inner[1], 10, 8),
+      bar([inner[0] - .27, 55.95, inner[1]], [inner[0] - .55, 55.55, inner[1]], .12, .15),
+      bar([inner[0] + .27, 55.95, inner[1]], [inner[0] + .52, 55.6, inner[1]], .12, .15),
+    );
   }
   apse.push(footprint(boundary.map(([x, z]) => [x * .59, apseZ + (z - apseZ) * .59]), 24, 45));
   const apseMesh = add('c01-seven-apse-chapels', wall, apse, 'structure');
@@ -284,6 +294,7 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
   add('c02-setback-glass', glass, pane, 'facade', [0, 10, 0], 'glazing');
   add('c02-roof-slopes-and-pinnacles', roof, tops, 'structure', [0, 13, 0]);
   add('c02-mosaic-fruit', amber, crockets, 'crown', [0, 13, 0], 'accent');
+  add('c02-apse-gable-figures', white, apseFigures, 'crown', [0, 13, 0], 'accent');
 
   // Nativity: the portal axes are north (Hope), centre (Charity), and south (Faith).
   {
@@ -359,6 +370,33 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
         }
       }
     }
+    // Booklet 6 p.2: the outer portals are not free-standing screens. Each is
+    // set in the continuous stone massif of the Nativity facade. The model's
+    // 3.4 m extruded portal frames for Faith and Hope stood 8 m in front of the
+    // nave wall; these deep buttress returns tie the piers back to that wall,
+    // keeping the existing aisle window bays open behind the portals.
+    const massif: Geometry[] = [];
+    for (const [localX, span, top] of [[15, 9.8, 28.4], [-15, 9.2, 26.8]] as const) {
+      const outline = lancet(span, .66, top * .64, top);
+      const shoulder = (dx: number) => {
+        let y = .66;
+        for (let i = 0; i < outline.length; i++) {
+          const [ax, ay] = outline[i];
+          const [bx, by] = outline[(i + 1) % outline.length];
+          if (dx < Math.min(ax, bx) - 1e-6 || dx > Math.max(ax, bx) + 1e-6) continue;
+          const t = Math.abs(bx - ax) < 1e-6 ? 0 : (dx - ax) / (bx - ax);
+          y = Math.max(y, ay + (by - ay) * t);
+        }
+        return y;
+      };
+      for (const [x0, x1] of [[localX - span / 2, localX - 2.7], [localX + 2.7, localX + span / 2]]) {
+        massif.push(place(relief([[x0, .66], [x1, .66], [x1, shoulder(x1 - localX)],
+          [x0, shoulder(x0 - localX)]], 8.5).translate(0, 0, -8.3)));
+      }
+      massif.push(place(relief([[localX - 2.7, .66], [localX + 2.7, .66],
+        [localX + 2.7, 1.98], [localX - 2.7, 1.98]], 8.5).translate(0, 0, -8.3)));
+    }
+    add('c03-nativity-facade-massif', wall, massif, 'facade', [10, 10, 0]);
     const cypress = place(lathe([[.48, 0], [1.95, 1], [2.08, 4], [1.32, 9], [.48, 13], [.05, 14.4]],
       0, 37.5, 3.1, 20));
     add('c03-nativity-portals', aged, [...frames, ...figures], 'facade', [10, 10, 0]);
@@ -377,6 +415,40 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
     }
     birds.push(place(box(2.2, .30, .30, 0, 52.22, 3.10)), place(box(.31, 2.2, .28, 0, 52.13, 3.1)));
     add('c03-cypress-birds-and-cross', white, birds, 'crown', [11, 13, 0], 'accent');
+    // Booklet 6 p.2: the central portal ends with the cypress (already there);
+    // the sea end has a rock from Montserrat and the northern end Eucharistic
+    // sprigs with the all-seeing eye and the all-powerful hand.
+    const portalFinials: Geometry[] = [];
+    for (const [rx, ry, rz, s] of [[-.35, 27.5, 1.6, 1.02], [.62, 27.8, 1.55, .78],
+      [-.05, 28.75, 1.62, .62], [-.7, 28.85, 1.56, .52], [.62, 28.7, 1.5, .56]] as const) {
+      portalFinials.push(place(new THREE.DodecahedronGeometry(s).scale(1.12, 1.25, .92)
+        .translate(-15 + rx, ry + .55, rz + 2.8)));
+    }
+    portalFinials.push(place(new THREE.ConeGeometry(.34, 1.35, 6).translate(-15.05, 29.9, 4.4)));
+    // the towers begin directly behind the outer portals; the symbolic finials
+    // stand on corbels on the facade plane so they read in front of the shafts
+    portalFinials.push(place(box(2.1, .42, 1.5, -15, 27.05, 3.75)));
+    portalFinials.push(
+      place(box(1.25, .4, 1.35, 15, 28.25, 3.95)),
+      place(bar([15, 28.5, 4.6], [15, 30.65, 4.6], .19, .24)),
+      place(new THREE.CylinderGeometry(.42, .42, .12, 16).rotateX(Math.PI / 2).translate(15, 30.88, 4.66)),
+    );
+    for (const s of [-1, 1]) {
+      portalFinials.push(place(bar([15 + s * .18, 30.55, 4.58], [15 + s * .72, 32.2, 4.58], .085, .1)));
+      for (let g = 0; g < 4; g++) {
+        const t = .25 + g * .2;
+        portalFinials.push(place(sphere(.115, 15 + s * (.18 + .54 * t), 30.58 + 1.63 * t, 4.6, 6, 5)));
+      }
+    }
+    portalFinials.push(
+      place(new THREE.TorusGeometry(.36, .075, 6, 24).translate(15, 32.92, 4.66)),
+      place(sphere(.11, 15, 32.92, 4.66, 8, 6)),
+      place(box(.42, .46, .16, 15, 33.62, 4.66)),
+    );
+    for (const [f, lean] of [[-.24, -.22], [-.08, -.07], [.08, .07], [.24, .22]] as const) {
+      portalFinials.push(place(bar([15 + f, 33.8, 4.66], [15 + f + lean, 34.32, 4.66], .085, .12)));
+    }
+    add('c03-nativity-portal-finials', light, portalFinials, 'crown', [11, 13, 0], 'accent');
   }
 
   // Passion: six large supports, each taking three upper ribs.
@@ -386,6 +458,7 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
     const upper: Geometry[] = [];
     const entablature: Geometry[] = [
       place(box(44, 1.05, 3.5, 0, 17.9, 6.65)),
+      place(box(44, .4, 5.0, 0, 18.5, 2.5)),
       place(bar([-22, 24, 6.25], [0, 35.1, 6.25], .82, 1.32)),
       place(bar([22, 24, 6.25], [0, 35.1, 6.25], .82, 1.32)),
     ];
@@ -438,6 +511,66 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
     if (pedimentSymbolMesh) pedimentSymbolMesh.userData.symbol = 'chi-rho + INRI';
     add('c04-pediment-cross', light, [place(box(1.1, 7.5, .9, 0, 38.85, 6.25)),
       place(box(4.25, .83, .9, 0, 40.37, 6.25))], 'crown', [-12, 12, 0]);
+    // Booklet 7 p.3: three angels stand at the foot of the gable cross.
+    const crossAngels: Geometry[] = [];
+    const angelFigure = (x: number, y: number, z: number, scale: number) => {
+      crossAngels.push(
+        place(lathe([[.20, 0], [.28, .34], [.29, .82], [.20, 1.12], [.08, 1.28]]
+          .map(([r, h]): Plan => [r * scale, h * scale]), x, y, z, 9)),
+        place(sphere(.16 * scale, x, y + 1.46 * scale, z, 8, 6)),
+      );
+      for (const side of [-1, 1]) {
+        crossAngels.push(place(bar(
+          [x + side * .15 * scale, y + 1.03 * scale, z],
+          [x + side * .43 * scale, y + .90 * scale, z], .06 * scale, .085 * scale)));
+      }
+    };
+    angelFigure(0, 35.12, 6.95, 1.28);
+    angelFigure(-1.35, 34.44, 6.55, 1.16);
+    angelFigure(1.35, 34.44, 6.55, 1.16);
+    const crossAngelsMesh = add('c04-pediment-cross-angels', light, crossAngels, 'crown', [-12, 12, 0]);
+    if (crossAngelsMesh) crossAngelsMesh.userData.figureCount = 3;
+    // Booklet 7 pp.2-4: behind the eighteen columns the pediment gallery has
+    // the Empty Tomb group in front of the central Resurrection stained-glass
+    // window. Before this round the gallery read as a blank wall.
+    const resurrectionStone: Geometry[] = [];
+    const resurrectionGlass: Geometry[] = [];
+    const resurrectOuter = lancet(4.6, 18.95, 21.8, 23.78);
+    const resurrectInner = lancet(3.85, 19.25, 21.66, 23.42);
+    resurrectionStone.push(place(frameWithHole(resurrectOuter, resurrectInner, .3).translate(0, 0, -.12)));
+    resurrectionGlass.push(place(relief(resurrectInner, .08).translate(0, 0, .02)));
+    for (const x of [-.66, .66]) {
+      resurrectionStone.push(place(box(.12, 2.55, .18, x, 20.28, .12)));
+    }
+    resurrectionStone.push(place(box(3.86, .13, .18, 0, 21.62, .12)),
+      place(new THREE.TorusGeometry(.62, .07, 5, 22).translate(0, 22.45, .12)),
+      place(box(.11, 1.16, .16, 0, 22.45, .12)),
+    );
+    add('c04-passion-resurrection-window', light, resurrectionStone, 'facade', [-12, 12, 0]);
+    add('c04-passion-resurrection-glazing', glass, resurrectionGlass, 'facade', [-12, 12, 0], 'glazing');
+
+    const emptyTomb: Geometry[] = [];
+    emptyTomb.push(place(box(2.55, .85, 1.25, -.7, 19.13, 1.25)),
+      place(new THREE.CylinderGeometry(.8, .8, .42, 18).rotateX(Math.PI / 2).translate(1.18, 19.6, 1.35)));
+    // the angel seated on the rolled stone
+    emptyTomb.push(place(lathe([[.22, 0], [.31, .45], [.3, 1.05], [.2, 1.45], [.08, 1.72]],
+      1.18, 20.38, 1.3, 10)),
+      place(sphere(.235, 1.18, 22.33, 1.3, 10, 8)));
+    for (const s of [-1, 1]) {
+      emptyTomb.push(place(new THREE.DodecahedronGeometry(.62).scale(.42, 1.5, .92)
+        .rotateZ(s * .55).translate(1.18 + s * .62, 21.55, 1.2)));
+    }
+    // the three women bringing spices
+    for (const [fx, fh] of [[-1.72, 1.86], [-.8, 2.0], [.08, 1.74]] as const) {
+      emptyTomb.push(place(lathe([[.2, 0], [.3, .42], [.27, fh * .62], [.17, fh * .84], [.07, fh]],
+        fx, 18.72, 2.5, 10)),
+        place(sphere(.225, fx, 18.72 + fh + .22, 2.5, 10, 8)));
+    }
+    const emptyTombMesh = add('c04-passion-empty-tomb', light, emptyTomb, 'facade', [-12, 12, 0]);
+    if (emptyTombMesh) {
+      emptyTombMesh.userData.figureCount = 4;
+      emptyTombMesh.userData.sculptureGroup = 'Empty Tomb';
+    }
   }
 
   // Remaining Glory-facing stonework and the construction boundary.
@@ -656,6 +789,32 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
         .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, direction)).translate(0, starCentre, -23.5));
     }
     add('c08-mary-twelve-point-star', star, arms, 'crown', [0, 26, -8], 'glazing');
+    // A03: twelve wrought-iron stars wrap the lower shaft on an ascending diagonal.
+    const ironStars: Geometry[] = [];
+    const shaftRadius = (u: number) => {
+      const taper = Math.sqrt(1 - .94 * u * u);
+      return .45 + (2.66 - .45) * THREE.MathUtils.smoothstep(taper, .24, 1);
+    };
+    for (let i = 0; i < 12; i++) {
+      const y = 115.5 + (128 - 115.5) * (i / 11);
+      const u = (y - 114) / 18;
+      const angle = i * TAU / 12;
+      const radius = shaftRadius(u) + .10;
+      const cx = Math.sin(angle) * radius;
+      const cz = -23.5 + Math.cos(angle) * radius;
+      const tangentX = Math.cos(angle);
+      const tangentZ = -Math.sin(angle);
+      for (let spoke = 0; spoke < 3; spoke++) {
+        const direction = spoke * Math.PI / 3;
+        const dy = Math.cos(direction) * .45;
+        const dt = Math.sin(direction) * .45;
+        ironStars.push(bar(
+          [cx - tangentX * dt, y - dy, cz - tangentZ * dt],
+          [cx + tangentX * dt, y + dy, cz + tangentZ * dt], .055, .055));
+      }
+    }
+    const ironStarMesh = add('c08-mary-wrought-iron-stars', bronze, ironStars, 'crown', [0, 26, -8], 'accent');
+    if (ironStarMesh) ironStarMesh.userData.starCount = 12;
   }
 
   lantern('c09-jesus', 0, 0, 65.5, 143.5, 10.82, 3.86, 12, 17);
@@ -695,8 +854,23 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
   const sx = -25.2;
   const sz = -30.65;
   add('c11-sacristy-square-base', wall, [box(18.55, 13.8, 18.55, sx, 7.42, sz)], 'structure', [-12, 9, -7]);
-  lantern('c11-sacristy-dome', sx, sz, 14, 41, 9.1, .59, 12, 6);
-  add('c11-sacristy-bronze-crown', bronze, [cylinder(.68, .12, 2, sx, 41, sz, 10)], 'crown', [-12, 9, -7], 'accent');
+  lantern('c11-sacristy-dome', sx, sz, 14, 38, 9.1, .59, 12, 6);
+  add('c11-sacristy-bronze-crown', bronze, [cylinder(.68, .12, 2, sx, 38, sz, 10)], 'crown', [-12, 9, -7], 'accent');
+  // Booklet 10 p.7: four 1.6 m glazed medallions (Harvester and Lamb) on top of the dome.
+  const medallions: Geometry[] = [];
+  const medallionY = 36.5;
+  const medallionU = (medallionY - 14) / (38 - 14);
+  const medallionTaper = Math.sqrt(1 - .94 * medallionU * medallionU);
+  const medallionRadius = .59 + (9.1 - .59) * THREE.MathUtils.smoothstep(medallionTaper, .24, 1);
+  for (let k = 0; k < 4; k++) {
+    const angle = k * Math.PI / 2;
+    medallions.push(new THREE.CylinderGeometry(.80, .80, .16, 24)
+      .rotateX(Math.PI / 2).rotateY(angle)
+      .translate(sx + Math.sin(angle) * (medallionRadius + .02), medallionY,
+        sz + Math.cos(angle) * (medallionRadius + .02)));
+  }
+  const medallionMesh = add('c11-sacristy-medallions', blue, medallions, 'crown', [-12, 9, -7], 'accent');
+  if (medallionMesh) medallionMesh.userData.medallionCount = 4;
   const cloister: Geometry[] = [];
   const cloisterGlass: Geometry[] = [];
   for (const orient of [-1, 1]) {

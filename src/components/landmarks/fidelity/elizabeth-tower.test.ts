@@ -152,20 +152,25 @@ test('圣乔治盾带上方有每面 9 座尖山花（共 36 座），石质尖�
   });
 });
 
-// 10. 屋面是浅铅灰，与深色漆铁百叶明显不同。
-test('铅皮屋面为较浅的暖灰金属（亮度明显高于深色铸铁百叶），不是同一块深色材质', () => {
+// 10. 屋面/尖顶为彩绘镀锌铸铁板（A03/A09 已证实修正），与深色漆铁百叶明显不同。
+test('c08 屋面为彩绘镀锌铸铁板（非铅皮）：元数据/命名已更正，浅灰金属观感保留', () => {
   withModel((model) => {
     const roof = named(model, 'c08-cast-iron-roof');
     const louvers = named(model, 'c06-recessed-louvers');
     const roofMaterial = standard(roof);
     const louverMaterial = standard(louvers);
-    assert.equal(roof.userData.leadCovered, true);
+    assert.equal(roof.userData.leadCovered, false);
+    assert.equal(roof.userData.galvanised, true);
+    assert.equal(roof.userData.castIron, true);
+    assert.equal(roof.userData.wroughtIron, true);
+    assert.equal(roof.userData.plateMaterial, 'painted galvanised cast iron');
+    assert.equal(roofMaterial.name, 'elizabeth-tower-roof-painted-galvanised-cast-iron');
     assert.notEqual(roofMaterial, louverMaterial);
     const roofHsl = { h: 0, s: 0, l: 0 };
     const louverHsl = { h: 0, s: 0, l: 0 };
     roofMaterial.color.getHSL(roofHsl);
     louverMaterial.color.getHSL(louverHsl);
-    assert.ok(roofHsl.l > .08, '铅灰屋面亮度');
+    assert.ok(roofHsl.l > .08, '铸铁板屋面亮度');
     assert.ok(roofHsl.l > louverHsl.l + .05, '屋面明显浅于百叶');
     assert.ok(roofMaterial.metalness >= .2);
   });
@@ -280,7 +285,7 @@ test('塔顶金十字保持 96.3 m 总高，是整座模型的最高点', () => 
     assert.ok(Math.abs(rootBox.max.y * METRES - 96.3) < .01);
     assert.ok(Math.abs(crownBox.max.y - rootBox.max.y) < 1e-6);
     const roof = named(model, 'c08-cast-iron-roof');
-    assert.ok(crownBox.max.y > new THREE.Box3().setFromObject(roof).max.y + .5, '金十字高出铅皮尖顶');
+    assert.ok(crownBox.max.y > new THREE.Box3().setFromObject(roof).max.y + .5, '金十字高出铸铁尖顶');
   });
 });
 

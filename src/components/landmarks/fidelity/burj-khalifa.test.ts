@@ -421,3 +421,23 @@ test('三翼裙房在 27 m 以下是三级逐层收进的台地', () => {
     assert.ok(podium.max.y > .26 && podium.max.y < .29, 'podium tops out near 27 m');
   });
 });
+
+test('普通楼层的窗间板水平分缝按 3.2m 层高中距排列', () => {
+  withModel((model) => {
+    const gaps: number[] = [];
+    for (const cluster of [1, 4, 7, 10, 13, 16, 19]) {
+      const centers = mergeLevels(
+        boxes(part(model, `c03-terraces-${cluster}-spandrels`)).map((box) => box.center.y),
+        .0004,
+      );
+      for (let i = 1; i < centers.length; i++) gaps.push(centers[i] - centers[i - 1]);
+    }
+    gaps.sort((a, b) => a - b);
+    const median = gaps[Math.floor(gaps.length / 2)];
+    assert.ok(Math.abs(median - .032) < .0005, `普通段层距中位 ${median * 100}m`);
+    assert.ok(
+      gaps.filter((gap) => Math.abs(gap - .032) < .0005).length > gaps.length * .85,
+      '普通段各 tier 内按 3.2m 模数的水平分缝数',
+    );
+  });
+});

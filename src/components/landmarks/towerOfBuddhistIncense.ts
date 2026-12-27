@@ -5,9 +5,9 @@ import { bar, box, bunch, cylinder, footprint, lathe, loftPlans, sphere, stone, 
 /**
  * 29. TOWER OF BUDDHIST INCENSE · SUMMER PALACE (颐和园佛香阁)
  *
- * 官方口径（北京市公园管理中心《颐和园佛香阁修复》，条目 source.url）：
- * - "坐落在万寿山前山坡 21 米高的石台基上，阁高 36.48 米，为八面三层、四重檐顶、
- *    覆黄绿琉璃瓦、飞檐翘角、雕梁画栋、鎏金宝顶" → 21 m 台基 + 36.48 m 阁身 = 57.48 m。
+ * 高度口径：A02（刘永庚等《颐和园佛香阁立面图近景摄影测量》，1984 摄影、1987 发表）
+ * 阁身总高 36.415 m；自石台顶 2.10 u 起四段 10.225 / 7.555 / 5.975 / 12.660 m（L1–L3 各重檐檐口
+ * 下沿、L4 宝顶顶，对位为推定）。2016 官方修复记 36.48 m 并列，不平均；总顶 5.7415 u = 57.415 m。
  * - 每面面阔三间，每层 24 根廊柱（8 根角柱 + 16 根间柱），三层共 72 根。
  * - 正面四匾：陡匾「佛香阁」；三层横匾「式延风教」（另说「式扬风教」）「气象昭回」「云外天香」。
  * - 顶层四重檐下为白色菱花小窗；平座为朱漆金雕栏板；檐下斗拱/檐椽为青绿彩画。
@@ -18,8 +18,8 @@ import { bar, box, bunch, cylinder, footprint, lathe, loftPlans, sphere, stone, 
  */
 const UNIT = 0.1;
 const PLATFORM_H = 21.0 * UNIT; // 2.10
-const PAVILION_H = 36.48 * UNIT; // 3.648
-const TOTAL_H = PLATFORM_H + PAVILION_H; // 5.748
+const PAVILION_H = 36.415 * UNIT; // 3.6415
+const TOTAL_H = PLATFORM_H + PAVILION_H; // 5.7415
 
 type Batch = THREE.BufferGeometry[];
 
@@ -328,47 +328,108 @@ export function buildTowerOfBuddhistIncense(ctx: ArchitectureBuilderContext) {
     );
   }
 
+  // 背面台地高差：两侧挡墙向北坡延伸，内高外低两级收分石台（照片只能核到相对高差，宽度为估算）
+  // 内级最高 1.365u 接续原侧翼 1.362u 压顶；外级 0.79u 向北退得更远，形成山坡上的台地阶差。
+  for (const sx of [-1, 1]) {
+    const rearUpperBot: Plan[] = [
+      [sx * 1.42, -1.62],
+      [sx * 2.30, -1.62],
+      [sx * 2.30, -0.52],
+      [sx * 1.42, -0.52],
+    ];
+    const rearUpperTop: Plan[] = [
+      [sx * 1.56, -1.48],
+      [sx * 2.18, -1.48],
+      [sx * 2.18, -0.64],
+      [sx * 1.56, -0.64],
+    ];
+    const rearLowerBot: Plan[] = [
+      [sx * 1.76, -1.76],
+      [sx * 2.62, -1.76],
+      [sx * 2.62, -0.58],
+      [sx * 1.76, -0.58],
+    ];
+    const rearLowerTop: Plan[] = [
+      [sx * 1.86, -1.64],
+      [sx * 2.50, -1.64],
+      [sx * 2.50, -0.68],
+      [sx * 1.86, -0.68],
+    ];
+    if (sx < 0) {
+      rearUpperBot.reverse();
+      rearUpperTop.reverse();
+      rearLowerBot.reverse();
+      rearLowerTop.reverse();
+    }
+    podiumGeos.push(
+      loftPlans(rearUpperBot, rearUpperTop, 0.14, 1.31),
+      footprint(rearUpperTop, 1.31, 0.055),
+      loftPlans(rearLowerBot, rearLowerTop, 0.14, 0.74),
+      footprint(rearLowerTop, 0.74, 0.05),
+    );
+  }
+
   // ── 南向菱形折返（两重八字）青石台阶：21 m / 每路 114 级；护栏为黄绿琉璃砖瓦 ──
   // 实景：台阶贴着南面花岗岩台壁作菱形折返，底端居中，左右各折返一次至台顶中轴的山门。
   const footY = 0.14;
   const stairMidY = (footY + PLATFORM_H) / 2;
   const stairReach = 1.30;
-  const stairZ = 1.88;
-  const stairDepth = 0.36;
+  const stairDepth = 0.10;
   const RISE_COUNT = 114;
   const STEPS_PER_FLIGHT = RISE_COUNT / 2;
+  // 台壁收分斜率：两重折返在投影上共用同一 X 范围，必须把去程（外、前）与回程（内、贴壁）
+  // 分成两层才能不相交；下段外、上段内，折返平台在 x=±stairReach 处把两层接起来。
+  // 层差 0.11u × 踏道宽 0.10u；贴壁内层净退 0.175u，仍在原测试的南侧范围以内。
+  const wallFaceZAt = (y: number) =>
+    lerp(podBot / 2, podTop / 2, THREE.MathUtils.clamp((y - footY) / (PLATFORM_H - footY), 0, 1));
+  const INNER_LAYER = 0.225;
+  const OUTER_LAYER = 0.335;
 
-  const addStairFlight = (xA: number, yA: number, xB: number, yB: number, order: number) => {
+  const addStairFlight = (xA: number, yA: number, xB: number, yB: number, order: number, layer: number) => {
     const stepW = Math.abs(xB - xA) / STEPS_PER_FLIGHT;
     for (let i = 0; i < STEPS_PER_FLIGHT; i++) {
       const u = (i + 0.5) / STEPS_PER_FLIGHT;
       const cx = lerp(xA, xB, u);
       const top = lerp(yA, yB, (i + 1) / STEPS_PER_FLIGHT);
       const h = Math.max(top - yA, 0.004);
-      stairGeos.push(box(stepW + 0.0015, h, stairDepth, cx, yA + h / 2, stairZ));
+      const zc = wallFaceZAt(top) + layer;
+      stairGeos.push(box(stepW + 0.0015, h, stairDepth, cx, yA + h / 2, zc));
       // 踏面前缘的琉璃菱格花砖（黄绿相间）
-      const tile = diamondTile(0.036, 0.012, 0, cx, top - 0.0105, stairZ + stairDepth / 2 + 0.004);
+      const tile = diamondTile(0.036, 0.012, 0, cx, top - 0.0105, zc + stairDepth / 2 + 0.004);
       if ((i + order) % 2 === 0) stairTileGold.push(tile);
       else stairTileGreen.push(tile);
     }
-    // 两侧斜向琉璃护栏与金线压顶（实景“护栏为琉璃砖瓦筑砌”）
+    // 两侧斜向琉璃护栏与金线压顶：两端同时按 y 与收分后的 z 定位，真正顺梯段斜率上升。
     for (const sideZ of [-1, 1]) {
-      const z = stairZ + sideZ * (stairDepth / 2 + 0.006);
-      stairTileGreen.push(bar([xA, yA + 0.058, z], [xB, yB + 0.058, z], 0.026, 0.04));
-      stairTileGold.push(bar([xA, yA + 0.09, z], [xB, yB + 0.09, z], 0.018, 0.034));
+      const zA = wallFaceZAt(yA) + layer + sideZ * (stairDepth / 2 + 0.006);
+      const zB = wallFaceZAt(yB) + layer + sideZ * (stairDepth / 2 + 0.006);
+      stairTileGreen.push(bar([xA, yA + 0.058, zA], [xB, yB + 0.058, zB], 0.026, 0.04));
+      stairTileGold.push(bar([xA, yA + 0.09, zA], [xB, yB + 0.09, zB], 0.018, 0.034));
     }
   };
   // 下段：底端居中 → 左右中段折返点；上段：左右折返点 → 台顶中轴
-  addStairFlight(0, footY, -stairReach, stairMidY, 0);
-  addStairFlight(0, footY, stairReach, stairMidY, 0);
-  addStairFlight(-stairReach, stairMidY, 0, PLATFORM_H, 0);
-  addStairFlight(stairReach, stairMidY, 0, PLATFORM_H, 0);
-  // 顶部小平台，衔接菱形台阶顶端与台明（正对山门处）
-  stairGeos.push(box(0.62, 0.035, 0.30, 0, PLATFORM_H - 0.0175, 1.6));
+  addStairFlight(0, footY, -stairReach, stairMidY, 0, OUTER_LAYER);
+  addStairFlight(0, footY, stairReach, stairMidY, 0, OUTER_LAYER);
+  addStairFlight(-stairReach, stairMidY, 0, PLATFORM_H, 0, INNER_LAYER);
+  addStairFlight(stairReach, stairMidY, 0, PLATFORM_H, 0, INNER_LAYER);
+  // 左右折返平台：横跨外、内两层（宽 0.20u × 深 0.21u），是折返梯段的实际落脚面。
+  const landingDepth = OUTER_LAYER + stairDepth / 2 - (INNER_LAYER - stairDepth / 2);
+  const landingZ = wallFaceZAt(stairMidY) + (INNER_LAYER + OUTER_LAYER) / 2;
+  for (const sx of [-1, 1]) {
+    stairGeos.push(box(0.20, 0.032, landingDepth, sx * (stairReach + 0.10), stairMidY - 0.016, landingZ));
+  }
+  // 顶部小平台，横跨上段（内层）两端与台明入口，正对山门处。
+  stairGeos.push(box(0.30, 0.035, landingDepth, 0, PLATFORM_H - 0.0175, wallFaceZAt(PLATFORM_H) + (INNER_LAYER + OUTER_LAYER) / 2));
 
   const platformMesh = add('c01-battered-stone-platform', podiumGeos, stoneWall, 'foundation', [0, -0.75, 0]);
   if (platformMesh) {
-    platformMesh.userData = { platformHeight: PLATFORM_H, baseWidth: podBot, topWidth: podTop, square: true };
+    platformMesh.userData = {
+      platformHeight: PLATFORM_H,
+      baseWidth: podBot,
+      topWidth: podTop,
+      square: true,
+      rearTerraceTops: [0.79, 1.365],
+    };
   }
   const balustradeMesh = add('c02-platform-marble-balustrade', trimGeos, marbleTrim, 'foundation', [0, -0.45, 0.18]);
   if (balustradeMesh) balustradeMesh.userData = { topPlatformY: PLATFORM_H, carvedPosts: true };
@@ -386,6 +447,9 @@ export function buildTowerOfBuddhistIncense(ctx: ArchitectureBuilderContext) {
       stairMidY,
       stairReach,
       shape: 'diamond-switchback',
+      stairDepth,
+      layerOffsets: [INNER_LAYER, OUTER_LAYER],
+      wallTied: true,
     };
   }
   const stairGoldMesh = add('c03-stair-glazed-rails-gold', stairTileGold, goldTile, 'foundation', [0, -0.28, 0.65], 'accent');
@@ -429,10 +493,16 @@ export function buildTowerOfBuddhistIncense(ctx: ArchitectureBuilderContext) {
 
   const yBase = PLATFORM_H + styloH + 0.06; // 2.38
 
+  // A02 四段实测（1984 摄影、1987 发表）：自石台顶 2.10 u 起 10.225 / 7.555 / 5.975 / 12.660 m。
+  // L1–L3 对位各重檐檐口下沿（绿剪边最低水平缘），L4 为宝顶顶；该对位是本轮推定（见 decisions :33）。
+  const eaveLevel1 = PLATFORM_H + 10.225 * UNIT; // 3.1225
+  const eaveLevel2 = eaveLevel1 + 7.555 * UNIT; // 3.878
+  const eaveLevel3 = eaveLevel2 + 5.975 * UNIT; // 4.4755
+  // 每重檐升起并收顶后，上一层的柱脚/槛墙/平座才开始；tiers 的 y0/h 由三个檐口标高反算。
   const tiers = [
-    { y0: yBase, h: 0.72, wallR: 1.06, colR: 1.22, eaveR: 1.56, roofTopR: 1.04, roofH: 0.34, hasBalcony: false },
-    { y0: yBase + 0.90, h: 0.56, wallR: 0.92, colR: 1.06, eaveR: 1.40, roofTopR: 0.90, roofH: 0.30, hasBalcony: true },
-    { y0: yBase + 1.66, h: 0.50, wallR: 0.78, colR: 0.91, eaveR: 1.24, roofTopR: 0.76, roofH: 0.28, hasBalcony: true },
+    { y0: yBase, h: eaveLevel1 - 0.03 - yBase, wallR: 1.06, colR: 1.22, eaveR: 1.56, roofTopR: 1.04, roofH: 0.28, hasBalcony: false },
+    { y0: eaveLevel1 + 0.28, h: eaveLevel2 - 0.03 - (eaveLevel1 + 0.28), wallR: 0.92, colR: 1.06, eaveR: 1.40, roofTopR: 0.90, roofH: 0.24, hasBalcony: true },
+    { y0: eaveLevel2 + 0.24, h: eaveLevel3 - 0.03 - (eaveLevel2 + 0.24), wallR: 0.78, colR: 0.91, eaveR: 1.24, roofTopR: 0.76, roofH: 0.22, hasBalcony: true },
   ];
 
   const rot = Math.PI / 8;
@@ -660,6 +730,14 @@ export function buildTowerOfBuddhistIncense(ctx: ArchitectureBuilderContext) {
   const topStory = tiers[2];
   const crownWallY = topStory.y0 + topStory.h + topStory.roofH + 0.03;
   const crownWallH = 0.20;
+  // 阁内 8 根铁梨木通天柱：A02/A03/A04 只证「8 根/铁梨木/贯通承重」，柱位与柱径无实测。
+  // 以内圈正八边 r=.60 u、柱径 .08 u 作估算占位（method/uncertainty 见 decisions :16），
+  // 柱身自 yBase 2.38 u 贯通至 crownWallY（=第三檐顶，现 4.6955 u）。
+  const interiorColGeos: Batch = [];
+  for (let i = 0; i < 8; i++) {
+    const a = Math.PI / 8 + (i / 8) * Math.PI * 2;
+    interiorColGeos.push(cylinder(0.04, 0.04, crownWallY - yBase, Math.cos(a) * 0.60, yBase, Math.sin(a) * 0.60, 10));
+  }
   wallGeos.push(footprint(octPlan(0.68), crownWallY - 0.06, crownWallH + 0.06));
   const crownColPts = octPlan(0.75);
 
@@ -783,6 +861,13 @@ export function buildTowerOfBuddhistIncense(ctx: ArchitectureBuilderContext) {
   add('c05-octagonal-vermilion-walls', wallGeos, vermilion, 'facade', [0, 0.25, 0]);
   add('c06-vermilion-peristyle-columns', colGeos, vermilion, 'structure', [0, 0.35, 0]);
   add('c06-column-marble-bases', colBaseGeos, marbleTrim, 'structure', [0, 0.32, 0]);
+  const interiorColMesh = add('c12-interior-ironwood-columns', interiorColGeos, darkTimber, 'structure', [0, 0.30, 0]);
+  if (interiorColMesh) {
+    interiorColMesh.userData = {
+      interiorColumnCount: 8, ringRadius: 0.60, columnRadius: 0.04,
+      baseY: yBase, topY: crownWallY, material: 'ironwood', estimate: true,
+    };
+  }
   add('c07-octagonal-veranda-balconies', balconyGeos, carvedGilt, 'facade', [0, 0.42, 0]);
   add('c07-gilt-carved-balcony-panels', balconyPanelGeos, carvedGilt, 'facade', [0, 0.42, 0], 'accent');
   add('c07-balcony-cloud-scrolls', balconyCloudGeos, goldFinial, 'facade', [0, 0.42, 0], 'accent');
@@ -817,6 +902,8 @@ export function buildTowerOfBuddhistIncense(ctx: ArchitectureBuilderContext) {
       sides: 8,
       eaveRadii: [...tiers.map((t) => t.eaveR), crownEaveR],
       eaveY: [...tiers.map((t) => t.y0 + t.h + 0.03), crownEaveY],
+      roofPeakY: [...tiers.map((t) => t.y0 + t.h + 0.03 + t.roofH), crownPeakY],
+      storyBaseY: tiers.map((t) => t.y0),
     };
   }
   const ribMesh = add('c09-glazed-tile-ribs', tileRibGeos, goldTile, 'crown', [0, 1.17, 0]);

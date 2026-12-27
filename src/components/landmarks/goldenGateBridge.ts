@@ -245,9 +245,14 @@ function buildTowers(ctx: ArchitectureBuilderContext, steel: THREE.Material, sea
       batch(ctx, tower, `leg-${edge}`, steel, leg, 'structure', [0, .23, edge * .07]);
       batch(ctx, tower, `faceted-plates-${edge}`, steel, covers, 'facade', [0, .23, edge * .07]);
       const seat = bridgeCableElevation(x);
+      // A01 p.90: the tower is 690 ft 4 in from the pier to the base of the
+      // saddle casting. Keep the rounded cable seat (its tangent intersection
+      // is 746 ft) and only correct the lowest face of the saddle casting.
+      const saddleBase = PIER_TOP + 690 + 4 / 12;
+      const saddleTop = seat - 2.4;
       batch(ctx, tower, `cast-steel-saddle-${edge}`, steel, [
-        box(18, 2, 13, x, 735, z),
-        box(SADDLE_LENGTH, 8.6, 10, x, seat - 6.7, z),
+        box(18, 2, 13, x, saddleBase + 1, z),
+        box(SADDLE_LENGTH, saddleTop - saddleBase, 10, x, (saddleTop + saddleBase) / 2, z),
         ...SIDES.flatMap((wing) => [
           box(SADDLE_LENGTH, 2.4, 3.2, x, seat - 1.2, z + wing * 3.4),
           box(SADDLE_LENGTH + .4, .55, 1.6, x, seat + .25, z + wing * 4.35),
@@ -334,6 +339,17 @@ function buildTowers(ctx: ArchitectureBuilderContext, steel: THREE.Material, sea
       crownRails.push(box(.22, .22, 70, x + face * 6.1, 728.7, 0));
     }
     batch(ctx, tower, 'tower-crown-service-rails', steel, crownRails, 'crown', [0, .41, 0], false);
+
+    // The Battery East reference shows a large cylindrical drum on the centre
+    // of the top portal plus a thin mast. Its purpose is not documented in the
+    // consulted District records, so it is modelled only for its visible form.
+    const crownDrum: Geometry[] = [
+      new THREE.CylinderGeometry(6.8, 6.8, 13.6, 20).rotateX(Math.PI / 2).translate(x, 733.8, 0),
+      new THREE.CylinderGeometry(7.15, 7.15, 1.1, 20).rotateX(Math.PI / 2).translate(x, 733.8, 6.3),
+      new THREE.CylinderGeometry(7.15, 7.15, 1.1, 20).rotateX(Math.PI / 2).translate(x, 733.8, -6.3),
+      cylinder(.16, .16, 9.5, x - 2.2, 739.6, 0, 6),
+    ];
+    batch(ctx, tower, 'tower-crown-drum', steel, crownDrum, 'crown', [0, .41, 0], false);
   }
 }
 
@@ -426,6 +442,7 @@ function buildDeck(ctx: ArchitectureBuilderContext, steel: THREE.Material, road:
     const walks: Geometry[] = [];
     const rails: Geometry[] = [];
     const marks: Geometry[] = [];
+    const lateral: Geometry[] = [];
     for (let x = start; x < finish; x += 25) {
       const next = x + 25;
       const a = bridgeDeckElevation(x);
@@ -478,25 +495,81 @@ function buildDeck(ctx: ArchitectureBuilderContext, steel: THREE.Material, road:
       // Inner handrail on the roadway-side curb (separate from the outer
       // public-safety railing); both post families share the 12 1/2 ft module.
       for (const side of SIDES) {
-        rails.push(slab(.24, .22, side * 31.0, 3.12), slab(.14, .16, side * 31.0, 1.86));
+        // The 2001-03 public safety railing between roadway and sidewalk is
+        // 4 ft 6 in high, not the 3 ft 1 in low rail of the fidelity pass.
+        rails.push(slab(.26, .2, side * 31.0, 4.4), slab(.14, .16, side * 31.0, 1.86));
       }
-      if (x % 50 === 0) {
-        floors.push(
-          box(.48, 8.5, 90, x, a - 5.5, 0),
-          box(2.1, .45, 90, x, a - 1.48, 0),
-          box(2.1, .45, 90, x, a - 9.52, 0),
-        );
-        for (const side of SIDES) {
-          floors.push(bar([x, a - 26, side * HALF_TRACK], [x, a - 9, side * 29], 1.4));
-        }
+      // A01 p.108: floorbeams occur at every panel point, 25 ft apart.
+      floors.push(
+        box(.48, 8.5, 90, x, a - 5.5, 0),
+        box(2.1, .45, 90, x, a - 1.48, 0),
+        box(2.1, .45, 90, x, a - 9.52, 0),
+      );
+      for (const side of SIDES) {
+        floors.push(bar([x, a - 26, side * HALF_TRACK], [x, a - 9, side * 29], 1.4));
       }
       for (const z of [-20, -10, 0, 10, 20]) marks.push(slab(.24, .025, z, .024, 9));
     }
+
+    // Lower lateral bracing system added in 1953-54 across the bottom chords
+    // of each stiffening truss ("new bracing across the bottom"), a visible
+    // X in every 50 ft floor-beam bay and in the short end panels.
+    const bracingStops = [start];
+    for (let x = start; x < finish; x += 25) {
+      if (x % 50 === 0 && x > start + .01 && x < finish - .01) bracingStops.push(x);
+    }
+    bracingStops.push(finish);
+    for (let i = 0; i < bracingStops.length - 1; i++) {
+      const x0 = bracingStops[i];
+      const x1 = bracingStops[i + 1];
+      const y0 = bridgeDeckElevation(x0) - 27;
+      const y1 = bridgeDeckElevation(x1) - 27;
+      // One bar sits slightly above the other so the two diagonals cross
+      // through their own depths instead of z-fighting on a shared plane.
+      lateral.push(
+        bar([x0, y0 + .6, -HALF_TRACK], [x1, y1 + .6, HALF_TRACK], 1.12, 1.12),
+        bar([x0, y0 - .6, HALF_TRACK], [x1, y1 - .6, -HALF_TRACK], 1.12, 1.12),
+      );
+    }
+
+    // Horizontal cable infill of the public safety railing. A 50 ft straight
+    // segment follows the deck elevation to well below one pixel; splitting
+    // it at every 25 ft panel only adds triangles without visible benefit.
+    const safetyCables: Geometry[] = [];
+    for (let x = start; x < finish; x += 50) {
+      const next = Math.min(x + 50, finish);
+      const a = bridgeDeckElevation(x);
+      const b = bridgeDeckElevation(next);
+      const grade = Math.atan2(b - a, next - x);
+      for (const side of SIDES) {
+        for (const height of [0.85, 2.65, 3.55]) {
+          safetyCables.push(new THREE.BoxGeometry(next - x + .04, .12, .12)
+            .rotateZ(grade).translate((x + next) / 2, (a + b) / 2 + height, side * 31.0));
+        }
+      }
+    }
     batch(ctx, deck, `span-${span}:chords-webs-and-verticals`, steel, truss, 'structure', [0, .09, 0]);
     batch(ctx, deck, `span-${span}:floorbeams-and-knee-braces`, steel, floors, 'structure', [0, .09, 0]);
+    batch(ctx, deck, `span-${span}:lower-lateral-bracing`, steel, lateral, 'structure', [0, .09, 0]);
+    // A01 p.108 places the lateral bracing in the top-chord plane. One
+    // symmetric X per 25 ft panel; the 1.12 ft bars are schematic like the
+    // existing lower lateral system, and sit just above/below that plane so
+    // the two diagonals do not share a face at the crossing.
+    const upperLateral: Geometry[] = [];
+    for (let x = start; x < finish; x += 25) {
+      const next = x + 25;
+      const a = bridgeDeckElevation(x);
+      const b = bridgeDeckElevation(next);
+      upperLateral.push(
+        bar([x, a - 2 + .6, -HALF_TRACK], [next, b - 2 + .6, HALF_TRACK], 1.12, 1.12),
+        bar([x, a - 2 - .6, HALF_TRACK], [next, b - 2 - .6, -HALF_TRACK], 1.12, 1.12),
+      );
+    }
+    batch(ctx, deck, `span-${span}:upper-lateral-bracing`, steel, upperLateral, 'structure', [0, .09, 0]);
     batch(ctx, deck, `span-${span}:roadway`, road, roadway, 'facade', [0, .19, 0]);
     batch(ctx, deck, `span-${span}:sidewalks-and-curbs`, paving, walks, 'facade', [0, .19, 0]);
     batch(ctx, deck, `span-${span}:railings`, steel, rails, 'facade', [0, .19, 0], false);
+    batch(ctx, deck, `span-${span}:public-safety-cables`, steel, safetyCables, 'facade', [0, .19, 0], false);
     batch(ctx, deck, `span-${span}:lane-markings`, marking, marks, 'facade', [0, .19, 0], false);
   }
 
@@ -507,7 +580,7 @@ function buildDeck(ctx: ArchitectureBuilderContext, steel: THREE.Material, road:
     for (let x = -END; x <= END + .01; x += BRIDGE_RAIL_POST_SPACING) {
       const y = bridgeDeckElevation(x);
       outerPosts.push(box(.3, 3.55, .27, x, y + 1.78, side * (44.7 + sidewalkOffset(x))));
-      handPosts.push(box(.24, 3.2, .2, x, y + 1.56, side * 31.0));
+      handPosts.push(box(.24, 4.5, .2, x, y + 2.25, side * 31.0));
     }
     for (let x = -END; x < END - .01; x += BRIDGE_RAIL_POST_SPACING) {
       for (let k = 1; k < 5; k++) {

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { buildArchitectureModel } from '../architectureBuilders';
+import { LANDMARKS } from '../../../data/landmarks';
 
 // 现实依据（仓库内实景与审计）：
 // - artifacts/landmarks/research/eiffel/README.md（330 m / 124.9 m / 57.63、115.73、276.13 m / 74 m 装饰拱）
@@ -73,7 +74,7 @@ test('01 总高 330 m，一层 57.63 m、二层 115.73 m、顶层 276.13 m 的�
     assert.ok(Math.abs(hitFirst.point.y / M - 57.63) < 0.25,
       `一层平台步行面在 57.63 m，实测 ${(hitFirst.point.y / M).toFixed(2)} m`);
 
-    const hitSecond = cast([named(model, 'c05-second-deck')], [0.48, 4.2, 0.35], [0, -1, 0])[0];
+    const hitSecond = cast([named(model, 'c05-second-deck')], [0.43, 4.2, 0.35], [0, -1, 0])[0];
     assert.ok(hitSecond, '二层平台退台外环应被命中');
     assert.ok(Math.abs(hitSecond.point.y / M - 115.73) < 0.25,
       `二层平台步行面在 115.73 m，实测 ${(hitSecond.point.y / M).toFixed(2)} m`);
@@ -84,15 +85,15 @@ test('01 总高 330 m，一层 57.63 m、二层 115.73 m、顶层 276.13 m 的�
   });
 });
 
-test('02 四脚石砌垫块拉开 124.9 m 总宽，铁腿中心距 101.4 m', () => {
+test('02 四脚砌体墩外缘拉开 121.4 m 总宽，铁腿中心距 101.4 m', () => {
   withModel((model) => {
     const names = ['north', 'east', 'south', 'west'];
     const pads = names.map((name) => named(model, `c01-${name}-masonry`));
     const all = new THREE.Box3();
     for (const pad of pads) all.union(bounds(pad));
-    assert.ok(Math.abs((all.max.x - all.min.x) / M - 124.9) < 1.0,
-      `基座外缘总宽应为 124.9 m，实测 ${((all.max.x - all.min.x) / M).toFixed(1)} m`);
-    assert.ok(Math.abs((all.max.z - all.min.z) / M - 124.9) < 1.0, '基座外缘进深同样为 124.9 m');
+    assert.ok(Math.abs((all.max.x - all.min.x) / M - 121.4) < .25,
+      `基座外缘总宽应为 121.4 m，实测 ${((all.max.x - all.min.x) / M).toFixed(1)} m`);
+    assert.ok(Math.abs((all.max.z - all.min.z) / M - 121.4) < .25, '基座外缘进深同样为 121.4 m');
 
     const centers = pads.map((pad) => bounds(pad).getCenter(new THREE.Vector3()));
     for (const center of centers) {
@@ -113,7 +114,7 @@ test('02 四脚石砌垫块拉开 124.9 m 总宽，铁腿中心距 101.4 m', () 
   });
 });
 
-test('03 四道装饰拱跨 74 m，拱顶与一层平台之间保留透空', () => {
+test('03 八道装饰拱跨 74 m，拱顶与一层平台之间保留透空', () => {
   withModel((model) => {
     const arch = named(model, 'c03-arch-chords');
     const b = bounds(arch);
@@ -130,8 +131,14 @@ test('03 四道装饰拱跨 74 m，拱顶与一层平台之间保留透空', () 
     assert.ok(spanZ > 73.5 && spanZ < 78.5, `东西向拱跨同样约 74–78 m，实测 ${spanZ.toFixed(1)} m`);
     assert.ok(b.max.y / M < 57.63 - 8, '拱顶低于一层平台，不能封到平台底');
     assert.ok(b.min.y / M < 8, '拱脚应落在塔脚附近，而不是悬空');
-    assert.equal(arch.userData.arches, 4, '四面对称各一道拱');
+    assert.equal(arch.userData.arches, 8, '四面各两道：外平面与内平面各一道');
     assert.equal(arch.userData.spanMetres, 74);
+    assert.equal(arch.userData.perFace, 2);
+    assert.deepEqual(arch.userData.planes, ['outer', 'inner']);
+    const top = vertices(arch).filter(([, y]) => y > 39 * M);
+    const radii = top.map(([x, , z]) => Math.hypot(x, z) / M);
+    assert.ok(radii.filter((r) => r > 34).length > 0, '外平面弧顶顶点存在');
+    assert.ok(radii.filter((r) => r < 34).length > 0, '内平面镜像弧顶顶点存在');
     // 从正面射入拱洞中央应能直接穿过，不被实心墙填平
     const through = cast([arch], [0, 20 * M, 0.9], [0, 0, -1.8]);
     assert.equal(through.filter((hit) => hit.point.y > 10 * M && hit.point.y < 35 * M).length, 0,
@@ -165,7 +172,15 @@ test('05 一层是环形平台：中央保留中庭开口，仅沿口铺透明�
     assert.ok(ring.length > 0, '中庭外侧应有一层环形平台');
     const glass = named(model, 'c04-glass-floor-and-guard');
     assert.equal(cast([glass], [0, 2.2, 0], [0, -1, 0]).length, 0, '玻璃环不能封死中央开口');
-    assert.ok(cast([glass], [0.44, 2.2, 0], [0, -1, 0]).length > 0, '中庭沿口应有可看下去的玻璃带');
+    assert.ok(cast([glass], [0.39, 2.2, 0], [0, -1, 0]).length > 0, '中庭沿口应有可看下去的玻璃带');
+    const firstHit = (mesh: THREE.Mesh) => {
+      for (let m = 0; m <= 35; m += .05) {
+        if (cast([mesh], [m * M, 2.2, 0], [0, -1, 0]).length > 0) return m;
+      }
+      return -1;
+    };
+    assert.ok(Math.abs(firstHit(glass) - 14.5) < .06, `玻璃环内边应为 14.50 m，实测 ${firstHit(glass)}`);
+    assert.ok(Math.abs(firstHit(deck) - 17.6) < .06, `一层实环内边应为 17.60 m，实测 ${firstHit(deck)}`);
   });
 });
 
@@ -223,7 +238,7 @@ test('09 二层平台下是深檐壁 + 每面 16 个托架，外挑宽于塔身'
     const consoles = named(model, 'c05-cornice-consoles');
     const f = bounds(frieze);
     const overlap = (f.max.x - f.min.x) / M;
-    assert.ok(overlap > 39.8, `檐壁外挑应接近 40.96 m，实测 ${overlap.toFixed(2)} m`);
+    assert.ok(Math.abs(overlap - 37.90) < .05, `檐壁外缘应为 37.90 m，实测 ${overlap.toFixed(2)} m`);
     assert.ok(f.max.y <= SECOND + 0.002 && f.min.y < SECOND - 0.08,
       '深檐壁应垂在二层平台下方'); 
     assert.equal(consoles.userData.sides, 4);
@@ -231,7 +246,7 @@ test('09 二层平台下是深檐壁 + 每面 16 个托架，外挑宽于塔身'
     const c = bounds(consoles);
     assert.ok(c.max.y <= SECOND + 0.002, '托架不能穿出步道');
     assert.ok(c.min.y > SECOND - 0.13, '托架挂在檐壁下缘以内');
-    assert.ok((c.max.x - c.min.x) / M > 39.5, '托架沿平台外缘布置');
+    assert.ok(Math.abs((c.max.x - c.min.x) / M - 37.90) < .05, '托架沿 37.90 m 平台外缘布置');
   });
 });
 
@@ -261,7 +276,7 @@ test('11 二层栏板为每面 10 开间 X 形格纹，下部带交叉斜杆', (
     assert.ok(hit.length > 0, '沿栏杆高度横向射入应命中 X 格纹');
     const b = bounds(lattice);
     assert.ok(b.min.y > SECOND && b.max.y < SECOND + 0.075, 'X 格纹位于栏板下半段');
-    assert.ok((b.max.x - b.min.x) / M > 39.2, '围着 40.96 m 的二层外缘');
+    assert.ok(Math.abs((b.max.x - b.min.x) / M - 36.80) < .05, '围着 36.80 m 的二层外廊外缘');
   });
 });
 
@@ -421,4 +436,133 @@ test('19 2022 年加装的 DAB 天线为 324→330 m 的细锥，较桅杆明显
     assert.ok(Math.max(...topRing.map(([x]) => Math.abs(x))) * 2 < bottom * 0.6,
       `顶端应明显收细（${top} < ${bottom}）`);
   });
+});
+
+test('20 每腿四座砌体墩共十六座、三十二根锚栓与十六只铸铁鞋', () => {
+  withModel((model) => {
+    const legs = ['north', 'east', 'south', 'west'] as const;
+    let blocks = 0;
+    let boltsCount = 0;
+    let shoesCount = 0;
+    for (const leg of legs) {
+      const masonry = named(model, `c01-${leg}-masonry`);
+      assert.equal(masonry.userData.masonryBlocks, 4);
+      const centre = bounds(masonry).getCenter(new THREE.Vector3());
+      assert.ok(Math.abs(Math.abs(centre.x) / M - 50.7) < .05);
+      assert.ok(Math.abs(Math.abs(centre.z) / M - 50.7) < .05);
+      assert.equal(cast([masonry], [centre.x, 3 * M, centre.z], [0, -1, 0]).length, 0,
+        `${leg} 腿中心不得再有整块垫`);
+      const pts = vertices(masonry);
+      for (const ox of [-1, 1]) for (const oz of [-1, 1]) {
+        const block = pts.filter(([x, , z]) => (x - centre.x) * ox > 0 && (z - centre.z) * oz > 0);
+        assert.ok(block.length >= 8, `${leg} 腿 (${ox},${oz}) 缺砖墩`);
+        blocks++;
+        const xs = block.map(([x]) => x);
+        const bottomWidth = (Math.max(...xs) - Math.min(...xs)) / M;
+        assert.ok(Math.abs(bottomWidth - 5.0) < .02, `底宽应 5.00 m，实测 ${bottomWidth}`);
+        const spanAt = (metres: number) => {
+          const row = block.filter(([, y]) => Math.abs(y - metres * M) < 1e-4).map(([x]) => x);
+          return row.length ? (Math.max(...row) - Math.min(...row)) / M : NaN;
+        };
+        assert.ok(Math.abs(spanAt(2.5) - 3.0) < .02, `顶层宽应 3.00 m，实测 ${spanAt(2.5)}`);
+        assert.ok(Math.abs(spanAt(2.0) - 4.0) < .02, `次层宽应 4.00 m，实测 ${spanAt(2.0)}`);
+        const x = centre.x + ox * 7.5 * M;
+        const z = centre.z + oz * 7.5 * M;
+        assert.ok(cast([masonry], [x, 3 * M, z], [0, -1, 0]).length > 0, `${leg} 座心应有砌体`);
+        for (const d of [-2.2, -1.2, 1.2, 2.2]) {
+          assert.ok(cast([masonry], [x + d * M, 3 * M, z], [0, -1, 0]).length > 0, `${leg} 底宽 5 m`);
+        }
+      }
+      const bolts = named(model, `c01-${leg}-anchor-bolts`);
+      assert.equal(bolts.userData.anchorBolts, 8);
+      assert.equal(bolts.geometry.getAttribute('position').count, 8 * 40);
+      const bb = bounds(bolts);
+      assert.ok(Math.abs((bb.max.y - bb.min.y) / M - 7.8) < .01, '锚栓长 7.80 m');
+      boltsCount += 8;
+      const shoes = named(model, `c01-${leg}-bearing-shoes`);
+      assert.equal(shoes.userData.shoes, 4);
+      assert.ok(shoes.geometry.getAttribute('position').count > 200);
+      shoesCount += 4;
+    }
+    assert.equal(blocks, 16);
+    assert.equal(boltsCount, 32);
+    assert.equal(shoesCount, 16);
+  });
+});
+
+test('21 每面两道装饰弧：外平面与内平面各一道，共八道', () => {
+  withModel((model) => {
+    const arch = named(model, 'c03-arch-chords');
+    assert.equal(arch.userData.arches, 8);
+    assert.equal(arch.userData.perFace, 2);
+    assert.deepEqual(arch.userData.planes, ['outer', 'inner']);
+    const top = vertices(arch).filter(([, y]) => y > 39 * M);
+    const radii = top.map(([x, , z]) => Math.hypot(x, z) / M);
+    assert.ok(radii.filter((r) => r > 34).length > 0, '外平面弧顶顶点存在');
+    assert.ok(radii.filter((r) => r < 34).length > 0, '内平面镜像弧顶顶点存在');
+    const oculi = named(model, 'c03-arch-oculi');
+    assert.equal(oculi.userData.arches, 4);
+    assert.equal(oculi.userData.oculiPerArch, 14);
+  });
+});
+
+test('22 一层中央开口 29.00m 见方，玻璃环内边随之收窄', () => {
+  withModel((model) => {
+    const glass = named(model, 'c04-glass-floor-and-guard');
+    const deck = named(model, 'c04-first-deck');
+    const firstHit = (mesh: THREE.Mesh) => {
+      for (let m = 0; m <= 35; m += .05) {
+        if (cast([mesh], [m * M, 2.2, 0], [0, -1, 0]).length > 0) return m;
+      }
+      return -1;
+    };
+    assert.ok(Math.abs(firstHit(glass) - 14.5) < .06, `玻璃环内边应 14.50 m，实测 ${firstHit(glass)}`);
+    assert.ok(Math.abs(firstHit(deck) - 17.6) < .06, `实环内边应 17.60 m，实测 ${firstHit(deck)}`);
+    assert.equal(cast([glass], [0, 2.2, 0], [0, -1, 0]).length, 0);
+    assert.equal(cast([deck], [0, 2.2, 0], [0, -1, 0]).length, 0);
+  });
+});
+
+test('23 二层檐沟外缘 37.90m、外廊 36.80m、檐沟 0.55m', () => {
+  withModel((model) => {
+    const deck = bounds(named(model, 'c05-second-deck'));
+    const rail = bounds(named(model, 'c05-balustrade-x-lattice'));
+    const frieze = bounds(named(model, 'c05-frieze-band'));
+    const deckWidth = (deck.max.x - deck.min.x) / M;
+    const railWidth = (rail.max.x - rail.min.x) / M;
+    assert.ok(Math.abs(deckWidth - 37.90) < .05, `檐沟外缘应 37.90 m，实测 ${deckWidth}`);
+    assert.ok(Math.abs(railWidth - 36.80) < .05, `外廊外缘应 36.80 m，实测 ${railWidth}`);
+    assert.ok(Math.abs((deckWidth - railWidth) - 1.10) < .05, '两侧檐沟合 1.10 m = 2 × 0.55 m');
+    assert.ok((frieze.max.x - frieze.min.x) / M <= 37.91, '檐壁不得超出 37.90 m 檐沟外缘');
+    assert.ok(Math.abs(((bounds(named(model, 'c05-second-deck')).min.y + deck.max.y) / 2) / M - 115.73) < 2.2);
+  });
+});
+
+test('24 顶层四柱围 10.00m 见方、环廊 3.24m、总宽 16.50m', () => {
+  withModel((model) => {
+    const summit = named(model, 'c07-summit-decks-and-cupola');
+    const b = bounds(summit);
+    const width = (b.max.x - b.min.x) / M;
+    assert.ok(Math.abs(width - 16.50) < .05, `总宽应 16.50 m，实测 ${width}`);
+    const cornerPosts = vertices(summit).filter(([x, , z]) =>
+      Math.abs(Math.abs(x) / M - 5) < .4 && Math.abs(Math.abs(z) / M - 5) < .4);
+    assert.ok(cornerPosts.length >= 16, '四角柱心应在 ±5 m');
+    const colAbs = cornerPosts.map(([x]) => Math.abs(x) / M);
+    const columnHalf = (Math.max(...colAbs) + Math.min(...colAbs)) / 2;
+    assert.ok(Math.abs(columnHalf * 2 - 10.00) < .05, `四柱围应 10.00 m，实测 ${columnHalf * 2}`);
+    assert.ok(Math.abs(width / 2 - columnHalf - 3.24) < .05, '环廊宽应 3.24 m');
+    assert.ok(bounds(named(model, 'c07-summit-window-panes')).max.x <= b.max.x + .001,
+      '顶层窗不得超出 16.50 m 外缘');
+  });
+});
+
+test('25 重量口径分层：塔体总重约7,341吨，铁+铸铁全包8,505吨，9,700吨仅计算自重', () => {
+  const eiffel = LANDMARKS.find((landmark) => landmark.id === 'eiffel');
+  assert.ok(eiffel);
+  const text = eiffel.specs.map((spec) => `${spec.label}: ${spec.value}`).join(' | ');
+  assert.match(text, /7,341/);
+  assert.match(text, /8,505/);
+  assert.match(text, /9,700/);
+  assert.ok(text.includes('计算自重'));
+  assert.ok(!text.includes('7,300 吨熟铁镂空桁架'));
 });

@@ -378,7 +378,7 @@ test('八座围塔、圣巴西尔下堂与钟楼各有镀金十字：共十座�
   }
 });
 
-test('外廊由八根粗墩与两层封闭拱窗组成，墩数记在墙体上', () => {
+test('外廊由八根粗墩与上下两层拱廊组成：上层有盖、下层部分开敞', () => {
   const model = buildArchitectureModel(ID);
   try {
     const wall = part(model, 'c08-two-tier-gallery-wall-and-piers');
@@ -387,7 +387,7 @@ test('外廊由八根粗墩与两层封闭拱窗组成，墩数记在墙体上',
     const roof = boxOf(part(model, 'c08-green-gallery-roof'));
     assert.ok(bounds.max.y <= roof.min.y + .02, 'gallery wall carries the green roof');
     const glass = part(model, 'c08-recessed-gallery-glass');
-    assert.ok(glass.geometry.getAttribute('position').count > 3000, 'continuous glazed arcade');
+    assert.ok(glass.geometry.getAttribute('position').count > 3000, 'upper tier keeps its covered glazing');
   } finally {
     model.dispose();
   }

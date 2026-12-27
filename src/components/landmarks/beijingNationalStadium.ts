@@ -12,10 +12,18 @@ import { bar, box, bunch, cylinder, stone, type Point } from './architecturalGeo
  *   radial aisle stairs, recessed vomitory portals, a 400 m athletics track (9 lanes, 1.22 m,
  *   195 × 126 m outer footprint per the venue's official facility data) with lane markings
  *   & a 105 × 68 m football pitch
- * - 24 primary open-web portal-frame steel box-truss columns (outer chord + inner chord + diagonal
- *   web struts) + dense crisscrossing secondary diagonal lattice + translucent ETFE cushions
+ * - The 24 primary supports are modelled as column trusses: the two inclined truss curves are
+ *   the existing outer/inner chord planes, merging at a steel shoe on a pile cap; a short
+ *   vertical diamond stub is added at each base (base zone only; the full-height diamond
+ *   member is not modelled). Arup Journal p.20 describes the built supports as 24 three-limb
+ *   column trusses; exact member paths and node details are not public.
  * - Oculus is framed by the documented 10 m deep steel truss ring (Arup / New Civil Engineer)
- * - 884 ETFE cushions in reality; this model shows a readable 32 × 8 cushion grid
+ * - Roof cladding (Arup Journal pp.36–37): single-layer tensioned ETFE (884 installed panels,
+ *   CCTV 2007; Arup's ~1000 is kept as an approximate design figure) + a separate single-layer
+ *   PTFE acoustic ceiling c. 13 m below. The outer panels are 884 schematic irregular 3–8-sided
+ *   polygons, not inflated cushions.
+ * - Roof trusses are documented as 12 m deep (Arup Journal p.20; A09); the inner chords here are
+ *   deepened to that target. The bowl is 6 structurally independent sections with 200 mm joints.
  * - Outer red bowl is banded: 3 crimson seating bands separated by 2 pale concrete concourse
  *   belts, over a pale ground-level base wall pierced by 24 entrance portals
  * Scale: 333 m -> 7.992 world units (UNIT = 0.024 -> 100 m = 2.40 u).
@@ -42,12 +50,33 @@ const GRASS_RZ = (72.0 / 2) * UNIT;
 const PITCH_HALF_X = (105.0 / 2) * UNIT;
 const PITCH_HALF_Z = (68.0 / 2) * UNIT;
 
-// ETFE roof cushion grid (documented reality: 884 cushions; the model samples a readable 32 × 8).
+// ETFE outer skin: 884 installed panels (CCTV/Beijing Daily 2007-11-08; Arup's "around 1000"
+// is kept as a design-article approximation). Single-layer tensioned membrane, no pillows.
 const ETFE_INNER_S = 0.56;
 const ETFE_OUTER_S = 0.99;
-const ETFE_RINGS = 8;
-const ETFE_RADIAL_PANELS = 32;
-const ETFE_PILLOW = 0.007;
+const ETFE_PANEL_SEED = 866; // 866 Voronoi cells + 17 corner splits + 1 quad split = 884 panels
+const ETFE_PANEL_SEED_VALUE = 20261226;
+
+// Inner acoustic membrane: Arup Journal pp.36–37 / A03 put a single PTFE ceiling about
+// 13 m below the single-layer ETFE outer skin (not a cushion, not another ETFE layer).
+const PTFE_DROP = 13.0 * UNIT; // 0.312 u
+// Same 64 × 16 sampling as the outer ETFE grid so both membrane boundaries coincide
+// (a coarser ceiling would leave pink wedges of the bowl visible along the roof rim).
+const PTFE_RADIAL_PANELS = 64;
+const PTFE_RINGS = 16;
+
+// Bowl superstructure: 6 structurally independent sections, 200 mm expansion joints through
+// every tier (Arup Journal pp.11, 32, 34). The joint azimuths are not published; they are
+// spaced evenly here and the ribbon is drawn at the documented 200 mm width.
+const BOWL_SEGMENT_COUNT = 6;
+const BOWL_JOINT_ANGLE_OFFSET = Math.PI / 8;
+const BOWL_JOINT_HALF_WIDTH = 0.0024; // 0.1 m half width; full line 0.2 m
+
+// Documented roof-truss depth (Arup Journal p.20 "12 m deep plane trusses"; A09 12.0 m).
+const TRUSS_DEPTH = 12.0 * UNIT; // 0.288 u
+// Column truss base: the two inclined limbs merge at the shoe and reach the documented 12 m
+// roof-truss depth by s = 4/14. This short taper keeps the inner chord above the shoe/pile cap.
+const COLUMN_BASE_MERGE_SEGMENTS = 4;
 
 // Outer bowl banding: 3 red bands interleaved with 2 pale concourse belts + ground base band.
 const BASE_BAND_TOP = 0.2;
@@ -87,6 +116,147 @@ function nestPoint(theta: number, s: number, scaleR = 1.0, yOffset = 0): Point {
   return [cos * rx, y, sin * rz];
 }
 
+/**
+ * Inner chord of a primary truss, placed to give a 12 m deep open-web truss where the
+ * radial offset between chords leaves room for it. The plan projection keeps the old
+ * 0.948 radial shrink; the vertical drop absorbs the rest of the documented depth.
+ */
+function trussInnerPoint(theta: number, s: number): Point {
+  const outer = nestPoint(theta, s, 1.0);
+  const plan = nestPoint(theta, s, 0.948);
+  const radial = Math.hypot(outer[0] - plan[0], outer[2] - plan[2]);
+  const drop = Math.sqrt(Math.max(TRUSS_DEPTH * TRUSS_DEPTH - radial * radial, 0));
+  return [plan[0], outer[1] - drop, plan[2]];
+}
+
+/**
+ * Inner chord of a column truss near its base. At s = 0 it starts at the merged base point;
+ * over the first COLUMN_BASE_MERGE_SEGMENTS segments it blends into the standard 12 m-deep
+ * inner chord. Without this taper the inner chord would pass through the plinth and pile cap.
+ */
+function columnInnerPoint(baseTheta: number, twist: number, s: number, archSteps: number): Point {
+  const mergeS = COLUMN_BASE_MERGE_SEGMENTS / archSteps;
+  if (s >= mergeS) return trussInnerPoint(baseTheta + twist * s, s);
+  const t = s / mergeS;
+  const t2 = t * t;
+  const t3 = t2 * t;
+  const h10 = t3 - 2 * t2 + t;
+  const h01 = -2 * t3 + 3 * t2;
+  const h11 = t3 - t2;
+  // f(0)=0, f(1)=1, f'(0)=3, f'(1)=1.6: fast initial rise, then joins the 12 m chord.
+  const f = 3 * h10 + h01 + 1.6 * h11;
+  const base = nestPoint(baseTheta, 0, 1.0);
+  const merge = trussInnerPoint(baseTheta + twist * mergeS, mergeS);
+  return [
+    base[0] + (merge[0] - base[0]) * f,
+    base[1] + (merge[1] - base[1]) * f,
+    base[2] + (merge[2] - base[2]) * f,
+  ];
+}
+
+// ── Deterministic schematic ETFE panel tessellation (884 irregular 3–8-gons) ──
+function etfeRand(seed: number) {
+  let a = seed;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function etfeSites(count: number): [number, number][] {
+  const rnd = etfeRand(ETFE_PANEL_SEED_VALUE);
+  const all: [number, number][] = [];
+  for (let r = 0; r < 16; r++) {
+    for (let c = 0; c < 64; c++) {
+      const u = ((c + 0.5 + (rnd() - 0.5) * 0.8) / 64) * Math.PI * 2;
+      const v = ETFE_INNER_S + ((r + 0.5 + (rnd() - 0.5) * 0.8) / 16) * (ETFE_OUTER_S - ETFE_INNER_S);
+      all.push([u, v]);
+    }
+  }
+  const keep: [number, number][] = [];
+  for (let i = 0; i < count; i++) keep.push(all[Math.floor((i * all.length) / count)]);
+  return keep;
+}
+
+function etfeClipPolygon(poly: number[][], mx: number, my: number, nx: number, ny: number) {
+  const out: number[][] = [];
+  const f = (p: number[]) => (p[0] - mx) * nx + (p[1] - my) * ny;
+  for (let k = 0; k < poly.length; k++) {
+    const p = poly[k];
+    const q = poly[(k + 1) % poly.length];
+    const fp = f(p);
+    const fq = f(q);
+    const inP = fp <= 1e-12;
+    const inQ = fq <= 1e-12;
+    if (inP) out.push(p);
+    if (inP !== inQ) {
+      const t = fp / (fp - fq);
+      out.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]);
+    }
+  }
+  return out;
+}
+
+function buildEtfePanels() {
+  const sites = etfeSites(ETFE_PANEL_SEED);
+  const cells: number[][][] = [];
+  const width = Math.PI * 2;
+  for (let i = 0; i < sites.length; i++) {
+    let poly: number[][] = [
+      [0, ETFE_INNER_S],
+      [width, ETFE_INNER_S],
+      [width, ETFE_OUTER_S],
+      [0, ETFE_OUTER_S],
+    ];
+    const [ax, ay] = sites[i];
+    for (let j = 0; j < sites.length && poly.length >= 3; j++) {
+      if (j === i) continue;
+      const [bx, by] = sites[j];
+      poly = etfeClipPolygon(poly, (ax + bx) / 2, (ay + by) / 2, bx - ax, by - ay);
+    }
+    if (poly.length >= 3) cells.push(poly);
+  }
+  const split: number[][][] = [];
+  for (const cell of cells) {
+    let poly = cell.slice();
+    let guard = 0;
+    while (poly.length > 8 && guard++ < 20) {
+      split.push([poly[poly.length - 1], poly[0], poly[1]]);
+      poly = [poly[poly.length - 1], ...poly.slice(1, poly.length - 1)];
+    }
+    split.push(poly);
+  }
+  let quadSplit = false;
+  const panels: number[][][] = [];
+  for (const poly of split) {
+    if (!quadSplit && poly.length === 4) {
+      quadSplit = true;
+      panels.push([poly[0], poly[1], poly[2]], [poly[0], poly[2], poly[3]]);
+    } else {
+      panels.push(poly);
+    }
+  }
+  const seen = new Set<string>();
+  const edges: [number[], number[]][] = [];
+  for (const panel of panels) {
+    for (let i = 0; i < panel.length; i++) {
+      const a = panel[i];
+      const b = panel[(i + 1) % panel.length];
+      const ka = `${a[0].toFixed(4)},${a[1].toFixed(4)}`;
+      const kb = `${b[0].toFixed(4)},${b[1].toFixed(4)}`;
+      const key = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        edges.push([a, b]);
+      }
+    }
+  }
+  return { panels, edges, edgeCount: seen.size };
+}
+
 export function buildBeijingNationalStadium(ctx: ArchitectureBuilderContext) {
   const steelPrimary = stone(ctx, 0xb7b8b4, 0.42, 0.32, 'brushedMetal');
   const steelSecondary = stone(ctx, 0x8f9396, 0.48, 0.30, 'brushedMetal');
@@ -104,6 +274,14 @@ export function buildBeijingNationalStadium(ctx: ArchitectureBuilderContext) {
   etfeMembrane.depthWrite = true;
   etfeMembrane.side = THREE.DoubleSide;
   const etfeSeamMat = stone(ctx, 0x8d949a, 0.52, 0.32, 'brushedMetal');
+  etfeSeamMat.side = THREE.DoubleSide;
+  const ptfeCeiling = stone(ctx, 0xe3dcca, 0.84, 0.01, 'plaster');
+  ptfeCeiling.transparent = true;
+  ptfeCeiling.opacity = 0.9;
+  ptfeCeiling.depthWrite = true;
+  ptfeCeiling.side = THREE.DoubleSide;
+  // Dark recessed joints / vomitories are thin ribbons and need both faces to read from the bowl.
+  vomitoryDark.side = THREE.DoubleSide;
 
   const add = (
     name: string,
@@ -256,7 +434,7 @@ export function buildBeijingNationalStadium(ctx: ArchitectureBuilderContext) {
 
   const bowlSegs = 56;
   const tiers = 36;
-  const concourseTierSet = new Set([11, 24]);
+  const concourseTierSet = new Set([14, 18, 22, 26, 30, 34]);
   for (let tier = 0; tier < tiers; tier++) {
     const f0 = tier / tiers;
     const f1 = (tier + 1) / tiers;
@@ -297,9 +475,10 @@ export function buildBeijingNationalStadium(ctx: ArchitectureBuilderContext) {
     else redBowlGeos.push(g);
   }
 
-  // Radial spectator aisle stairs & dark recessed vomitory portals at both concourse levels
+  // Radial spectator aisle stairs & dark recessed vomitory portals below tiers 2 and 3
   const numAisles = 28;
-  const concourseFractions = [11 / tiers, 24 / tiers];
+  const concourseFractions = [...concourseTierSet].sort((a, b) => a - b).map((t) => t / tiers);
+  const portalsPerLevel = [5, 5, 5, 5, 4, 4];
   for (let i = 0; i < numAisles; i++) {
     const a = (i / numAisles) * Math.PI * 2;
     const cos = Math.cos(a);
@@ -309,17 +488,14 @@ export function buildBeijingNationalStadium(ctx: ArchitectureBuilderContext) {
     const pHigh: Point = [cos * RX_OUT * 0.833, PLINTH_H + 0.075 + saddle * 0.64, sin * RZ_OUT * 0.833];
     seatTierGeos.push(bar(pLow, pHigh, 0.036, 0.024));
 
-    // Vomitory portals now align with the two concourse decks, 14 per deck.
-    if (i % 2 === 0) {
-      for (const fVom of concourseFractions) {
-        const vx = cos * THREE.MathUtils.lerp(TRACK_RX, RX_OUT * 0.84, fVom);
-        const vz = sin * THREE.MathUtils.lerp(TRACK_RZ, RZ_OUT * 0.84, fVom);
-        const vy = PLINTH_H + 0.06 + fVom * saddle * 0.64 + 0.011;
-        vomitoryGeos.push(
-          new THREE.BoxGeometry(0.07, 0.048, 0.16).rotateY(-a).translate(vx, vy, vz),
-        );
-      }
-    }
+    // One schematic portal per aisle, distributed over the six concourses (28 in total).
+    const fVom = concourseFractions[i % concourseFractions.length];
+    const vx = cos * THREE.MathUtils.lerp(TRACK_RX, RX_OUT * 0.84, fVom);
+    const vz = sin * THREE.MathUtils.lerp(TRACK_RZ, RZ_OUT * 0.84, fVom);
+    const vy = PLINTH_H + 0.06 + fVom * saddle * 0.64 + 0.011;
+    vomitoryGeos.push(
+      new THREE.BoxGeometry(0.07, 0.048, 0.16).rotateY(-a).translate(vx, vy, vz),
+    );
   }
 
   add('c03-crimson-inner-seating-bowl', redBowlGeos, crimsonBowl, 'structure', [0, 0.12, 0], 'accent');
@@ -334,12 +510,99 @@ export function buildBeijingNationalStadium(ctx: ArchitectureBuilderContext) {
     'structure',
     [0, 0.08, 0],
   );
-  if (concourseMesh) Object.assign(concourseMesh.userData, { concourseLevelCount: concourseFractions.length });
+  if (concourseMesh) {
+    Object.assign(concourseMesh.userData, {
+      concourseLevelCount: concourseFractions.length,
+      concourseTiers: [...concourseTierSet].sort((a, b) => a - b),
+    });
+  }
   const vomitoryMesh = add('c03-vomitory-entry-portals', vomitoryGeos, vomitoryDark, 'structure', [0, 0.10, 0], 'dark');
   if (vomitoryMesh) {
     Object.assign(vomitoryMesh.userData, {
       portalCount: vomitoryGeos.length,
       levelCount: concourseFractions.length,
+      portalsPerLevel,
+    });
+  }
+
+  // ── 2a. Six structurally independent bowl sections: 200 mm expansion joints ──
+  // Arup Journal pp.11/32/34: the bowl is split into six structurally independent sections
+  // (120–150 m each, 200 mm joints through every tier, no joint in the basement). The exact
+  // joint azimuths are not published, so six evenly spaced schematic lines are laid over the
+  // crimson stepped surface without touching the tier / deck / vomitory batches or counts.
+  const bowlJointGeos: Batch = [];
+  const bowlJointSteps = tiers;
+  for (let j = 0; j < BOWL_SEGMENT_COUNT; j++) {
+    const a = BOWL_JOINT_ANGLE_OFFSET + (j / BOWL_SEGMENT_COUNT) * Math.PI * 2;
+    const cosA = Math.cos(a);
+    const sinA = Math.sin(a);
+    const saddle = saddleHeight(a);
+    const pos: number[] = [];
+    const idx: number[] = [];
+    let vi = 0;
+    const stripPoint = (rx: number, rz: number, y: number): void => {
+      const tx = -sinA * rx;
+      const tz = cosA * rz;
+      const tl = Math.hypot(tx, tz);
+      const ux = tx / tl;
+      const uz = tz / tl;
+      // Nudge inward (plan normal) and slightly up so the ribbon sits above the stepped
+      // crimson surface and never z-fights with a tread or riser.
+      const nx = cosA / rx;
+      const nz = sinA / rz;
+      const nl = Math.hypot(nx, nz);
+      const cx = cosA * rx - (nx / nl) * 0.0035;
+      const cz = sinA * rz - (nz / nl) * 0.0035;
+      const y2 = y + 0.0012;
+      pos.push(cx - ux * BOWL_JOINT_HALF_WIDTH, y2, cz - uz * BOWL_JOINT_HALF_WIDTH);
+      pos.push(cx + ux * BOWL_JOINT_HALF_WIDTH, y2, cz + uz * BOWL_JOINT_HALF_WIDTH);
+    };
+    for (let tier = 0; tier < bowlJointSteps; tier++) {
+      const f0 = tier / tiers;
+      const f1 = (tier + 1) / tiers;
+      const rx0 = THREE.MathUtils.lerp(TRACK_RX, RX_OUT * 0.84, f0);
+      const rz0 = THREE.MathUtils.lerp(TRACK_RZ, RZ_OUT * 0.84, f0);
+      const rx1 = THREE.MathUtils.lerp(TRACK_RX, RX_OUT * 0.84, f1);
+      const rz1 = THREE.MathUtils.lerp(TRACK_RZ, RZ_OUT * 0.84, f1);
+      const y0 = PLINTH_H + 0.06 + f0 * saddle * 0.64;
+      const y1 = PLINTH_H + 0.06 + f1 * saddle * 0.64;
+      stripPoint(rx0, rz0, y0); // A: inner tread edge
+      stripPoint(rx1, rz1, y0); // B: outer tread edge
+      stripPoint(rx1, rz1, y1); // C: top of riser
+      // Tread quad (A–B), then riser quad (B–C); wound both are double-sided material.
+      idx.push(vi, vi + 2, vi + 1, vi + 1, vi + 2, vi + 3);
+      idx.push(vi + 2, vi + 4, vi + 3, vi + 3, vi + 4, vi + 5);
+      vi += 6;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    bowlJointGeos.push(g);
+  }
+  const bowlJoints = add(
+    'c03-bowl-segment-joints',
+    bowlJointGeos,
+    vomitoryDark,
+    'structure',
+    [0, 0.08, 0],
+    'dark',
+  );
+  if (bowlJoints) {
+    Object.assign(bowlJoints.userData, {
+      structuralSegmentCount: BOWL_SEGMENT_COUNT,
+      expansionJointCount: BOWL_SEGMENT_COUNT,
+      expansionJointWidthMeters: 0.2,
+      jointLineWidthUnits: BOWL_JOINT_HALF_WIDTH * 2,
+      jointPlacement: 'schematic-even-azimuths',
+    });
+  }
+  const innerBowlMesh = ctx.root?.getObjectByName?.('beijing-national-stadium:c03-crimson-inner-seating-bowl');
+  if (innerBowlMesh) {
+    Object.assign(innerBowlMesh.userData, {
+      structuralSegmentCount: BOWL_SEGMENT_COUNT,
+      expansionJointWidthMeters: 0.2,
+      jointMesh: 'c03-bowl-segment-joints',
     });
   }
 
@@ -483,68 +746,130 @@ export function buildBeijingNationalStadium(ctx: ArchitectureBuilderContext) {
     });
   }
 
-  // ── 3. Translucent ETFE Inner Roof Membrane Cushions, Pillowed with 32 × 8 Seam Grid ──
+  // ── 3. Single-Layer Tensioned ETFE Outer Membrane: 884 Irregular Panels (3–8 Sides) ──
+  const etfePanels = buildEtfePanels();
   const etfePos: number[] = [];
   const etfeIdx: number[] = [];
-  const uSegs = ETFE_RADIAL_PANELS * 2;
-  const rSteps = ETFE_RINGS * 2;
-  for (let ir = 0; ir <= rSteps; ir++) {
-    const s = THREE.MathUtils.lerp(ETFE_INNER_S, ETFE_OUTER_S, ir / rSteps);
-    for (let iu = 0; iu <= uSegs; iu++) {
-      const a = (iu / uSegs) * Math.PI * 2;
-      const p = nestPoint(a, s, 0.99, -0.035);
-      // Raise the centre of every 2 × 2 sub-cell into a faint ETFE cushion pillow.
-      if (iu % 2 === 1 && ir % 2 === 1) p[1] += ETFE_PILLOW;
+  const etfeIds: number[] = [];
+  const etfeSides: number[] = [];
+  const etfeU: number[] = [];
+  const etfeS: number[] = [];
+  let vertexBase = 0;
+  for (const [panelIndex, poly] of etfePanels.panels.entries()) {
+    for (const [u, v] of poly) {
+      const p = nestPoint(u, v, 0.99, -0.035);
       etfePos.push(...p);
+      etfeIds.push(panelIndex);
+      etfeSides.push(poly.length);
+      etfeU.push(u);
+      etfeS.push(v);
     }
-  }
-  const uStride = uSegs + 1;
-  for (let ir = 0; ir < rSteps; ir++) {
-    for (let iu = 0; iu < uSegs; iu++) {
-      const i0 = ir * uStride + iu;
-      const i1 = i0 + 1;
-      const i2 = i0 + uStride;
-      const i3 = i2 + 1;
-      etfeIdx.push(i0, i2, i1, i1, i2, i3);
+    for (let t = 1; t < poly.length - 1; t++) {
+      etfeIdx.push(vertexBase, vertexBase + t, vertexBase + t + 1);
     }
+    vertexBase += poly.length;
   }
   const etfeGeo = new THREE.BufferGeometry();
   etfeGeo.setAttribute('position', new THREE.Float32BufferAttribute(etfePos, 3));
+  etfeGeo.setAttribute('panelId', new THREE.Float32BufferAttribute(etfeIds, 1));
+  etfeGeo.setAttribute('panelSides', new THREE.Float32BufferAttribute(etfeSides, 1));
+  etfeGeo.setAttribute('panelU', new THREE.Float32BufferAttribute(etfeU, 1));
+  etfeGeo.setAttribute('panelS', new THREE.Float32BufferAttribute(etfeS, 1));
   etfeGeo.setIndex(etfeIdx);
   etfeGeo.computeVertexNormals();
   ctx.registerNightGlow(etfeMembrane, 0xffd28a, 0.85, 0.04);
   const etfeMesh = add('c04-etfe-translucent-roof-skin', [etfeGeo], etfeMembrane, 'crown', [0, 0.65, 0], 'glazing');
   if (etfeMesh) {
     Object.assign(etfeMesh.userData, {
-      cushionCount: ETFE_RADIAL_PANELS * ETFE_RINGS,
-      documentedCushionCount: 884,
+      panelCount: etfePanels.panels.length,
+      installedPanelCountA08: 884,
+      documentedInstalledEtfePanelCount: 884,
+      documentedArupEtfePanelCountApprox: 1000,
+      membraneMaterial: 'ETFE (single-layer tensioned)',
+      outerLayer: 'ETFE',
+      thicknessMm: 0.25,
+      thicknessModeled: false,
+      innerCeilingMesh: 'c04-ptfe-acoustic-ceiling',
+      modeledGridKind: 'schematic-irregular-884',
+      panelSidesMin: 3,
+      panelSidesMax: 8,
     });
   }
 
-  // Raised steel cushion seams: 32 radial seams + 7 concentric ring seams.
-  const etfeSeamGeos: Batch = [];
-  for (let i = 0; i < ETFE_RADIAL_PANELS; i++) {
-    const a = (i / ETFE_RADIAL_PANELS) * Math.PI * 2;
-    for (let k = 0; k < ETFE_RINGS; k++) {
-      const sA = THREE.MathUtils.lerp(ETFE_INNER_S, ETFE_OUTER_S, k / ETFE_RINGS);
-      const sB = THREE.MathUtils.lerp(ETFE_INNER_S, ETFE_OUTER_S, (k + 1) / ETFE_RINGS);
-      etfeSeamGeos.push(bar(nestPoint(a, sA, 0.99, -0.029), nestPoint(a, sB, 0.99, -0.029), 0.01, 0.009));
+  // Inner PTFE acoustic / shading ceiling (Arup Journal pp.36–37; A03; A08): a separate,
+  // single translucent membrane about 13 m below the outer ETFE. It is not a cushion and
+  // not a second ETFE layer. Same schematic 64 × 16 ring sampling as the outer skin.
+  const ptfePos: number[] = [];
+  const ptfeIdx: number[] = [];
+  const ptfeU = PTFE_RADIAL_PANELS;
+  const ptfeV = PTFE_RINGS;
+  for (let iv = 0; iv <= ptfeV; iv++) {
+    const s = THREE.MathUtils.lerp(ETFE_INNER_S, ETFE_OUTER_S, iv / ptfeV);
+    for (let iu = 0; iu <= ptfeU; iu++) {
+      const a = (iu / ptfeU) * Math.PI * 2;
+      const p = nestPoint(a, s, 0.99, -0.035 - PTFE_DROP);
+      // A gentle 0.012 u sag across the ring keeps the hanging ceiling from reading as a slab.
+      p[1] -= 0.012 * Math.sin((iv / ptfeV) * Math.PI);
+      ptfePos.push(...p);
     }
   }
-  for (let k = 1; k < ETFE_RINGS; k++) {
-    const s = THREE.MathUtils.lerp(ETFE_INNER_S, ETFE_OUTER_S, k / ETFE_RINGS);
-    for (let i = 0; i < 64; i++) {
-      const a0 = (i / 64) * Math.PI * 2;
-      const a1 = ((i + 1) / 64) * Math.PI * 2;
-      etfeSeamGeos.push(bar(nestPoint(a0, s, 0.99, -0.029), nestPoint(a1, s, 0.99, -0.029), 0.009, 0.01));
+  const ptfeStride = ptfeU + 1;
+  for (let iv = 0; iv < ptfeV; iv++) {
+    for (let iu = 0; iu < ptfeU; iu++) {
+      const i0 = iv * ptfeStride + iu;
+      const i1 = i0 + 1;
+      const i2 = i0 + ptfeStride;
+      const i3 = i2 + 1;
+      ptfeIdx.push(i0, i2, i1, i1, i2, i3);
     }
   }
-  const etfeSeams = add('c04-etfe-cushion-seams', etfeSeamGeos, etfeSeamMat, 'crown', [0, 0.65, 0]);
+  const ptfeGeo = new THREE.BufferGeometry();
+  ptfeGeo.setAttribute('position', new THREE.Float32BufferAttribute(ptfePos, 3));
+  ptfeGeo.setIndex(ptfeIdx);
+  ptfeGeo.computeVertexNormals();
+  const ptfeMesh = add('c04-ptfe-acoustic-ceiling', [ptfeGeo], ptfeCeiling, 'crown', [0, 0.65, 0], 'glazing');
+  if (ptfeMesh) {
+    Object.assign(ptfeMesh.userData, {
+      membraneMaterial: 'PTFE',
+      membraneLayer: 'inner acoustic ceiling',
+      layerGapMeters: 13,
+      documentedPanelCountApprox: 800,
+      modeledPanelGridRadial: PTFE_RADIAL_PANELS,
+      modeledPanelGridRing: PTFE_RINGS,
+      sagUnits: 0.012,
+    });
+  }
+
+  // ETFE panel boundary ribbons: one ribbon per unique panel edge (schematic seam network).
+  const seamPos: number[] = [];
+  const seamIdx: number[] = [];
+  let seamBase = 0;
+  const seamHalfWidth = 0.0012;
+  for (const [a, b] of etfePanels.edges) {
+    const du = b[0] - a[0];
+    const dv = b[1] - a[1];
+    const len = Math.hypot(du, dv);
+    if (len < 1e-9) continue;
+    const ox = (-dv / len) * seamHalfWidth;
+    const oy = (du / len) * seamHalfWidth;
+    const p0 = nestPoint(a[0] - ox, a[1] - oy, 0.99, -0.032);
+    const p1 = nestPoint(a[0] + ox, a[1] + oy, 0.99, -0.032);
+    const p2 = nestPoint(b[0] + ox, b[1] + oy, 0.99, -0.032);
+    const p3 = nestPoint(b[0] - ox, b[1] - oy, 0.99, -0.032);
+    seamPos.push(...p0, ...p1, ...p2, ...p3);
+    seamIdx.push(seamBase, seamBase + 1, seamBase + 2, seamBase, seamBase + 2, seamBase + 3);
+    seamBase += 4;
+  }
+  const seamGeo = new THREE.BufferGeometry();
+  seamGeo.setAttribute('position', new THREE.Float32BufferAttribute(seamPos, 3));
+  seamGeo.setIndex(seamIdx);
+  seamGeo.computeVertexNormals();
+  const etfeSeams = add('c04-etfe-panel-seams', [seamGeo], etfeSeamMat, 'crown', [0, 0.65, 0], 'stone');
   if (etfeSeams) {
     Object.assign(etfeSeams.userData, {
-      radialSeamCount: ETFE_RADIAL_PANELS,
-      ringSeamCount: ETFE_RINGS - 1,
-      cushionCount: ETFE_RADIAL_PANELS * ETFE_RINGS,
+      panelCount: etfePanels.panels.length,
+      panelEdgeCount: etfePanels.edges.length,
+      seamKind: 'panel-boundary-ribbon',
     });
   }
 
@@ -592,13 +917,15 @@ export function buildBeijingNationalStadium(ctx: ArchitectureBuilderContext) {
       const a1 = baseA + twistSpan * s1;
       const p0 = nestPoint(a0, s0, 1.0);
       const p1 = nestPoint(a1, s1, 1.0);
-      const q0 = nestPoint(a0, s0, 0.948, -0.058);
-      const q1 = nestPoint(a1, s1, 0.948, -0.058);
+      // Inner chords sit at the documented 12 m truss depth; over the first 4/14 segments they
+      // rise from the merged base to the 12 m inner chord (so they stay out of the plinth).
+      const q0 = columnInnerPoint(baseA, twistSpan, s0, archSteps);
+      const q1 = columnInnerPoint(baseA, twistSpan, s1, archSteps);
       primaryTrusses.push(
         bar(p0, p1, 0.056, 0.062),
         bar(q0, q1, 0.036, 0.04),
-        // True open-web box-truss diagonal bracing tying outer and inner chords together!
-        bar(p0, q1, 0.022, 0.022),
+        // Open-web diagonal; at the merged base it ties the outer top to the inner top.
+        k === 0 ? bar(p1, q1, 0.022, 0.022) : bar(p0, q1, 0.022, 0.022),
       );
     }
 
@@ -651,8 +978,79 @@ export function buildBeijingNationalStadium(ctx: ArchitectureBuilderContext) {
     secondaryLattice.push(bar(nestPoint(a0, sLow, 1.006), nestPoint(a1, sHigh, 1.006), 0.024, 0.026));
   }
 
+  // Three-limb column bases (Arup Journal p.20): the two inclined truss curves merge at a steel
+  // shoe; a short vertical diamond stub (base zone only, not the full-height diamond member)
+  // and a concrete pile cap are added per column. The exact member paths and base dimensions
+  // are not public, so the shoe/diamond/cap sizes are schematic.
+  const columnShoeGeos: Batch = [];
+  const columnDiamondGeos: Batch = [];
+  let diamondHeightMax = 0;
+  for (let p = 0; p < numPrimary; p++) {
+    const a = (p / numPrimary) * Math.PI * 2;
+    const b = nestPoint(a, 0, 1.0);
+    columnShoeGeos.push(
+      new THREE.BoxGeometry(0.11, 0.10, 0.11).translate(b[0], PLINTH_H + 0.045, b[2]),
+    );
+  }
+  for (let p = 0; p < numPrimary; p++) {
+    const a = (p / numPrimary) * Math.PI * 2;
+    const b = nestPoint(a, 0, 1.0);
+    const twist = p % 2 === 0 ? 0.56 : -0.56;
+    const top = nestPoint(a + twist / archSteps, 1 / archSteps, 1.0)[1];
+    const bottom = PLINTH_H + 0.09;
+    const height = Math.max(top - bottom, 0.04);
+    diamondHeightMax = Math.max(diamondHeightMax, height);
+    columnDiamondGeos.push(
+      new THREE.BoxGeometry(0.036, height, 0.036)
+        .rotateY(Math.PI / 4)
+        .translate(b[0], bottom + height / 2, b[2]),
+    );
+  }
+  const columnBaseGeos: Batch = [...columnShoeGeos, ...columnDiamondGeos];
+  const columnBaseMesh = add(
+    'c05-column-base-assemblies',
+    columnBaseGeos,
+    steelPrimary,
+    'structure',
+    [0, 0.45, 0],
+  );
+  if (columnBaseMesh) {
+    Object.assign(columnBaseMesh.userData, {
+      columnBaseAssemblyCount: numPrimary,
+      steelShoeCount: columnShoeGeos.length,
+      verticalDiamondCount: columnDiamondGeos.length,
+      verticalDiamondScope: 'base-stub-schematic',
+      verticalDiamondHeightMaxMeters: +(diamondHeightMax / UNIT).toFixed(2),
+    });
+  }
+  const pileCapGeos: Batch = [];
+  for (let p = 0; p < numPrimary; p++) {
+    const a = (p / numPrimary) * Math.PI * 2;
+    const b = nestPoint(a, 0, 1.0);
+    pileCapGeos.push(
+      new THREE.BoxGeometry(0.2, 0.06, 0.2).translate(b[0], PLINTH_H + 0.03, b[2]),
+    );
+  }
+  const pileCapMesh = add(
+    'c05-column-pilecaps',
+    pileCapGeos,
+    concourseConcrete,
+    'foundation',
+    [0, 0.16, 0],
+  );
+  if (pileCapMesh) Object.assign(pileCapMesh.userData, { pileCapCount: pileCapGeos.length });
   const primaryMesh = add('c05-primary-portal-truss-arches', primaryTrusses, steelPrimary, 'structure', [0, 0.55, 0]);
-  if (primaryMesh) Object.assign(primaryMesh.userData, { primaryTrussCount: numPrimary, archSteps });
+  if (primaryMesh) {
+    Object.assign(primaryMesh.userData, {
+      primaryTrussCount: numPrimary,
+      archSteps,
+      columnTrussCount: numPrimary,
+      portalFrameEquivalents: 12,
+      columnBaseMergeSegments: COLUMN_BASE_MERGE_SEGMENTS,
+      columnBaseAssembliesMesh: 'c05-column-base-assemblies',
+      pileCapMesh: 'c05-column-pilecaps',
+    });
+  }
   add('c06-woven-secondary-steel-lattice', secondaryLattice, steelSecondary, 'facade', [0, 0.85, 0]);
   add('c07-oculus-and-saddle-ring-chords', ringChords, steelPrimary, 'crown', [0, 1.15, 0], 'accent');
 

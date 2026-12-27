@@ -260,7 +260,7 @@ test('sagrada: the apse is a seven-bay radial chevet with coloured trencadis on 
   });
 });
 
-test('sagrada: the west sacristy is 43 m high on an 18.55 m square base with a twelve-field dome', () => {
+test('sagrada: the west sacristy is 40 m high to the bronze crown on an 18.55 m square base with a twelve-field dome', () => {
   withModel((model) => {
     const base = part(model, 'c11-sacristy-square-base');
     const baseBounds = bounds(base);
@@ -273,7 +273,10 @@ test('sagrada: the west sacristy is 43 m high on an 18.55 m square base with a t
     assert.ok(centreX < 0 && centreZ < 0, 'sacristy sits at the north-west corner beside the apse');
 
     const crown = bounds(part(model, 'c11-sacristy-bronze-crown'));
-    assert.ok(Math.abs(inMetres(crown.max.y) - 43) < 0.35, 'sacristy crown reaches 43 m');
+    assert.ok(Math.abs(inMetres(crown.max.y) - 40) < 0.1, 'sacristy crown reaches 40 m');
+    assert.ok(Math.abs(inMetres(crown.max.y - crown.min.y) - 2) < 0.05, 'bronze crown is 2 m tall');
+    assert.ok(inMetres(bounds(part(model, 'c11-sacristy-dome-stone-panels')).max.y) < 38.2,
+      'dome stone panels finish below the crown base');
     assert.equal(part(model, 'c11-sacristy-dome-sculpted-stone-ribs').userData.towerFields, 12);
     assert.ok(part(model, 'c11-cloister-frames'));
     assert.ok(part(model, 'c11-cloister-glazing'));
