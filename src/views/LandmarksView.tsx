@@ -61,7 +61,6 @@ export function LandmarksView({ onNavigate }: LandmarksViewProps) {
   const [activeId, setActiveId] = useState<LandmarkId | null>(null);
   const [region, setRegion] = useState<LandmarkRegion>('ALL');
   const [hoveredId, setHoveredId] = useState<LandmarkId | null>(null);
-  const [globeFocusId, setGlobeFocusId] = useState<LandmarkId | null>(null);
   const [autoRotate, setAutoRotate] = useState(true);
   const [explodeAmount, setExplodeAmount] = useState(0);
   const [displayMode, setDisplayMode] =
@@ -138,7 +137,7 @@ export function LandmarksView({ onNavigate }: LandmarksViewProps) {
   );
 
   const frameGlobe = useCallback((globeRegion: LandmarkRegion) => {
-    setGlobeFocusId(null);
+    setAutoRotate(false);
     setHoveredId(null);
     setCameraCommand((prev) => ({ seq: (prev?.seq ?? 0) + 1, globeRegion }));
   }, []);
@@ -160,9 +159,8 @@ export function LandmarksView({ onNavigate }: LandmarksViewProps) {
     setActiveId(null);
     setActiveHotspotId(null);
     setExplodeAmount(0);
-    setAutoRotate(true);
-    frameGlobe(region);
-  }, [frameGlobe, region]);
+    setAutoRotate(false);
+  }, []);
 
   useEffect(() => {
     if (activeId) {
@@ -244,7 +242,6 @@ export function LandmarksView({ onNavigate }: LandmarksViewProps) {
           displayMode={displayMode}
           lightingMood={lightingMood}
           cameraCommand={cameraCommand}
-          globeFocusLandmarkId={globeFocusId}
           onSelectLandmark={handleSelectLandmark}
           onHoverLandmark={setHoveredId}
           onSelectHotspot={handleSelectHotspot}
@@ -453,10 +450,7 @@ export function LandmarksView({ onNavigate }: LandmarksViewProps) {
                       data-landmark-id={lm.id}
                       type="button"
                       onClick={() => handleSelectLandmark(lm.id)}
-                      onMouseEnter={() => {
-                        setHoveredId(lm.id);
-                        setGlobeFocusId(lm.id);
-                      }}
+                      onMouseEnter={() => setHoveredId(lm.id)}
                       onMouseLeave={() => setHoveredId(null)}
                       className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded border border-white/[0.09] bg-[#141821] px-3 text-xs text-[#e3e0d9] transition-colors hover:border-[#d4a853]/70 hover:bg-[#1a1f2b] hover:text-white"
                     >
