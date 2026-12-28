@@ -13,11 +13,11 @@ REPO = MATRIX.parents[2]
 RUN = os.environ.get("LANDMARK_RUN", "").strip()
 if not RUN:
     raise SystemExit(
-        "Set LANDMARK_RUN to a NEW round name before running the matrix tools "
-        "(PowerShell: $env:LANDMARK_RUN = 'temple-review-01'). Previous rounds are never reused."
+        "Set LANDMARK_RUN to a round name before running the matrix tools "
+        "(PowerShell: $env:LANDMARK_RUN = 'hagia-rebuild-v2')."
     )
 if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", RUN) or RUN == "optimization-20261223":
-    raise ValueError("Use a new lowercase LANDMARK_RUN, e.g. temple-review-01")
+    raise ValueError("Use a lowercase LANDMARK_RUN, e.g. hagia-rebuild-v2")
 ROUND = MATRIX.parent / "local" / RUN
 VIEWS_DIR = ROUND / "views"
 DEFAULT_URL = "http://127.0.0.1:3000/"
@@ -25,13 +25,19 @@ VIEWPORT = {"width": 1440, "height": 900}
 FOV = 40.0
 
 
-def load_views(landmark: str) -> list[dict]:
-    """Planned matrix for one landmark, including optional extra-views.json."""
+def load_plan_meta(landmark: str) -> dict:
+    """Return the raw camera plan JSON for a landmark."""
     if not re.fullmatch(r"[a-z0-9-]+", landmark):
         raise ValueError(f"Invalid landmark ID: {landmark}")
     raw = json.loads((VIEWS_DIR / f"{landmark}.json").read_text(encoding="utf-8"))
-    if raw.get("landmark") != landmark or raw.get("schema") != 2:
+    if raw.get("landmark") != landmark or raw.get("schema") not in (2, 3):
         raise ValueError(f"Wrong camera plan: {landmark}")
+    return raw
+
+
+def load_views(landmark: str) -> list[dict]:
+    """Planned views for one landmark, including optional extra-views.json."""
+    raw = load_plan_meta(landmark)
     views = list(raw["views"])
     extra_path = ROUND / landmark / "extra-views.json"
     if extra_path.exists():

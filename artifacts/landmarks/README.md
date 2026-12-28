@@ -8,11 +8,13 @@
 
 ## 当前建模与复验
 
-按[新版工作流](matrix/WORKFLOW.md)逐栋操作。每栋 49 个远景、24 个中景、96 个近景，按实景证据和遮挡补拍。脚本校验来源、实拍文件、相机状态与测试，独立复核者逐项记录判定。历史记录以下按原轮次保留。
+按[单栋深度重做工作流（v2）](matrix/WORKFLOW.md)逐栋操作。默认使用精简高价值机位（10 个宏观骨架 + 基座/冠部 + 交互热点，约 16 个，另按需补 4–8 个实景同向/盲区特写）和 `npm run landmarks:diagnose` 秒级几何体检，把精力集中在改模型本身。历史记录以下按原轮次保留。
 
-**流程是默认闭环，不需用户再次提醒**：证据 → 修前基线 → 修改 → 同机位复拍 → 实景三联对照 → 不一致返工 → 独立复核 → `review.py accept` 通过才算完成。只拍前后图或把差异写进 `remaining` 不算完成。`review.json` 的 `comparisons` 必须为每个 `change` 附三联图路径；`review.py accept` 返回 `ok: true` 且 `summary.json` 的 `accepted: true` 才是完成。轮次状态见各轮次 `STATUS.md`（`in-loop`／`paused`／`accepted`）；用户明确要求暂停时才可停。
+**流程是默认闭环，不需用户再次提醒**：参考包（`spec.md` + `refs.json` + `diagnose` + `before`）→ 内环快拍迭代（Pass 1 宏观白模 → Pass 2 中景结构/零悬浮 → Pass 3 细节材质，`iter`/`iter-white`）→ 外环 `after` 与 `compare-real.jpg` 实景对照 → 独立视觉复核 `review.json`（`openDefects: []`、`verdict: accepted`）→ `review.py accept` 返回 `ok: true`。返工直接回到内环修完并用 `after --overwrite` 覆盖重拍；仅用户明确要求暂停时写 `STATUS.md`（`paused`）。
 
 ```text
+npm run landmarks:diagnose -- <id>
+npm run landmarks:views -- <id>
 npm test
 npm run test:landmarks
 npm run lint
@@ -21,7 +23,7 @@ python artifacts/landmarks/verify-catalogue.py --research-only
 python artifacts/landmarks/verify-catalogue.py --browser-only --production http://127.0.0.1:4187/night-web/
 ```
 
-历史研究卡片缺项单独列出，三档浏览器验证可独立运行。正式验收按工作流将浏览器报告写到对应轮次的 `production-verification.json`。对照工具使用实际构建产物和本地参考图。新执行时选择新的 `LANDMARK_RUN`，避免历史版本混入。
+单栋收口必跑 `npm test`、本栋单测、`npm run lint`、`npm run build` 及该栋浏览器验证；全馆 `npm run test:landmarks` 和 46 栋生产回归每完成 3–5 栋或发布前批量跑一次。历史研究卡片缺项单独列出，不影响新流程运行。
 
 ## 现实建筑细节专项（2026-12-18）
 

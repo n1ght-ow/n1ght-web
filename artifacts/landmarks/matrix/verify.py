@@ -1,4 +1,4 @@
-"""Validate the locked camera plan, actual WebGL samples and image pairs."""
+"""Validate camera plans, WebGL samples, image integrity and pixel diffs."""
 from __future__ import annotations
 
 import argparse
@@ -10,15 +10,42 @@ from collections import Counter, defaultdict
 from itertools import combinations
 from pathlib import Path
 
+from PIL import Image, ImageChops, ImageStat
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import ROUND, VIEWS_DIR, VIEWPORT, angle_between_views, digest, load_views, pose_signature, source_revision
+from common import (
+    ROUND,
+    VIEWS_DIR,
+    VIEWPORT,
+    angle_between_views,
+    digest,
+    load_plan_meta,
+    load_views,
+    pose_signature,
+    source_revision,
+)
 
 RINGS = {2.5: (12, 0), 15: (12, 15), 30: (8, 0), 45: (8, 22.5), 60: (4, 0), 75: (4, 45), 90: (1, 0)}
 CANVAS = {'width': 1060, 'height': 836}
+MACRO_IDS = {'M-front', 'M-right', 'M-back', 'M-left', 'M-iso-fr', 'M-iso-br', 'M-iso-bl', 'M-iso-fl', 'M-top', 'M-low'}
 
 
 def check_plan(landmark, plan):
+    meta = load_plan_meta(landmark)
+    schema = int(meta.get('schema', 2))
     errors = []
+    if schema == 3:
+        macro = [v for v in plan if v['kind'] == 'macro']
+        detail = [v for v in plan if v['kind'] == 'detail']
+        if len(macro) != 10 or {v['id'] for v in macro} != MACRO_IDS:
+            errors.append(f'macro views incomplete: {sorted(v["id"] for v in macro)}')
+        if len(detail) < 2:
+            errors.append(f'detail views too few: {len(detail)} < 2')
+        if len({digest(pose_signature(v)) for v in plan}) != len(plan):
+            errors.append('Repeated camera pose')
+        return errors
+
+    # Legacy schema 2 (169-view matrix)
     counts = Counter(v['kind'] for v in plan)
     for kind, expected in [('panorama', 49), ('local-mid', 24), ('local-close', 96)]:
         if counts[kind] != expected:
@@ -34,7 +61,6 @@ def check_plan(landmark, plan):
     for v in plan:
         if v['kind'] == 'local-close':
             groups[v['feature']].append(v)
-    meta = json.loads((VIEWS_DIR / f'{landmark}.json').read_text(encoding='utf-8'))
     if len(groups) != 32 or any('hot-' + h['id'] not in groups for h in meta['hotspots']):
         errors.append('Missing detail groups or hotspots')
     for key, group in groups.items():
@@ -49,17 +75,25 @@ def check_plan(landmark, plan):
     return errors
 
 
-def check_record(landmark, phase, view, record, errors, warnings):
+def check_record(landmark, phase, view, record, errors, warnings, plan_schema=2):
     vid = view['id']
     prefix = f'{phase}/{vid}'
     if record.get('status') != 'ok' or any(record.get(key) != value for key, value in view.items()):
         errors.append(f'{prefix}: missing or differs from locked plan')
         return False
     sample = record.get('sample', {})
-    expected = {'id': landmark, 'poseId': vid, 'width': CANVAS['width'], 'height': CANVAS['height'],
-                'displayMode': {'white': 'maquette', 'wireframe': 'wireframe'}.get(phase, 'standard'),
-                'lightingMood': phase if phase in ('golden', 'night') else 'day', 'explodeAmount': int(phase == 'explode'),
-                'viewOffset': None, 'shadowUpdate': False}
+    expected_mode = {'white': 'maquette', 'iter-white': 'maquette', 'wireframe': 'wireframe'}.get(phase, 'standard')
+    expected = {
+        'id': landmark,
+        'poseId': vid,
+        'width': CANVAS['width'],
+        'height': CANVAS['height'],
+        'displayMode': expected_mode,
+        'lightingMood': phase if phase in ('golden', 'night') else 'day',
+        'explodeAmount': int(phase == 'explode'),
+        'viewOffset': None,
+        'shadowUpdate': False,
+    }
     if any(sample.get(k) != value for k, value in expected.items()) or not sample.get('calls') or not sample.get('triangles'):
         errors.append(f'{prefix}: incorrect render state')
     for key, target in [('position', view['eye']), ('target', view['target']), ('up', view.get('up', [0, 1, 0]))]:
@@ -85,7 +119,8 @@ def check_record(landmark, phase, view, record, errors, warnings):
         left, top, right, bottom = bounds
         if min(left, top, CANVAS['width'] - right, CANVAS['height'] - bottom) < 4:
             errors.append(f'{prefix}: panorama touches frame edge')
-    if view['kind'] in ('local-close', 'local-extra'):
+    # Only emit legacy obstruction warnings for schema 2 matrices.
+    if plan_schema == 2 and view['kind'] in ('local-close', 'local-extra'):
         hit = sample.get('hit')
         if not hit:
             warnings.append(f'{prefix}: centre ray misses model, inspect original')
@@ -97,6 +132,8 @@ def check_record(landmark, phase, view, record, errors, warnings):
 
 
 def verify_phase(landmark, phase, plan):
+    meta = load_plan_meta(landmark)
+    plan_schema = int(meta.get('schema', 2))
     path = ROUND / landmark / phase / 'manifest.json'
     errors, warnings, valid = [], [], {}
     result = {'errors': errors, 'warnings': warnings, 'valid': valid, 'manifest': {}}
@@ -119,7 +156,7 @@ def verify_phase(landmark, phase, plan):
     hashes = {}
     for view in plan:
         record = records.get(view['id'])
-        if record and check_record(landmark, phase, view, record, errors, warnings):
+        if record and check_record(landmark, phase, view, record, errors, warnings, plan_schema=plan_schema):
             image = record['sha256']
             if image in hashes:
                 errors.append(f'{phase}: repeated image {hashes[image]} / {view["id"]}')
@@ -128,28 +165,78 @@ def verify_phase(landmark, phase, plan):
     return result
 
 
-def verify(landmark):
+def image_diff_pct(path_a: Path, path_b: Path) -> float:
+    with Image.open(path_a) as im_a, Image.open(path_b) as im_b:
+        rgb_a = im_a.convert('RGB')
+        rgb_b = im_b.convert('RGB')
+        if rgb_a.size != rgb_b.size:
+            return 100.0
+        diff = ImageChops.difference(rgb_a, rgb_b)
+        mean_val = sum(ImageStat.Stat(diff).mean) / 3.0
+        return round((mean_val / 255.0) * 100.0, 2)
+
+
+def verify(landmark, allow_missing_before=False):
+    meta = load_plan_meta(landmark)
+    plan_schema = int(meta.get('schema', 2))
     plan = load_views(landmark)
     errors = check_plan(landmark, plan)
-    before, after = [verify_phase(landmark, phase, plan) for phase in ('before', 'after')]
+    after = verify_phase(landmark, 'after', plan)
+    before_exists = (ROUND / landmark / 'before' / 'manifest.json').is_file()
+    before = verify_phase(landmark, 'before', plan) if (before_exists or not allow_missing_before) else {'errors': [], 'warnings': [], 'valid': {}, 'manifest': {}}
     errors.extend(before['errors'] + after['errors'])
     warnings = before['warnings'] + after['warnings']
+
     b, a = before['valid'], after['valid']
-    ids = sorted(b.keys() & a.keys())
-    for vid in ids:
-        if any(b[vid]['sample'][k] != a[vid]['sample'][k] for k in ('near', 'far', 'direction')):
-            errors.append(f'{vid}: actual camera changed')
-    bm, am = before['manifest'], after['manifest']
-    if bm and am:
-        if any(bm[key] != am[key] for key in ('browser', 'url', 'viewport', 'canvas', 'deviceScaleFactor')):
-            errors.append('Capture environment differs')
-        if am['identity']['revision'] != source_revision():
-            errors.append('After capture is stale for current sources')
-    unchanged = [vid for vid in ids if b[vid]['sha256'] == a[vid]['sha256']]
-    return {'landmark': landmark, 'ok': not errors, 'planned': len(plan), 'pairs': len(ids), 'unchanged': unchanged,
-            'images': digest({vid: [b[vid]['sha256'], a[vid]['sha256']] for vid in ids}),
-            'errors': errors, 'warnings': warnings, 'plan': digest(plan),
-            'revisions': {p: item['manifest'].get('identity', {}).get('revision') for p, item in [('before', before), ('after', after)]}}
+    if before_exists:
+        ids = sorted(b.keys() & a.keys())
+        for vid in ids:
+            if any(b[vid]['sample'][k] != a[vid]['sample'][k] for k in ('near', 'far', 'direction')):
+                errors.append(f'{vid}: actual camera changed')
+        bm, am = before['manifest'], after['manifest']
+        if bm and am:
+            if any(bm[key] != am[key] for key in ('browser', 'url', 'viewport', 'canvas', 'deviceScaleFactor')):
+                errors.append('Capture environment differs')
+    else:
+        ids = sorted(a.keys())
+        am = after['manifest']
+
+    if am and am['identity']['revision'] != source_revision():
+        errors.append('After capture is stale for current sources')
+
+    diff_by_view = {}
+    unchanged = []
+    changed = []
+    if before_exists:
+        for vid in ids:
+            if b[vid]['sha256'] == a[vid]['sha256']:
+                pct = 0.0
+            else:
+                pct = image_diff_pct(ROUND / b[vid]['screenshot'], ROUND / a[vid]['screenshot'])
+            diff_by_view[vid] = pct
+            if pct >= 0.3:
+                changed.append(vid)
+            else:
+                unchanged.append(vid)
+
+    return {
+        'landmark': landmark,
+        'planSchema': plan_schema,
+        'ok': not errors,
+        'planned': len(plan),
+        'pairs': len(ids) if before_exists else 0,
+        'changedViews': changed,
+        'unchanged': unchanged,
+        'diffByView': diff_by_view,
+        'images': digest({vid: ([b[vid]['sha256'], a[vid]['sha256']] if before_exists else [a[vid]['sha256']]) for vid in ids}),
+        'errors': errors,
+        'warnings': warnings,
+        'plan': digest(plan),
+        'revisions': {
+            'before': before['manifest'].get('identity', {}).get('revision') if before_exists else None,
+            'after': after['manifest'].get('identity', {}).get('revision'),
+        },
+    }
 
 
 def main():
@@ -157,6 +244,7 @@ def main():
     parser.add_argument('--landmark', required=True)
     parser.add_argument('--plan-only', action='store_true')
     parser.add_argument('--before-only', action='store_true')
+    parser.add_argument('--after-only', action='store_true')
     args = parser.parse_args()
     plan = load_views(args.landmark)
     if args.plan_only or args.before_only:
@@ -165,12 +253,21 @@ def main():
             errors.extend(verify_phase(args.landmark, 'before', plan)['errors'])
         print(args.landmark, len(plan), errors[:8])
         return int(bool(errors))
-    result = verify(args.landmark)
+    result = verify(args.landmark, allow_missing_before=args.after_only)
     out = ROUND / args.landmark / 'verification.json'
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
-    print(json.dumps({**result, 'unchanged': len(result['unchanged']), 'errors': result['errors'][:8],
-                      'warnings': len(result['warnings'])}, ensure_ascii=False))
+    print(json.dumps({
+        'landmark': result['landmark'],
+        'planSchema': result['planSchema'],
+        'ok': result['ok'],
+        'planned': result['planned'],
+        'pairs': result['pairs'],
+        'changedViews': len(result['changedViews']),
+        'unchanged': len(result['unchanged']),
+        'warnings': len(result['warnings']),
+        'errors': result['errors'][:8],
+    }, ensure_ascii=False))
     return int(not result['ok'])
 
 

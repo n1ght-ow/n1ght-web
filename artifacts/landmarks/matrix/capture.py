@@ -1,9 +1,12 @@
-"""Capture the fixed upper-hemisphere + local matrix on the normal landmarks route.
+"""Capture landmark views on the normal #landmarks route.
 
-Usage:
-  python artifacts/landmarks/matrix/capture.py --landmark temple-of-heaven --phase before
-  python artifacts/landmarks/matrix/capture.py --landmark temple-of-heaven --phase after --resume
-  python artifacts/landmarks/matrix/capture.py --landmark temple-of-heaven --phase before --filter L-close
+Inner loop (fast overwrite, no baseline required, includes white maquette):
+  python artifacts/landmarks/matrix/capture.py --landmark hagia-sophia --phase iter
+  python artifacts/landmarks/matrix/capture.py --landmark hagia-sophia --phase iter-white
+
+Outer loop (before/after pair & acceptance):
+  python artifacts/landmarks/matrix/capture.py --landmark hagia-sophia --phase before
+  python artifacts/landmarks/matrix/capture.py --landmark hagia-sophia --phase after --overwrite
 
 The normal Vite preview must be running. A browser-only network route intercept adds
 camera / measurement probes to the served canvas module; no project source is changed.
@@ -16,6 +19,7 @@ import base64
 import hashlib
 import io
 import json
+import shutil
 import statistics
 import sys
 import time
@@ -26,13 +30,15 @@ from PIL import Image, ImageStat
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import DEFAULT_URL, ROUND, VIEWPORT, digest, load_views, source_revision, view_payload
+from common import DEFAULT_URL, ROUND, VIEWPORT, digest, load_plan_meta, load_views, source_revision, view_payload
 
 CANVAS = 'canvas[aria-label="交互式三维地球与世界建筑画布"]'
 RENDER = "renderer.render(scene, camera);"
 BUILDER = "currentArch = buildArchitectureModel(activeLandmark.id);"
 PATCH_DRAW = "preserveDrawingBuffer: isSoftwareGl"
 DISPOSE = "renderer.dispose();"
+
+ITER_PHASES = {"iter", "iter-white"}
 
 PROBE = r"""
 const _pose = window.landmarkPose;
@@ -124,8 +130,6 @@ def pixel_stats(png_bytes: bytes) -> dict:
         std = [round(v, 2) for v in stat.stddev]
         extrema = rgb.getextrema()
         alpha = im.convert('RGBA').getchannel('A')
-        # The projected ground shadow can reach the frame edge even when the
-        # entire building fits. Keep both masks for review of transparent skins.
         bounds = alpha.point(lambda x: 255 if x > 128 else 0).getbbox()
         translucent = alpha.point(lambda x: 255 if x > 32 else 0).getbbox()
     return {
@@ -196,14 +200,22 @@ def metrics_summary(records: list[dict]) -> dict:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--landmark", required=True)
-    parser.add_argument("--phase", required=True, choices=["before", "after", "extra", "white", "wireframe", "golden", "night", "explode"])
+    parser.add_argument(
+        "--phase",
+        required=True,
+        choices=["before", "after", "iter", "iter-white", "extra", "white", "wireframe", "golden", "night", "explode"],
+    )
     parser.add_argument("--url", default=DEFAULT_URL)
     parser.add_argument("--filter", default=None, help="substring filter on view id")
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--overwrite", action="store_true", help="replace an existing capture in the same round")
+    parser.add_argument("--no-baseline", action="store_true", help="allow capturing after without a before baseline")
     parser.add_argument("--keep-going", action="store_true", help="continue after an individual failure")
     args = parser.parse_args()
 
+    plan_meta = load_plan_meta(args.landmark)
+    plan_schema = int(plan_meta.get("schema", 2))
     plan = load_views(args.landmark)
     views = plan
     if args.filter:
@@ -213,26 +225,40 @@ def main():
     if not views:
         raise SystemExit("no views selected")
 
+    is_iter = args.phase in ITER_PHASES
+    allow_overwrite = args.overwrite or is_iter
+
     building = ROUND / args.landmark
-    if args.phase == 'after':
+    if args.phase == 'after' and not args.no_baseline and (building / 'before' / 'manifest.json').exists():
         from verify import verify_phase
         baseline = verify_phase(args.landmark, 'before', plan)
         if baseline['errors']:
             raise SystemExit(f"Incomplete baseline: {baseline['errors'][:4]}")
+
     phase_dir = building / args.phase
     shot_dir = phase_dir / "shots"
-    shot_dir.mkdir(parents=True, exist_ok=True)
     records_path = phase_dir / "records.jsonl"
     identity = {"revision": source_revision(), "plan": digest(plan), "url": args.url, "phase": args.phase}
     session = phase_dir / 'session.json'
-    if session.exists():
-        if not args.resume or json.loads(session.read_text(encoding='utf-8')) != identity:
-            raise SystemExit('Existing capture. Resume only the same plan and revision, or select a new LANDMARK_RUN')
-    else:
-        write_json(session, identity)
-    records = load_records(records_path) if args.resume else {}
 
-    errors: list[str] = []
+    if allow_overwrite and not args.resume and phase_dir.exists():
+        # Preserve prior files when using --filter unless full rerun is requested.
+        if not args.filter and not args.limit:
+            shutil.rmtree(shot_dir, ignore_errors=True)
+            for stale in (session, records_path, phase_dir / "manifest.json"):
+                if stale.exists():
+                    stale.unlink()
+    elif session.exists():
+        if not args.resume or json.loads(session.read_text(encoding='utf-8')) != identity:
+            raise SystemExit(
+                'Existing capture differs from current plan/revision. '
+                'Pass --overwrite to replace it in this round, or use a new LANDMARK_RUN.'
+            )
+
+    shot_dir.mkdir(parents=True, exist_ok=True)
+    write_json(session, identity)
+    records = load_records(records_path) if (args.resume or (allow_overwrite and (args.filter or args.limit))) else {}
+
     failed: list[dict] = []
     captured_at = datetime.now(timezone.utc).isoformat()
 
@@ -259,8 +285,13 @@ def main():
         )
         page.locator('[data-landmark-id="%s"]' % args.landmark).first.click()
         page.wait_for_function("(id) => window.landmarkSample?.id === id", arg=args.landmark, timeout=60000)
-        modes = {'white': ('建筑白模', 'displayMode', 'maquette'), 'wireframe': ('线框结构', 'displayMode', 'wireframe'),
-                 'golden': ('黄昏', 'lightingMood', 'golden'), 'night': ('夜色', 'lightingMood', 'night')}
+        modes = {
+            'white': ('建筑白模', 'displayMode', 'maquette'),
+            'iter-white': ('建筑白模', 'displayMode', 'maquette'),
+            'wireframe': ('线框结构', 'displayMode', 'wireframe'),
+            'golden': ('黄昏', 'lightingMood', 'golden'),
+            'night': ('夜色', 'lightingMood', 'night'),
+        }
         if args.phase in modes:
             label, key, value = modes[args.phase]
             page.get_by_role('button', name=label, exact=True).click()
@@ -285,8 +316,6 @@ def main():
                         "(v) => { window.landmarkPose = v; window.landmarkSample = null; }",
                         view_payload(view),
                     )
-                    # Read the pixels and the sample on the same animation frame.
-                    # A second evaluate can otherwise land on a shadow update.
                     frame = page.wait_for_function(
                         """id => {
                             const sample = window.landmarkSample;
@@ -338,12 +367,11 @@ def main():
                 if not args.keep_going:
                     break
 
-        final_records = records
-        # Keep only entries represented in this selection, in planned order.
-        selected = [final_records[v["id"]] for v in plan if v["id"] in final_records]
+        selected = [records[v["id"]] for v in plan if v["id"] in records]
         ok_count = sum(1 for r in selected if r.get("status") == "ok")
         manifest = {
             "schema": 2,
+            "planSchema": plan_schema,
             "identity": identity,
             "landmark": args.landmark,
             "phase": args.phase,
@@ -369,12 +397,13 @@ def main():
         }
         write_json(phase_dir / "manifest.json", manifest)
         if source_revision() != identity['revision']:
-            raise SystemExit('Source changed during capture. Start a new review run.')
+            raise SystemExit('Source changed during capture. Rerun capture.')
         print(
             json.dumps(
                 {
                     "landmark": args.landmark,
                     "phase": args.phase,
+                    "planSchema": plan_schema,
                     "planned": len(views),
                     "captured": ok_count,
                     "failed": len(failed),

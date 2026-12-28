@@ -75,17 +75,17 @@ Vite 构建会为 `src/` 资源生成哈希文件名；静态目录中的带 `?v
 
 ### 世界建筑展区
 
-涉及 `#landmarks` 的建筑、构件、材质、热点或相机时，按[逐栋工作流](artifacts/landmarks/matrix/WORKFLOW.md)执行，并使用[证据建模说明](LANDMARKS-OPTIMIZATION-PROMPT.md)中的建筑专项要求。一般页面改动仍按影响范围验证。
+涉及 `#landmarks` 的建筑、构件、材质、热点或相机时，按[单栋深度重做工作流（v2）](artifacts/landmarks/matrix/WORKFLOW.md)执行，并参考[建筑专项要求](LANDMARKS-OPTIMIZATION-PROMPT.md)中的造型标准与逐栋复核重点。
 
-**闭环是默认流程，不需要用户提醒**：任何可见改动（加细节、升级整体造型、改材质／灯光／相机／热点）都必须走完 `证据 → 修前基线 → 修改 → 同机位复拍 → 实景对照 → 不一致返工 → 独立复核 → accept`，不得跳关。只拍前后图、只写 `result.json` 或把差异记进 `remaining` 都不算完成。
+**闭环是默认流程，不需要用户提醒**：把大部分精力集中在读实景图、理解构造与改模型上，默认走完 `参考包(spec.md + refs.json + diagnose + before) → 内环快拍迭代(Pass 1 宏观白模 → Pass 2 中景结构/零悬浮 → Pass 3 细节材质) → after 与实景对照(compare-real.jpg) → 独立视觉复核(review.json) → accept`，不得跳关。
 
-- 改前确认目标年代、方向、范围、测量基准和单位。每项修正对应具体来源、原页定位、实景或图件及当前模型实测。仅有摘要、失效链接、无法定位或年代不符的资料只能作为线索。估算记录方法和误差。冲突逐条说明采用口径及理由，证据不足时登记 `defer` 待补资料，但不阻断其它可核实修改。
-- 每条新轮次先显式设置新的 `LANDMARK_RUN`，并在改代码前拍下修前图。逐栋默认 49 个远景、24 个中景、96 个近景，另按证据补足盲区。每个改动至少两处不同方向的有效近景，并至少一张“实景／修前／修后”三联图；记录年代、视向、同名点、实测值与容差。同机位前后图只证明改动生效，不能证明改得对。遮挡、误命中、裁切和疑点须复查原图并补拍；相机或基线改变时重新配对。
-- **不一致就返工**：实景对照超出容差、告警无法解释或独立复核有 `openDefects`，回到修改与复拍继续循环。返工开新轮次，以上一轮修后状态为本轮修前基线，机位沿用同一计划，旧轮次保留。`verify` 只验机位、渲染与配对，不等于实景比对。
-- 旧断言与可信证据冲突时，记录旧值、依据和新口径，由独立复核者确认后同步更新测试。对真实变换后的几何做断言，区分现实测量和模型内部回归。保留已有正确关系，禁止仅靠元数据或固定件名证明实景一致；也不得把旧测试当作保留已知错误的理由。
-- 先执行 `npm test`、`npm run test:landmarks`、`npm run lint`、`npm run build`。生产子路径做三档视口、材质切换与受影响控件回归。全量地标测试已进入发布检查。
-- **完成判定**：另一位复核者独立对照来源与原图并填写 `review.json`；逐项 `checked`、逐机位 `inspected`、逐条 `warnings` 和每个 `change` 的 `comparisons` 三联图齐全，`verdict: accepted` 且 `openDefects: []`，`python artifacts/landmarks/matrix/review.py accept --landmark <id>` 返回 `ok: true`（汇总 `accepted: true`），才算完成。未通过就仍是进行中。
-- **暂停**：只有用户明确要求暂停或停止才可停在中间态；在轮次目录写 `STATUS.md` 标 `paused`，列出已完成和下一步。机器配对通过、独立验收通过和仍待核实的构件分别报告。本地证据保存在 `artifacts/landmarks/local/<轮次>/`，保留历史记录。
+- 默认使用 **v2 精简机位**（`npm run landmarks:views -- <id>`，10 宏观 + 基座/冠部 + 交互热点，约 16 个），另按实景角度与盲区在 `extra-views.json` 补 4–8 个；不再强制 169 机位盲拍和逐机位填表。
+- 使用 `npm run landmarks:diagnose -- <id>` 做秒级几何体检（包围盒、比例、mesh/三角面、非有限顶点、接地与悬浮、热点遮挡）。大结构与剪影比例未与实景对齐前，不得跳过进入细节阶段。
+- 内环使用 `capture.py --phase iter` / `iter-white` 在同一 `LANDMARK_RUN` 内反复覆盖快拍；外环返工时直接用 `--phase after --overwrite` 覆盖重拍，不必频繁另开新轮次。
+- 旧断言与可信现实证据冲突时，依据证据同步更新为针对真实变换后几何的断言，禁止为了凑过旧测试而保留错误造型。
+- 单栋收口必跑：`npm test`、本栋单测、`npm run lint`、`npm run build`，并在浏览器验证该栋桌面/窄屏绘制、三模式、三光照、热点与拆解；全馆 `npm run test:landmarks` 与 46 栋生产子路径回归每完成 3–5 栋或发布前批量跑一次。
+- **完成判定**：干净上下文的独立复核者对照 `spec.md`、`diagnose.json`、`compare-real.jpg` 与 `sheet-after-*.jpg` 填写精简 `review.json`（`verdict: accepted`、`openDefects: []`），且 `python -X utf8 artifacts/landmarks/matrix/review.py accept --landmark <id>` 返回 `ok: true`。
+- **暂停**：只有用户明确要求暂停或停止才可在轮次目录写 `STATUS.md` 标 `paused`，列出已完成和下一步。本地证据保存在 `artifacts/landmarks/local/<轮次>/`，保留历史记录。
 
 ## Git 与交付
 
