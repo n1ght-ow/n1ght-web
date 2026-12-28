@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b0c0e">
   <title>N1ghtScore — Android 体育赛程与比分 | N1GHT CHXN9</title>
-  <meta name="description" content="N1ghtScore 是一款面向 Android 手机和平板的体育赛程与比赛资料应用，覆盖足球、NBA、NFL、F1 与 CS2，并支持球队赛程、榜单、日历订阅、完场通知和应用内更新。">
+  <meta name="description" content="N1ghtScore 是一款面向 Android 手机的纯原生零依赖体育赛程与比赛资料应用，覆盖足球、NBA、NFL、F1 与 CS2，无广告、无账号登录、无日历权限，支持自定义赛事排序、国内外网络分流自适应与基于 Cloudflare Workers + D1 的免后台云端推送。">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="N1GHT CHXN9">
   <meta property="og:title" content="N1ghtScore — Android 体育赛程与比分">
-  <meta property="og:description" content="在 Android 手机和平板上查看赛程、比分、阵容和榜单，订阅想看的比赛。">
+  <meta property="og:description" content="按北京时间看足球、NBA、NFL、F1 与 CS2。查比分、阵容与榜单，通过自建云端将开赛与赛果直推锁屏。">
   <link rel="icon" href="../../assets/icons/folio-mark.svg?v=1" type="image/svg+xml">
   <link rel="stylesheet" href="../../css/fonts.css?v=16">
   <link rel="stylesheet" href="../../css/apps.css?v=4">
@@ -59,9 +59,9 @@
             <div>
               <p class="app-hero__eyebrow">01 · Android · 体育赛程与比分</p>
               <h1 id="app-title" class="app-hero__title" lang="en">N1ghtScore</h1>
-              <p class="app-hero__platform">Android 9+ · 手机单列赛程册与平板三栏工作台</p>
-              <p class="app-hero__lead">按北京时间看足球、NBA、NFL、F1 和 CS2。查比分、阵容与榜单，把想看的比赛直接写入系统日历。</p>
-              <p class="app-hero__sublead">整合 ESPN、Jolpica F1、5EPlay 与 Valve 官方 VRS 区域排名，面向日常看赛打磨的原生赛程资料库，支持开赛前提醒、完场比分通知与校验式应用内更新。</p>
+              <p class="app-hero__platform">Android 9+ · 原生零依赖手机应用 · 云端赛果推送</p>
+              <p class="app-hero__lead">按北京时间看足球、NBA、NFL、F1 与 CS2。查比分、阵容与榜单，通过自建云端将开赛与赛果直推锁屏。</p>
+              <p class="app-hero__sublead">纯 Java + Android 平台组件构建，零第三方运行时依赖；无广告、无账号登录、无日历权限、不使用厂商推送 SDK。整合 ESPN、Jolpica F1、5EPlay 与 Valve 官方 VRS 排名，支持国内外网络分流自适应与校验式应用内更新。</p>
 
               <div class="app-actions">
                 <a class="app-button app-button--primary" href="https://github.com/n1ght-ow/myscore/releases/latest" target="_blank" rel="noopener noreferrer">
@@ -127,15 +127,15 @@
           <ul class="app-rail__list">
             <li><a href="#coverage"><span class="app-rail__num">01</span><span>比赛覆盖</span></a></li>
             <li><a href="#standings"><span class="app-rail__num">02</span><span>球队与榜单</span></a></li>
-            <li><a href="#follow"><span class="app-rail__num">03</span><span>提醒与观看</span></a></li>
+            <li><a href="#follow"><span class="app-rail__num">03</span><span>云端订阅与观看</span></a></li>
             <li><a href="#devices"><span class="app-rail__num">04</span><span>设备与安装</span></a></li>
-            <li><a href="#data"><span class="app-rail__num">05</span><span>数据与缓存</span></a></li>
+            <li><a href="#data"><span class="app-rail__num">05</span><span>网络与缓存</span></a></li>
             <li><a href="#source"><span class="app-rail__num">06</span><span>源码与发布</span></a></li>
           </ul>
         </div>
         <div class="app-rail__meta">
           <p class="app-rail__pkg">cn.myscore.app</p>
-          <p class="app-rail__note">公开接口直连，不依赖账户或 Google 服务，签名一致时可直接覆盖升级。</p>
+          <p class="app-rail__note">零第三方生产依赖，无广告、无账号登录、无日历权限，签名一致时可直接覆盖升级。</p>
           <a class="app-rail__cta" href="https://github.com/n1ght-ow/myscore/releases/latest" target="_blank" rel="noopener noreferrer">下载最新 APK ↗</a>
         </div>
       </aside>
@@ -149,27 +149,27 @@
             </div>
             <span class="app-chapter__en">COVERAGE · FIVE DISCIPLINES</span>
           </header>
-          <p class="app-chapter__intro"><span lang="en">N1ghtScore</span> 以北京时间组织七天赛程，在 All、Live 与 Saved 之间筛选当天的足球、NBA、NFL、F1 和 CS2 比赛。比分卡进入比赛详情，球队身份继续通往赛程页。</p>
+          <p class="app-chapter__intro"><span lang="en">N1ghtScore</span> 采用底部悬浮导航栏（<code>Scores</code> / <code>Standings</code> / <code>Settings</code>）原位交叉淡化切页，以北京时间组织顶部 7 天日期胶囊条（支持拖动吸附、<code>Today</code> 归位与月份日历），并在 <code>Live</code>、<code>Saved</code> 及「按联赛分组 / 按状态分组」间切换。赛事筛选栏顺序可在 <code>Settings → Competition bar order</code> 自定义并同步作用于 <code>Scores</code> 与 <code>Standings</code>，全页面支持顶部阻尼下拉刷新。</p>
           <div class="app-matrix">
             <article class="app-matrix__cell">
               <span class="app-matrix__num">01.1</span>
               <h3>足球</h3>
-              <p>覆盖英超、欧冠、英格兰联赛杯与足总杯，并加入挪威、英格兰和西班牙男足国家队。详情按来源提供球场、阵型、首发与替补、换人、进球、红黄牌及技术统计。</p>
+              <p>覆盖英超、欧冠、Carabao Cup（联赛杯）与 FA Cup（足总杯）。详情采用球衣号首发阵型示意，并呈现替补换人、红黄牌、进球者与发生分钟、双方技术统计，以及点球大战独立比分。</p>
             </article>
             <article class="app-matrix__cell">
               <span class="app-matrix__num">01.2</span>
               <h3>NBA 与 NFL</h3>
-              <p>NBA 提供四节比分、球队对比、逐回合进程、球员数据与伤停状态。NFL 提供分节比分、球队对比，以及传球、冲球、接球和防守球员表。</p>
+              <p>NBA 提供四节比分、球队对比、逐回合进程与主客两队上下分栏（含所属球队伤停名单、号码位置、状态与联动横向滚动排序）。NFL 提供分节比分、球队对比，以及传球、冲球、接球和防守球员分类表。</p>
             </article>
             <article class="app-matrix__cell">
               <span class="app-matrix__num">01.3</span>
               <h3>F1</h3>
-              <p>ESPN 提供练习、排位、冲刺、正赛的场次与成绩，列表显示前三名，详情呈现车手、车队、圈数、用时、积分和 Q1–Q3。Jolpica F1 提供车手与车队年度积分榜。</p>
+              <p>按练习、排位、冲刺、正赛拆分场次，列表卡片直接显示前三名；详情分「总览、车手、成绩」三栏，车手按车队分组并含车号，成绩呈现圈数、用时、积分与 Q1–Q3。Jolpica F1 提供车手与车队年度积分榜。</p>
             </article>
             <article class="app-matrix__cell">
               <span class="app-matrix__num">01.4</span>
               <h3>CS2</h3>
-              <p>5EPlay 提供 Major、S+、S 级一线赛事和 Team Spirit 比赛。详情区分总览、两队选手数据与逐图比分，T/CT、加时及选手数据随地图切换。</p>
+              <p>5EPlay 提供 Major、S+、S 级一线赛事及 Team Spirit 全部比赛（其他队伍的次级/资格赛/表演赛不展示）。详情分「总览、选手、小局」三栏，小局按地图切换显示 <code>T 方 / CT 方 / 加时 / 总分</code> 与本图选手数据。</p>
             </article>
           </div>
         </section>
@@ -182,27 +182,27 @@
             </div>
             <span class="app-chapter__en">STANDINGS &amp; BRACKETS</span>
           </header>
-          <p class="app-chapter__intro">从比赛中的球队身份进入赛程，从 Standings 读取赛季排名与赛事路线。数据表固定身份列，并支持横向查看来源提供的补充指标。</p>
+          <p class="app-chapter__intro">点击比赛列表或详情页上的队标即可进入球队赛程页，从 <code>Standings</code> 读取独立于比赛日期的赛季排名与赛事路线。数据表固定身份列、统一行底色，并支持横向查看补充指标。</p>
           <div class="app-matrix">
             <article class="app-matrix__cell">
               <span class="app-matrix__num">02.1</span>
               <h3>球队赛程</h3>
-              <p>足球、NBA 与 NFL 读取 ESPN 本季赛程。CS2 读取 5EPlay 战队赛程，包含最近三十场已结束比赛和已发布的一线未来场次。赛程按本队视角汇总胜负与近期战绩。</p>
+              <p>足球、NBA 与 NFL 读取 ESPN 本季赛程，CS2 读取 5EPlay 战队赛程。默认定位「接下来」，支持在 <code>Upcoming / Results / All</code> 间切换，并可直接在球队页订阅或取消单场云端提醒。</p>
             </article>
             <article class="app-matrix__cell">
               <span class="app-matrix__num">02.2</span>
               <h3>赛季榜单</h3>
-              <p>足球、NBA 与 NFL 的榜单来自 ESPN，F1 年度积分榜来自 Jolpica F1。英超、欧冠、杯赛、NBA 分区、NFL 联盟与 F1 车手/车队各有对应表结构。</p>
+              <p>足球、NBA 与 NFL 榜单来自 ESPN，F1 车手/车队年度积分榜来自 Jolpica F1。打开时先展示上次成功缓存与获取时间，超过 10 分钟后台自动刷新，手动下拉仍立即请求来源。</p>
             </article>
             <article class="app-matrix__cell">
               <span class="app-matrix__num">02.3</span>
               <h3>Valve VRS</h3>
-              <p>Valve 官方 VRS 分为全球、欧洲、美洲和亚洲榜，提供该期名次、积分与战队阵容，每页三十队。发布日期与应用获取时间分开标注，Major 邀请以赛事方公告为准。</p>
+              <p>Valve 官方 VRS 分为全球、欧洲、美洲和亚洲榜，提供该期名次、积分与战队阵容，每页 30 支战队。Valve 数据发布日期与应用获取时间分开标注，Major 邀请以赛事方公告为准。</p>
             </article>
             <article class="app-matrix__cell">
               <span class="app-matrix__num">02.4</span>
               <h3>CS2 签表</h3>
-              <p>根据 5EPlay 已公布数据展示瑞士轮、双败和单败赛制。瑞士轮可展开战绩路径，双败可切换胜者组与败者组，单败按轮次横排。</p>
+              <p>从 <code>Scores / Standings → CS2 → Tournaments</code> 或单场 <code>Tournament overview</code> 进入 5EPlay 签表。瑞士轮展示战绩路径，双败切换胜者组与败者组，单败按轮次横排；缺失赛制图时不猜测签位或晋级。</p>
             </article>
           </div>
         </section>
@@ -211,39 +211,68 @@
           <header class="app-chapter__header">
             <div class="app-chapter__title-group">
               <span class="app-chapter__index">03</span>
-              <h2 id="app-follow">提醒与观看</h2>
+              <h2 id="app-follow">云端订阅与观看</h2>
             </div>
-            <span class="app-chapter__en">CALENDAR &amp; BROADCAST</span>
+            <span class="app-chapter__en">CLOUD ALERTS &amp; BROADCAST</span>
           </header>
-          <p class="app-chapter__intro">时间已确认的未开赛比赛可以单场订阅。应用请求日历权限后优先写入小米账户日历，账户日历不可用时写入本机日历。</p>
+          <p class="app-chapter__intro">应用已彻底移除日历权限、小米账户日历依赖与本地 <code>JobScheduler</code> 保活。所有订阅与提醒统一由个人自建、零生产依赖的 <code>cloud-worker/</code>（Cloudflare Workers + D1）驱动，经 <strong>Server酱 Max</strong>（<code>/v1/send</code>）直达小米系统推送锁屏；手机和电脑均可关闭，无需应用常驻后台。</p>
 
           <ol class="app-steps">
-            <li>点日历图标订阅，开赛前五分钟提醒。再次点按可以取消。</li>
-            <li>赛程改期或取消时，应用只修改自己的日历事件。日历中的结束时间由应用估算，并在事件说明中标注。</li>
-            <li>来源确认完场后，后台任务更新最终比分并发送赛果通知。小米与澎湃 OS 可能延迟任务，请允许通知、自启动和后台运行。</li>
+            <li><span>在 <code>Settings → Cloud alerts → Cloud result push</code> 填入个人 Worker HTTPS 地址与 <code>SYNC_TOKEN</code>，凭证仅保存在设备私有 <code>SharedPreferences</code> 中，APK 不硬编码任何地址或密钥。</span></li>
+            <li><span>支持直接订阅未开赛与进行中的比赛；离线操作写入单调版本号队列，回前台或网络恢复时自动补发，启动与回前台自动与 D1 对账，多台设备共享同一份追踪列表。</span></li>
+            <li><span>Cloudflare Cron 为每 1 分钟（<code>* * * * *</code>，约 1,440 次/天，占免费额度 1.44%），按比赛开赛时间智能唤醒，闲时零上游接口请求；每个通知节点通过 D1 <code>sent_milestones</code> 原子锁严格去重。</span></li>
           </ol>
 
-          <div class="app-matrix">
-            <article class="app-matrix__cell">
-              <span class="app-matrix__num">03.1</span>
-              <h3>足球与 NBA</h3>
-              <p>咪咕匹配双方队名和开赛时间后提供英超、NBA 单场入口。</p>
-            </article>
-            <article class="app-matrix__cell">
-              <span class="app-matrix__num">03.2</span>
-              <h3>CS2</h3>
-              <p>未开始与进行中都进入斗鱼直播间。已结束的一线赛事和 Team Spirit 比赛在核实后提供哔哩哔哩录像入口。</p>
-            </article>
-            <article class="app-matrix__cell">
-              <span class="app-matrix__num">03.3</span>
-              <h3>曼城男足集锦</h3>
-              <p>欧冠、联赛杯与足总杯的已结束比赛可匹配指定哔哩哔哩账号的赛后集锦，英超继续使用咪咕。</p>
-            </article>
-            <article class="app-matrix__cell">
-              <span class="app-matrix__num">03.4</span>
-              <h3>外部平台</h3>
-              <p>直播、回放与集锦通过外部链接打开。会员、登录、地区和客户端状态由对应平台决定。</p>
-            </article>
+          <div class="app-subblock">
+            <h3>五大项目推送节点</h3>
+            <dl class="app-ledger">
+              <div class="app-ledger__row">
+                <dt>足球</dt>
+                <dd>覆盖英超、欧冠、FA Cup、Carabao Cup（及历史国家队订阅）：开赛前 5 分钟提醒 → 半场结束 → 全场结束（支持点球大战 <code>2(4)–2(3)</code>）。</dd>
+              </div>
+              <div class="app-ledger__row">
+                <dt>NBA</dt>
+                <dd>自动去掉城市地名（如 <code>Rockets 102–119 Thunder</code>）：开赛前 5 分钟提醒 → 半场结束 → 全场结束。</dd>
+              </div>
+              <div class="app-ledger__row">
+                <dt>NFL</dt>
+                <dd>开赛前 5 分钟提醒 → 第 1 节结束 → 半场结束 → 第 3 节结束 → 全场结束。</dd>
+              </div>
+              <div class="app-ledger__row">
+                <dt>F1</dt>
+                <dd>开赛前 5 分钟提醒 → 场次结束（附前三名成绩）。</dd>
+              </div>
+              <div class="app-ledger__row">
+                <dt>CS2（5EPlay）</dt>
+                <dd>跳过容易跳票的赛前 5 分钟预计时间；预计开赛前 15 分钟起每分钟探测，推迟自动顺延休眠，直到 <code>status = 1</code> 真正开打才推送 <code>CS2 · 比赛开始</code>，随后每图结束推局分、系列赛完场推 <code>CS2 · 全场结束</code>。</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="app-subblock">
+            <h3>直播与录像外链入口</h3>
+            <div class="app-matrix">
+              <article class="app-matrix__cell">
+                <span class="app-matrix__num">03.1</span>
+                <h3>英超与 NBA</h3>
+                <p>统一查找并匹配咪咕视频本场单场页面（需同时满足双方中文队名与开赛时间 ±20 分钟）。未发布或失败时明确提示，不自动跳到总页。</p>
+              </article>
+              <article class="app-matrix__cell">
+                <span class="app-matrix__num">03.2</span>
+                <h3>CS2</h3>
+                <p>未开始与进行中进入斗鱼 6657 直播间；已结束的一线赛事与 Team Spirit 比赛匹配哔哩哔哩「CSGO官方赛事」全场录像或显示「录像待发布」。</p>
+              </article>
+              <article class="app-matrix__cell">
+                <span class="app-matrix__num">03.3</span>
+                <h3>曼城杯赛集锦</h3>
+                <p>已结束的曼城欧冠、Carabao Cup 与 FA Cup 比赛通过指定哔哩哔哩账号匹配赛后集锦或显示「集锦待发布」，英超继续使用咪咕。</p>
+              </article>
+              <article class="app-matrix__cell">
+                <span class="app-matrix__num">03.4</span>
+                <h3>外部平台边界</h3>
+                <p>点击优先唤起已安装的斗鱼、咪咕或哔哩哔哩客户端，不可用时回退网页；应用不内嵌播放器，不绕过会员、登录或地区限制。F1、NFL 及其他球队杯赛暂不提供直播入口。</p>
+              </article>
+            </div>
           </div>
         </section>
 
@@ -255,7 +284,7 @@
             </div>
             <span class="app-chapter__en">DEVICES &amp; SETUP</span>
           </header>
-          <p class="app-chapter__intro">手机采用单列赛程册，平板宽屏使用赛事导航、赛程和阅读三栏工作台。窗口变窄或字号放大后，详情与球队页自动回到单列。</p>
+          <p class="app-chapter__intro">统一为纯粹的手机端原生界面，采用深浅双主题（支持跟随系统或手动切换）；大屏设备沿用同一套单页与底部导航，数据表和对照内容按实际可用宽度自适应测量，不再维护独立的平板分栏模式。</p>
 
           <dl class="app-ledger">
             <div class="app-ledger__row">
@@ -267,20 +296,20 @@
               <dd><code>cn.myscore.app</code></dd>
             </div>
             <div class="app-ledger__row">
-              <dt>界面与时间</dt>
-              <dd>英文界面，赛程按 <code>Asia/Shanghai</code> 时区组织</dd>
+              <dt>技术栈与界面</dt>
+              <dd>Java 17 + Android 平台组件，零第三方运行时依赖；英文界面，<code>Asia/Shanghai</code> 时区基准</dd>
             </div>
             <div class="app-ledger__row">
-              <dt>安装包</dt>
-              <dd>个人安装包，签名一致时直接覆盖升级。卸载会清除设置、缓存与日历关联</dd>
+              <dt>安装包与权限</dt>
+              <dd>个人签名 debug 包，无广告、无账号登录、无日历权限；覆盖安装即可保留设置、缓存与云端凭证，请勿先卸载</dd>
             </div>
           </dl>
 
           <ol class="app-steps">
-            <li>从 GitHub Releases 下载 APK，覆盖安装旧版本可以保留应用数据。</li>
-            <li>在 Scores 切换赛事和日期，点比赛进入详情，点球队身份进入赛程。</li>
-            <li>在 Standings 查看赛季榜单、Valve VRS 与 CS2 签表。</li>
-            <li>按需授予日历与通知权限，并在 Settings 中检查更新。安装前会核对 SHA-256、包名、版本与签名，再交给系统安装器确认。</li>
+            <li><span>从 GitHub Releases 下载最新 APK，或直接在 <code>Settings → Check for updates</code> 进行校验式应用内更新（核对 SHA-256、包名、版本与签名后交由系统安装器确认）。</span></li>
+            <li><span>在 <code>Scores</code> 切换日期、赛事和分组，点击比赛进入详情，点击队标进入球队赛程；在 <code>Settings → Competition bar order</code> 自定义赛事栏排序。</span></li>
+            <li><span>首次使用云端提醒时，在 <code>Settings → Cloud alerts → Cloud result push</code> 填入个人 Worker URL 与 <code>SYNC_TOKEN</code>，随后在任意未开赛或进行中的比赛点按 <code>Remind</code>。</span></li>
+            <li><span>若开启支持分应用代理的 VPN，可将 <code>N1ghtScore</code> 加入代理名单以稳定同步 <code>*.workers.dev</code>（国内接口仍优先物理网卡直连），<code>SCMax</code> 保持直连即可。</span></li>
           </ol>
         </section>
 
@@ -288,31 +317,31 @@
           <header class="app-chapter__header">
             <div class="app-chapter__title-group">
               <span class="app-chapter__index">05</span>
-              <h2 id="app-data">数据与缓存</h2>
+              <h2 id="app-data">网络与缓存</h2>
             </div>
-            <span class="app-chapter__en">SOURCES &amp; CACHING</span>
+            <span class="app-chapter__en">NETWORK &amp; CACHING</span>
           </header>
-          <p class="app-chapter__intro">足球、NBA 与 NFL 的赛程、详情、球队日程和榜单来自 ESPN。F1 场次与成绩来自 ESPN，年度积分榜来自 Jolpica F1。CS2 赛程、详情与战队赛程来自 5EPlay，区域排名来自 Valve 官方 VRS。</p>
+          <p class="app-chapter__intro">足球、NBA 与 NFL 的赛程、详情、球队日程和榜单来自 ESPN；F1 场次与成绩来自 ESPN，年度积分榜来自 Jolpica F1；CS2 赛程、详情与战队赛程来自 5EPlay，区域排名来自 Valve 官方 VRS。</p>
           <div class="app-matrix">
             <article class="app-matrix__cell">
               <span class="app-matrix__num">05.1</span>
-              <h3>缓存</h3>
-              <p>赛程、详情、球队页、榜单、队标和外链索引保留最近一次可用结果。临近开赛与直播场次刷新更快，已结束与过去赛程降低频率。</p>
+              <h3>国内外分流自适应</h3>
+              <p>实时监听底层物理网卡与 VPN / 代理变化：国内源（5EPlay、哔哩哔哩、咪咕）优先走物理网卡直连，避免海外代理解析绕路；海外源（ESPN、GitHub Releases）在代理、直连与自有 HTTPS 备用节点间择优回退，全链路支持 GZIP。</p>
             </article>
             <article class="app-matrix__cell">
               <span class="app-matrix__num">05.2</span>
-              <h3>失败</h3>
-              <p>单一来源失败时保留真实缓存与获取时间，其他来源继续显示。系统清理缓存后，需要重新读取来源。</p>
+              <h3>按需轮询与预取</h3>
+              <p>进行中约 10 秒、临近开赛约 30 秒、远期赛程 2 小时内复用缓存，已结束或取消的场次只读一次。切日期先读缓存再后台刷新，停留时预取次日赛程与队徽，滚动稳定后再原地重绑。</p>
             </article>
             <article class="app-matrix__cell">
               <span class="app-matrix__num">05.3</span>
-              <h3>字段</h3>
-              <p>来源提供的阵容、地图比分和统计才会展示。待发布、旧快照缺字段与未知比分会显示明确状态，避免生成比赛数据。</p>
+              <h3>诚实数据与容错</h3>
+              <p>单一来源失败时保留真实缓存与获取时间，其他来源继续正常显示。缺失字段统一显示 <code>—</code> 而非补零，不虚构阵容、地图比分或赛程状态。</p>
             </article>
             <article class="app-matrix__cell">
               <span class="app-matrix__num">05.4</span>
-              <h3>本机数据</h3>
-              <p>应用在本机保存偏好、赛事缓存、队标缓存与日历事件关联。公开接口不依赖账户、API Key 或 Google 服务，小米账户日历的云同步由系统日历完成。</p>
+              <h3>数据与隐私边界</h3>
+              <p>应用在本机私有目录保存偏好、赛事与队徽缓存及云端凭证；云端订阅仅同步至你个人部署的 Cloudflare D1 数据库。公开数据源均为非签约接口，可能随时变动或限流。</p>
             </article>
           </div>
         </section>
@@ -327,7 +356,7 @@
           </header>
           <div class="app-release-band">
             <div class="app-release-band__copy">
-              <p><span lang="en">N1ghtScore</span> 面向 Android 手机和平板提供系统日历订阅、完场比分通知、原生平板工作台与应用内更新。源码、版本记录与校验文件统一放在 GitHub。</p>
+              <p><span lang="en">N1ghtScore</span> Android 客户端源码、零依赖 <code>cloud-worker/</code> 云端推送服务、版本记录与校验文件均统一托管于 GitHub。</p>
             </div>
             <div class="app-release-band__actions">
               <a class="app-button app-button--primary" href="https://github.com/n1ght-ow/myscore/releases/latest" target="_blank" rel="noopener noreferrer">
@@ -356,7 +385,7 @@
         <a class="app-footer-card app-footer-card--next" href="../n1ghtkey/">
           <span class="app-footer-card__kicker">NEXT EXHIBIT · 02</span>
           <span class="app-footer-card__title"><span lang="en">N1ghtKey</span><span aria-hidden="true">→</span></span>
-          <span class="app-footer-card__sub">中文优先输入法 · 本机词库与可选 AI 工具栏</span>
+          <span class="app-footer-card__sub">中文优先输入法 · 本地语言模型、离线词包与可选 AI 工具栏</span>
         </a>
       </nav>
     </div>
