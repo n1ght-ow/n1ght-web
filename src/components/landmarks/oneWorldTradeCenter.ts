@@ -292,11 +292,20 @@ export function buildOneWorldTradeCenter(ctx: ArchitectureBuilderContext) {
     let letterCursor = -0.205;
     for (const ch of 'ONE WORLD TRADE CENTER') {
       if (ch !== ' ') {
-        signGeos.push(box(0.012, 0.016, 0.003, letterCursor + 0.006, 0.451, s * (hb + 0.036)));
-        signGeos.push(box(0.003, 0.016, 0.012, s * (hb + 0.036), 0.451, letterCursor + 0.006));
+        // Seat the lettering on the prismatic fin tips (fin face ≈ hb + .023)
+        // instead of leaving it 0.576 m off the podium above the canopy.
+        signGeos.push(box(0.012, 0.016, 0.003, letterCursor + 0.006, 0.451, s * (hb + 0.0245)));
+        signGeos.push(box(0.003, 0.016, 0.012, s * (hb + 0.0245), 0.451, letterCursor + 0.006));
       }
       letterCursor += 0.0195;
     }
+    // Continuous carrier rail behind each of the two letter faces on this
+    // side. The rail overlaps the fin tips and every letter, so the sign is a
+    // mounted assembly rather than 19 unattached glyphs per face.
+    signGeos.push(
+      box(0.4415, 0.018, 0.003, 0.00575, 0.451, s * (hb + 0.0225)),
+      box(0.003, 0.018, 0.4415, s * (hb + 0.0225), 0.451, 0.00575),
+    );
 
     // Point-supported "spider" fittings on the cable-net portal glazing (8 × 6 nodes per face).
     for (let c = 0; c < 8; c++) {

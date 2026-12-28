@@ -657,6 +657,8 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
   // NPS Fact Sheet "Centennial Clock" (Seth Thomas, 1876): Dial diameter 10 ft = 3.048 m.
   const DIAL_R = (10 * 0.3048 * UNIT) / 2; // 0.1524 u
   const DIAL_SCALE = DIAL_R / 0.165;
+  const CLOCK_FACE_OUT = 0.024; // dial thickness: ink relief centres on the visible face
+  const CLOCK_BEZEL_R = 0.174;
   const dialPoint = (side: number, lx: number, ly: number, out: number): Point => {
     const a = (side * Math.PI) / 2;
     const r = clkW / 2 + 0.015 + out;
@@ -679,13 +681,15 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
     );
     // Gilded outer bezel + laurel wreath garland + bow at the bottom
     finialGeos.push(
-      cylinder(0.174, 0.174, 0.016, 0, 0, 0, 24)
+      cylinder(CLOCK_BEZEL_R, CLOCK_BEZEL_R, 0.016, 0, 0, 0, 24)
         .rotateX(Math.PI / 2)
         .rotateY(a)
         .translate(dx * 0.995, clkY, towZ + dz * 0.995),
     );
     finialGeos.push(
-      new THREE.TorusGeometry(0.195, 0.015, 8, 26)
+      // Major radius 0.189 makes the wreath's inner edge meet the 0.174 bezel
+      // instead of leaving a 0.006 u annular air gap around each clock face.
+      new THREE.TorusGeometry(CLOCK_BEZEL_R + 0.015, 0.015, 8, 26)
         .scale(1, 1.07, 1)
         .rotateY(a)
         .translate(dx * 1.01, clkY, towZ + dz * 1.01),
@@ -702,8 +706,8 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
       const r1 = (t % 3 === 0 ? 0.150 : 0.142) * DIAL_SCALE;
       clockInkGeos.push(
         bar(
-          dialPoint(side, Math.sin(ang) * r0, Math.cos(ang) * r0, 0.032),
-          dialPoint(side, Math.sin(ang) * r1, Math.cos(ang) * r1, 0.032),
+          dialPoint(side, Math.sin(ang) * r0, Math.cos(ang) * r0, CLOCK_FACE_OUT),
+          dialPoint(side, Math.sin(ang) * r1, Math.cos(ang) * r1, CLOCK_FACE_OUT),
           t % 3 === 0 ? 0.011 : 0.008,
           0.009,
         ),
@@ -713,21 +717,21 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
     const minuteAng = (2 / 12) * Math.PI * 2;
     clockInkGeos.push(
       bar(
-        dialPoint(side, 0, 0, 0.035),
-        dialPoint(side, Math.sin(hourAng) * 0.082 * DIAL_SCALE, Math.cos(hourAng) * 0.082 * DIAL_SCALE, 0.035),
+        dialPoint(side, 0, 0, CLOCK_FACE_OUT),
+        dialPoint(side, Math.sin(hourAng) * 0.082 * DIAL_SCALE, Math.cos(hourAng) * 0.082 * DIAL_SCALE, CLOCK_FACE_OUT),
         0.014,
         0.010,
       ),
     );
     clockInkGeos.push(
       bar(
-        dialPoint(side, 0, 0, 0.038),
-        dialPoint(side, Math.sin(minuteAng) * 0.132 * DIAL_SCALE, Math.cos(minuteAng) * 0.132 * DIAL_SCALE, 0.038),
+        dialPoint(side, 0, 0, CLOCK_FACE_OUT),
+        dialPoint(side, Math.sin(minuteAng) * 0.132 * DIAL_SCALE, Math.cos(minuteAng) * 0.132 * DIAL_SCALE, CLOCK_FACE_OUT),
         0.010,
         0.009,
       ),
     );
-    const [hubX, hubY, hubZ] = dialPoint(side, 0, 0, 0.040);
+    const [hubX, hubY, hubZ] = dialPoint(side, 0, 0, CLOCK_FACE_OUT);
     clockInkGeos.push(sphere(0.016 * DIAL_SCALE, hubX, hubY, hubZ, 10, 8));
   }
   // Square balustrade around the top of the clock stage with four corner urn finials.
@@ -754,7 +758,10 @@ export function buildIndependenceHall(ctx: ArchitectureBuilderContext) {
   const belfrySide = 2 * belfryR * Math.sin(Math.PI / 8);
   const belfryApothem = belfryR * Math.cos(Math.PI / 8);
   belfryWhite.push(cylinder(belfryR, belfryR, 0.13, 0, belfryY0, towZ, 8));
-  belfryWhite.push(cylinder(belfryR + 0.05, belfryR, 0.075, 0, belfryY0 + belfryH, towZ, 8));
+  // Lower and flare the octagonal cornice so its underside lands on the arch
+  // frames (top = belfryY0 + 0.615) and its upper radius overlaps the cupola
+  // base (r = 0.35 at belfryY0 + 0.68).
+  belfryWhite.push(cylinder(belfryR + 0.05, belfryR + 0.015, 0.085, 0, belfryY0 + belfryH - 0.005, towZ, 8));
   for (let i = 0; i < 8; i++) {
     const a = (i * Math.PI) / 4 + Math.PI / 8;
     const outer: Plan[] = [

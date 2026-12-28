@@ -580,8 +580,8 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
   jialiangParts.push(
     box(0.17, 0.026, 0.17, jiaX, jiaDeck + 0.168, jiaZ),
     box(0.145, 0.018, 0.145, jiaX, jiaDeck + 0.190, jiaZ),
-    new THREE.ConeGeometry(0.115, 0.058, 4).rotateY(Math.PI / 4).translate(jiaX, jiaDeck + 0.236, jiaZ),
-    sphere(0.014, jiaX, jiaDeck + 0.272, jiaZ, 8, 6),
+    new THREE.ConeGeometry(0.115, 0.058, 4).rotateY(Math.PI / 4).translate(jiaX, jiaDeck + 0.228, jiaZ),
+    sphere(0.014, jiaX, jiaDeck + 0.264, jiaZ, 8, 6),
     box(0.065, 0.060, 0.065, jiaX, jiaDeck + 0.050, jiaZ),
     cylinder(0.026, 0.026, 0.030, jiaX, jiaDeck + 0.080, jiaZ, 12),
   );
@@ -756,7 +756,7 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
         );
         // Gilded bronze corner hardware & waist trim (包角 / 绦环板)
         giltTrim.push(
-          box(lw * 0.76, 0.015, 0.016, lx, hallFloorY + sillH + 0.010, faceZ + outward * 0.038),
+          box(lw * 0.76, 0.015, 0.016, lx, hallFloorY + sillH + 0.0075, faceZ + outward * 0.038),
           box(lw * 0.62, 0.012, 0.014, lx, hallFloorY + sillH * 0.48, faceZ + outward * 0.038),
         );
       }
@@ -821,6 +821,7 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     setsZ: number,
     scale: number,
     tiers: number,
+    rafterLift = 0,
   ) => {
     const hw = w / 2;
     const hd = d / 2;
@@ -966,10 +967,10 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
       for (let i = 0; i < count; i++) {
         const u = THREE.MathUtils.lerp(-0.96, 0.96, i / (count - 1));
         const [x, y, z] = evalHipRoofPoint(roofW, roofD, 0, eaveY, eaveY, 0, cornerLift, side, u, 0);
-        const tip: Point = [x * 0.996, y - 0.031, z * 0.996];
+        const tip: Point = [x * 0.996, y - 0.031 + rafterLift, z * 0.996];
         const root: Point = side < 2
-          ? [THREE.MathUtils.clamp(x, -hw, hw), eaveY - 0.065, z - Math.sign(z) * overhangZ]
-          : [x - Math.sign(x) * overhangX, eaveY - 0.065, THREE.MathUtils.clamp(z, -hd, hd)];
+          ? [THREE.MathUtils.clamp(x, -hw, hw), eaveY - 0.065 + rafterLift, z - Math.sign(z) * overhangZ]
+          : [x - Math.sign(x) * overhangX, eaveY - 0.065 + rafterLift, THREE.MathUtils.clamp(z, -hd, hd)];
         eaveRafters.push(bar(root, tip, 0.016 * scale, 0.018 * scale));
       }
     }
@@ -1052,7 +1053,7 @@ export function buildHallOfSupremeHarmony(ctx: ArchitectureBuilderContext) {
     'structure',
     [0, 0.72, 0],
   );
-  addBracketAndRafterBand(upperWallW, upperWallD, upperRoofW, upperRoofD, upperEaveY + 0.01, 38, 20, 0.96, 4);
+  addBracketAndRafterBand(upperWallW, upperWallD, upperRoofW, upperRoofD, upperEaveY + 0.01, 38, 20, 0.96, 4, 0.028);
 
   add('c07-hexi-architrave-beams', beamsBlue, paintedBlue, 'facade', [0, 0.65, 0]);
   const bracketMesh = add('c07-dougong-brackets', bracketsGreen, paintedGreen, 'facade', [0, 0.68, 0]);

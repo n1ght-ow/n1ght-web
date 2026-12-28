@@ -406,7 +406,9 @@ export function buildShanghaiTower(ctx: ArchitectureBuilderContext) {
   );
   // A continuous brushed-metal roof cowl above the podium glass and the gold shell.
   podiumCowlGeos.push(
-    buildPodRibbon(0, Math.PI * 2, () => PODIUM_H - 0.04, () => PODIUM_H + 0.022, 1.07, 72),
+    // Seat the cowl on the gold roof edge (outer scale 1.05, y = PODIUM_H + .004):
+    // the old 1.07 ring stood .0139 U clear of the nearest gold joint.
+    buildPodRibbon(0, Math.PI * 2, () => PODIUM_H - 0.04, () => PODIUM_H + 0.022, 1.05, 72),
   );
 
   // The golden cladding turns over the podium roof on the same arc and runs inward to the
@@ -750,7 +752,15 @@ export function buildShanghaiTower(ctx: ArchitectureBuilderContext) {
         const y = rimElevation(th) - 0.355 - row * 0.028;
         // Turbines now sit inside the reveal (scale 0.93) in front of the 0.90 back wall.
         const [x, yy, z] = skinAtElevation(th, y, 0.93);
-        turbineGeos.push(cylinder(0.006, 0.006, 0.014, x, yy - 0.007, z, 6));
+        // Every turbine needs a short radial spindle back to the recessed
+        // 0.90 bay wall; without it most of the 270 rotors hung free in the bay.
+        // End slightly inside the recessed back wall (scale .89) so the
+        // spindle still lands on the tessellated ribbon at the V-notch kink.
+        const [bx, by, bz] = skinAtElevation(th, y, 0.89);
+        turbineGeos.push(
+          cylinder(0.006, 0.006, 0.014, x, yy - 0.007, z, 6),
+          bar([x, yy, z], [bx, by, bz], 0.003, 0.003),
+        );
       }
     }
   }
@@ -1058,7 +1068,9 @@ export function buildShanghaiTower(ctx: ArchitectureBuilderContext) {
   // A07 puts the TMD "on top of the core" (L125). The core top is 8.66 u / 577.3 m;
   // the r01 570.5 m position was below it and buried in the solid core.
   const tmdLevelY = 8.66; // core top (577.3 m); 570.5 m estimate superseded
-  const coolingLevelY = 583.4 * UNIT; // L128
+  // L128 frame; lowered .0065 U so the faceted torus underside seats on the
+  // crown roof deck/seams instead of hovering .0059 U above them.
+  const coolingLevelY = 583.4 * UNIT - 0.0065; // L128
   const tmdMesh = add(
     'c12-crown-tmd-l125',
     [cylinder(0.10, 0.10, 0.07, 0, tmdLevelY, 0, 24)],

@@ -367,7 +367,10 @@ export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
   }
   for (const side of [-1, 1]) {
     const z = side * 10.85;
-    westScreen.push(cylinder(2.31, 2.24, 8.35, -33.2, 19.4, z, 18));
+    // Flare the stair turret to 2.44 m at the top so the lead dome bears on
+    // it; stop 1 mm inside the 27.64 m dome eave so the brick cap cannot
+    // poke through the lead roof.
+    westScreen.push(cylinder(2.31, 2.44, 8.239, -33.2, 19.4, z, 18));
     const stairRoof = coveredDome(-33.2, z, 2.44, 2.44, 27.64, 1.50, 0, TURN, 16);
     turretDomes.push(stairRoof.roof);
   }
@@ -446,7 +449,11 @@ export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
     const shape = [box(base, 8.8, base, x, 4.48, z),
       cylinder(base * .54, shaft * 1.13, 4.3, x, 8.79, z, 8),
       cylinder(shaft, shaft * .89, curb - 13.0, x, 13.0, z, facets),
-      cylinder(shaft * .74, shaft * .67, cone - curb - 1.2, x, curb + 1.2, z, facets)];
+      // The balcony shaft ends at `curb` (its railing reaches curb + .95);
+      // the upper cone used to start at curb + 1.2, leaving the upper shaft and
+      // its lead cap hanging about a metre above the balcony. Start it just
+      // inside the lower shaft instead and keep the same top datum (cone).
+      cylinder(shaft * .74, shaft * .67, cone - curb + .05, x, curb - .05, z, facets)];
     const railing = lathe([[shaft * .85, 0], [shaft * 1.31, 1.2], [shaft * 1.37, 1.41],
       [shaft * 1.37, 2.35], [shaft * 1.18, 2.35], [shaft * 1.18, 1.58], [shaft * .74, 1.58]],
     x, curb - 1.4, z, facets);
@@ -465,6 +472,9 @@ export function buildHagiaSophia(ctx: ArchitectureBuilderContext) {
     add('c10-' + id + '-lead-cap', id === 'ne' ? neKulahTimber : lead,
       [cylinder(shaft * .71, .12, h - cone - 1.03, x, cone, z, facets)], 'crown', lift, 'dark');
     add('c10-' + id + '-gilt-finial', id === 'ne' ? neCopperAlem : gold,
-      [lathe([[.26, 0], [.11, .36], [.20, .56], [.06, 1.03]], x, h - 1.03, z, 12)], 'crown', lift, 'accent');
+      // LatheGeometry is an open surface: a 0.26 m first station was an empty
+      // ring around the 0.12 m lead-cap tip. Start at 0.10 m so the finial
+      // sleeve actually seats on the cap.
+      [lathe([[.10, 0], [.11, .36], [.20, .56], [.06, 1.03]], x, h - 1.03, z, 12)], 'crown', lift, 'accent');
   }
 }

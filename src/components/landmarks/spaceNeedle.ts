@@ -637,6 +637,24 @@ export function buildSpaceNeedle(ctx: ArchitectureBuilderContext) {
     [SAUCER_R * 0.23, 0.188],
   ];
   saucerHalo.push(lathe(crownProfile, 0, obsY1, 0, 48));
+  // Close the annular joint between the 0.80 R halo rim and the leaning glass
+  // barrier top. Without this 0.0044 u (≈11 cm) radial gap the whole crown
+  // assembly floats above the observation deck.
+  const haloJointRIn = SAUCER_R * 0.8 - 0.002;
+  const haloJointROut = BARRIER_TOP_R + 0.002;
+  saucerHalo.push(lathe(
+    [
+      [haloJointRIn, -0.002],
+      [haloJointROut, -0.002],
+      [haloJointROut, 0.008],
+      [haloJointRIn, 0.008],
+      [haloJointRIn, -0.002],
+    ],
+    0,
+    obsY1,
+    0,
+    48,
+  ));
 
   // Glazed "elevator penthouse" drum above the halo, with 16 mullions, a white cap,
   // and a small rooftop terrace enclosed by a glass railing (24 posts).
@@ -689,7 +707,9 @@ export function buildSpaceNeedle(ctx: ArchitectureBuilderContext) {
   // ── 5. Multi-stage antenna spire and red aviation beacon, reaching 184.4 m ──
   const spireGeos: Batch = [];
   const beaconGeos: Batch = [];
-  const spireBaseY = drumY1 + 0.02;
+  // The crown cap (c05) ends at drumY1 + 0.018; embed the spire foot 0.002 u
+  // into it while keeping TOTAL_H fixed.
+  const spireBaseY = drumY1 + 0.016;
   const spireH = TOTAL_H - spireBaseY;
   const spireProfile: Plan[] = [
     [0.095, 0.0],

@@ -128,8 +128,8 @@ function buildKoreanPaljakRoof(
         const x1 = cx + s * halfXAtV(v1);
         const z0 = cz + side * halfD * (1 - v0);
         const z1 = cz + side * halfD * (1 - v1);
-        const y0 = yBase + slopeY(v0, absU) + 0.012;
-        const y1 = yBase + slopeY(v1, absU) + 0.012;
+        const y0 = yBase + slopeY(v0, absU) + .0045;
+        const y1 = yBase + slopeY(v1, absU) + .0045;
         ribs.push(bar([x0, y0, z0], [x1, y1, z1], .011, .010));
       }
       if (i > 0 && i < ribCount) {
@@ -138,8 +138,8 @@ function buildKoreanPaljakRoof(
         // A full round 수막새 at every tile run. The real eave reads as a
         // continuous scalloped teal band, so these are much larger than a
         // simple bead and sit proud of the white fascia below.
-        eaveEndTiles.push(cylinder(.0145, .0145, .012, 0, 0, 0, 8)
-          .rotateX(Math.PI / 2).translate(x, y, cz + side * (halfD + .016) - .006));
+        eaveEndTiles.push(new THREE.CylinderGeometry(.0145, .0145, .012, 8)
+          .rotateX(Math.PI / 2).translate(x, y, cz + side * (halfD + .002)));
       }
     }
 
@@ -167,7 +167,7 @@ function buildKoreanPaljakRoof(
     for (let i = 1; i < sideRibs; i++) {
       const s = (i / sideRibs) * 2 - 1;
       for (let j = 0; j < 4; j++) {
-        ribs.push(bar(hipPoint(s, j * hipTopV / 4, .012), hipPoint(s, (j + 1) * hipTopV / 4, .012), .009, .009));
+        ribs.push(bar(hipPoint(s, j * hipTopV / 4, .0045), hipPoint(s, (j + 1) * hipTopV / 4, .0045), .009, .009));
       }
     }
     // The scalloped round tile ends (수막새) also run along the bottom of the
@@ -177,8 +177,8 @@ function buildKoreanPaljakRoof(
     for (let i = 1; i < sideEaveTiles; i++) {
       const s = (i / sideEaveTiles) * 2 - 1;
       const y = yBase + slopeY(0, Math.abs(s)) + .010;
-      eaveEndTiles.push(cylinder(.0145, .0145, .012, 0, 0, 0, 8)
-        .rotateZ(Math.PI / 2).translate(cx + side * (halfW + .016) + .006, y, cz + s * halfD));
+      eaveEndTiles.push(new THREE.CylinderGeometry(.0145, .0145, .012, 8)
+        .rotateZ(Math.PI / 2).translate(cx + side * (halfW + .002), y, cz + s * halfD));
     }
 
     // Corner diagonal hip ridges (추녀 / 내림마루)
@@ -864,7 +864,7 @@ export function buildPotalaPalace(ctx: ArchitectureBuilderContext) {
         const opening: Plan[] = [[bayX - openingHalfWidth, y0 + .006], [bayX + openingHalfWidth, y0 + .006],
           [bayX + openingHalfWidth, y1 - .006], [bayX - openingHalfWidth, y1 - .006]];
         bayWood.push(settleOnSouthFace(frameWithHole(outer, opening, .018), .068));
-        bayShutters.push(settleOnSouthFace(relief(opening, .012), .040));
+        bayShutters.push(settleOnSouthFace(relief(opening, .012), .062));
       }
       // Three continuous vertical timber stiles hold all seven tiers into one
       // window screen; the middle one runs down the facade axis.
@@ -1232,7 +1232,7 @@ export function buildPotalaPalace(ctx: ArchitectureBuilderContext) {
   const roundels: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 12; i++) {
     roundels.push(cylinder(.030, .027, .014, 0, 0, 0, 18).rotateX(Math.PI / 2)
-      .translate(-1.53 + i * .204, 3.571, .561));
+      .translate(-1.53 + i * .204, 3.571, .545));
   }
   const roundelMesh = add('c06-red-frieze-gilt-roundels', gilt, roundels, 'facade', redLift, 'accent');
   if (roundelMesh) roundelMesh.userData.roundelCount = 12;
@@ -1244,7 +1244,7 @@ export function buildPotalaPalace(ctx: ArchitectureBuilderContext) {
   for (let row = 0; row < 2; row++) {
     for (let col = 0; col < 7; col++) {
       friezePlaque.push(cylinder(.0085, .0075, .010, 0, 0, 0, 12).rotateX(Math.PI / 2)
-        .translate(-.37 + (col - 3) * .056, 3.621 + row * .023, .565));
+        .translate(-.37 + (col - 3) * .056, 3.621 + row * .023, .5595));
     }
   }
   const friezePlaqueMesh = add('c06-red-frieze-gilded-ornament-tablet', gilt, friezePlaque, 'facade', redLift, 'accent');

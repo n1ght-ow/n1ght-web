@@ -464,17 +464,31 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
   for (const sx of [-1, 1]) {
     const cy = 1.175;
     const cx = sx * 0.315;
-    const cz = gateFaceR(cy, 0.050);
+    const scrollZ = (x: number, y: number) => {
+      const rScroll = gateFaceR(y, 0.033);
+      return Math.sqrt(Math.max(0, rScroll * rScroll - x * x));
+    };
     let prev: Point | null = null;
     for (let k = 0; k <= 7; k++) {
       const t = k / 7;
       const ang = Math.PI * 0.45 + t * Math.PI * 1.6;
       const rad = 0.041 * (1 - 0.58 * t);
-      const pt: Point = [cx + sx * Math.cos(ang) * rad, cy + Math.sin(ang) * rad, cz];
+      const px = cx + sx * Math.cos(ang) * rad;
+      const py = cy + Math.sin(ang) * rad;
+      const pt: Point = [px, py, scrollZ(px, py)];
       if (prev) scrollGeos.push(bar(prev, pt, 0.011, 0.010));
       prev = pt;
     }
-    scrollGeos.push(bar([cx - sx * 0.03, cy - 0.005, cz], [cx - sx * 0.10, cy + 0.02, cz], 0.013, 0.010));
+    const startX = cx - sx * 0.03;
+    const endX = cx - sx * 0.10;
+    const startY = cy - 0.005;
+    const endY = cy + 0.02;
+    scrollGeos.push(bar(
+      [startX, startY, scrollZ(startX, startY)],
+      [endX, endY, scrollZ(endX, endY)],
+      0.013,
+      0.010,
+    ));
   }
 
   // Stepped granite door surround + threshold, jambs, two-step lintel, drum piers and flood steps.
@@ -765,7 +779,7 @@ export function buildChengqiTulou(ctx: ArchitectureBuilderContext) {
     for (const side of [-1, 1]) {
       gatehouseRoofGeos.push(
         new THREE.BoxGeometry(0.26, 0.024, 0.58)
-          .rotateZ(side * 0.58)
+          .rotateZ(-side * 0.58)
           .translate(side * 0.105, 1.06, 2.22)
           .rotateY(ang),
       );

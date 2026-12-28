@@ -651,6 +651,42 @@ export function buildBeijingNationalStadium(ctx: ArchitectureBuilderContext) {
     return g;
   };
 
+  // Close a concourse belt's radial step with top/bottom annular ledges.  The
+  // outer fascia keeps its +1.2% projection, while the inner radius uses the
+  // base bowlWallScale so its rim seats on the adjacent red band's boundary.
+  const outerBeltLedge = (f: number, radialOffset: number, upward: boolean) => {
+    const pos: number[] = [];
+    const idx: number[] = [];
+    const rScale = bowlWallScale(f);
+    for (let iu = 0; iu <= bowlSegs; iu++) {
+      const a = (iu / bowlSegs) * Math.PI * 2;
+      const saddle = saddleHeight(a);
+      const y = PLINTH_H + f * saddle * WALL_HEIGHT;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      pos.push(
+        ca * RX_OUT * rScale, y, sa * RZ_OUT * rScale,
+        ca * RX_OUT * (rScale + radialOffset), y, sa * RZ_OUT * (rScale + radialOffset),
+      );
+    }
+    for (let iu = 0; iu < bowlSegs; iu++) {
+      const inner = iu * 2;
+      const outer = inner + 1;
+      const innerNext = inner + 2;
+      const outerNext = inner + 3;
+      if (upward) {
+        idx.push(inner, innerNext, outerNext, inner, outerNext, outer);
+      } else {
+        idx.push(inner, outer, outerNext, inner, outerNext, innerNext);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  };
+
   // 24 ground-level entrance portals centred in each bay between the 24 trussed columns.
   // The base wall is genuinely cut open: a full-height pier between doors + a lintel over each door.
   const entranceCount = 24;
@@ -711,7 +747,12 @@ export function buildBeijingNationalStadium(ctx: ArchitectureBuilderContext) {
   for (const [i, [name, f0, f1]] of beltDefs.entries()) {
     const mesh = add(
       name,
-      [outerWallBand(f0, f1, 0.012, 2)],
+      [
+        outerWallBand(f0, f1, 0.012, 2),
+        outerWallBand(f0, f1, 0, 2),
+        outerBeltLedge(f1, 0.012, true),
+        outerBeltLedge(f0, 0.012, false),
+      ],
       concourseConcrete,
       'structure',
       [0, 0.12, 0],

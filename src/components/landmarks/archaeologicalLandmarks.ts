@@ -180,6 +180,203 @@ function serpentCheek(x: number, sign: number, z: number) {
   return points.slice(1).map((point, i) => bar(points[i], point, .010, .012));
 }
 
+type OrnamentTriangle = {
+  a: THREE.Vector3;
+  b: THREE.Vector3;
+  c: THREE.Vector3;
+  min: THREE.Vector3;
+  max: THREE.Vector3;
+};
+
+function ornamentTriangles(geometry: THREE.BufferGeometry): OrnamentTriangle[] {
+  const position = geometry.getAttribute('position');
+  const index = geometry.getIndex();
+  const count = index ? index.count : position.count;
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  const out: OrnamentTriangle[] = [];
+  for (let i = 0; i + 2 < count; i += 3) {
+    const ia = index ? index.getX(i) : i;
+    const ib = index ? index.getX(i + 1) : i + 1;
+    const ic = index ? index.getX(i + 2) : i + 2;
+    a.fromBufferAttribute(position, ia);
+    b.fromBufferAttribute(position, ib);
+    c.fromBufferAttribute(position, ic);
+    out.push({
+      a: a.clone(), b: b.clone(), c: c.clone(),
+      min: new THREE.Vector3().copy(a).min(b).min(c),
+      max: new THREE.Vector3().copy(a).max(b).max(c),
+    });
+  }
+  return out;
+}
+
+function closestPointOnTriangle(
+  p: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3,
+): THREE.Vector3 {
+  const ab = b.clone().sub(a);
+  const ac = c.clone().sub(a);
+  const ap = p.clone().sub(a);
+  const d1 = ab.dot(ap);
+  const d2 = ac.dot(ap);
+  if (d1 <= 0 && d2 <= 0) return a.clone();
+  const bp = p.clone().sub(b);
+  const d3 = ab.dot(bp);
+  const d4 = ac.dot(bp);
+  if (d3 >= 0 && d4 <= d3) return b.clone();
+  const vc = d1 * d4 - d3 * d2;
+  if (vc <= 0 && d1 >= 0 && d3 <= 0) return a.clone().addScaledVector(ab, d1 / (d1 - d3));
+  const cp = p.clone().sub(c);
+  const d5 = ab.dot(cp);
+  const d6 = ac.dot(cp);
+  if (d6 >= 0 && d5 <= d6) return c.clone();
+  const vb = d5 * d2 - d1 * d6;
+  if (vb <= 0 && d2 >= 0 && d6 <= 0) return a.clone().addScaledVector(ac, d2 / (d2 - d6));
+  const va = d3 * d6 - d5 * d4;
+  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) {
+    return b.clone().addScaledVector(c.clone().sub(b), (d4 - d3) / ((d4 - d3) + (d5 - d6)));
+  }
+  const denom = 1 / (va + vb + vc);
+  return a.clone().addScaledVector(ab, vb * denom).addScaledVector(ac, vc * denom);
+}
+
+function closestPointsOnSegments(
+  p1: THREE.Vector3, q1: THREE.Vector3, p2: THREE.Vector3, q2: THREE.Vector3,
+): [THREE.Vector3, THREE.Vector3] {
+  const d1 = q1.clone().sub(p1);
+  const d2 = q2.clone().sub(p2);
+  const r = p1.clone().sub(p2);
+  const a = d1.dot(d1);
+  const e = d2.dot(d2);
+  const f = d2.dot(r);
+  const epsilon = 1e-15;
+  let s: number;
+  let t: number;
+  if (a <= epsilon && e <= epsilon) return [p1.clone(), p2.clone()];
+  if (a <= epsilon) {
+    s = 0;
+    t = THREE.MathUtils.clamp(f / e, 0, 1);
+  } else {
+    const c = d1.dot(r);
+    if (e <= epsilon) {
+      t = 0;
+      s = THREE.MathUtils.clamp(-c / a, 0, 1);
+    } else {
+      const b = d1.dot(d2);
+      const denom = a * e - b * b;
+      s = denom > epsilon ? THREE.MathUtils.clamp((b * f - c * e) / denom, 0, 1) : 0;
+      t = (b * s + f) / e;
+      if (t < 0) {
+        t = 0;
+        s = THREE.MathUtils.clamp(-c / a, 0, 1);
+      } else if (t > 1) {
+        t = 1;
+        s = THREE.MathUtils.clamp((b - c) / a, 0, 1);
+      }
+    }
+  }
+  return [
+    p1.clone().addScaledVector(d1, s),
+    p2.clone().addScaledVector(d2, t),
+  ];
+}
+
+function nearestTrianglePair(
+  first: OrnamentTriangle[], second: OrnamentTriangle[], cutoff: number,
+): { p: THREE.Vector3; q: THREE.Vector3; distSq: number } | null {
+  const capSq = cutoff * cutoff;
+  let bestSq = capSq;
+  let best: { p: THREE.Vector3; q: THREE.Vector3; distSq: number } | null = null;
+  const consider = (p: THREE.Vector3, q: THREE.Vector3) => {
+    const distSq = p.distanceToSquared(q);
+    if (distSq < bestSq) {
+      bestSq = distSq;
+      best = { p: p.clone(), q: q.clone(), distSq };
+    }
+  };
+  for (const t1 of first) {
+    for (const t2 of second) {
+      const dx = Math.max(0, t1.min.x - t2.max.x, t2.min.x - t1.max.x);
+      const dy = Math.max(0, t1.min.y - t2.max.y, t2.min.y - t1.max.y);
+      const dz = Math.max(0, t1.min.z - t2.max.z, t2.min.z - t1.max.z);
+      if (dx * dx + dy * dy + dz * dz >= bestSq) continue;
+      for (const p of [t1.a, t1.b, t1.c]) consider(p, closestPointOnTriangle(p, t2.a, t2.b, t2.c));
+      for (const p of [t2.a, t2.b, t2.c]) consider(closestPointOnTriangle(p, t1.a, t1.b, t1.c), p);
+      const e1: [THREE.Vector3, THREE.Vector3][] = [[t1.a, t1.b], [t1.b, t1.c], [t1.c, t1.a]];
+      const e2: [THREE.Vector3, THREE.Vector3][] = [[t2.a, t2.b], [t2.b, t2.c], [t2.c, t2.a]];
+      for (const [a, b] of e1) {
+        for (const [c, d] of e2) {
+          const [pa, pb] = closestPointsOnSegments(a, b, c, d);
+          consider(pa, pb);
+        }
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Serpent reliefs are separate primitives. Re-seat any contact group of
+ * detached cheek/eye/teeth/nostril/tongue parts that does not touch the head
+ * shell: translate the whole group rigidly by the shortest vector from its
+ * closest point to the closest point on the head, plus a small embed depth.
+ * Groups that are already anchored are left untouched, so the carving keeps
+ * its existing surface detail.
+ */
+function seatDetachedSerpentReliefs(
+  headParts: THREE.BufferGeometry[], targetParts: THREE.BufferGeometry[],
+): void {
+  const contactTolerance = .00085; // model units; screen tolerance is about .00092
+  const embed = .0012;
+  const heads = headParts.flatMap(ornamentTriangles);
+  const targets = targetParts
+    .map((geometry) => ({ geometry, tris: ornamentTriangles(geometry) }))
+    .filter((part) => part.tris.length > 0);
+  const parent = targets.map((_, index) => index);
+  const find = (x: number): number => {
+    let root = x;
+    while (parent[root] !== root) root = parent[root];
+    let cursor = x;
+    while (parent[cursor] !== cursor) {
+      const next = parent[cursor];
+      parent[cursor] = root;
+      cursor = next;
+    }
+    return root;
+  };
+  const union = (x: number, y: number) => {
+    const rx = find(x);
+    const ry = find(y);
+    if (rx !== ry) parent[ry] = rx;
+  };
+  for (let i = 0; i < targets.length; i++) {
+    for (let j = i + 1; j < targets.length; j++) {
+      if (nearestTrianglePair(targets[i].tris, targets[j].tris, contactTolerance)) union(i, j);
+    }
+  }
+  const groups = new Map<number, number[]>();
+  for (let i = 0; i < targets.length; i++) {
+    const root = find(i);
+    const group = groups.get(root);
+    if (group) group.push(i);
+    else groups.set(root, [i]);
+  }
+  for (const indices of groups.values()) {
+    const groupTris = indices.flatMap((index) => targets[index].tris);
+    if (nearestTrianglePair(groupTris, heads, contactTolerance)) continue;
+    const nearest = nearestTrianglePair(groupTris, heads, 1.5);
+    if (!nearest) continue;
+    const distance = Math.sqrt(nearest.distSq);
+    if (distance < 1e-9) continue;
+    const scale = (distance + embed) / distance;
+    const dx = (nearest.q.x - nearest.p.x) * scale;
+    const dy = (nearest.q.y - nearest.p.y) * scale;
+    const dz = (nearest.q.z - nearest.p.z) * scale;
+    for (const index of indices) targets[index].geometry.translate(dx, dy, dz);
+  }
+}
+
 export function buildChichenItza(ctx: ArchitectureBuilderContext) {
   const limestone = stone(ctx, 0x87867b, .92, 0, 'masonry');
   const paleStone = stone(ctx, 0xa3a194, .91, 0, 'masonry');
@@ -435,6 +632,11 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
   for (const piece of [...headStone, ...carving, ...serpentInlay, ...serpentCrest]) {
     piece.translate(0, 0, -STAIR_START).scale(1, 1, stairHeadZScale).translate(0, 0, STAIR_START);
   }
+  // Several eye sockets, nostrils, tongues and small teeth bars were modelled
+  // with fixed offsets that do not lie on the serpentStone ellipsoid. Create
+  // the same contact groups the scanner sees and seat only the groups that do
+  // not touch either head; already-anchored carving keeps its placement.
+  seatDetachedSerpentReliefs(headStone, [...carving, ...serpentInlay]);
   mount('North / two feathered serpent heads and open jaws', paleStone, headStone, 'facade', [0,.26,1.02]);
   mount('North / serpent cheeks, eyes and feather relief', limestone, carving, 'facade', [0,.26,1.02]);
   mount('North / serpent eye sockets, nostrils and tongues', serpentShadow, serpentInlay, 'facade', [0,.26,1.02], 'recess');
@@ -574,21 +776,21 @@ export function buildChichenItza(ctx: ArchitectureBuilderContext) {
     scaleTemplePlan(friezeCores), 'crown', templeLift);
   if (coreMesh) coreMesh.userData.friezeLostPanel = 'north / outer right';
   mount('Temple / low roof parapet', paleStone, [
-    box(1.64, .030, .052, 0, top + .024, .835),
-    box(1.64, .030, .052, 0, top + .024, -.835),
-    box(.052, .030, 1.64, .835, top + .024, 0),
-    box(.052, .030, 1.64, -.835, top + .024, 0),
+    box(1.64, .030, .052, 0, top + .015, .835),
+    box(1.64, .030, .052, 0, top + .015, -.835),
+    box(.052, .030, 1.64, .835, top + .015, 0),
+    box(.052, .030, 1.64, -.835, top + .015, 0),
   ].map((geometry) => geometry.scale(TEMPLE_PLAN_SCALE, 1, TEMPLE_PLAN_SCALE)), 'crown', templeLift);
   // Broken merlon stubs punctuate the low parapet on the north and west roof
   // edges in the high-resolution elevation (the parapet itself stays intact).
   const merlonStubs: THREE.BufferGeometry[] = [];
   for (const [x, length, height] of [[-.60, .10, .035], [-.18, .085, .045],
     [.26, .095, .030], [.62, .075, .038]] as const) {
-    merlonStubs.push(box(length, height, .040, x, top + .039 + height / 2, .835));
+    merlonStubs.push(box(length, height, .040, x, top + .030 + height / 2, .835));
   }
   for (const [z, length, height] of [[-.58, .085, .035], [-.10, .10, .04],
     [.47, .08, .032]] as const) {
-    merlonStubs.push(box(.040, height, length, -.835, top + .039 + height / 2, z));
+    merlonStubs.push(box(.040, height, length, -.835, top + .030 + height / 2, z));
   }
   const merlonMesh = mount('Temple / broken roof merlon stubs', paleStone,
     scaleTemplePlan(merlonStubs), 'crown', templeLift);

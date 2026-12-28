@@ -483,15 +483,25 @@ test('102 层系泊桅杆：四步金属基座、圆柱玻璃井、四角各三�
   withModel((model) => {
     const steps = part(model, 'c09-mast-four-step-base-and-core');
     const stepBox = boundsOf(steps);
-    const deck = boundsOf(part(model, 'c08-86th-floor-open-deck'));
-    assert.ok(stepBox.min.y > deck.max.y - .01, 'the mast springs from the 86th-floor deck');
+    const deck = part(model, 'c08-86th-floor-open-deck');
+    const deckBounds = boundsOf(deck);
+    // The deck mesh also carries the perimeter rim, whose top is .03u above
+    // the central walking surface. Raycast the centre so the assertion checks
+    // the surface the mast actually stands on.
+    const ray = new THREE.Raycaster(new THREE.Vector3(0, 10, 0), new THREE.Vector3(0, -1, 0));
+    const deckSurface = ray.intersectObject(deck, false)[0];
+    assert.ok(deckSurface, 'the 86th-floor deck has a central surface');
+    assert.ok(
+      Math.abs(stepBox.min.y - deckSurface.point.y) < .01,
+      'the mast springs from the 86th-floor deck',
+    );
     assert.ok(Math.abs(stepBox.max.y * METRES - 385) < 6, 'mast core reaches the 381 m roof datum');
 
     const bands = blocks(part(model, 'c09-mast-base-metal-banding'));
     assert.equal(bands.length, 4, 'four stepped levels are ringed by metal banding');
     const widths = bands.map((block) => block.max.x - block.min.x);
     for (let i = 1; i < widths.length; i++) assert.ok(widths[i] < widths[i - 1], 'each step and its band shrink');
-    assert.ok(bands.every((block) => (block.center.y) > deck.max.y && (block.center.y) < 6.3));
+    assert.ok(bands.every((block) => (block.center.y) > deckBounds.max.y && (block.center.y) < 6.3));
 
     const wings = part(model, 'c09-mast-12-overlapping-wings');
     assert.deepEqual(wings.userData, { wingCount: 12, wingsPerCorner: 3 });

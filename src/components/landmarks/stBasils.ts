@@ -216,6 +216,14 @@ export function buildStBasils(ctx: ArchitectureBuilderContext) {
   const tentStuds: Geometry[] = [];
   const tentRings: Geometry[] = [];
   const tentTierYs = [3.43, 3.78, 4.13, 4.48, 4.83, 5.17];
+  const tentFaceSlope = ((.66 - .17) / 2.16) * Math.cos(Math.PI / 8);
+  const tentTilt = Math.atan(tentFaceSlope);
+  const tentRelief = (g: Geometry, baseY: number, z0: number) => {
+    const p = g.getAttribute('position');
+    for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - (p.getY(i) - baseY) * tentFaceSlope + z0);
+    g.computeVertexNormals();
+    return g;
+  };
   const tentRadius = (y: number) => .662 + (.194 - .662) * (y - 3.29) / (5.45 - 3.29);
   let tentStudCount = 0;
   for (const [level, y] of tentTierYs.entries()) {
@@ -236,9 +244,12 @@ export function buildStBasils(ctx: ArchitectureBuilderContext) {
       const width = r * (.38 - level * .026);
       const form = semicircularArch(width, .022, y + .020, 0, 8);
       const inset = semicircularArch(width * .77, .014, y + .027, 0, 8);
+      const baseY = y + .020;
+      const wallRadius = .66 + (.17 - .66) * (baseY - 3.27) / 2.16;
+      const faceR = wallRadius * Math.cos(Math.PI / 8) - .001;
       tentKokoshniki.push(
-        relief(form, .034).translate(0, 0, r * 1.045).rotateY(a),
-        relief(inset, .012).translate(0, 0, r * 1.075).rotateY(a),
+        tentRelief(relief(form, .034), baseY, faceR).rotateY(a),
+        tentRelief(relief(inset, .012), baseY, faceR + .034).rotateY(a),
       );
       if (level < 5 && (k + level) % 2 === 0) {
         const px = Math.sin(hip) * r * .96;
@@ -256,12 +267,13 @@ export function buildStBasils(ctx: ArchitectureBuilderContext) {
       for (let row = 0; row < rowCount; row++) {
         const ty = archTop + .018 + (nextTier - .055 - archTop - .018)
           * (rowCount === 1 ? .45 : row / (rowCount - 1));
-        const tr = tentRadius(ty) * .924 + .012;
+        const wallRadius = .66 + (.17 - .66) * (ty - 3.27) / 2.16;
+        const tr = wallRadius * Math.cos(Math.PI / 8) + .004;
         for (const column of [-1, 0, 1]) {
           const dx = column * tentRadius(ty) * .20;
           const w = tentRadius(ty) * .074;
           tentStuds.push(box(w * .74, w * 1.18, .012, 0, 0, 0)
-            .rotateZ(Math.PI / 4).rotateY(a)
+            .rotateZ(Math.PI / 4).rotateX(-tentTilt).rotateY(a)
             .translate(Math.sin(a) * tr + Math.cos(a) * dx,
               ty, Math.cos(a) * tr - Math.sin(a) * dx));
           tentStudCount++;
@@ -283,7 +295,7 @@ export function buildStBasils(ctx: ArchitectureBuilderContext) {
   for (let i = 0; i < octagonKokoshnikRows; i++) {
     const t = i / (octagonKokoshnikRows - 1);
     const y = 2.28 + t * (3.17 - 2.28);
-    const r = .664 - t * .072;
+    const r = .68 * Math.cos(Math.PI / 8) - .001;
     const formWidth = .150 - t * .045;
     for (let k = 0; k < 8; k++) {
       const a = k * TAU / 8;
@@ -440,7 +452,7 @@ export function buildStBasils(ctx: ArchitectureBuilderContext) {
     }
     const sides = octagonal ? 8 : 4;
     // Gold fringe under the painted onion dome, with hanging scallops.
-    collar.push(cylinder(drumR * 1.065, drumR * 1.035, .030, x, domeY - .038, z, 24),
+    collar.push(cylinder(drumR * 1.065, drumR * 1.035, .042, x, domeY - .038, z, 24),
       cylinder(drumR * 1.12, drumR * 1.07, .012, x, domeY - .048, z, 24));
     for (let t = 0; t < sides * 3; t++) {
       const a = t * TAU / (sides * 3);
@@ -546,37 +558,48 @@ export function buildStBasils(ctx: ArchitectureBuilderContext) {
     const ribs: Geometry[] = [];
     const roof: Geometry[] = [];
     const frames: Geometry[] = [];
-    const count = idx === 2 ? 12 : 16;
+    const count = 16;
     for (let i = 0; i < count; i++) {
       const y = .075 + i * (.692 / count);
       const depth = .074;
-      step.push(place(box(.522, y, depth + .012, 0, y / 2, 1.12 - i * depth)));
+      step.push(place(box(.780, y, depth + .012, 0, y / 2, 1.12 - i * depth)));
     }
+    // A raised porch deck closes the gap between the top tread and podklet.
+    step.push(place(box(.780, .080, .72, 0, .727, .105)));
     for (const [i, run] of (idx === 2 ? [.57] : [.22, .77]).entries()) {
       const h = i === 0 ? .73 : .54;
       const spring = h + .35;
+      // Make every porch pier a full-height support from the ground to the
+      // canopy. Starting the box at y=.24 left its base visually hanging
+      // behind the stepped flight in low oblique views.
+      const columnHeight = h + .516;
       for (const side of [-1, 1]) {
-        ribs.push(place(box(.12, h, .17, side * .295, h / 2 + .24, run)));
+        ribs.push(place(box(.12, columnHeight, .17, side * .295, columnHeight / 2, run)));
         for (const y of [.29, .48, h + .20]) frames.push(place(box(.12, .023, .188, side * .295, y, run)));
       }
-      const surround: Plan[] = [[-.368, .27], [.368, .27], [.368, spring + .19], [-.368, spring + .19]];
+      // The brick arch wall and white stone surround must run continuously to
+      // the ground, crossing the stepped flight instead of stopping above it.
+      // Extending the legs (and lowering the arch springs by the same amount)
+      // keeps every arch head at its previous height while giving the whole
+      // portal a grounded base.
+      const surround: Plan[] = [[-.368, 0], [.368, 0], [.368, spring + .19], [-.368, spring + .19]];
       if (idx < 2) {
         // The west (Red Square) stairs open through a twin-arch portal with a
         // suspended central mullion; the modest north porch stays single-arched.
-        const archSpring = h - .23;
+        const archSpring = h + .06;
         const bay = .217;
-        const left = semicircularArch(bay, archSpring, .31, -.116, 8);
-        const right = semicircularArch(bay, archSpring, .31, .116, 8);
+        const left = semicircularArch(bay, archSpring, .02, -.116, 8);
+        const right = semicircularArch(bay, archSpring, .02, .116, 8);
         ribs.push(place(frameWithHoles(surround, [left, right], .098).translate(0, 0, run + .19)));
-        frames.push(place(frameWithHoles(semicircularArch(.517, h - .213, .292), [left, right], .028)
+        frames.push(place(frameWithHoles(semicircularArch(.517, h + .079, 0), [left, right], .028)
           .translate(0, 0, run + .282)));
-        const archTop = .31 + archSpring + bay / 2;
-        frames.push(place(box(.030, archTop - .31, .11, 0, (archTop + .31) / 2, run + .24)));
-        frames.push(place(sphere(.022, 0, archSpring + .31 - .045, run + .30, 8, 6)));
+        const archTop = .02 + archSpring + bay / 2;
+        frames.push(place(box(.030, archTop - .02, .11, 0, (archTop + .02) / 2, run + .24)));
+        frames.push(place(sphere(.022, 0, archSpring + .02 - .045, run + .30, 8, 6)));
       } else {
-        const doorway = semicircularArch(.46, h - .23, .31);
+        const doorway = semicircularArch(.46, h + .06, .02);
         ribs.push(place(frameWithHole(surround, doorway, .098).translate(0, 0, run + .19)));
-        frames.push(place(frameWithHole(semicircularArch(.517, h - .213, .292), doorway, .028)
+        frames.push(place(frameWithHole(semicircularArch(.517, h + .079, 0), doorway, .028)
           .translate(0, 0, run + .282)));
       }
       frames.push(place(box(.737, .027, .12, 0, spring + .132, run + .244)),
@@ -708,8 +731,9 @@ export function buildStBasils(ctx: ArchitectureBuilderContext) {
     // Gilded arris ribs alternate with the white ones on the tent edges.
     belfryTentGilt.push(face(bar([-lower, .008, .030], [-upper, slant, .030], .012)));
   }
-  for (const x of [-.45, .45]) {
-    for (const z of [-.45, .45]) {
+  const pinnacleR = .47 / Math.SQRT2;
+  for (const x of [-pinnacleR, pinnacleR]) {
+    for (const z of [-pinnacleR, pinnacleR]) {
       belfryPinnacles.push(turn(cylinder(.022, .066, .155, x, 2.123, z, 6)),
         turn(cylinder(.006, .026, .075, x, 2.278, z, 6)));
       belfryPinnacleTips.push(turn(sphere(.032, x, 2.37, z, 8, 6)));
@@ -732,7 +756,7 @@ export function buildStBasils(ctx: ArchitectureBuilderContext) {
   // The green onion rests on a gilded collar and a tiny white arcaded neck.
   const belfryCollar: Geometry[] = [
     cylinder(.119, .112, .026, bx, 3.360, bz, 20),
-    cylinder(.124, .119, .010, bx, 3.376, bz, 20),
+    cylinder(.124, .119, .023, bx, 3.376, bz, 20),
   ];
   const belfryCrownArcade: Geometry[] = [
     cylinder(.112, .106, .050, bx, 3.305, bz, 16),

@@ -614,17 +614,24 @@ export function buildPetraTreasury(ctx: ArchitectureBuilderContext) {
 
   // Frieze of the two upper wings: laurel swags hanging between three masks.
   const garlands: Geometry[] = [];
+  // Front face of the wing frieze box built above: centre z -1.23, depth 2.27.
+  // The masks and swags used to sit at -0.03 / -0.02, i.e. 6.5 cm in front of
+  // this face, so the whole band read as a floating applique. Set their backs
+  // 1 mm into the stone instead.
+  const wingFriezeFaceZ = -1.23 + 2.27 / 2;
   for (const sign of [-1, 1]) {
     const cx = sign * 8.88;
     for (const dx of [-2.34, 0, 2.34]) {
       garlands.push(cylinder(.19, .19, .1, 0, 0, 0, 12).rotateX(Math.PI / 2)
-        .translate(cx + dx, 30.47, -.03));
+        .translate(cx + dx, 30.47, wingFriezeFaceZ - .001));
     }
     for (const dx of [-1.17, 1.17]) {
       garlands.push(gridSurface(12, 1, (u, v) => [
         cx + dx + (u - .5) * 2,
         30.5 - .25 * Math.sin(Math.PI * u) - .09 + v * .18,
-        -.02,
+        // Zero-thickness cloth: keep it 1 mm proud of the stone so it stays
+        // visible while still counting as seated on the frieze face.
+        wingFriezeFaceZ + .001,
       ]));
     }
   }

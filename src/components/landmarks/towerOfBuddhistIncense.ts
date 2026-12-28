@@ -536,8 +536,18 @@ export function buildTowerOfBuddhistIncense(ctx: ArchitectureBuilderContext) {
         const a1 = rot + ((side + 1) / 8) * Math.PI * 2;
         const rxIn = lerp(Math.cos(a0), Math.cos(a1), u) * rafterRIn;
         const rzIn = lerp(Math.sin(a0), Math.sin(a1), u) * rafterRIn;
+        // The roof shell is tessellated in 14 u steps; match the interpolated
+        // eave-edge height at this rafter's u (not the analytic curve, which can
+        // be several mm lower near a corner), then let the rafter top bite 1 mm
+        // into that edge so it visibly carries the eave tile.
+        const roofUSteps = 14;
+        const ui = Math.min(roofUSteps - 1, Math.floor(u * roofUSteps));
+        const uf = u * roofUSteps - ui;
+        const edgeA = evalOctRoofPt(botR, topR, y0, y1, sag, lift, side, ui / roofUSteps, 0)[1];
+        const edgeB = evalOctRoofPt(botR, topR, y0, y1, sag, lift, side, (ui + 1) / roofUSteps, 0)[1];
+        const meshEdgeY = edgeA + (edgeB - edgeA) * uf;
         rafterGeos.push(
-          bar([rxIn, rafterY + 0.01, rzIn], [p0[0] * 0.96, p0[1] - 0.018, p0[2] * 0.96], 0.016, 0.018),
+          bar([rxIn, rafterY + 0.01, rzIn], [p0[0], meshEdgeY - 0.008, p0[2]], 0.016, 0.018),
         );
       }
 
@@ -683,7 +693,7 @@ export function buildTowerOfBuddhistIncense(ctx: ArchitectureBuilderContext) {
     // 每层正面（+Z）一块横匾：深蓝地、金边金框
     const plaqueW = t.colR * 0.23;
     const plaqueH = plaqueW * 0.40;
-    const plaqueY = yTop - 0.105;
+    const plaqueY = yTop + 0.004 - plaqueH / 2;
     const plaqueZ = t.colR * 1.09 + 0.07;
     plaqueBoardBatches[ti].push(box(plaqueW, plaqueH, 0.018, 0, plaqueY, plaqueZ));
     const fw = 0.018;

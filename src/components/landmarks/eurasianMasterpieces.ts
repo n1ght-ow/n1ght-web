@@ -210,9 +210,9 @@ export function buildHungarianParliament(ctx: ArchitectureBuilderContext) {
           const rose = circlePlan(wx, roseY, roseRadius, 18);
           greatLoggia.push(pose(plateWithHoles(arch, [left, right, rose], .032).translate(0, 0, -.066)));
           greatLoggiaGlass.push(
-            pose(relief(left, .014).translate(0, 0, -.084)),
-            pose(relief(right, .014).translate(0, 0, -.084)),
-            pose(relief(circlePlan(wx, roseY, roseRadius * .76, 18), .014).translate(0, 0, -.084)),
+            pose(relief(left, .014).translate(0, 0, -.066)),
+            pose(relief(right, .014).translate(0, 0, -.066)),
+            pose(relief(circlePlan(wx, roseY, roseRadius * 1.02, 18), .014).translate(0, 0, -.066)),
           );
           greatLoggia.push(
             pose(box(spacing * .022, twinH - twinRise * .35, .026, wx,
@@ -297,11 +297,14 @@ export function buildHungarianParliament(ctx: ArchitectureBuilderContext) {
       // A heraldic shield sits in every spandrel under the balustrade.
       const shieldW = Math.min(.040, spacing * .42);
       const shieldY = tiers[3] - .049;
+      // An open arcade has no wall behind the bay-centre spandrel; seat those
+      // shields on the pier that carries the arch instead of in the void.
+      const shieldX = openArcade ? px : wx;
       shields.push(pose(relief([
-        [wx - shieldW / 2, shieldY + shieldW * .48], [wx + shieldW / 2, shieldY + shieldW * .48],
-        [wx + shieldW * .46, shieldY - shieldW * .08], [wx, shieldY - shieldW * .55],
-        [wx - shieldW * .46, shieldY - shieldW * .08],
-      ], .012).translate(0, 0, .004)));
+        [shieldX - shieldW / 2, shieldY + shieldW * .48], [shieldX + shieldW / 2, shieldY + shieldW * .48],
+        [shieldX + shieldW * .46, shieldY - shieldW * .08], [shieldX, shieldY - shieldW * .55],
+        [shieldX - shieldW * .46, shieldY - shieldW * .08],
+      ], .012).translate(0, 0, 0)));
       if (!grand) {
         // The real parapet is a pierced Gothic gallery, not a flat cornice.
         const galleryY = high + .008;
@@ -593,7 +596,7 @@ export function buildHungarianParliament(ctx: ArchitectureBuilderContext) {
     );
     eastTrim.push(frameWithHole(lancet(x, 1.028, .271, .312, .100),
       lancet(x, 1.033, .239, .306, .081), .029).translate(0, 0, eastPortal - .005),
-      box(.010, upperLightH - .081 * .66, .030, x, 1.035 + (upperLightH - .081 * .66) / 2, eastPortal + .090));
+      box(.010, upperLightH - .081 * .66, .140, x, 1.035 + (upperLightH - .081 * .66) / 2, eastPortal + .125));
   }
   portals.push(box(1.19, .06, .42, 0, land - .03, eastPortal + .111),
     box(1.65, .041, .060, 0, 1.375, eastPortal + .024));

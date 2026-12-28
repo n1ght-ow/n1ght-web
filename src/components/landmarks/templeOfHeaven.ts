@@ -150,7 +150,7 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
         carvings.push(relief(cloudPlan().map(([x, y]) => [x * reliefWidth / 2, y * .021] as [number, number]), .004)
           .translate(0, top + .056, chord + .012).rotateY(mid));
         carvings.push(relief(cloudPlan().map(([x, y]) => [x * Math.min(span * .52, .10) / 2, y * .012] as [number, number]), .004)
-          .translate(0, top + .0955, chord + .004).rotateY(mid));
+          .translate(0, top + .1008, chord + .004).rotateY(mid));
       }
     }
 
@@ -393,9 +393,9 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
       const tip = a + TAU / count / 2;
       // 勾头与滴水推到翘檐最外缘，否则会被卷起的瓦口遮住。
       ends.push(cylinder(.0115, .0115, .016, 0, 0, 0, 10).rotateX(Math.PI / 2)
-        .translate(0, eave + .008, r + .028).rotateY(a));
+        .translate(0, eave + .008, r + .020).rotateY(a));
       ends.push(relief([[-.009, 0], [.009, 0], [0, -.018]], .010)
-        .translate(0, eave + .002, r + .026).rotateY(tip));
+        .translate(0, eave + .002, r + .018).rotateY(tip));
     }
     const ribs = add(`c09-rounded-tile-courses-${i + 1}`, tiles, blue, 'crown', lift);
     if (ribs) {
@@ -641,7 +641,7 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
 
   const base = roofTops[2] - .01;
   add('c12-blue-finial-socket', [lathe([
-    [.156, 0], [.160, .018], [.152, .034], [.134, .044], [.131, .070],
+    [.156, -.080], [.156, 0], [.160, .018], [.152, .034], [.134, .044], [.131, .070],
     [.140, .082], [.140, .100], [.128, .112], [.110, .120], [.104, .132], [.092, .138],
   ], 0, base, 0, 40)], blue, 'crown', 1.78);
   const lotus: Batch = [
@@ -655,7 +655,7 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
   add('c12-lotus-and-neck', lotus, gilding, 'crown', 1.78);
   add('c12-gilt-copper-bulb', [
     lathe([[.050, 0], [.068, .012], [.088, .032], [.101, .060], [.108, .092],
-      [.109, .122], [.103, .156], [.088, .188], [.066, .212], [.034, .226], [.001, .230]],
-      0, base + .270, 0, 48),
+      [.109, .122], [.103, .156], [.088, .188], [.066, .212], [.034, .226], [.001, .254]],
+      0, base + .246, 0, 48),
   ], gilding, 'crown', 1.78);
 }

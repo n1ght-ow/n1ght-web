@@ -237,13 +237,13 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
   const southDentils: THREE.BufferGeometry[] = [];
   for (let index = 0; index <= 30; index++) {
     const angle = (index / 30 - .5) * Math.PI;
-    const [x, z] = southArc(1.091, angle);
+    const [x, z] = southArc(1.078, angle);
     const tangent = Math.atan2(
-      southArc(1.091, angle + .002)[0] - southArc(1.091, angle - .002)[0],
-      southArc(1.091, angle + .002)[1] - southArc(1.091, angle - .002)[1],
+      southArc(1.078, angle + .002)[0] - southArc(1.078, angle - .002)[0],
+      southArc(1.078, angle + .002)[1] - southArc(1.078, angle - .002)[1],
     );
     southDentils.push(box(.014, .025, .021, 0, 0, 0)
-      .rotateY(tangent).translate(x, 1.751, z));
+      .rotateY(tangent).translate(x, 1.760, z));
   }
   const southDoors: THREE.BufferGeometry[] = [];
   const southFrames: THREE.BufferGeometry[] = [];
@@ -362,14 +362,14 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
     const stepCount = 22;
     for (let index = 0; index < stepCount; index++) {
       const [x, y, z] = stairPoint(side, (index + .5) / stepCount);
-      const [qx, , qz] = stairPoint(side, (index + 1) / stepCount);
+      const [qx, qy, qz] = stairPoint(side, (index + 1) / stepCount);
       const yaw = Math.atan2(qx - x, qz - z);
       steps.push(box(.278, .11, .061, 0, 0, 0).rotateY(yaw).translate(x, y - .047, z));
       for (const edge of [-.14, .14]) {
         const dx = edge * Math.cos(yaw);
         const dz = -edge * Math.sin(yaw);
-        rail.push(bar([x + dx, y + .103, z + dz], [qx + dx, y + .093, qz + dz], .009));
-        if (index % 2 === 0) rail.push(box(.009, .109, .009, x + dx, y + .052, z + dz));
+        rail.push(bar([x + dx, y + .103, z + dz], [qx + dx, qy + .103, qz + dz], .009));
+        rail.push(box(.009, .109, .009, x + dx, y + .052, z + dz));
       }
     }
   }
@@ -589,7 +589,7 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
   const roofBase = rectangle(-2.51, -1.25, 2.51, 1.25);
   const roofTop = rectangle(-1.93, -.70, 1.93, .70);
   const roof = [loftPlans(roofBase, roofTop, 1.911, 2.23), footprint(roofTop, 2.221, .012),
-    footprint(sector(.68), 2.236, .025)];
+    footprint(sector(.68), 1.928, .333)];
   const stacks: THREE.BufferGeometry[] = [];
   for (const face of [-1, 1]) {
     for (const [index, x] of [-2.32, -1.54, -.57, .58, 1.54, 2.32].entries()) {
@@ -613,11 +613,11 @@ export function buildWhiteHouse(ctx: ArchitectureBuilderContext) {
   if (chimneyBatch) {
     chimneyBatch.userData = { chimneyCount: 12, perFace: 6, alternatingCapHeights: true };
   }
-  add('c09-flagpole', iron, [cylinder(.011, .008, .73, 0, 2.256, .1, 12)], 'crown', roofLift, 'dark');
+  add('c09-flagpole', iron, [cylinder(.011, .008, .764, 0, 2.222, .1, 12)], 'crown', roofLift, 'dark');
 
   const flagTop = 2.966;
   const flagBottom = 2.792;
-  const flagLeft = .012;
+  const flagLeft = .009;
   const flagWidth = .298;
   const flagStripe = (flagTop - flagBottom) / 13;
   const flagZ = .10;

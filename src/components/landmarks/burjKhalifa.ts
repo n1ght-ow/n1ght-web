@@ -254,7 +254,10 @@ export function buildBurjKhalifa(ctx: ArchitectureBuilderContext) {
     podiumTrim.push(place(footprint(arch, frontY - .001, .0048)));
     for (const j of [-3, -2, -1, 0, 1, 2, 3]) {
       const x = j * w / 7.3;
-      podiumTrim.push(place(cylinder(.0032, .0029, roofY - frontY, x, frontY + .004, z + approach * .81, 10)));
+      // Keep all seven posts inside the arched step: at .70 × approach the
+      // arch is still ±.45w wide, so the outer columns (|x| = 3w/7.3 = .411w)
+      // no longer stand beyond the curved sill.
+      podiumTrim.push(place(cylinder(.0032, .0029, roofY - frontY, x, frontY + .004, z + approach * .70, 10)));
       doors.push(place(box(.018, .025, .0019, x, frontY + .016, z + .039)));
       canopies.push(place(box(.0021, .028, .0031, x - .010, frontY + .017, z + .041)));
     }

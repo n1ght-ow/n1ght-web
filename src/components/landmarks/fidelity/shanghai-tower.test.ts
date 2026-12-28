@@ -509,7 +509,8 @@ test('塔冠三处风机开口：270 台风力发电机分为 3 组、每组 90 
     assert.equal(turbines.userData.turbineGroupCount, 3);
     assert.equal(turbines.userData.turbinesPerGroup, 90);
     const pts = vertices(turbines);
-    assert.equal(pts.length, 270 * 40, '每台 6 边圆筒风机 40 个顶点，实际应恰好 270 台');
+    assert.equal(pts.length, 270 * (40 + 24),
+      '每台 6 边圆筒风机 40 个顶点 + 1 根 12 三角支杆（indexed box 24 顶点），实际应恰好 270 台');
     const ys = pts.map((p) => p.y);
     assert.ok(Math.min(...ys) > 8.3 && Math.max(...ys) < 9.2, '风机应全部挂在 8.3–9.15 u 的塔冠风机开口带');
     // 3 组之间的方位空隙：把每个顶点的方位排序，>8° 的空隙应恰好 3 个。

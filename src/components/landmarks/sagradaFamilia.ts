@@ -640,9 +640,12 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
       for (const [dx, dz] of [[-3.15, 0], [3.15, 0], [0, -3.15], [0, 3.15]]) {
         bellCrownPinnacles[index].push(
           new THREE.ConeGeometry(.34, 4.15, 7).translate(x + dx, top - 3.20, z + dz),
-          cylinder(.08, .26, .44, x + dx, top - 1.08, z + dz, 7),
+          cylinder(.08, .26, .44, x + dx, top - 1.16, z + dz, 7),
         );
       }
+      // The four crown pinnacles stand on a square stone table that also
+      // bears against the tower's tapered crown drum.
+      bellCrownPinnacles[index].push(box(6.68, .12, 6.68, x, top - 5.255, z));
     }
     const name = side === 1 ? 'nativity' : 'passion';
     const lift: Point = [side * 14, 16, 0];
@@ -789,6 +792,14 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
         .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, direction)).translate(0, starCentre, -23.5));
     }
     add('c08-mary-twelve-point-star', star, arms, 'crown', [0, 26, -8], 'glazing');
+    // The twelve arms have no central mass of their own. Carry them on a
+    // tapered stone mast that passes through the open top of the blue shaft
+    // (rim radius 0.45 m at 132 m) and ends in a hub inside the cone bases.
+    // Without this stem the whole star floated 0.83 m clear of the shaft.
+    add('c08-mary-star-stem', light, [
+      cylinder(.60, .10, starCentre - 131 + .45, 0, 131, -23.5, 12),
+      sphere(.22, 0, starCentre - .02, -23.5, 12, 8),
+    ], 'crown', [0, 26, -8]);
     // A03: twelve wrought-iron stars wrap the lower shaft on an ascending diagonal.
     const ironStars: Geometry[] = [];
     const shaftRadius = (u: number) => {
@@ -818,7 +829,10 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
   }
 
   lantern('c09-jesus', 0, 0, 65.5, 143.5, 10.82, 3.86, 12, 17);
-  lantern('c09-jesus-pinnacle-base', 0, 0, 143.5, 155.5, 3.18, 2.22, 12, 3);
+  // The lower lantern ends at 143.5 m with radius 3.86 m. Starting the next
+  // lantern at 3.18 m left a 0.68 m annular step and a 0.38 m air gap; keep the
+  // same foot radius so the two stone-panel rings meet at the 143.5 m seam.
+  lantern('c09-jesus-pinnacle-base', 0, 0, 143.5, 155.5, 3.86, 2.22, 12, 3);
   {
     // Seven lifted pieces. Each arm transitions from its octagonal core joint to a square tip.
     const cross: Geometry[] = [];
@@ -836,7 +850,10 @@ export function buildSagradaFamilia(ctx: ArchitectureBuilderContext) {
     });
     cross.push(box(2 * joint, 4.5, 2 * joint, 0, centre, 0),
       section(7.25, 2.11, 1.98).translate(0, 155.5, 0),
-      section(4.90, 1.96, 2.24).translate(0, 167.6, 0),
+      // The centre block ends at 167.0 m. The upper arm used to start at 167.6
+      // (0.6 m of sky) and 4.9 m high; start it at 167.0 and lengthen it to
+      // 5.5 m so its top still meets the 172.455 m cap plate.
+      section(5.50, 1.96, 2.24).translate(0, 167.0, 0),
       box(4.49, .09, 4.49, 0, 172.455, 0));
     for (let k = 0; k < 4; k++) {
       const angle = k * Math.PI / 2;

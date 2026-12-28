@@ -340,6 +340,24 @@ function buildTowers(ctx: ArchitectureBuilderContext, steel: THREE.Material, sea
     }
     batch(ctx, tower, 'tower-crown-service-rails', steel, crownRails, 'crown', [0, .41, 0], false);
 
+    // The saddle crown rounds below the 746 ft tangent datum; give each of the four
+    // posts per saddle a short seat block spanning from the saddle wing top to the
+    // existing post underside (746.6 ft).  This leaves the rail geometry untouched.
+    const crownRailSeats: Geometry[] = [];
+    const saddleSeatY = bridgeCableElevation(x);
+    for (const edge of SIDES) {
+      const z = edge * HALF_TRACK;
+      for (const ex of SIDES) for (const ez of SIDES) {
+        const top = 746.7;
+        const bottom = saddleSeatY - .25;
+        crownRailSeats.push(box(
+          .56, top - bottom, .56,
+          x + ex * 4.6, (top + bottom) / 2, z + ez * 3.4,
+        ));
+      }
+    }
+    batch(ctx, tower, 'tower-crown-rail-seats', steel, crownRailSeats, 'crown', [0, .41, 0], false);
+
     // The Battery East reference shows a large cylindrical drum on the centre
     // of the top portal plus a thin mast. Its purpose is not documented in the
     // consulted District records, so it is modelled only for its visible form.

@@ -650,7 +650,7 @@ export function buildPisaTower(ctx: ArchitectureBuilderContext) {
     const dentilCount = 60;
     for (let d = 0; d < dentilCount; d++) {
       const a = TAU * d / dentilCount;
-      dentils.push(box(.030, .016, .020, 0, y - .036, outer + .022).rotateY(a));
+      dentils.push(box(.030, .016, .020, 0, y - .0325, outer + .022).rotateY(a));
     }
     mount(`Order ${order} / cornice dentils`, trim, dentils, 'facade', lift, true, { count: dentilCount });
   }

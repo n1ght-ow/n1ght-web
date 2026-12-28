@@ -544,6 +544,14 @@ export function buildAngkorWat(ctx: ArchitectureBuilderContext) {
     const budY = crownTop;
     const collar = width * .112;
     const budProfile = bud(collar, budHeight);
+    // The bud collar (width * .112 = 1.74 m at the central tower) is wider than
+    // the topmost stepped course (about 0.59 m half-width), so the whole
+    // lotus-bud crown used to begin in mid-air above the summit. Add a short
+    // solid lotus seat: its foot (.20 collar) sits inside the top course's
+    // central square, and its top (1.06 collar) passes through the top face at
+    // crownTop to receive the bud's bottom ring.
+    const seatHeight = Math.max(.04, budHeight * .05);
+    upper.push(cylinder(collar * .20, collar * 1.06, seatHeight, x, budY - seatHeight, z, 12));
     upper.push(lathe(budProfile, x, budY, z, 14));
     for (const [fraction, scale] of [[.12, 1.05], [.28, .88], [.44, .72], [.59, .54], [.73, .36], [.85, .19]]) {
       const radius = collar * scale;

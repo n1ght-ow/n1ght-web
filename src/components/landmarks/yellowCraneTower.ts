@@ -744,6 +744,9 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
         const underEave = roofPoint(u, 0.008, -0.028);
         const underRoof = roofPoint(u, 0.26, -0.048);
         rafterGeos.push(bar(underEave.toArray(), underRoof.toArray(), 0.011, 0.014));
+        // Short yellow eaves-block bears against the tile shell and the rafter
+        // top; it stays below the shell, so no rafter pokes through the tiles.
+        roofGeos.push(box(.014, .040, .014, underEave.x, underEave.y + .0075, underEave.z));
       }
 
       // Each facet owns its first corner, keeping the ridge on the curved hip.
@@ -812,7 +815,7 @@ export function buildYellowCraneTower(ctx: ArchitectureBuilderContext) {
           lathe(
             [[0.004, 0], [0.02, 0.018], [0.013, 0.042], [0.022, 0.062], [0.006, 0.084]],
             frontTipX,
-            gTopY - 0.105,
+            gTopY - 0.087,
             frontTipZ,
             6,
           ),

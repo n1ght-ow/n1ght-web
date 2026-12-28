@@ -638,8 +638,13 @@ function makeEntryDoorFrames(ctx: ArchitectureBuilderContext, def: ShellDefiniti
   if (def.facade !== 'entry') return;
   const movement: Point = [def.tip[0] * .07, .28, -.34];
   const frames: THREE.BufferGeometry[] = [];
-  const frameOffset = new THREE.Vector3(0, 0, -.012);
-  const hardwareOffset = new THREE.Vector3(0, 0, -.021);
+  // Keep the door frames and pulls seated in the vestibule glass. The frames
+  // are .018 deep at z=-.0065 (outer silhouette close to the old -.012/.009
+  // bars, inner face buried in the glass); the pulls sit at z=-.003
+  // (half-depth .007). The previous -.012/-.021 offsets left every cluster
+  // hovering in front of the glazing.
+  const frameOffset = new THREE.Vector3(0, 0, -.0065);
+  const hardwareOffset = new THREE.Vector3(0, 0, -.003);
   const doorStart = .79;
   const doorEnd = .996;
   const doorHead = .80;
@@ -654,7 +659,7 @@ function makeEntryDoorFrames(ctx: ArchitectureBuilderContext, def: ShellDefiniti
         coordinates(at(u, transom).add(frameOffset)),
         coordinates(at(u, sill).add(frameOffset)),
         i === 0 || i === bays ? .0075 : .0045,
-        .009,
+        .018,
       ));
     }
     for (const t of [transom, doorHead, sill]) {
@@ -662,7 +667,7 @@ function makeEntryDoorFrames(ctx: ArchitectureBuilderContext, def: ShellDefiniti
         coordinates(at(doorStart, t).add(frameOffset)),
         coordinates(at(doorEnd, t).add(frameOffset)),
         t === sill ? .0075 : .006,
-        .011,
+        .018,
       ));
     }
     for (let i = 0; i < bays; i++) {

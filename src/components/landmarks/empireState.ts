@@ -384,7 +384,7 @@ export function buildEmpireState(ctx: ArchitectureBuilderContext) {
   const glazing: Batch = [];
   const crownPanels: Batch = [];
   const mastBands: Batch = [];
-  const mastBase = DECK + .025;
+  const mastBase = DECK;
   const barrel = DECK + .276;
   const glassTop = REFERENCE_MAST - .078;
   const coneBase = REFERENCE_MAST + .096;
@@ -411,7 +411,7 @@ export function buildEmpireState(ctx: ArchitectureBuilderContext) {
     mast.push(cylinder(.139, .138, .016, 0, y, 0, 40));
   }
   glazing.push(cylinder(.130, .133, .070, 0, REFERENCE_MAST - .055, 0, 36));
-  glazing.push(cylinder(.086, .086, .049, 0, REFERENCE_MAST + .027, 0, 28));
+  glazing.push(cylinder(.086, .086, .049, 0, REFERENCE_MAST + .014, 0, 28));
   for (let i = 0; i < 8; i++) {
     const yaw = TAU * i / 8;
     const outline: Plan[] = [[-.048, 0], [.048, 0], [.027, .071], [-.027, .071]];
@@ -478,14 +478,20 @@ export function buildEmpireState(ctx: ArchitectureBuilderContext) {
   for (let i = 0; i < antennas.length - 1; i++) {
     const y = antennas[i];
     const height = antennas[i + 1] - y;
+    // The shaft tapers from radii[i] at the bottom of this section to
+    // radii[i+1] at the top. Collars and struts used to start at the old
+    // (bottom) radius, leaving them up to .0088u clear of the taper.
+    const shaftAt = (heightY: number) => THREE.MathUtils.lerp(radii[i], radii[i + 1], (heightY - y) / height);
     antenna.push(cylinder(radii[i + 1], radii[i], height, 0, y, 0, 18));
-    antenna.push(lathe([[radii[i], 0], [radii[i] + .010, 0], [radii[i] + .010, .013], [radii[i], .013]],
+    const collarInner = shaftAt(y + .026) - .001;
+    antenna.push(lathe([[collarInner, 0], [collarInner + .010, 0], [collarInner + .010, .013], [collarInner, .013]],
       0, y + .026, 0, 24));
     if (i < 3) {
       for (let j = 0; j < 6; j++) {
         const a = j * TAU / 6;
         const mid = y + height * .27;
-        antenna.push(bar([radii[i] * Math.cos(a), mid, radii[i] * Math.sin(a)],
+        const strutStart = shaftAt(mid) - .001;
+        antenna.push(bar([strutStart * Math.cos(a), mid, strutStart * Math.sin(a)],
           [radii[i] * 1.39 * Math.cos(a), mid + height * .19, radii[i] * 1.39 * Math.sin(a)], .0035, .0044));
       }
     }

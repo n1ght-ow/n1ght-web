@@ -294,7 +294,9 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
   const sideInner: Plan[] = [[-0.074, 0.006], [0.074, 0.006], [0.074, 0.070], [0, 0.086], [-0.074, 0.070]];
   sideEntrance.push(
     frameWithHole(sideOuter, sideInner, 0.026).translate(0, 0, baseD / 2 - 0.004).rotateY(sideRot),
-    box(0.008, 0.062, 0.020, 0, 0.040, baseD / 2 + 0.016).rotateY(sideRot),
+    // Extend the centre mullion through the lower frame bar so it is not a
+    // 0.062u-high bar floating inside the 43rd Street doorway.
+    box(0.008, 0.080, 0.020, 0, 0.040, baseD / 2 + 0.016).rotateY(sideRot),
   );
   baseGlass.push(
     relief(sideInner, 0.010).translate(0, 0, baseD / 2 - facadeSkinT + 0.002).rotateY(sideRot),
@@ -556,7 +558,9 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
         friezeSteel.push(
           new THREE.CylinderGeometry(0.012, 0.012, 0.014, 12)
             .rotateX(Math.PI / 2)
-            .translate(wx, friezeY, z + 0.012)
+            // Seat the boss against the brick frieze face. The old +0.012 offset
+            // left it suspended inside the inner wheel-ring hole by 0.014u.
+            .translate(wx, friezeY, z - 0.002)
             .rotateY(rotY),
         );
         hubcapCount++;
@@ -581,21 +585,22 @@ export function buildChryslerBuilding(ctx: ArchitectureBuilderContext) {
   const radiatorCaps: Batch = [];
   let radiatorFeatherCount = 0;
   const capHalfSpan = 0.085; // one wing reaches 3.23 m along its face → ~4.57 m across the corner
+  const radiatorCapSeatDrop = 0.004; // land the lowest feather on the 31st-floor water table
   for (let face = 0; face < 4; face++) {
     const rotY = FACE_ROTATIONS[face];
     const c = w31 / 2;
     for (const sx of [-1, 1]) {
       const capZ = c + 0.018;
       radiatorCaps.push(
-        new THREE.SphereGeometry(0.027, 12, 8).translate(sx * c, h31 + 0.050, capZ).rotateY(rotY),
+        new THREE.SphereGeometry(0.027, 12, 8).translate(sx * c, h31 + 0.050 - radiatorCapSeatDrop, capZ).rotateY(rotY),
         new THREE.CylinderGeometry(0.011, 0.021, 0.032, 8)
-          .translate(sx * c, h31 + 0.030, capZ)
+          .translate(sx * c, h31 + 0.030 - radiatorCapSeatDrop, capZ)
           .rotateY(rotY),
       );
       for (let k = 0; k < 3; k++) {
         const L = 0.060 + k * 0.0125; // 0.060, 0.0725, 0.085 world
-        const yb = h31 + 0.004 + k * 0.005;
-        const yt = h31 + 0.030 + k * 0.013;
+        const yb = h31 + 0.004 + k * 0.005 - radiatorCapSeatDrop;
+        const yt = h31 + 0.030 + k * 0.013 - radiatorCapSeatDrop;
         const pts: Plan[] = [
           [sx * c, yb],
           [sx * (c - L * 0.45), yb + 0.004],

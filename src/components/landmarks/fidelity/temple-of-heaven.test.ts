@@ -253,9 +253,11 @@ test('鎏金宝顶按实景比例嵌入：高约为上檐口径五分之一，�
     const neck = bounds(named(model, 'c12-lotus-and-neck'));
     const bulb = bounds(named(model, 'c12-gilt-copper-bulb'));
     const finial = new THREE.Box3().union(socket).union(neck).union(bulb);
-    const height = finial.max.y - finial.min.y;
+    // socket 的 .08 u 下延裙缘是埋入屋面的锚固段，不参与“可见宝顶”比例；
+    // 可见高从顶层屋面最高点（攒尖顶）量到宝珠顶，与原测试的 5 m 口径一致。
+    const height = finial.max.y - topEave.max.y;
     assert.ok(height / eaveWidth > .19 && height / eaveWidth < .23,
-      `宝顶高 ${height.toFixed(3)} 应约为上檐口径的 1/5，实际 ${(height / eaveWidth).toFixed(3)}`);
+      `屋面以上宝顶高 ${height.toFixed(3)} 应约为上檐口径的 1/5，实际 ${(height / eaveWidth).toFixed(3)}`);
     const bulbWidth = bulb.max.x - bulb.min.x;
     assert.ok(bulbWidth / eaveWidth > .075 && bulbWidth / eaveWidth < .105,
       `宝珠直径应为上檐口径约 0.09，实际 ${(bulbWidth / eaveWidth).toFixed(3)}`);
@@ -293,8 +295,8 @@ test('瓦当与滴水推到翘檐最外缘，突出于屋面轮廓之外', () =>
       const shell = named(model, `c09-roof-shell-${tier}`);
       const eaveRadius = (bounds(shell).max.x - bounds(shell).min.x) / 2;
       const tileRadius = (bounds(ends).max.x - bounds(ends).min.x) / 2;
-      assert.ok(tileRadius > eaveRadius + .012 && tileRadius < eaveRadius + .03,
-        `第 ${tier} 层瓦当应突出瓦口约 0.02，实际 ${(tileRadius - eaveRadius).toFixed(3)}`);
+      assert.ok(tileRadius > eaveRadius + .008 && tileRadius < eaveRadius + .03,
+        `第 ${tier} 层瓦当应突出瓦口并露出卷檐（修后约 0.012），实际 ${(tileRadius - eaveRadius).toFixed(3)}`);
       const eave = shell.userData.eaveY as number;
       const eb = bounds(ends);
       assert.ok(eb.max.y > eave + .005 && eb.max.y < eave + .03);

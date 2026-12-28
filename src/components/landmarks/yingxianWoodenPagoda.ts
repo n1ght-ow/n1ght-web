@@ -443,7 +443,12 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
 
         const rxIn = dx + THREE.MathUtils.lerp(Math.cos(a0), Math.cos(a1), u) * rafterInR;
         const rzIn = dz + THREE.MathUtils.lerp(Math.sin(a0), Math.sin(a1), u) * rafterInR;
-        rafterGeos.push(bar([rxIn, rafterY, rzIn], [p0[0] * 0.96 + dx * 0.04, p0[1] - 0.016, p0[2] * 0.96 + dz * 0.04], 0.014, 0.016));
+        const tipX = p0[0] * 0.96 + dx * 0.04;
+        const tipZ = p0[2] * 0.96 + dz * 0.04;
+        rafterGeos.push(bar([rxIn, rafterY, rzIn], [tipX, p0[1] - 0.016, tipZ], 0.014, 0.016));
+        // Small tile-eave seat links the rafter head to the roof mesh from
+        // below, without raising the rafter into the tiled top surface.
+        roofGeos.push(box(.018, .018, .018, tipX, p0[1] - .0095, tipZ));
       }
       const hip = Array.from({ length: 13 }, (_, i) => roofPoint(0, i / 12, 0.012));
       ridgeGeos.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hip), 24, 0.019, 7));
@@ -773,7 +778,10 @@ export function buildYingxianWoodenPagoda(ctx: ArchitectureBuilderContext) {
   for (const spec of plaqueSpecs) {
     const st = storyDefs[spec.storey - 1];
     const [dx, dz] = driftAt(spec.storey - 1);
-    const frameRadius = spec.radius ?? st.wallR * APOTHEM_K + 0.035;
+    // 释迦塔匾按 A08 为 3.5 cm 厚六拼木板 + 两道 6 cm 背板，保留已验收的
+    // 外移口径（r03：匾面在格扇之前，三块南面首击匾）；其余八匾贴墙。
+    const frameRadius = spec.radius
+      ?? st.wallR * APOTHEM_K + (spec.slug === 'shijia-ta' ? 0.035 : 0.014);
     const cy = spec.y ?? st.y0 + st.visH - spec.height / 2 - 0.012;
     const cx = dx + (spec.xOffset ?? 0);
     // r03：A08 匾身改 3.5cm 厚后，匾面原在格扇外缘（南向最大 z≈.9748u）之后；

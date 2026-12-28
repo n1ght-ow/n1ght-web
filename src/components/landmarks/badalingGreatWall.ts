@@ -800,16 +800,16 @@ export function buildBadalingGreatWall(ctx: ArchitectureBuilderContext) {
         bar(
           [p0.s.x - p0.nx * (wallTopHalf - 0.022), p0.s.y + wallH + innerParapetH * 0.48, p0.s.z - p0.nz * (wallTopHalf - 0.022)],
           [p1.s.x - p1.nx * (wallTopHalf - 0.022), p1.s.y + wallH + innerParapetH * 0.48, p1.s.z - p1.nz * (wallTopHalf - 0.022)],
-          0.036,
           innerParapetH,
+          0.036,
         ),
       );
       stoneDetails.push(
         bar(
           [p0.s.x - p0.nx * (wallTopHalf - 0.022), p0.s.y + wallH + innerParapetH + 0.008, p0.s.z - p0.nz * (wallTopHalf - 0.022)],
           [p1.s.x - p1.nx * (wallTopHalf - 0.022), p1.s.y + wallH + innerParapetH + 0.008, p1.s.z - p1.nz * (wallTopHalf - 0.022)],
-          0.048,
           0.016,
+          0.048,
         ),
       );
 
@@ -818,8 +818,8 @@ export function buildBadalingGreatWall(ctx: ArchitectureBuilderContext) {
         bar(
           [p0.s.x + p0.nx * (wallTopHalf - 0.024), p0.s.y + wallH + merlonH * 0.24, p0.s.z + p0.nz * (wallTopHalf - 0.024)],
           [p1.s.x + p1.nx * (wallTopHalf - 0.024), p1.s.y + wallH + merlonH * 0.24, p1.s.z + p1.nz * (wallTopHalf - 0.024)],
-          0.044,
           merlonH * 0.48,
+          0.044,
         ),
       );
 

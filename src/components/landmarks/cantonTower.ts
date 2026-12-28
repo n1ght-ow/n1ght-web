@@ -447,19 +447,47 @@ export function buildCantonTower(ctx: ArchitectureBuilderContext) {
       }
       if (!isMain) {
         const sec = sectionAt(y);
-        const edge = new THREE.CylinderGeometry(
-          1.006,
-          1.006,
+        // Close the A-zone floor band into a solid annular section.  The outer
+        // face keeps the previous 1.006 × 1.01 scale; the inner face passes
+        // slightly inside the glass skin, and top/bottom annular caps close the
+        // gap that used to leave each floor ring hovering ~0.35 m off the glass.
+        const rxBand = sec.rx * GLASS_SETBACK * 1.01;
+        const rzBand = sec.rz * GLASS_SETBACK * 1.01;
+        const outerRadius = 1.006;
+        const innerRadius = .985;
+        const outerEdge = new THREE.CylinderGeometry(
+          outerRadius,
+          outerRadius,
           bandThickness,
           48,
           1,
           true,
-        );
-        edge
-          .scale(sec.rx * GLASS_SETBACK * 1.01, 1, sec.rz * GLASS_SETBACK * 1.01)
+        )
+          .scale(rxBand, 1, rzBand)
           .rotateY(-sec.angle)
           .translate(sec.cx, bandCentreY, sec.cz);
-        frameGeos.push(edge);
+        const innerEdge = new THREE.CylinderGeometry(
+          innerRadius,
+          innerRadius,
+          bandThickness,
+          48,
+          1,
+          true,
+        )
+          .scale(rxBand, 1, rzBand)
+          .rotateY(-sec.angle)
+          .translate(sec.cx, bandCentreY, sec.cz);
+        const topCap = new THREE.RingGeometry(innerRadius, outerRadius, 48, 1)
+          .rotateX(-Math.PI / 2)
+          .scale(rxBand, 1, rzBand)
+          .rotateY(-sec.angle)
+          .translate(sec.cx, bandCentreY + bandThickness / 2, sec.cz);
+        const bottomCap = new THREE.RingGeometry(innerRadius, outerRadius, 48, 1)
+          .rotateX(Math.PI / 2)
+          .scale(rxBand, 1, rzBand)
+          .rotateY(-sec.angle)
+          .translate(sec.cx, bandCentreY - bandThickness / 2, sec.cz);
+        frameGeos.push(outerEdge, innerEdge, topCap, bottomCap);
       } else {
         // B-E bands loft the real (inset) glass section, so they stay attached to the
         // skin; E's upper bands are clipped by the same crown plane as the skin.
@@ -1103,6 +1131,7 @@ export function buildCantonTower(ctx: ArchitectureBuilderContext) {
   }
   // Broadcast panel antennas mounted in 3 tiers around the lower shaft.
   for (const tier of [488, 500, 512]) {
+    const shaftR = 2.55 + (1.85 - 2.55) * ((tier - 474) / (518 - 474));
     for (let k = 0; k < 8; k += 1) {
       const a = (k / 8) * Math.PI * 2;
       const radiusM = 2.5 - ((tier - 474) / 44) * 0.7 + 0.45;
@@ -1110,6 +1139,21 @@ export function buildCantonTower(ctx: ArchitectureBuilderContext) {
       panel.rotateY(-a);
       panel.translate(TOP_CX + Math.cos(a) * M(radiusM), M(tier), TOP_CZ + Math.sin(a) * M(radiusM));
       mastGeos.push(panel);
+      // Two short radial clamps per panel tie its back to the tapered shaft.
+      // They overlap the shaft/panel bodies slightly to avoid a hairline seam.
+      for (const dy of [-1.7, 1.7]) {
+        const r0 = Math.max(0.1, shaftR - 0.06);
+        const r1 = radiusM - 0.04;
+        mastGeos.push(
+          roundMember(
+            [TOP_CX + Math.cos(a) * M(r0), M(tier + dy), TOP_CZ + Math.sin(a) * M(r0)],
+            [TOP_CX + Math.cos(a) * M(r1), M(tier + dy), TOP_CZ + Math.sin(a) * M(r1)],
+            M(0.07),
+            M(0.07),
+            6,
+          ),
+        );
+      }
     }
   }
   const mast = add(

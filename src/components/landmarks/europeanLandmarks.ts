@@ -379,12 +379,16 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
     clockCore.push(turn(frameWithHole(square, aperture, .075).translate(0, 0, .491)));
     for (const sx of [-.327, .327]) {
       for (const sy of [-.327, .327]) {
-        goldFrames.push(turn(new THREE.TorusGeometry(.053, .006, 6, 22).translate(sx, dialY + sy, .574)));
+        // frameWithHole extrudes z=0..+.075, so after translate(.491) the
+        // square stone frame's front face is at z=.566 (not .5285/glass).
+        // Seat the torus (tube r=.006) and spheres (r=.013) into that face
+        // while leaving them visibly proud of it.
+        goldFrames.push(turn(new THREE.TorusGeometry(.053, .006, 6, 22).translate(sx, dialY + sy, .5703)));
         for (let i = 0; i < 8; i++) {
           const rotation = i * TAU / 8;
           const px = sx + Math.cos(rotation) * .028;
           const py = dialY + sy + Math.sin(rotation) * .028;
-          goldFrames.push(turn(sphere(.013, px, py, .583, 6, 4)));
+          goldFrames.push(turn(sphere(.013, px, py, .5773, 6, 4)));
         }
       }
     }
@@ -441,11 +445,14 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
       if (i < 12) blueWork.push(...clockMarks(i, DIAL_RADIUS * .699, dialY, .572 - ELIZABETH_DIAL_RECESS).map(turn));
     }
     // Shared display pose. The advertised hand lengths include the counterweights.
+    // The opal panes are extruded from `front` to `front + .009`; the hands sit
+    // on that glazed face (not on the recessed backing plane), and the hub
+    // overlaps both hands so the whole train reads as one assembly.
     blueWork.push(
-      turn(elizabethClockHand(4.2 * ELIZABETH_METRES, .013, .062, TAU * 43 / 60, .592 - ELIZABETH_DIAL_RECESS)),
-      turn(elizabethClockHand(2.7 * ELIZABETH_METRES, .023, .045, TAU * (5 + 43 / 60) / 12, .580 - ELIZABETH_DIAL_RECESS)),
+      turn(elizabethClockHand(4.2 * ELIZABETH_METRES, .013, .062, TAU * 43 / 60, .568 - ELIZABETH_DIAL_RECESS)),
+      turn(elizabethClockHand(2.7 * ELIZABETH_METRES, .023, .045, TAU * (5 + 43 / 60) / 12, .566 - ELIZABETH_DIAL_RECESS)),
       turn(cylinder(.023, .023, .021, 0, 0, 0, 16).rotateX(Math.PI / 2)
-        .translate(0, dialY, .606 - ELIZABETH_DIAL_RECESS)),
+        .translate(0, dialY, .568 - ELIZABETH_DIAL_RECESS)),
     );
   }
   for (const geometry of [...glazing.panes, ...glazing.leading]) geometry.dispose();
@@ -594,9 +601,12 @@ export function buildElizabethTower(ctx: ArchitectureBuilderContext) {
   const lucarneDark: THREE.BufferGeometry[] = [];
   const lanternBase = 5.86;
   const lanternRoof = 6.31;
-  const lanternBottom = 5.93;
+  // The inner glazed lantern (floor plate, 24 lancets and top plate) spans
+  // between the two anchored plate rings; it previously hovered .0405u above
+  // the lower plate and stopped .0588u below the upper plate.
+  const lanternBottom = lanternBase;
   const lanternWidth = 2.7 * ELIZABETH_METRES;
-  const lanternTop = lanternBottom + 3.7 * ELIZABETH_METRES;
+  const lanternTop = lanternRoof;
   const lanternFrame: THREE.BufferGeometry[] = [
     box(.56, .035, .56, 0, lanternBase, 0),
     box(.545, .026, .545, 0, lanternRoof, 0),

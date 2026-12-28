@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ArchitectureBuilderContext, ArchLayer } from './architectureBuilders';
-import { bar, box, bunch, footprint, frameWithHole, lathe, loftPlans, pbrMat, relief, sphere, stone, variation, type Plan, type Point } from './architecturalGeometry';
+import { bar, box, bunch, cylinder, footprint, frameWithHole, lathe, loftPlans, pbrMat, relief, sphere, stone, variation, type Plan, type Point } from './architecturalGeometry';
 
 const platformY = .30;
 const qibla = 2.27;
@@ -255,6 +255,9 @@ export function buildGreatMosqueDjenne(ctx: ArchitectureBuilderContext) {
   const buttress = (x: number, z: number, yaw: number, height: number, width: number, id: number) => {
     const place = (g: THREE.BufferGeometry) => g.rotateY(yaw).translate(x, 0, z);
     pilasters.push(...body(width * 1.1, .232, width * .78, .146, platformY, height, 0, .051).map(place));
+    // A short mud collar widens the pilaster head up into the bullet base so
+    // the cap keeps its full blunt silhouette while actually seating on the wall.
+    pilasters.push(place(cylinder(width * .33, width * .65, .055, 0, height - .02, .051, 12)));
     // The mud parapet pinnacles are large, blunt earth bullets: measured
     // against the 2021 reference they bulge past the buttress head and rise
     // roughly 2.5-3x their base radius. The old needle caps under-read badly.
@@ -272,6 +275,7 @@ export function buildGreatMosqueDjenne(ctx: ArchitectureBuilderContext) {
     const place = (g: THREE.BufferGeometry) => g.rotateY(yaw).translate(x, 0, z);
     const top = roofY + .105;
     pilasters.push(...body(width * 1.18, .18, width * .83, .126, platformY, top, 0, .065).map(place));
+    pilasters.push(place(cylinder(width * .33, width * .65, .055, 0, top - .02, .065, 12)));
     parapetCaps.push(place(mudBullet(width * .62, .225 + .022 * variation(id), 0, top - .008, .046, 16)));
     for (const row of [0, 1, 2, 3]) {
       const y = top - .055 - row * .112;
@@ -347,10 +351,18 @@ export function buildGreatMosqueDjenne(ctx: ArchitectureBuilderContext) {
     const y = .58 + row * .092;
     if (y > roofY - .03) continue;
     const face = qibla - (y - platformY) * .079;
+    // Rows below the tower arch crown cross the three mihrab/tower
+    // openings; put those teeth on the jamb ring instead of inside the void.
+    const archHalf = y >= .655 ? 0 : y <= .552 ? .0715 : .0715 * (1 - (1 - (.655 - y) / .103) ** 2);
     for (let index = 0; index < 25; index++) {
-      const x = -2.39 + index * (4.78 / 24);
+      let x = -2.39 + index * (4.78 / 24);
+      for (const towerX of [-1.31, 0, 1.31]) {
+        if (archHalf > 0 && Math.abs(x - towerX) < archHalf + .004) {
+          x = towerX + (x >= towerX ? 1 : -1) * (archHalf + .016);
+        }
+      }
       const reach = .056 + .013 * variation(row * 43 + index);
-      torons.push(bar([x, y, face], [x - .004, y + .002, face + reach], .021, .019));
+      torons.push(bar([x, y, face - .022], [x - .004, y + .002, face + reach], .021, .019));
     }
   }
   // Visible fresh mud: a handful of shallow, irregular replaster smears on
@@ -432,7 +444,7 @@ export function buildGreatMosqueDjenne(ctx: ArchitectureBuilderContext) {
       for (let c = 0; c < 4; c++) {
         const sx = leafCenter + ((c + .5) / 4 - .5) * leafWidth * .72;
         const sy = doorBase + .048 + r * (doorTop - doorBase - .096) / 6;
-        towerDoorStuds.push(faceAt(sphere(.0054, sx, sy, .026, 6, 4).scale(1, 1, .6)));
+        towerDoorStuds.push(faceAt(sphere(.0054, 0, 0, 0, 6, 4).scale(1, 1, .6).translate(sx, sy, .026)));
       }
     }
     for (const side of [-1, 1]) {
@@ -584,7 +596,10 @@ export function buildGreatMosqueDjenne(ctx: ArchitectureBuilderContext) {
       if (y > roofY - .035) continue;
       const face = side * (2.49 - (y - platformY) * .079);
       for (let index = 0; index < 10; index++) {
-        const z = courtBack + .18 + index * ((qibla - courtBack - .36) / 9);
+        const zBase = courtBack + .18 + index * ((qibla - courtBack - .36) / 9);
+        // Index 7 lands inside the north-entry gate arch and index 9 on a
+        // top-vent hole; nudge those two rows clear of the openings.
+        const z = index === 7 ? zBase + .10 : index === 9 ? zBase - .05 : zBase;
         const reach = .054 + .014 * variation(side * 1000 + row * 37 + index);
         torons.push(bar([face, y, z], [face + side * reach, y + .002, z + .004], .022, .019));
       }
@@ -677,8 +692,8 @@ export function buildGreatMosqueDjenne(ctx: ArchitectureBuilderContext) {
       ventPots.push(lathe([[.034, 0], [.036, .016], [.038, .046], [.034, .054], [.027, .054], [.024, .034], [.024, .006]],
         x, roofTop, z, 12));
       ventVoids.push(new THREE.CylinderGeometry(.022, .022, .004, 12).translate(x, roofTop + .002, z));
-      ventCovers.push(lathe([[.046, 0], [.051, .012], [.039, .034], [.022, .044], [.009, .045]],
-        x, roofTop + .054, z, 10));
+      ventCovers.push(lathe([[.034, 0], [.048, .010], [.039, .032], [.022, .044], [.009, .045]],
+        x, roofTop + .050, z, 10));
     }
   }
   for (const side of [-1, 1]) {

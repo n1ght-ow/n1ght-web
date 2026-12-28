@@ -333,11 +333,13 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
   const baseWindowFrameGeos: Batch = [];
   const baseWindowAngles = [128, 150, 172, 194, 216].map((d) => (d * Math.PI) / 180);
   for (const angle of baseWindowAngles) {
-    // The drum flares from r 1.16 to 1.18, so the glazing must sit outside that skin.
-    baseWindowGeos.push(radialPanel(ROT_X, ROT_Z, 1.187, angle, 0.29, 0.25, 0.014, 0.295));
-    baseWindowFrameGeos.push(radialPanel(ROT_X, ROT_Z, 1.196, angle, 0.012, 0.25, 0.012, 0.295));
-    baseWindowFrameGeos.push(radialPanel(ROT_X, ROT_Z, 1.196, angle, 0.29, 0.012, 0.012, 0.427));
-    baseWindowFrameGeos.push(radialPanel(ROT_X, ROT_Z, 1.196, angle, 0.29, 0.012, 0.012, 0.163));
+    // The drum flares upward from r 1.16 at y .08 to r 1.18 at y .62. Keep the
+    // outer faces near their old radius but deepen the panes/frames inward so
+    // every part is seated in the drum across the window's full height.
+    baseWindowGeos.push(radialPanel(ROT_X, ROT_Z, 1.172, angle, 0.29, 0.25, 0.032, 0.295));
+    baseWindowFrameGeos.push(radialPanel(ROT_X, ROT_Z, 1.176, angle, 0.012, 0.25, 0.036, 0.295));
+    baseWindowFrameGeos.push(radialPanel(ROT_X, ROT_Z, 1.176, angle, 0.29, 0.012, 0.036, 0.427));
+    baseWindowFrameGeos.push(radialPanel(ROT_X, ROT_Z, 1.176, angle, 0.29, 0.012, 0.036, 0.163));
   }
   add('c02-base-drum-two-pane-windows', baseWindowGeos, skylightGlass, 'facade', [0, -0.15, 0.25], 'glazing', {
     count: baseWindowAngles.length,
@@ -357,6 +359,17 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
   const handrailGeos: Batch = [];
   handrailGeos.push(...arcParapet(0.57, 1.20, 0.42, (100 * Math.PI) / 180, (260 * Math.PI) / 180, 0.225, 0.012, 0.018));
   handrailGeos.push(...arcParapet(1.41, 1.20, 0.42, (-80 * Math.PI) / 180, (80 * Math.PI) / 180, 0.225, 0.012, 0.018));
+  // Curved bronze stanchions tie both handrails to the planter copings
+  // (coping top y = .08 + .085 = .165); the old rails floated 0.06 U above.
+  for (const [cx, from, to] of [
+    [0.57, (100 * Math.PI) / 180, (260 * Math.PI) / 180],
+    [1.41, (-80 * Math.PI) / 180, (80 * Math.PI) / 180],
+  ] as const) {
+    for (let k = 0; k <= 8; k++) {
+      const a = THREE.MathUtils.lerp(from, to, k / 8);
+      handrailGeos.push(cylinder(0.004, 0.004, 0.070, cx + Math.cos(a) * 0.42, 0.163, 1.20 + Math.sin(a) * 0.42, 8));
+    }
+  }
   handrailGeos.push(box(4.90, 0.022, 0.165, 0.15, 0.258, 1.72));
   add('c02-planter-bronze-handrails', handrailGeos, bronzeTrim, 'foundation', [0, -0.14, 0.22], 'accent', {
     handrails: 2,
@@ -388,8 +401,8 @@ export function buildGuggenheimMuseum(ctx: ArchitectureBuilderContext) {
   // Slim vertical door pulls at the meeting stiles of the four sliding door bays.
   for (let i = 0; i < entryBays; i++) {
     const center = entryLeft + (entryWidth * (i + 0.5)) / entryBays;
-    entryFrameGeos.push(box(0.012, 0.12, 0.014, center - 0.055, 0.24, bridgeFrontZ - 0.225));
-    entryFrameGeos.push(box(0.012, 0.12, 0.014, center + 0.055, 0.24, bridgeFrontZ - 0.225));
+    entryFrameGeos.push(box(0.012, 0.12, 0.014, center - 0.055, 0.24, bridgeFrontZ - 0.239));
+    entryFrameGeos.push(box(0.012, 0.12, 0.014, center + 0.055, 0.24, bridgeFrontZ - 0.239));
   }
   // A03 (official audio "Threshold"): the entrance door is a glass revolving door. A 1.8 m
   // drum sits in the left-centre bay and projects from the recessed glazed screen, still

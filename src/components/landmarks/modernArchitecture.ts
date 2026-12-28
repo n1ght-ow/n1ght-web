@@ -334,7 +334,9 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
     const glass1: THREE.BufferGeometry[] = [];
     const atriumGlass: THREE.BufferGeometry[] = [
       ringSlab(aperture + .15, aperture, y1 - .017, .016),
-      ringSlab(aperture + .012, aperture, y1 + .012, .029),
+      // The guard/upstand starts at the atrium kerb instead of hanging 0.5 m above it.
+      // Keep the same visible top (y1 + .041) while seating the glass on the deck.
+      ringSlab(aperture + .012, aperture, y1 + .0002, .0408),
     ];
     const deckFrames: THREE.BufferGeometry[] = [];
     for (let side = 0; side < 4; side++) {
@@ -591,14 +593,20 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
     const a = (side * Math.PI) / 2;
     summitIron.push(box(summitSize, .007, .009, 0, s + .119, summitRailZ).rotateY(a));
     summitIron.push(box(.32, .010, .013, 0, s + .191, .16).rotateY(a));
+    // The upper rail ring is a closed square; seat it on the top deck through slim
+    // stanchions between the two glazed window rows (z = .16 U).
+    for (const px of [-.14, 0, .14]) {
+      summitIron.push(box(.006, .1005, .006, px, s + .13575, .16).rotateY(a));
+    }
     for (let i = -4; i <= 4; i++) {
       const x = i * .038;
       summitGlass.push(box(.034, .061, .009, x, s + .033, .172).rotateY(a));
       summitIron.push(box(.006, .073, .012, x + .018, s + .035, .172).rotateY(a));
       summitIron.push(box(.005, .046, .007, x * 1.28, s + .097, summitRailZ).rotateY(a));
       if (Math.abs(i) < 4) {
-        summitGlass.push(box(.032, .119, .009, x, s + .150, .135).rotateY(a));
-        summitIron.push(box(.006, .124, .01, x + .016, s + .15, .136).rotateY(a));
+        // The upper row starts .0025 U low so its frame seats on the top deck (s+.0855).
+        summitGlass.push(box(.032, .119, .009, x, s + .147, .135).rotateY(a));
+        summitIron.push(box(.006, .124, .01, x + .016, s + .147, .136).rotateY(a));
       }
     }
   }
@@ -650,6 +658,9 @@ export function buildEiffelTower(ctx: ArchitectureBuilderContext) {
   for (let k = 0; k < 7; k++) {
     radome.push(cylinder(.0215, .0215, .0028, 0, (311.2 + k * 1.8) * EIFFEL_METERS, 0, 10));
   }
+  // Anchor the 309 m radome stack to the four top chord ends of the 309.3 m lattice:
+  // a thin seat collar intersects both the mast corners and the radome body.
+  radome.push(cylinder(.045, .045, .012, 0, 7.490, 0, 16));
   namedBatch('c08-antenna-radome-stack', radomeMat, radome, 'crown', [0, 2.51, 0]);
 
   const antenna: THREE.BufferGeometry[] = [];

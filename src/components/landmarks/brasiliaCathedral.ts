@@ -176,7 +176,11 @@ export function buildBrasiliaCathedral(ctx: ArchitectureBuilderContext) {
       // tapering to a point on the roof rim) rather than a full-width band.
       const taper = THREE.MathUtils.lerp(.10, .40, v);
       const a = angle + sector / 2 + (u - .5) * (sector - 2 * halfWidth) * taper;
-      return position(outer - .048, slab + height + .006, a);
+      // The bottom of each lantern V meets the circular roof slab: pull the
+      // lowest rows inward so the sill lands on the oculus rim instead of
+      // hovering just outside its outer edge. The upper V stays narrow.
+      const sillInset = .014 * Math.pow(1 - v, 4);
+      return position(outer - .048 - sillInset, slab + height + .006, a);
     }));
   }
   const crownWindowMesh = add('c08-crown-lancet-glazing', crownGlass, crownWindowBays, 'crown', fittingLift, 'glazing');
@@ -184,14 +188,18 @@ export function buildBrasiliaCathedral(ctx: ArchitectureBuilderContext) {
   const crownLintels: THREE.BufferGeometry[] = [];
   for (let bay = 0; bay < pillarCount; bay++) {
     const angle = front + bay * sector + sector / 2;
-    const t = .945;
+    const t = .94;
     const { x: height, y: outer } = curve.getPoint(t);
     const part = t * (section.length - 1);
     const index = Math.min(section.length - 2, Math.floor(part));
     const reach = THREE.MathUtils.lerp(section[index][2], section[index + 1][2], part - index);
     const halfWidth = Math.asin(Math.min(.98, .52 * reach / outer));
-    crownLintels.push(bar(position(outer - .018, slab + height, angle - halfWidth * .96),
-      position(outer - .018, slab + height, angle + halfWidth * .96), .016, .034));
+    // Span the full opening at the lintel's radius and bury each end in the
+    // neighbouring concrete ribs (.5 × halfWidth leaves a clear embed margin
+    // beyond the rib's inner face instead of stopping short of it).
+    const lintelHalfSpan = Math.PI / pillarCount - halfWidth * .5;
+    crownLintels.push(bar(position(outer - .018, slab + height, angle - lintelHalfSpan),
+      position(outer - .018, slab + height, angle + lintelHalfSpan), .016, .034));
   }
   add('c08-crown-lintels', concrete, crownLintels, 'crown', fittingLift);
 
@@ -315,9 +323,9 @@ export function buildBrasiliaCathedral(ctx: ArchitectureBuilderContext) {
     const r = .041 + index * .005;
     const y = 1.755 - .009 * index;
     bells.push(place(lathe([[r, 0], [r * .94, .016], [r * .62, .041], [r * .46, .080], [.008, .098]], 0, y, 0, 22)),
-      place(cylinder(.0033, .0033, .042, 0, y + .008, 0, 10)),
+      place(cylinder(.0033, .0033, .116, 0, y - .018, 0, 10)),
       place(sphere(.009, 0, y - .012, 0, 10, 7)),
-      place(box(.016, 1.957 - y - .098, .018, 0, (1.957 + y + .098) / 2, 0)));
+      place(box(.016, 1.961 - y - .098, .018, 0, (1.961 + y + .098) / 2, 0)));
   }
   const bellHoodMesh = add('c09-four-open-bell-hoods', concrete, hoods, 'structure', annexLift);
   if (bellHoodMesh) bellHoodMesh.userData.hoodCount = 4;
@@ -342,7 +350,7 @@ export function buildBrasiliaCathedral(ctx: ArchitectureBuilderContext) {
   const apostleBases: Array<[number, number]> = [[-.92, 4.15], [-.90, 3.83], [-.86, 3.48], [.76, 3.89]];
   for (const [index, [offset, z]] of apostleBases.entries()) {
     const x = center + offset;
-    const ground = grade + .055;
+    const ground = grade + .049;
     const h = .208 + .008 * index;
     supports.push(box(.118, .049, .105, x, grade + .0245, z));
     const robe = lathe([[.040, 0], [.033, .056], [.038, .102], [.033, .174], [.022, .203]], x, ground, z, 12);

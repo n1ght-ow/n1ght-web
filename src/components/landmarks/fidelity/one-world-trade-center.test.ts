@@ -229,7 +229,8 @@ test('雨篷上方有 “ONE WORLD TRADE CENTER” 金属字标，共 19 个字�
     const sign = part(model, 'c02-one-world-trade-center-sign-lettering');
     assert.equal(sign.userData.signText, 'ONE WORLD TRADE CENTER');
     assert.equal(sign.userData.letterCount, 19);
-    assert.equal(triangles(sign), 19 * 2 * 2 * 12, '19 字母在四面幕墙上都应出现');
+    assert.equal(triangles(sign), 19 * 2 * 2 * 12 + 4 * 12,
+      '19 字母在四面幕墙上都应出现；每面另加 1 条载体轨（4 面 × 12 三角）把字承到鳍尖');
     const b = bounds(sign);
     const canopy = bounds(part(model, 'c02-stainless-entry-canopies-and-rakers'));
     assert.ok(b.min.y > canopy.max.y, '字标应位于雨篷上方');

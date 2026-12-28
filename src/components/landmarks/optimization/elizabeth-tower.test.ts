@@ -68,9 +68,14 @@ test('四面钟盘真正退入方框之后：玻璃面比钟室石作内收 >0.0
       const recess = sign * (housingFront - dialFront);
       assert.ok(recess > 0.035, `${face} 号盘面应退入石框之后，实测内收 ${recess.toFixed(4)}u`);
       assert.ok(recess < 0.06, `${face} 号盘面不应被埋到石框内部，实测 ${recess.toFixed(4)}u`);
-      // 金边/指针仍留在框沿之前，才会有真实的盘面进深和指针投影。
+      // 金边仍留在框沿之前，才会有真实的盘面进深和指针投影。
       assert.ok(sign * (giltFront - dialFront) > 0.045, `${face} 号盘面金边应仍在玻璃前方`);
-      assert.ok(sign * (blueFront - dialFront) > 0.03, `${face} 号盘面指针应凸出玻璃前方`);
+      // 20261228 接触修复后，时针/分针/轴帽贴回乳白玻璃表面（修前曾悬空约
+      // 0.061u）。指针仍有厚度与真实投影：轴帽顶高出玻璃约 0.023u、针身约
+      // 0.009–0.011u；下限保留“凸出玻璃前方”，上限锁住不得再次悬空。
+      const handProjection = sign * (blueFront - dialFront);
+      assert.ok(handProjection > 0.015, `${face} 号盘面指针应仍凸出玻璃前方`);
+      assert.ok(handProjection < 0.03, `${face} 号盘面指针不应再次悬空，实测 ${handProjection.toFixed(4)}u`);
       // 盘心与 7 m 直径保持原规格。
       // 盘面平行于它所在的那面墙：法线为 Z 的盘量 X 向宽，法线为 X 的盘量 Z 向宽。
       const diameter = axis === 'z' ? dialBox.max.x - dialBox.min.x : dialBox.max.z - dialBox.min.z;

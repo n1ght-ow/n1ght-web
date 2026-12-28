@@ -121,6 +121,9 @@ export function buildPetronasTowers(ctx: ArchitectureBuilderContext) {
     const z = 36.5 - 3.7 * (x / 28) ** 2;
     lobbyGlazing.push(box(12.75, 9.4, .25, x, 5.8, z));
     entryMetal.push(box(13.45, .55, 4.7, x, 10.45, z + .94));
+    // Continuous entrance plinth: bottom overlaps the 0.8 m plaza top and the top
+    // overlaps the 1.1 m glass sill / meets the 1.2 m jamb feet.
+    entryMetal.push(box(13.2, .412, .78, x, .999, z + .08));
     for (const jamb of [-6.0, -2.14, 2.14, 6.0]) {
       entryMetal.push(box(.36, 9.2, .45, x + jamb, 5.8, z + .15));
     }

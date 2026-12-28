@@ -154,7 +154,8 @@ test('八座彩釉洋葱顶的鼓座下沿有金箔流苏环（每面三枚垂�
       assert.ok(standard(collar).metalness > .6, `${id}: collar must be gilded metal`);
       assert.ok(standard(collar).color.r > standard(collar).color.b, `${id}: gold read`);
       assert.equal(collar.userData.scallopCount, sidesOf(id) * 3, `${id}: scallop count`);
-      assert.ok(box.max.y <= domeBase + .002 && box.max.y > domeBase - .09, `${id}: collar at dome foot`);
+      assert.ok(box.max.y >= domeBase - .001 && box.max.y <= domeBase + .006,
+        `${id}: gilded collar must reach into the onion-dome foot (${box.max.y.toFixed(4)} vs ${domeBase.toFixed(4)})`);
     }
   } finally {
     model.dispose();

@@ -648,7 +648,10 @@ export function buildFallingwater(ctx: ArchitectureBuilderContext) {
         .translate(0.04, ty - 0.004, tz + 0.0325),
     );
     // Detail of the step ends (HABS PA-5346-34): round steel hinge loops at both tread ends.
-    for (const ex of [-0.15, 0.23]) {
+    // The old centres lay 0.020 u beyond each end of the 0.34 u-wide tread,
+    // leaving a 0.011 u air gap between the loop discs and the concrete.
+    for (const side of [-1, 1]) {
+      const ex = 0.04 + side * (0.34 / 2 - 0.006);
       hatchTreadEndGeos.push(
         new THREE.CylinderGeometry(0.031, 0.031, 0.018, 10)
           .rotateZ(Math.PI / 2)

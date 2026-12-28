@@ -438,7 +438,7 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
       cylinder(r * 1.16, r * 1.16, 0.012, x, y0 + 0.070, z, 16),
       cylinder(r * 0.96, r * 0.96, 0.026, x, y0 + 0.082, z, 16),
       lathe(
-        [[r * 1.16, 0], [r * 1.02, 0.018], [r * 0.66, 0.040], [r * 0.28, 0.054], [0.006, 0.062]],
+        [[r * 0.90, 0], [r * 1.16, 0], [r * 1.02, 0.018], [r * 0.66, 0.040], [r * 0.28, 0.054], [0.006, 0.062]],
         x,
         y0 + 0.108,
         z,
@@ -665,7 +665,7 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
     addCorinthianColumn(Math.cos(a) * (tholosR * 0.96), tholosY0 + 0.04, tholosY0 + tholosH + 0.03, Math.sin(a) * (tholosR * 0.96), 0.015, tholosParts);
     // 12 separate lantern windows between the 12 tholos columns
     const wa = a + Math.PI / 12;
-    pushRadialArchedWindow(tholosGlazing, wa, tholosR * 0.70, tholosY0 + 0.095, 0.034, 0.110, 0.016);
+    pushRadialArchedWindow(tholosGlazing, wa, tholosR * 0.67, tholosY0 + 0.095, 0.034, 0.110, 0.016);
   }
 
   // The lantern's bell cap, ribs and pedestal are dark iron/bronze in the AOC dome photograph:
@@ -702,9 +702,9 @@ export function buildUsCapitol(ctx: ArchitectureBuilderContext) {
   const pedBottomY = lanternCapY + 0.095;
   lanternCrown.push(
     lathe(
-      [[0.080, 0], [0.074, 0.012], [0.050, 0.031], [0.038, 0.039], [0.016, 0.043]],
+      [[0.060, 0], [0.074, 0.012], [0.050, 0.031], [0.038, 0.039], [0.016, 0.043]],
       0,
-      pedBottomY - 0.001,
+      lanternCapY + 0.090,
       0,
       16,
     ),

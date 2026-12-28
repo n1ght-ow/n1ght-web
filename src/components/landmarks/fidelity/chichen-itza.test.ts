@@ -229,7 +229,12 @@ test('the flat roof keeps a continuous parapet with broken merlon stubs above it
   const roofBox = new THREE.Box3().setFromObject(roof);
   const parapetBox = new THREE.Box3().setFromObject(parapet);
   const merlonBox = new THREE.Box3().setFromObject(merlons);
-  assert.ok(Math.abs(parapetBox.max.y - roofBox.max.y - .039) < .003);
+  // The parapet is 30 mm high and now sits with its underside on the roof top
+  // face (contact-repair g4 closed the old 9 mm floating gap under it). Its top
+  // is therefore roofTop + .030; the broken merlon stubs still rise from that
+  // parapet top. Keep testing the physical intent (continuous seated parapet,
+  // stubs above it), not the old floating offset.
+  assert.ok(Math.abs(parapetBox.max.y - roofBox.max.y - .030) < .003);
   assert.ok(parapetBox.min.y > roofBox.max.y - .002 && parapetBox.max.y > roofBox.max.y);
   assert.ok(Math.abs(merlonBox.min.y - parapetBox.max.y) < .004, 'merlons sit on the parapet');
   assert.ok(merlonBox.max.y - parapetBox.max.y > .025 && merlonBox.max.y - parapetBox.max.y < .055);

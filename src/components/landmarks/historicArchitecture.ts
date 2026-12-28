@@ -241,13 +241,13 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
         if (i === 0 || i === balustradeBays - 1) continue; // 宣礼塔在台基四角占据了最外开间
         const x = (i + .5 - balustradeBays / 2) * balustradePitch;
         balPanels.push(
-          box(balustradePitch - .050, .047, .014, x, baseY + .039, balZ - .004).rotateY(a),
+          box(balustradePitch - .050, .051, .014, x, baseY + .036, balZ - .004).rotateY(a),
           frameWithHole(
             [
-              [x - balustradePitch * .42, baseY + .015],
-              [x + balustradePitch * .42, baseY + .015],
-              [x + balustradePitch * .42, baseY + .062],
-              [x - balustradePitch * .42, baseY + .062],
+              [x - balustradePitch * .42, baseY + .011],
+              [x + balustradePitch * .42, baseY + .011],
+              [x + balustradePitch * .42, baseY + .0615],
+              [x - balustradePitch * .42, baseY + .0615],
             ],
             [
               [x - balustradePitch * .42 + .012, baseY + .027],
@@ -257,8 +257,8 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
             ],
             .012,
           ).translate(0, 0, balZ - .002).rotateY(a),
-          box(balustradePitch - .026, .011, .040, x, baseY + .066, balZ).rotateY(a),
-          box(balustradePitch - .026, .010, .040, x, baseY + .006, balZ).rotateY(a),
+          box(balustradePitch - .021, .011, .040, x, baseY + .064, balZ).rotateY(a),
+          box(balustradePitch - .021, .010, .040, x, baseY + .006, balZ).rotateY(a),
         );
       }
       for (let i = 0; i <= balustradeBays; i++) {
@@ -905,7 +905,7 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
     cylinder(.938, .925, .042, 0, drumY + drumH - .21, 0, 96),
     cylinder(.941, .931, .038, 0, drumY + drumH - .058, 0, 96),
   ], 'crown', [0, 1.12, 0]), 'c07-drum-mouldings');
-  const lotus = [lathe([[.203, 0], [.208, .024], [.155, .059], [.074, .096], [.028, .119]],
+  const lotus = [lathe([[.174, 0], [.208, .024], [.155, .059], [.074, .096], [.028, .119]],
     0, domeTopY - .080, 0, 48) as THREE.BufferGeometry];
   for (let i = 0; i < 20; i++) {
     const petal = relief([[0, .084], [.027, .026], [.024, 0], [-.024, 0], [-.027, .026]], .013);
@@ -916,7 +916,8 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
     ctx,
     goldBronze,
     [
-      cylinder(.019, .024, top - domeTopY - .01, 0, domeTopY + .01, 0, 14),
+      cylinder(.019, .024, top - domeTopY + .002, 0, domeTopY - .002, 0, 14),
+      cylinder(.028, .028, .040, 0, domeTopY + .015, 0, 14),
       sphere(0.068, 0, domeTopY + 0.14, 0, 14, 10),
       sphere(0.052, 0, domeTopY + 0.28, 0, 14, 10),
       sphere(0.036, 0, domeTopY + .379, 0, 12, 8),
@@ -1019,7 +1020,7 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
       for (const [bi, by] of levels.slice(1).entries()) {
         const br = .217 - bi * .013;
         segs.push(
-          placeMinaret(cylinder(br, br * .67, .077, 0, by - .073, 0, 40)),
+          placeMinaret(cylinder(br * .67, br, .077, 0, by - .073, 0, 40)),
           placeMinaret(lathe([[br * .95, 0], [br, 0], [br, .039], [br * .95, .039], [br * .95, 0]], 0, by, 0, 40)),
         );
         for (let i = 0; i < 18; i++) {
@@ -1030,7 +1031,7 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
       for (let i = 0; i < 8; i++) {
         const a = (i * TAU) / 8;
         segs.push(
-          placeMinaret(cylinder(.012, .014, .214, Math.sin(a) * .118, 2.65, Math.cos(a) * .118, 10)),
+          placeMinaret(cylinder(.012, .014, .228, Math.sin(a) * .118, 2.62, Math.cos(a) * .118, 10)),
         );
         const win = pointedArch(.070, .098, 2.765);
         const surround: Plan[] = [[-.047, 2.749], [.047, 2.749], [.047, 2.869], [-.047, 2.869]];
@@ -1065,7 +1066,7 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
         ctx,
         goldBronze,
         [
-          placeMinaret(cylinder(.004, .007, .065, 0, 3.185, 0, 8)),
+          placeMinaret(cylinder(.004, .007, .065, 0, 3.178, 0, 8)),
           placeMinaret(sphere(.019, 0, 3.238, 0, 10, 8)),
           placeMinaret(sphere(.011, 0, 3.282, 0, 8, 6)),
           placeMinaret(cylinder(.006, .0004, .030, 0, 3.30, 0, 8)),
@@ -1243,13 +1244,24 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
     const inset = Math.min(.115, x * .52);
     const opening = recess(row);
     const coreZ = z - (opening ? opening.depth + .016 : inset);
+    const fullCoreZ = z - inset;
     const left = -z + inset;
     const solidH = h + .0006 - (isSummitCourse ? summitRecess : 0);
     const xMin = -(x - inset);
     const xMax = x - inset;
     // Cut the empty Queen's Chamber volume out of the solid core (rows 23–31)
     // so the interior local-extra views can see the rebuilt c07 room shell.
-    if (y + solidH > queenCutY0 && y < queenCutY1
+    const breachOpening = row >= 5 && row <= 9 ? opening : undefined;
+    if (breachOpening) {
+      const leftEnd = breachOpening.center - breachOpening.half + .025;
+      const rightStart = breachOpening.center + breachOpening.half - .025;
+      const cy = y + solidH / 2;
+      for (const part of [
+        box(leftEnd + x + .01, solidH, fullCoreZ - left, (-(x + .01) + leftEnd) / 2, cy, (left + fullCoreZ) / 2),
+        box(x + .01 - rightStart, solidH, fullCoreZ - left, (rightStart + x + .01) / 2, cy, (left + fullCoreZ) / 2),
+        box(rightStart - leftEnd, solidH, coreZ - left, (leftEnd + rightStart) / 2, cy, (left + coreZ) / 2),
+      ]) coreBlocks.push(part.rotateY(azimuth));
+    } else if (y + solidH > queenCutY0 && y < queenCutY1
       && queenCutX0 > xMin && queenCutX1 < xMax
       && queenCutZ0 > left && queenCutZ1 < coreZ) {
       const cy = y + solidH / 2;
@@ -1312,19 +1324,6 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
       // The exposed core is coursed, not a smooth plane. Leave narrow,
       // discontinuous shelves at the top of selected courses so the stepped
       // masonry remains readable at both aerial and facade distance.
-      if (!opening && row > 2 && row % (row < 48 ? 7 : 4) === (side % 3)) {
-        const divisions = 3 + (row % 2);
-        const lane = 2 * edge / divisions;
-        for (let segment = 0; segment < divisions; segment++) {
-          const seed = row * 271 + side * 977 + segment * 53;
-          const shadeWidth = lane * (.64 + variation(seed) * .18);
-          const shadeX = -edge + (segment + .5) * lane + (variation(seed + 7) - .5) * lane * .13;
-          courseShadows.push(
-            box(shadeWidth, .0012, .008, shadeX, y + usableH - .0008, span - .003)
-              .rotateY(angle + azimuth),
-          );
-        }
-      }
       for (const [start, end] of runs) {
         let x = start;
         let n = 0;
@@ -1355,6 +1354,16 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
                 q + (variation(q * 625 + r * 273) - .5) * h * .09, r);
             }
             block.computeVertexNormals();
+          }
+          // Each shelf is cut across its own block's actual outer face, so
+          // its back is embedded in that masonry unit instead of hovering at
+          // a separate nominal slope.
+          if (!opening && row > 2 && row % (row < 48 ? 7 : 4) === (side % 3)) {
+            const shelfOuter = span - hollow + erosion;
+            courseShadows.push(
+              box((length - joint) * .68, .0012, .008, middle, y + usableH - .0008, shelfOuter)
+                .rotateY(angle + azimuth),
+            );
           }
           stoneCourses[tone].push(block.rotateY(angle + azimuth));
           x += length;
@@ -1441,7 +1450,7 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
   const summitGeometry: THREE.BufferGeometry[] = [];
   const rimWidth = .024;   // ≈0.85 m backing-stone frame
   const rimHeight = .022;
-  const rimGap = .0016;
+  const rimGap = .0006;
   const rimY = summitY - rimHeight / 2;
   for (const sign of [-1, 1]) {
     const count = 4;
@@ -1469,20 +1478,22 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
   // the whole 10×7 interior field (the earlier 5×5 grid dropped ~17%).
   const summitCols = 10;
   const summitRows = 7;
-  const summitGap = .0016;
+  const summitGap = .0006;
   const summitCellW = (2 * summitInnerX - (summitCols - 1) * summitGap) / summitCols;
   const summitCellD = (2 * summitInnerZ - (summitRows - 1) * summitGap) / summitRows;
   let summitInteriorBlocks = 0;
+  const summitCells: Array<{ x: number; z: number; w: number; d: number; top: number }> = [];
   for (let row = 0; row < summitRows; row++) {
     for (let col = 0; col < summitCols; col++) {
       const seed = 4099 + row * 131 + col * 59;
       const x = -summitInnerX + summitCellW / 2 + col * (summitCellW + summitGap);
       const z = -summitInnerZ + summitCellD / 2 + row * (summitCellD + summitGap);
-      const top = summitY - .008 + variation(seed + 13) * .018;
+      const top = summitY - .001 + variation(seed + 13) * .008;
       const bottom = summitY - .013;
       summitGeometry.push(
         box(summitCellW, top - bottom, summitCellD, x, (top + bottom) / 2, z).rotateY(azimuth),
       );
+      summitCells.push({ x, z, w: summitCellW, d: summitCellD, top });
       summitInteriorBlocks++;
     }
   }
@@ -1502,7 +1513,14 @@ export function buildGizaPyramid(ctx: ArchitectureBuilderContext) {
     if (placedRemnants.some(([px, pz, pw, pd]) =>
       Math.abs(px - x) < (pw + w) / 2 + .003 && Math.abs(pz - z) < (pd + d) / 2 + .003)) continue;
     const h = residualH * (.34 + variation(seed + 11) * .66);
-    summitGeometry.push(box(w, h, d, x, summitY + h / 2 - .0015, z).rotateY(azimuth));
+    let supportTop = -Infinity;
+    for (const cell of summitCells) {
+      if (Math.abs(cell.x - x) < (cell.w + w) / 2 && Math.abs(cell.z - z) < (cell.d + d) / 2) {
+        supportTop = Math.max(supportTop, cell.top);
+      }
+    }
+    const base = Number.isFinite(supportTop) ? supportTop - .0008 : summitY - .006;
+    summitGeometry.push(box(w, h, d, x, base + h / 2, z).rotateY(azimuth));
     placedRemnants.push([x, z, w, d]);
     summitRemnants++;
   }
@@ -1885,10 +1903,10 @@ export function buildColosseum(ctx: ArchitectureBuilderContext) {
         for (const cx of [-0.28, 0, 0.28]) {
           const x0 = cx * width;
           for (const sign of [-1, 1]) {
-            corbels.push(place(box(.007, .026, .048, x0 + sign * .011, h * .786, -ringDepth * .65)));
-            corbels.push(place(box(.015, .026, .008, x0, h * .786, -ringDepth * .65 + sign * .021)));
+            corbels.push(place(box(.007, .026, .048, x0 + sign * .011, h * .786, -ringDepth * .60)));
+            corbels.push(place(box(.015, .026, .008, x0, h * .786, -ringDepth * .60 + sign * .021)));
           }
-          corbels.push(place(box(.029, .014, .046, x0, h * .756, -ringDepth * .63)));
+          corbels.push(place(box(.029, .014, .046, x0, h * .756, -ringDepth * .58)));
         }
         // Deep tie holes and weathered pockets continue across the attic
         // storey as they do over the three arcaded tiers.
@@ -1937,7 +1955,7 @@ export function buildColosseum(ctx: ArchitectureBuilderContext) {
         // arcaded storeys, visible on close views of the surviving north ring.
         for (let d = 0; d < 7; d++) {
           const dx = ((d + .5) / 7 - .5) * width * .84;
-          dentils.push(place(box(.014, .015, .038, dx, h - .058, -ringDepth * .63)));
+          dentils.push(place(box(.014, .015, .038, dx, h - .0455, -ringDepth * .63)));
         }
       }
       if (!withAttic) continue;
