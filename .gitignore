@@ -33,3 +33,5 @@ archive/books-refresh/books-preview.html
 !/artifacts/landmarks/sydney-opera/qa/*.mjs
 !/artifacts/landmarks/sydney-opera/qa/*.py
 !/artifacts/landmarks/sydney-opera/qa/*.ts
+/artifacts/landmarks/**/__pycache__/
+/artifacts/landmarks/**/*.pyc
