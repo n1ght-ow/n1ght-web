@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { LandmarkHotspot } from '../../../src/data/landmarks.ts';
+import type { LandmarkHotspot } from '../../../landmarks/src/data/landmarks.ts';
 import type { MatrixView } from './generate-views.ts';
 
 type Anchor = {

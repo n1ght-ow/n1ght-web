@@ -29,7 +29,7 @@ def main():
     parser.add_argument("--output", default=str(ROUND / "production-verification.json"))
     args = parser.parse_args()
     module = load_verify_catalogue()
-    data = (REPO / "src/data/landmarks.ts").read_text(encoding="utf-8")
+    data = (REPO / "landmarks/src/data/landmarks.ts").read_text(encoding="utf-8")
     catalogue = re.findall(r"^    id: '([a-z0-9-]+)',\n    index:", data, re.M)
     if len(catalogue) != 46 or len(set(catalogue)) != 46:
         raise SystemExit(f"bad catalogue: {len(catalogue)} entries")

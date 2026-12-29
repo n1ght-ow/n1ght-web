@@ -9,8 +9,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { LANDMARKS, type LandmarkId } from '../../../src/data/landmarks.ts';
-import { buildArchitectureModel } from '../../../src/components/landmarks/architectureBuilders.ts';
+import { LANDMARKS, type LandmarkId } from '../../../landmarks/src/data/landmarks.ts';
+import { buildArchitectureModel } from '../../../landmarks/src/buildings/architectureBuilders.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '..', '..', '..');

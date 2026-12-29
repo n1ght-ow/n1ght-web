@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('../../fonts/BricolageGrotesque-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../fonts/IBMPlexMono-400-latin.woff2') format('woff2');
+}
+
+@layer base {
+  :root {
+    --bg-obsidian: #0b0c0e;
+    --bg-surface: #131519;
+    --bg-elevated: #1a1d23;
+    --ink-primary: #eae7e1;
+    --ink-muted: #9398a3;
+    --accent-brass: #d4a853;
+    --hairline: rgba(255, 255, 255, 0.09);
+    --font-display: 'Bricolage Grotesque', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    --font-serif: 'Songti SC', 'Noto Serif SC', 'STSong', Georgia, 'Times New Roman', serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  html,
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--bg-obsidian);
+    color: var(--ink-primary);
+    font-family: var(--font-display);
+    overflow: hidden;
+  }
+
+  button,
+  a,
+  input,
+  select {
+    outline-color: var(--accent-brass);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-brass);
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

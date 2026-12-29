@@ -47,7 +47,7 @@ def csv_rows(path, key):
 
 
 def verify_research():
-    data = (REPO / "src/data/landmarks.ts").read_text(encoding="utf-8")
+    data = (REPO / "landmarks/src/data/landmarks.ts").read_text(encoding="utf-8")
     catalogue = re.findall(r"^    id: '([a-z0-9-]+)',\n    index:", data, re.M)
     require(catalogue and len(catalogue) == len(set(catalogue)), "No catalogue or duplicate landmark IDs")
     summary = {"landmarks": len(catalogue), "components": 0, "sources": 0, "views": 0}

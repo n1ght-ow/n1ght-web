@@ -47,7 +47,10 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     rollupOptions: {
-      input: resolve(import.meta.dirname, 'index.html'),
+      input: {
+        main: resolve(import.meta.dirname, 'index.html'),
+        landmarks: resolve(import.meta.dirname, 'landmarks/index.html'),
+      },
       output: {
         manualChunks(id) {
           if (id.includes('node_modules/three')) return 'vendor-three';

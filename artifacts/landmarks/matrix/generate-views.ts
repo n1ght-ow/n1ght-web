@@ -12,8 +12,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { LANDMARKS } from '../../../src/data/landmarks.ts';
-import { buildArchitectureModel } from '../../../src/components/landmarks/architectureBuilders.ts';
+import { LANDMARKS } from '../../../landmarks/src/data/landmarks.ts';
+import { buildArchitectureModel } from '../../../landmarks/src/buildings/architectureBuilders.ts';
 
 type Vec = [number, number, number];
 

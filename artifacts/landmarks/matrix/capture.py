@@ -34,7 +34,7 @@ from common import DEFAULT_URL, ROUND, VIEWPORT, digest, load_plan_meta, load_vi
 
 CANVAS = 'canvas[aria-label="交互式三维地球与世界建筑画布"]'
 RENDER = "renderer.render(scene, camera);"
-BUILDER = "currentArch = buildArchitectureModel(activeLandmark.id);"
+BUILDER = "const loadedArch = await loadArchitectureModel(activeLandmark.id);"
 PATCH_DRAW = "preserveDrawingBuffer: isSoftwareGl"
 DISPOSE = "renderer.dispose();"
 

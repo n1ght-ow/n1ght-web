@@ -27,7 +27,8 @@
 | 范围 | 主要文件 |
 | --- | --- |
 | 根页面入口、构建与路由 | index.html、package.json、vite.config.ts、src/App.tsx、src/main.tsx |
-| 根页面展区与共享组件 | src/views/、src/components/ |
+| 根页面展区与共享组件 | src/views/、src/components/（`src/views/LandmarksView.tsx` 仅为接入 `landmarks/` 的薄壳） |
+| 独立世界建筑子模块 / 子应用 | landmarks/（`index.html`、`src/LandmarksApp.tsx`、`src/engine/`、`src/registry/`、`src/buildings/`、`src/data/landmarks.ts`） |
 | 根页面馆藏数据与样式 | src/data/collections.ts、src/index.css |
 | 3D 页面、样式与入口 | 3d/index.html、css/world.css、js/world/app.js |
 | 3D 引擎、装置与资源路径 | js/world/engine.js、experiences/、paths.js；遵循 js/world/EXPERIENCE_CONTRACT.md |

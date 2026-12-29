@@ -8,8 +8,8 @@
     "build": "vite build",
     "preview": "vite preview --port=3000 --host=0.0.0.0",
     "lint": "tsc --noEmit",
-    "test": "npx --yes tsx --test src/utils/collectionLogic.test.ts src/utils/motionMath.test.ts src/utils/globeMath.test.ts",
-    "test:landmarks": "npx --yes tsx --test --test-concurrency=3 \"src/components/landmarks/**/*.test.ts\"",
+    "test": "npx --yes tsx --test src/utils/collectionLogic.test.ts src/utils/motionMath.test.ts landmarks/src/utils/globeMath.test.ts landmarks/src/engine/pbrMaterialShader.test.ts landmarks/src/engine/gltfAdapter.test.ts landmarks/src/registry/registry.test.ts",
+    "test:landmarks": "npx --yes tsx --test --test-concurrency=3 \"landmarks/src/buildings/**/*.test.ts\"",
     "landmarks:views": "npx --yes tsx artifacts/landmarks/matrix/generate-views.ts",
     "landmarks:diagnose": "npx --yes tsx artifacts/landmarks/matrix/diagnose.ts"
   },
