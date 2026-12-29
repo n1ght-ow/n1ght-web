@@ -158,8 +158,8 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
         }
         // 华板下段浅浮雕云头，不再用云片填死上部透空槽。
         const reliefWidth = Math.min(span * .46, .12);
-        carvings.push(relief(cloudPlan().map(([x, y]) => [x * reliefWidth / 2, y * .021] as [number, number]), .004)
-          .translate(0, top + .040, chord + .016).rotateY(mid));
+        carvings.push(relief(cloudPlan().map(([x, y]) => [x * reliefWidth / 2, y * .021] as [number, number]), .008)
+          .translate(0, top + .040, chord + .012).rotateY(mid));
       }
     }
 
@@ -550,11 +550,11 @@ export function buildTempleOfHeaven(ctx: ArchitectureBuilderContext) {
       const line = new THREE.CatmullRomCurve3(samples);
       tiles.push(new THREE.TubeGeometry(line, 10, .0026, 3));
       const tip = a + TAU / count / 2;
-      // 勾头与滴水推到翘檐最外缘，否则会被卷起的瓦口遮住。
-      ends.push(cylinder(.0068, .0068, .012, 0, 0, 0, 10).rotateX(Math.PI / 2)
-        .translate(0, eave + .007, r + .027).rotateY(a));
-      ends.push(relief([[-.0055, 0], [.0055, 0], [0, -.010]], .007)
-        .translate(0, eave + .002, r + .021).rotateY(tip));
+      // 勾头与滴水前端突出翘檐外缘、后端锚入屋面瓦口，避免悬空。
+      ends.push(cylinder(.0068, .0068, .020, 0, 0, 0, 10).rotateX(Math.PI / 2)
+        .translate(0, eave + .007, r + .017).rotateY(a));
+      ends.push(relief([[-.0055, 0], [.0055, 0], [0, -.010]], .015)
+        .translate(0, eave + .002, r + .013).rotateY(tip));
     }
     const ribs = add(`c09-rounded-tile-courses-${i + 1}`, tiles, blue, 'crown', lift);
     if (ribs) {

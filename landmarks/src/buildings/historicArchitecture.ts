@@ -1999,7 +1999,7 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
   petalGeometry.computeVertexNormals();
   const lotus: THREE.BufferGeometry[] = [
     lathe(lotusProfile, 0, lotusBaseY, 0, 96),
-    lathe([[.072, 0], [.064, .05], [.056, .10], [.048, .15]], 0, domeTopY + .148, 0, 24),
+    lathe([[.072, 0], [.064, .05], [.056, .10], [.048, .15], [.045, .156], [.006, .156]], 0, domeTopY + .148, 0, 24),
     petalGeometry,
   ];
   for (let i = 0; i < 28; i++) {
