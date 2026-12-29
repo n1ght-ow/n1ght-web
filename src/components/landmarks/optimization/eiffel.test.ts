@@ -56,22 +56,23 @@ function cast(
   return ray.intersectObjects(meshes, false);
 }
 
-test('01 二层栏板上半段有连续密竖杆与中横档，不再只有悬空顶扶手', () => {
+test('01 二层栏板上半段为密排钢丝网与分格立柱，不再只有粗木栅式竖条', () => {
   withModel((model) => {
     const rail = named(model, 'c05-balustrade-upper-balusters');
     assert.equal(rail.userData.sides, 4);
-    assert.equal(rail.userData.balustersPerSide, 60, '每面 10 开间 × 6 根竖杆');
-    assert.equal(rail.userData.midRailsPerSide, 2);
-    assert.equal(rail.geometry.getAttribute('position').count, 4 * (60 + 2) * 24,
-      '四边栏板批应含 240 根竖杆与 8 根中横档');
+    assert.equal(rail.userData.balustersPerSide, 120, '每面 10 开间 × 12 根细钢丝');
+    assert.equal(rail.userData.midRailsPerSide, 4);
+    assert.equal(rail.userData.bayPostsPerSide, 11);
+    assert.equal(rail.geometry.getAttribute('position').count, 4 * (120 + 4 + 11) * 24,
+      '四边栏板批应含 480 根细竖丝、44 根分格立柱与 16 道横丝');
     const b = bounds(rail);
     const bottom = (b.min.y - SECOND) * 41.25;
     const top = (b.max.y - SECOND) * 41.25;
-    assert.ok(bottom > 2.2 && bottom < 2.7, `竖杆从 X 格上缘接起（实测 ${bottom.toFixed(2)} m）`);
-    assert.ok(top > 8.5 && top <= 8.95, `竖杆接至顶部扶手下方（实测 ${top.toFixed(2)} m）`);
+    assert.ok(bottom > 0 && bottom < 0.3, `栏板从平台面起（实测 ${bottom.toFixed(2)} m）`);
+    assert.ok(top > 1.6 && top < 2.15, `平台面至顶扶手总高约 2 m（实测 ${top.toFixed(2)} m）`);
     assert.ok(Math.abs((b.max.x - b.min.x) / M - 36.80) < .1, '栏板沿 36.80 m 二层外廊连续布置');
-    // 修前该高度只有 X 格（最高 +.058）与顶扶手（+.217），+.175 处无障碍。
-    const y = SECOND + .175;
+    // 约 2 m 高的栏板中，从 X 格上缘到顶扶手之间应有连续横丝与竖丝。
+    const y = SECOND + .037;
     const sides: Array<[[number, number, number], [number, number, number]]> = [
       [[0.10, y, 1.2], [0, 0, -1]],
       [[1.2, y, 0.10], [-1, 0, 0]],
@@ -87,22 +88,26 @@ test('01 二层栏板上半段有连续密竖杆与中横档，不再只有悬�
     let verticalHits = 0;
     for (let k = 0; k < 12; k++) {
       const x = (k / 11 - .5) * .84;
-      if (cast([rail], [x, SECOND + .12, 1.2], [0, 0, -1]).length > 0) verticalHits++;
+      if (cast([rail], [x, SECOND + .029, 1.2], [0, 0, -1]).length > 0) verticalHits++;
     }
     assert.ok(verticalHits > 0, '上半段应可被横向射线读到密竖杆/中横档');
   });
 });
 
-test('02 拱肩 14 枚圆环收进内外拱弦之间，不再悬在外弦外侧', () => {
+test('02 拱肩 14 枚圆环收进 600 mm 双拱弦之间，并留出实体净空', () => {
   withModel((model) => {
     const oculi = named(model, 'c03-arch-oculi');
+    const webs = named(model, 'c03-arch-webs-and-spandrels');
+    assert.equal(webs.userData.innerArchesRings, 56, '四条内层拱各补齐 14 枚圆环');
+    assert.equal(webs.userData.scrollCurls, 112, '内外八道拱各 14 枚卷涡');
     assert.equal(oculi.userData.arches, 4);
     assert.equal(oculi.userData.oculiPerArch, 14, '每面 14 个径向分格，各置一枚圆环');
     const position = oculi.geometry.getAttribute('position');
     assert.equal(position.count, 4 * 14 * 105, '四道拱共 56 枚 Torus 环');
     const archSpringY = 4.5 * M;
     const archSpan = 37 * M;
-    const bandInner = archSpan - .077;
+    const chordGap = .0805; // 600 mm + 2.72 m clear, A01 p.80
+    const chordHalf = .00725;
     let minR = Infinity;
     let maxR = -Infinity;
     for (let i = 0; i < position.count; i++) {
@@ -115,12 +120,36 @@ test('02 拱肩 14 枚圆环收进内外拱弦之间，不再悬在外弦外侧'
       minR = Math.min(minR, r);
       maxR = Math.max(maxR, r);
     }
-    // 旧圆环中心在 archSpan+.052、外缘达 archSpan+.075；修后整枚环都在双弦净空内。
-    assert.ok(maxR < archSpan - .005,
-      `圆环外缘不得越出外弦中线（max ${maxR.toFixed(4)} / span ${archSpan.toFixed(4)}）`);
-    assert.ok(minR > bandInner + .005,
-      `圆环内缘应在内弦外侧（min ${minR.toFixed(4)} / 内弦 ${bandInner.toFixed(4)}）`);
+    // 圆环最外侧不应碰到外弦内壁，最内侧不应碰到内弦外壁。
+    assert.ok(maxR < archSpan - chordHalf - .002,
+      `圆环外缘应离外弦内壁有余量（max ${maxR.toFixed(4)} / 限 ${(archSpan - chordHalf - .002).toFixed(4)}）`);
+    assert.ok(minR > archSpan - chordGap + chordHalf + .002,
+      `圆环内缘应离内弦外壁有余量（min ${minR.toFixed(4)} / 限 ${(archSpan - chordGap + chordHalf + .002).toFixed(4)}）`);
     assert.ok(maxR - minR > .04, '圆环保有环径，而非退化成细杆');
+  });
+});
+
+test('05 二层以上每面由中柱分成左右两跨，两跨半高 X 均在几何上可命中', () => {
+  withModel((model) => {
+    for (let section = 1; section <= 4; section++) {
+      const web = named(model, `c09-upper-webs-${section}`);
+      assert.equal(web.userData.baysPerFace, 2, `第 ${section} 段上段每面应分两跨`);
+      assert.equal(web.userData.halfHeightX, true);
+    }
+    const first = (115.73 + 126.3) / 2 * M;
+    const r0 = (5 + 10.85 * (1 - 0) ** 2.1) * M;
+    const r1 = (5 + 10.85 * (1 - (126.3 - 115.73) / (276.13 - 115.73)) ** 2.1) * M;
+    const web = named(model, 'c09-upper-webs-1');
+    const frames = named(model, 'c09-upper-chords-1');
+    // -Z 面：左跨 a0→midB 在节间半高落在 -r0/2，右跨 midA→b1 落在 +r1/2。
+    const left = cast([web], [-r0 / 2, first, -3], [0, 0, 1])[0];
+    const middle = cast([frames], [0, first, -3], [0, 0, 1])[0];
+    const right = cast([web], [r1 / 2, first, -3], [0, 0, 1])[0];
+    assert.ok(left, '左跨半高 X 应被射线命中');
+    assert.ok(middle, '面中竖柱应被射线命中');
+    assert.ok(right, '右跨半高 X 应被射线命中');
+    assert.ok(Math.abs(left!.point.y - first) < .01);
+    assert.ok(Math.abs(right!.point.y - first) < .01);
   });
 });
 

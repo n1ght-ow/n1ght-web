@@ -149,7 +149,7 @@ test('屋顶女儿墙与四向 pishtaq 压顶都有连续的尖顶垛口（kangu
   withModel((model) => {
     const unit = planUnit(model);
     const roofY = bounds(named(model, 'c07-drum-and-bulb')).min.y;
-    const pishtaqTopY = 34.34 * unit;
+    const pishtaqTopY = 31.80 * unit;
 
     const roof = named(model, 'c13-roof-parapet-cresting');
     assert.ok(roof.userData.merlonCount >= 180, `屋面垛口应足够密，实得 ${roof.userData.merlonCount}`);
@@ -182,7 +182,7 @@ test('Pishtaq 大尖拱内缘有一圈凸起的拱形边饰（珠饰线脚）', 
     assert.ok(Math.max(b.max.x, b.max.z) / unit > 28 && Math.max(b.max.x, b.max.z) / unit < 31,
       '边饰应贴在大拱立面前缘');
     assert.ok(b.min.y >= 6.7 * unit - .002);
-    assert.ok(b.max.y < 34.34 * unit, '边饰不应高过 pishtaq 压顶');
+    assert.ok(b.max.y < 31.80 * unit, '边饰不应高过 pishtaq 压顶');
     const mat = materialOf(beads);
     assert.ok(mat.roughness < .75, '白色大理石边饰保持石材质感');
   });
@@ -197,7 +197,7 @@ test('Pishtaq 书法带内布满足量书写笔画，而不是空白深色框', 
     for (const count of quadrantCounts(points)) assert.ok(count > 100, '四向 pishtaq 都有书带笔画');
     const b = bounds(glyphs);
     assert.ok(b.min.y > 6.7 * unit + .04, '书法带应从台基面以上起笔');
-    assert.ok(b.max.y < 34.34 * unit - .03, '书法带应止于 pishtaq 顶部压顶以下');
+    assert.ok(b.max.y < 31.80 * unit - .03, '书法带应止于 pishtaq 顶部压顶以下');
     assert.ok(Math.max(b.max.x, b.max.z) < 82 * unit / 2 + .06, '笔画应在书带框内，不应越出 pishtaq 边界');
     const mat = materialOf(glyphs);
     const luma = mat.color.r * .3 + mat.color.g * .59 + mat.color.b * .11;
@@ -213,8 +213,8 @@ test('拱肩花枝镶嵌带红橙色花朵与绿色叶片，区别于深色藤�
     const unit = planUnit(model);
     const flowers = named(model, 'c11-spandrel-flowers');
     const leaves = named(model, 'c11-spandrel-leaves');
-    assert.equal(flowers.userData.blossomCount, 24, '每面 6 朵 ×4 向');
-    assert.equal(leaves.userData.leafCount, 48, '每朵花配两片叶');
+    assert.ok(flowers.userData.blossomCount >= 80, `四立面与 24 处侧龛的拱肩花枝应足够密，实得 ${flowers.userData.blossomCount}`);
+    assert.ok(leaves.userData.leafCount >= 200, `绿叶应随花枝与卷草铺开，实得 ${leaves.userData.leafCount}`);
     const flowerMat = materialOf(flowers);
     assert.ok(flowerMat.color.r > flowerMat.color.g * 1.3 && flowerMat.color.r > flowerMat.color.b * 1.5,
       '花朵应为红橙色系半宝石镶嵌');
@@ -222,8 +222,10 @@ test('拱肩花枝镶嵌带红橙色花朵与绿色叶片，区别于深色藤�
     assert.ok(leafMat.color.g >= leafMat.color.r && leafMat.color.g > leafMat.color.b,
       '叶片应为深绿色系');
     const b = bounds(flowers);
-    assert.ok(b.min.y > 6.7 * unit + 1.4, '花朵应位于大拱拱肩，而不是台基或屋面');
-    assert.ok(b.max.y < 34.34 * unit - .05);
+    assert.ok(b.min.y > 6.7 * unit + .01, '花叶应位于主陵台基面之上（底部书带卷草可贴近台面）');
+    assert.ok(b.max.y < 31.80 * unit - .005, '书带上方留白花带应止于皮什塔克顶边以内');
+    const upperSpandrelVertices = worldVertices(flowers).filter((p) => p.y > 6.7 * unit + 1.4);
+    assert.ok(upperSpandrelVertices.length > 500, '大拱拱肩应有成片花枝而不是只落在侧龛');
     for (const count of quadrantCounts(worldVertices(flowers))) assert.ok(count > 50, '四向拱肩都有花朵');
   });
 });
@@ -257,12 +259,12 @@ test('主立面两侧与切角面的 24 处双层小拱龛，龛底各嵌一格�
     assert.equal(screens.userData.screenCount, 24, '主立面 4×2×2 + 切角 4×2 = 24');
     assert.equal(backs.userData.screenCount, 24);
     const points = worldVertices(screens);
-    assert.ok(points.length > 2500, '格栅应有真实的横竖花格');
-    for (const count of quadrantCounts(points)) assert.ok(count > 500, '四个立面的侧龛都要有花窗');
+    assert.ok(points.length > 1000, '矩形格窗应有真实的横竖石棂');
+    for (const count of quadrantCounts(points)) assert.ok(count > 200, '四个立面的侧龛都要有格窗');
     // 花窗位于侧龛底部：每面 6 樘（2 侧 × 2 层 ×2 边 + 切角 2 层）。
     const low = points.filter((p) => p.y < 6.7 * unit + .75).length;
     const high = points.filter((p) => p.y > 6.7 * unit + .75).length;
-    assert.ok(low > 1000 && high > 1000, '上下两层小拱龛都要有 jali');
+    assert.ok(low > 400 && high > 400, '上下两层小拱龛都要有矩形方格 jali');
     const backMat = materialOf(backs);
     const luma = backMat.color.r * .3 + backMat.color.g * .59 + backMat.color.b * .11;
     assert.ok(luma < .4, '花窗背后应是深色透空底，而不是白墙');
@@ -276,8 +278,8 @@ test('鼓座顶部的盲拱开光带与绳纹镶嵌线脚（官方 twisted rope 
     assert.ok((band.userData.archCount ?? 0) >= 40, '鼓座开光应为围绕一周的连续盲拱带');
     const bandPoints = worldVertices(band);
     const bandBox = bounds(band);
-    assert.ok(bandBox.min.y > drum.min.y + .2 && bandBox.max.y < drum.min.y + .51,
-      '盲拱开光带应位于鼓座上部、穹顶起脚附近');
+    assert.ok(bandBox.min.y > drum.min.y + .28 && bandBox.max.y < drum.min.y + .48,
+      '宽幅暗底盲拱开光带应位于鼓座上部、穹顶起脚附近');
     for (const count of quadrantCounts(bandPoints)) assert.ok(count > 200, '开光带应绕鼓座一周');
 
     const rope = named(model, 'c07-drum-rope-inlay');
@@ -291,9 +293,9 @@ test('鼓座顶部的盲拱开光带与绳纹镶嵌线脚（官方 twisted rope 
       rMin = Math.min(rMin, r);
       rMax = Math.max(rMax, r);
     }
-    assert.ok(rMin > .88 && rMax < 1.0, '绳纹应贴在鼓座外缘一圈');
+    assert.ok(rMin > 1.10 && rMax < 1.15, '绳纹应贴在加深后的 31.91 m 鼓座外缘一圈');
     const rb = bounds(rope);
-    assert.ok(rb.min.y > drum.min.y + .35 && rb.max.y < drum.min.y + .55,
+    assert.ok(rb.min.y > drum.min.y + .22 && rb.max.y < drum.min.y + .32,
       '绳纹线脚位于鼓座与穹顶的过渡带');
     const mat = materialOf(rope);
     assert.ok(mat.roughness < .7, '绳纹为深色镶嵌石材');
@@ -389,8 +391,10 @@ test('四周 Guldasta 的 V 形镶嵌带与莲瓣宝瓶柱头替代素面尖柱'
     const unit = planUnit(model);
     const roofY = bounds(named(model, 'c07-drum-and-bulb')).min.y;
     const chevrons = named(model, 'c05-guldasta-chevron-inlay');
-    assert.equal(chevrons.userData.ringCount, 72, '八个转角 5 圈 + pishtaq 两侧 4 圈×8');
-    assert.equal(chevrons.userData.chevronCount, 432);
+    assert.equal(chevrons.userData.ringCount, 400,
+      '单根实体柱：8 根皮什塔克柱×26 圈 + 8 根转角柱×24 圈');
+    assert.equal(chevrons.userData.chevronCount, 3200,
+      '每圈 8 组连续 V 形嵌饰，节距与上下圈相接');
     const points = worldVertices(chevrons);
     for (const count of quadrantCounts(points)) assert.ok(count > 200, '四个立面与四角的 guldasta 都有 V 形带');
     const mat = materialOf(chevrons);
@@ -401,7 +405,7 @@ test('四周 Guldasta 的 V 形镶嵌带与莲瓣宝瓶柱头替代素面尖柱'
     assert.equal(caps.userData.capCount, 16, '8 个转角 + 8 个 pishtaq 边柱');
     const cb = bounds(caps);
     assert.ok(cb.min.y > roofY - .2, '莲瓣柱头应在高处，不落到主立面中部');
-    assert.ok(cb.max.y < 34.34 * unit + .25, '柱头不应越过 pishtaq 压顶以上的异常位置');
+    assert.ok(cb.max.y < 31.80 * unit + .25, '柱头不应越过 pishtaq 压顶以上的异常位置');
   });
 });
 
@@ -421,6 +425,33 @@ test('南侧双跑楼梯保留左右各 21 级踏面与筒拱梯道', () => {
     assert.ok(left > 100 && right > 100, '左右两跑都要有实体踏步');
     const vaults = named(model, 'c03-south-vaults');
     assert.ok(bounds(vaults).max.y > 6.7 * unit - .02, '筒拱上缘应接到台基顶面');
+    const lining = named(model, 'c03-south-tunnel-linings');
+    const ribs = named(model, 'c03-south-tunnel-ribs');
+    const centers = [-1, 1].map((side) => {
+      const flight = points.filter((p) => p.x * side > 0);
+      return flight.reduce((sum, p) => sum + p.x, 0) / flight.length;
+    });
+    for (const cx of centers) {
+      const blocked = new THREE.Raycaster(
+        new THREE.Vector3(cx, .33, 3.6),
+        new THREE.Vector3(0, 0, -1),
+      ).intersectObjects([lining, ribs], false).filter((hit) => hit.point.z > 3.20);
+      assert.equal(blocked.length, 0, '券口至筒拱内不得有封板或内衬挡住通行净空');
+      for (const z of [3.21, 3.13, 3.05, 2.97]) {
+        const stairHit = new THREE.Raycaster(
+          new THREE.Vector3(cx, 2, z),
+          new THREE.Vector3(0, -1, 0),
+        ).intersectObject(treads, false)[0];
+        assert.ok(stairHit, `z=${z} 处应有踏步承接`);
+        const ceiling = new THREE.Raycaster(
+          new THREE.Vector3(cx, stairHit.point.y + .002, z),
+          new THREE.Vector3(0, 1, 0),
+        ).intersectObject(lining, false)[0];
+        assert.ok(ceiling, `z=${z} 处踏步上方应有筒拱内壁`);
+        assert.ok(ceiling.distance > .012,
+          `z=${z} 处筒拱与踏步之间应保持净空，实测 ${ceiling.distance.toFixed(4)} u`);
+      }
+    }
   });
 });
 
@@ -443,7 +474,7 @@ test('材质关系：马克拉纳白大理石、红砂岩河岸台地与鎏金�
   });
 });
 
-test('18 外穹顶自鼓座底至主尖顶为 44.4 m，屋面台面随动至 28.60 m', () => {
+test('18 外穹顶自鼓座底至主尖顶约 44.4 m，A06 轮廓为 33.62 m 宽、59.60 m 顶、28.60 m 屋面台面', () => {
   withModel((model) => {
     const unit = planUnit(model);
     const dome = named(model, 'c07-drum-and-bulb');
@@ -459,10 +490,10 @@ test('18 外穹顶自鼓座底至主尖顶为 44.4 m，屋面台面随动至 28.
       `屋面台面/鼓座底应为 28.60 m，实得 ${roofY.toFixed(3)} m`);
     assert.ok(Math.abs(outerDomeHeight - 44.4) < .2,
       `鼓座底至主尖顶应为 44.4 m ± 0.2，实得 ${outerDomeHeight.toFixed(3)} m`);
-    assert.ok(Math.abs(domeBox.max.y / unit - 65.45) < .05, '穹顶壳顶不应随屋面升高');
-    assert.ok(Math.abs(tipY / unit - 73.1156) < .05, '主尖顶总高应保持');
+    assert.ok(Math.abs(domeBox.max.y / unit - 59.60) < .08, '穹顶壳顶应按 A06 轮廓落在 59.60 m');
+    assert.ok(Math.abs(tipY / unit - 73.0) < .25, '主尖顶总高仍应约 73 m');
     assert.ok(Math.abs(rootTopY - tipY) < .002, '主尖顶应为模型最高点');
-    assert.ok(Math.abs(domeSize.x / unit - 29.822) < .05, '外穹最大径 29.822 m 不应改变');
-    assert.ok(Math.abs(pish.max.y / unit - 35.756) < .05, '皮什塔克压顶不应随屋面升高');
+    assert.ok(Math.abs(domeSize.x / unit - 33.62) < .08, '外穹最大径应按 A06 增为 33.62 m');
+    assert.ok(Math.abs(pish.max.y / unit - 32.64) < .06, '皮什塔克框 31.8 m + 低垛口合计约 32.64 m（A04 32.6 m 口径）');
   });
 });

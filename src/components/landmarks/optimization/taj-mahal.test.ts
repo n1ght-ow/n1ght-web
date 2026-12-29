@@ -4,12 +4,11 @@ import * as THREE from 'three';
 import { buildArchitectureModel, type BuiltArchitecture } from '../architectureBuilders';
 
 /**
- * 2026-12-23 泰姬陵（taj-mahal）本轮专项回归：
- * - 深券上口的半穹顶不再垂到后墙窗顶以下，上层主格屏与两侧盲拱嵌板完整露出；
- * - 主门券以「前推 0.035 + 后墙退 0.075」加深净进深，嵌板仍贴合新后墙；
- * - 书法带改为铺满带高的连笔书法，并新增压顶边饰的人字纹石材嵌饰，
- *   框架 / 白书带 / 深色书法 / 人字纹四层各有可测的前后关系；
- * - 四心尖拱肩部比旧哥特式尖券更饱满，直边和开间宽度保持。
+ * 泰姬陵（taj-mahal）v2 回归：
+ * - 2026-12-23：深券上口半穹、净进深、书法/人字纹分层与四心尖拱；
+ * - 2026-12-29：A06 外穹轮廓（33.62 m 宽、59.60 m 壳顶、9.24 m 最大径标高）
+ *   与 44.4 m 鼓座底至主尖顶；深券两端为六角蜂窝格栅；主拱与侧龛拱肩补花枝；
+ *   宣礼塔轻外倾在纯圆形塔节环上复核，避免短穹亭顶部采样偏移。
  * 全部用构建后真实几何的 Box3、顶点与射线测量，不读取源码常量。
  */
 
@@ -112,6 +111,20 @@ test('深券上口：新半穹顶从后墙顶起拱，不再遮住上层格屏�
   });
 });
 
+test('主门券与次龛采用实景方格格栅，次龛为矩形格窗', () => {
+  withModel((model) => {
+    const jali = part(model, 'c12-perforated-jali');
+    assert.equal(jali.userData.lattice, 'square', '主门 jali 应为横竖方格石棂');
+    assert.ok((jali.userData.minColumnsAcross ?? 0) >= 14,
+      `主门较窄的上层窗也应至少有 14 列方格，实得 ${jali.userData.minColumnsAcross}`);
+    const secondary = part(model, 'c12-secondary-niche-jali');
+    assert.equal(secondary.userData.lattice, 'square', '24 处次龛小窗也应为方格石棂');
+    assert.equal(secondary.userData.windowShape, 'rectangular', '次龛小窗是矩形格窗而非尖拱');
+    assert.ok((secondary.userData.minColumnsAcross ?? 0) >= 6,
+      `次龛矩形窗至少 6 列方格，实得 ${secondary.userData.minColumnsAcross}`);
+  });
+});
+
 test('深券进深：皮什塔克前脸、后墙、格屏与嵌板形成连续退深', () => {
   withModel((model) => {
     const walls = part(model, 'c05-deep-facade-and-chamfers');
@@ -143,7 +156,7 @@ test('深券进深：皮什塔克前脸、后墙、格屏与嵌板形成连续�
   });
 });
 
-test('书法与石材嵌饰分层：白书带→深色连笔书法→压顶人字纹，逐层可测', () => {
+test('书法与石材嵌饰分层：白书带→深色连笔书法→上下花带与外框边线，逐层可测', () => {
   withModel((model) => {
     const band = part(model, 'c11-calligraphy-band-outline');
     const script = part(model, 'c11-calligraphy-script');
@@ -166,15 +179,20 @@ test('书法与石材嵌饰分层：白书带→深色连笔书法→压顶人�
     assert.ok(scriptBox.max.y - scriptBox.min.y > 1.6, '笔画应沿顶带与两侧竖带延伸');
     for (const n of quadrants(script)) assert.ok(n > 600, '四向都应有连笔书法');
 
-    // 新增人字纹嵌饰位于白书带上方、皮什塔克顶下的外侧留白带内。
-    assert.ok((frieze.userData.chevronCount ?? 0) >= 100, '四面压顶人字纹应成对排布');
-    assert.ok(friezeBox.min.y > bandBox.max.y, '人字纹应在书法带上方');
-    assert.ok(friezeBox.max.y < wallBox.max.y, '人字纹不应越出皮什塔克顶');
-    assert.ok(friezeBox.max.z > wallBox.max.z, '人字纹是凸嵌的深色石材，不是凹陷阴影');
-    for (const n of quadrants(frieze)) assert.ok(n > 100, '四向压顶都有人字纹');
+    // 第 4 轮按实景把早先的几何人字纹改为上下连续花带，外缘仅保留两道细边线。
+    assert.ok((frieze.userData.borderCount ?? 0) >= 8, '四面皮什塔克外缘应有上下两道深色边线');
+    assert.ok(friezeBox.min.y > bandBox.max.y, '外缘边线应在书法带上方');
+    assert.ok(friezeBox.max.y < wallBox.max.y, '外缘边线不应越出皮什塔克顶');
+    assert.ok(friezeBox.max.z > wallBox.max.z, '外缘边线是凸嵌的深色石材，不是凹陷阴影');
+    for (const n of quadrants(frieze)) assert.ok(n > 4, '四向皮什塔克外缘都有边线');
     const fm = frieze.material as THREE.MeshStandardMaterial;
     const luma = fm.color.r * .3 + fm.color.g * .59 + fm.color.b * .11;
-    assert.ok(luma < .35, '人字纹应为深色石材镶嵌');
+    assert.ok(luma < .35, '外缘边线应为深色石材镶嵌');
+    const flowers = part(model, 'c11-spandrel-flowers');
+    const flowerBox = bounds(flowers);
+    assert.ok(flowerBox.max.y > bandBox.max.y + .01, '白书带上方留白带应由连续花叶卷草填充');
+    const upperBandFlowers = worldVertices(flowers).filter((p) => p.y > bandBox.max.y + .005).length;
+    assert.ok(upperBandFlowers > 200, `四面书带上方应有成片花带，实得 ${upperBandFlowers} 个顶点`);
   });
 });
 
@@ -233,10 +251,15 @@ test('05 宣礼塔按轴心位移上界取 0.29° 轻外倾，保留 41.76 m 塔
         const finial = part(model, `c09-minaret-finial-${sx}-${sz}`);
         const seams = part(model, `c09-shaft-seams-${sx}-${sz}`);
         const points = worldVertices(minaret);
-        const minY = Math.min(...points.map((point) => point.y));
-        const maxY = Math.max(...points.map((point) => point.y));
-        const foot = average(points.filter((point) => point.y < minY + .03));
-        const head = average(points.filter((point) => point.y > maxY - .03));
+        // Measure the lean on the plain circular shaft-joint rings rather than
+        // the stepped cupola: the lower cupola profile crowds the top slice and
+        // biases a small-head-sample centroid even though every tower part is
+        // transformed by the same rigid lean matrix.
+        const jointPoints = worldVertices(seams);
+        const jointMinY = Math.min(...jointPoints.map((point) => point.y));
+        const jointMaxY = Math.max(...jointPoints.map((point) => point.y));
+        const foot = average(jointPoints.filter((point) => point.y < jointMinY + .02));
+        const head = average(jointPoints.filter((point) => point.y > jointMaxY - .02));
         const offsetX = head.x - foot.x;
         const offsetZ = head.z - foot.z;
         const lean = THREE.MathUtils.radToDeg(

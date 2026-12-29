@@ -86,8 +86,8 @@ test('鼓座外壁改为铅皮，并在窗上沿加一圈连贯的铅制肩部�
     const drumBox = bounds(drum);
     const shoulderBox = bounds(shoulder);
     const shellBox = bounds(shell);
-    assert.ok(shoulderBox.min.y * M > 44.0 && shoulderBox.max.y * M < 45.1,
-      `冠带应坐在鼓座顶、大穹起脚之间（实测 ${(shoulderBox.min.y * M).toFixed(2)}–${(shoulderBox.max.y * M).toFixed(2)} m）`);
+    assert.ok(shoulderBox.min.y * M > 47.4 && shoulderBox.max.y * M < 49.3,
+      `冠带应坐在加高鼓座顶、低缓大穹起脚之间（实测 ${(shoulderBox.min.y * M).toFixed(2)}–${(shoulderBox.max.y * M).toFixed(2)} m）`);
     assert.ok(shoulderBox.max.x > drumBox.max.x && shoulderBox.max.z > drumBox.max.z,
       '铅冠必须挑出鼓座外皮，在轮廓上读出肩部');
     assert.ok(shoulderBox.max.y <= shellBox.max.y,
@@ -109,7 +109,7 @@ test('鼓座外壁改为铅皮，并在窗上沿加一圈连贯的铅制肩部�
       `肩部应为连续一圈，周向最大空隙只有 ${(widestGap * 180 / Math.PI).toFixed(1)}°（约 40 等分）`);
     assert.ok(outerRadius * M > 16.9, `肩部外缘应伸到鼓座外皮之外（实测 ${(outerRadius * M).toFixed(2)} m）`);
     // 新件只到 44 m 以上，不挡原有 40 个拱窗。
-    assert.ok(shoulderBox.min.y * M > 44.0, '肩部应高于 40 窗的拱顶，不能堵窗');
+    assert.ok(shoulderBox.min.y * M > 47.4, '肩部应高于加高的 40 窗拱顶，不能堵窗');
   });
 });
 
@@ -140,17 +140,17 @@ test('西端大圆拱窗石棂由粗格加密到约 25 竖 × 12 横的细栅', 
   withModel((model) => {
     const grille = named(model, 'c07-west-lunette-stone-grille');
     const vertical = scanHits(grille,
-      z => new THREE.Vector3(-36, 17.5, z), [1, 0, 0],
+      z => new THREE.Vector3(-36, 22.5, z), [1, 0, 0],
       -7, 7, .04, 3);
     const horizontal = scanHits(grille,
       y => new THREE.Vector3(-36, y, .28), [1, 0, 0],
-      15.0, 22.2, .04, 3);
+      19.3, 26.0, .04, 3);
     assert.ok(vertical.length >= 25 && vertical.length <= 27,
       `大窗竖棂应约为两打（含原有中竖棂，实测 ${vertical.length} 根）`);
     assert.ok(horizontal.length >= 11 && horizontal.length <= 13,
       `大窗横档应约为一打（实测 ${horizontal.length} 道）`);
     const box = bounds(grille);
-    assert.ok(box.min.y * M < 16 && box.max.y * M > 22.4, '细栅仍填满圆拱窗全高');
+    assert.ok(box.min.y * M < 20 && box.max.y * M > 27.5, '细栅仍填满抬高的圆拱窗全高');
     assert.ok((box.max.z - box.min.z) * M > 14, '细栅仍横跨整扇大窗');
   });
 });

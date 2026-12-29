@@ -80,19 +80,42 @@ test('三层坛面满铺金砖：每层为一整圈砖环，而不是只铺南�
   });
 });
 
-test('每层栏板 108 块、望柱 116 根：按文物资料“各层栏板数均为一百零八块”', () => {
+test('每层栏板 108 块、望柱 116 根、寻杖下透空槽与净瓶立柱可透视', () => {
   withModel((model) => {
+    const diameters = [90.3, 79.3, 68.2];
     for (let tier = 1; tier <= 3; tier++) {
       const rails = named(model, `c02-rails-${tier}`);
       assert.equal(rails.userData.bayCount, 108);
       const perSide = rails.userData.baysPerSide as number[];
       assert.equal(perSide.length, 8, '八出陛把每层栏板分成八段');
       assert.equal(perSide.reduce((sum, count) => sum + count, 0), 108);
-      assert.equal(vertexCount(rails), 108 * 3 * 24, '每块栏板对应地栿、栏板与上枋三件');
+      assert.equal(rails.userData.vaseBalustersPerBay, 2, '每块栏板立两根净瓶短柱');
+      assert.equal(rails.userData.openSlot, true);
+      assert.ok(vertexCount(rails) > 108 * 3 * 24, '每块栏板含地栿、华板、寻杖与净瓶短柱');
       assert.equal(named(model, `c02-posts-${tier}`).userData.postCount, 108 + 8,
         '栏板两端望柱加八处陛口望柱');
       assert.equal(named(model, `c02-drains-${tier}`).userData.count, 108 + 8,
         '每根望柱下各出水嘴一件');
+
+      // 从东侧长段栏板中部（避开 22.5° 陛口和净瓶）水平射入寻杖下透空槽，
+      // 射线必须穿过整块栏板而不碰到 rails 网格，证明不是同色云片填实。
+      const railR = diameters[tier - 1] * UNIT / 2 - .06;
+      const topY = ALTAR_TOP * (tier / 3);
+      const gapStart = 22.5 * Math.PI / 180 + Math.asin(.29 / railR);
+      const gapEnd = 90 * Math.PI / 180 - Math.asin(.29 / railR);
+      const bayMid = gapStart + 5.5 * (gapEnd - gapStart) / 22;
+      const origin = new THREE.Vector3(
+        (railR + .28) * Math.sin(bayMid), topY + .082, (railR + .28) * Math.cos(bayMid),
+      );
+      const ray = new THREE.Raycaster(
+        origin, new THREE.Vector3(-origin.x, 0, -origin.z).normalize(),
+      );
+      const through = ray.intersectObject(rails, false);
+      assert.equal(through.length, 0, `第 ${tier} 层栏板寻杖下应能透视，实际被栏板遮挡`);
+
+      const carvings = named(model, `c02-balustrade-carvings-${tier}`);
+      const cb = bounds(carvings);
+      assert.ok(cb.max.y < topY + .057, '上部云片不得进入净瓶之间的透空槽');
     }
   });
 });
@@ -245,7 +268,7 @@ test('三重檐屋面做举折凹曲：近脊处陡、近檐处缓，不是直�
   });
 });
 
-test('鎏金宝顶按实景比例嵌入：高约为上檐口径五分之一，宝珠宽约 0.22，通高仍 36.8 m', () => {
+test('鎏金宝顶按实景比例嵌入：高约上檐口径五分之一，宝珠径约 0.10–0.14，通高仍 36.8 m', () => {
   withModel((model) => {
     const topEave = bounds(named(model, 'c09-roof-shell-3'));
     const eaveWidth = topEave.max.x - topEave.min.x;
@@ -259,11 +282,49 @@ test('鎏金宝顶按实景比例嵌入：高约为上檐口径五分之一，�
     assert.ok(height / eaveWidth > .19 && height / eaveWidth < .23,
       `屋面以上宝顶高 ${height.toFixed(3)} 应约为上檐口径的 1/5，实际 ${(height / eaveWidth).toFixed(3)}`);
     const bulbWidth = bulb.max.x - bulb.min.x;
-    assert.ok(bulbWidth / eaveWidth > .075 && bulbWidth / eaveWidth < .105,
-      `宝珠直径应为上檐口径约 0.09，实际 ${(bulbWidth / eaveWidth).toFixed(3)}`);
+    // 实拍宝珠宽约上檐宽 0.12–0.14；A06 报道直径约 2–3m，与上檐约 21.2m
+    // 对应约 0.094–0.141。旧 0.09 偏小，按实景放大。
+    assert.ok(bulbWidth / eaveWidth > .10 && bulbWidth / eaveWidth < .14,
+      `宝珠直径应为上檐口径约 0.12，实际 ${(bulbWidth / eaveWidth).toFixed(3)}`);
     assert.ok(Math.abs(finial.max.y - HALL_TOP) < .002, '宝顶顶端应为 36.8 m 通高');
     assert.ok(Math.abs(bounds(model.root).max.y - HALL_TOP) < .002);
     assert.ok(socket.min.y < neck.min.y && neck.min.y < bulb.min.y, '蓝釉收口、鎏金莲座、铜宝珠应依次叠置');
+  });
+});
+
+test('宝顶为圆钝倒钵形金珠、筒形浮雕束腰与外展雕饰蓝釉座', () => {
+  withModel((model) => {
+    const socket = named(model, 'c12-blue-finial-socket');
+    const neck = named(model, 'c12-lotus-and-neck');
+    const bulb = named(model, 'c12-gilt-copper-bulb');
+    assert.equal(socket.userData.flaredBase, true);
+    assert.ok((socket.userData.baseRadius as number) > (socket.userData.topRadius as number) * 1.8,
+      '蓝釉座下缘应明显外展');
+    assert.equal(socket.userData.skirtLotusPetals, 16);
+    assert.equal(socket.userData.drumReliefCurls, 12);
+    assert.equal(neck.userData.waistProfile, 'cylindrical-relief-drum');
+    assert.equal(neck.userData.waistDragons, 9);
+    assert.ok((neck.userData.waistHeight as number) / (neck.userData.waistRadius as number) > 1.15,
+      '束腰应为可辨竖直圆筒，而非叠环');
+    assert.equal(bulb.userData.shape, 'round-inverted-bowl');
+
+    const bb = bounds(bulb);
+    const pos = bulb.geometry.getAttribute('position');
+    const height = bb.max.y - bb.min.y;
+    let maxR = 0;
+    let maxRelY = 0;
+    let capR = 0;
+    let crownR = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const r = Math.hypot(pos.getX(i), pos.getZ(i));
+      const rel = (pos.getY(i) - bb.min.y) / height;
+      if (r > maxR) { maxR = r; maxRelY = rel; }
+      if (rel >= .90 && rel <= .985) capR = Math.max(capR, r);
+      if (rel > .99) crownR = Math.max(crownR, r);
+    }
+    assert.ok(maxRelY > .38 && maxRelY < .66, `倒钵最大腹径应在中部偏上，实际 rel=${maxRelY.toFixed(3)}`);
+    assert.ok(capR > .06, `宝珠顶部 90% 高度仍有 ${capR.toFixed(3)} 半径的圆弧，不是尖锥顶`);
+    assert.ok(crownR < .06, `宝珠顶端应圆收，实际冠部环半径 ${crownR.toFixed(3)}`);
   });
 });
 
@@ -357,15 +418,15 @@ test('外檐十二开间：南面居中三间五抹隔扇、其余九间三抹�
   });
 });
 
-test('从 V07 檐下机位望向“祈年殿”匾额时，首个命中是匾额而不是斗拱', () => {
+test('檐下热点机位望向“祈年殿”匾额时，首个命中是匾额而不是斗拱', () => {
   withModel((model) => {
     const meshes: THREE.Object3D[] = [];
     model.root.traverse((object) => {
       if ((object as THREE.Mesh).isMesh) meshes.push(object);
     });
-    const camera = new THREE.Vector3(.62, 2.16, 2.83);
+    const camera = new THREE.Vector3(.78, 2.20, 3.28);
     const targets: [number, number, number][] = [
-      [0, 2.79, 1.15], [0, 2.74, 1.15], [0, 2.62, 1.15], [-.06, 2.8, 1.15], [.06, 2.8, 1.15],
+      [0, 2.70, 1.16], [0, 2.65, 1.16], [0, 2.50, 1.16], [-.08, 2.67, 1.16], [.08, 2.67, 1.16],
     ];
     const ray = new THREE.Raycaster();
     for (const target of targets) {
@@ -392,17 +453,18 @@ test('蓝琉璃瓦面与鎏金铜宝顶材质分色：瓦面为蓝釉，宝顶�
   });
 });
 
-test('栏板中段浅浮雕与寻杖下透空云头逐块对应 108 块栏板', () => {
+test('栏板下段浅浮雕对应 108 块华板，上部改为净瓶与真实透空槽', () => {
   withModel((model) => {
     for (let tier = 1; tier <= 3; tier++) {
       const carvings = named(model, `c02-balustrade-carvings-${tier}`);
       assert.equal(carvings.userData.bayCount, 108);
       assert.equal(carvings.userData.panelReliefPerBay, 1);
-      assert.equal(carvings.userData.openworkPerBay, 1);
+      assert.equal(carvings.userData.openworkPerBay, 0);
+      assert.equal(carvings.userData.openSlot, true);
       assert.ok(vertexCount(carvings) >= 108 * 100, '每块栏板都应有云纹几何');
       const cb = bounds(carvings);
       const rb = bounds(named(model, `c02-rails-${tier}`));
-      assert.ok(cb.max.y <= rb.max.y + .001, '云纹不应高出栏板上枋');
+      assert.ok(cb.max.y < rb.min.y + .058, '浮雕限于下段华板，不进入寻杖下透空槽');
       assert.ok(cb.min.y >= rb.min.y - .001, '云纹不应低出栏板地栿');
     }
   });

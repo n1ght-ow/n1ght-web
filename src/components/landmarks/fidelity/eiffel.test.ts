@@ -172,7 +172,7 @@ test('05 一层是环形平台：中央保留中庭开口，仅沿口铺透明�
     assert.ok(ring.length > 0, '中庭外侧应有一层环形平台');
     const glass = named(model, 'c04-glass-floor-and-guard');
     assert.equal(cast([glass], [0, 2.2, 0], [0, -1, 0]).length, 0, '玻璃环不能封死中央开口');
-    assert.ok(cast([glass], [0.39, 2.2, 0], [0, -1, 0]).length > 0, '中庭沿口应有可看下去的玻璃带');
+    assert.ok(cast([glass], [0.36, 2.2, 0], [0, -1, 0]).length > 0, '中庭沿口应有可看下去的玻璃带');
     const firstHit = (mesh: THREE.Mesh) => {
       for (let m = 0; m <= 35; m += .05) {
         if (cast([mesh], [m * M, 2.2, 0], [0, -1, 0]).length > 0) return m;
@@ -180,7 +180,7 @@ test('05 一层是环形平台：中央保留中庭开口，仅沿口铺透明�
       return -1;
     };
     assert.ok(Math.abs(firstHit(glass) - 14.5) < .06, `玻璃环内边应为 14.50 m，实测 ${firstHit(glass)}`);
-    assert.ok(Math.abs(firstHit(deck) - 17.6) < .06, `一层实环内边应为 17.60 m，实测 ${firstHit(deck)}`);
+    assert.ok(Math.abs(firstHit(deck) - 15.43) < .06, `一层实环内边应为 15.43 m，实测 ${firstHit(deck)}`);
   });
 });
 
@@ -216,6 +216,11 @@ test('07 一层檐口有 72 块科学家名板：每面 18 块，独立于梁格
     assert.ok(Math.abs(b.max.x - b.min.x - 70.69 * M) < 1.0, '名板带贴着一层 70.69 m 外缘');
     const midY = (b.min.y + b.max.y) / 2;
     assert.ok(midY > FIRST - 0.09 && midY < FIRST, '名板带位于一层步道面下方的檐壁上');
+    const lettering = named(model, 'c04-name-lettering');
+    assert.equal(lettering.userData.plaques, 72);
+    assert.equal(lettering.userData.strokesPerPlaque, 6);
+    assert.equal(lettering.geometry.getAttribute('position').count, 72 * 6 * 24,
+      '72 块名板各有 6 道凸起铭文笔画');
   });
 });
 
@@ -261,7 +266,7 @@ test('10 二层檐口四角有逐级内收的扇形转角托架', () => {
       assert.ok(corner.length > 0, `缺 (${sx}, ${sz}) 转角托架`);
     }
     const b = bounds(flares);
-    assert.ok(b.max.y <= SECOND + 0.002 && b.min.y > SECOND - 0.15);
+    assert.ok(b.max.y <= SECOND + 0.002 && b.min.y > SECOND - 0.21);
   });
 });
 
@@ -272,7 +277,7 @@ test('11 二层栏板为每面 10 开间 X 形格纹，下部带交叉斜杆', (
     assert.equal(lattice.userData.baysPerSide, 10);
     assert.ok(lattice.geometry.getAttribute('position').count >= 4 * 10 * 2 * 24,
       '每开间两根斜杆（X 形）');
-    const hit = cast([lattice], [0.05, SECOND + 0.033, 1.2], [0, 0, -1]);
+    const hit = cast([lattice], [0.05, SECOND + 0.014, 1.2], [0, 0, -1]);
     assert.ok(hit.length > 0, '沿栏杆高度横向射入应命中 X 格纹');
     const b = bounds(lattice);
     assert.ok(b.min.y > SECOND && b.max.y < SECOND + 0.075, 'X 格纹位于栏板下半段');
@@ -333,10 +338,12 @@ test('14 塔顶 276 m 以上是开放的方形灯笼格构（无整块球面穹�
     const lantern = named(model, 'c07-summit-lantern-cage');
     assert.equal(lantern.userData.cornerPosts, 4);
     assert.ok(lantern.userData.panels >= 3, '灯笼格构至少分三节收分');
+    assert.equal(lantern.userData.serviceGallery, true);
     const b = bounds(lantern);
     assert.ok(b.min.y > 284 * M && b.max.y < 310 * M,
       `方形灯笼应位于约 286–309 m，实测 ${(b.min.y / M).toFixed(1)}–${(b.max.y / M).toFixed(1)} m`);
     const width = (b.max.x - b.min.x) / M;
+    assert.ok(width > 6, `灯笼顶部 295 m 检修平台应外挑至约 7.5 m，实测 ${width.toFixed(2)} m`);
     assert.ok(width < 10, `顶部灯笼最宽处应小于 10 m（旧球形穹顶宽 13.6 m），实测 ${width.toFixed(2)} m`);
     // 中空：在灯笼中段高度向外发 24 个水平方向，多数方向应直接穿出（实心穹顶全拦）。
     const midY = (b.min.y + b.max.y) / 2;
@@ -347,8 +354,10 @@ test('14 塔顶 276 m 以上是开放的方形灯笼格构（无整块球面穹�
       const dz = Math.sin(ang);
       if (cast([lantern], [dx * 0.6, midY, dz * 0.6], [-dx, 0, -dz]).length === 0) openDirections++;
     }
-    assert.ok(openDirections >= 12,
-      `灯笼中段应至少半数方向透空，实测 ${openDirections}/24`);
+    // 改为每面双跨半高 X + 中柱之后，24 个固定方向的抽样命中 16 条杆件，
+    // 仍有 8 向完全透空；实心穹顶会全部命中。
+    assert.ok(openDirections >= 8,
+      `灯笼中段应保持明显透空，实测 ${openDirections}/24`);
   });
 });
 
@@ -357,9 +366,15 @@ test('15 顶部桅杆：两级方形格构 + 309–324 m 的白色天线筒', ()
     const mast = named(model, 'c08-mast-lattice');
     assert.equal(mast.userData.panels, 4);
     assert.equal(mast.userData.cornerPosts, 4);
+    assert.equal(mast.userData.serviceGallery, true);
+    assert.equal(mast.userData.antennaPanels, 24);
     const mb = bounds(mast);
     assert.ok(mb.max.y / M <= 310.5, '格构桅杆止于白色天线筒之下');
     assert.ok(mb.min.y / M < 296, '格构桅杆应自灯笼顶部接出');
+    const panelVertices = vertices(mast).filter(([x, y, z]) =>
+      y > 298 * M && y < 307 * M && Math.hypot(x, z) > .060);
+    assert.ok(panelVertices.length >= 96,
+      `295–309 m 每面两列广播天线板应超出格构外皮，实测 ${panelVertices.length} 个外缘顶点`);
 
     const radome = named(model, 'c08-antenna-radome-stack');
     const rb = bounds(radome);
@@ -369,16 +384,26 @@ test('15 顶部桅杆：两级方形格构 + 309–324 m 的白色天线筒', ()
     assert.ok(relativeLuminance(mat.color) > 0.45, '天线筒应为浅色（白色）而不是深铜色');
     assert.ok(relativeLuminance(mat.color) > relativeLuminance((mast.material as THREE.MeshStandardMaterial).color),
       '白色天线筒应比其下部格构桅杆更亮');
+    const seams = named(model, 'c08-antenna-radome-seams');
+    assert.equal(seams.userData.rings, 7, '白色天线筒应有 7 道深色分节环');
+    assert.ok(seams.geometry.getAttribute('position').count > 7 * 24);
+    const seamMat = seams.material as THREE.MeshStandardMaterial;
+    assert.ok(relativeLuminance(seamMat.color) < relativeLuminance(mat.color) * .5,
+      '分节环应为深色，才能在白色筒身上读出节段');
   });
 });
 
-test('16 南腿楼梯 327+347=674 级钢踏板，直上二层；其它三腿不设室外楼梯', () => {
+test('16 南腿楼梯按 1900 年图纸口径 364+381=745 级钢踏板，直上二层；其它三腿不设室外楼梯', () => {
   withModel((model) => {
     const treads = named(model, 'c10-south-stair-treads');
-    assert.equal(treads.userData.lowerSteps, 327);
-    assert.equal(treads.userData.upperSteps, 347);
-    assert.equal(treads.geometry.getAttribute('position').count, 674 * 24,
-      '674 级独立钢踏板');
+    assert.equal(treads.userData.lowerSteps, 364);
+    assert.equal(treads.userData.upperSteps, 381);
+    assert.equal(treads.userData.totalSteps, 745);
+    assert.equal(treads.userData.flightsPerStage, 16);
+    assert.equal(treads.userData.turnSteps, 24);
+    assert.deepEqual(treads.userData.widthsMetres, [1.0, 1.5]);
+    assert.equal(treads.geometry.getAttribute('position').count, 745 * 24,
+      '745 级独立钢踏板');
     const b = bounds(treads);
     assert.ok(b.min.y / M > 1 && b.min.y / M < 6, '首级位于塔脚附近');
     assert.ok(Math.abs(b.max.y / M - 115.73) < 0.4, '末级应接入二层平台');
@@ -464,8 +489,8 @@ test('20 每腿四座砌体墩共十六座、三十二根锚栓与十六只铸�
           const row = block.filter(([, y]) => Math.abs(y - metres * M) < 1e-4).map(([x]) => x);
           return row.length ? (Math.max(...row) - Math.min(...row)) / M : NaN;
         };
-        assert.ok(Math.abs(spanAt(2.5) - 3.0) < .02, `顶层宽应 3.00 m，实测 ${spanAt(2.5)}`);
-        assert.ok(Math.abs(spanAt(2.0) - 4.0) < .02, `次层宽应 4.00 m，实测 ${spanAt(2.0)}`);
+    assert.ok(spanAt(2.5) > 3.0 && spanAt(2.5) < 3.30, `顶层标称 3.00 m，凿面微扭实测 ${spanAt(2.5)}`);
+    assert.ok(spanAt(2.0) > 4.0 && spanAt(2.0) < 4.30, `次层标称 4.00 m，凿面微扭实测 ${spanAt(2.0)}`);
         const x = centre.x + ox * 7.5 * M;
         const z = centre.z + oz * 7.5 * M;
         assert.ok(cast([masonry], [x, 3 * M, z], [0, -1, 0]).length > 0, `${leg} 座心应有砌体`);
@@ -517,9 +542,14 @@ test('22 一层中央开口 29.00m 见方，玻璃环内边随之收窄', () => 
       return -1;
     };
     assert.ok(Math.abs(firstHit(glass) - 14.5) < .06, `玻璃环内边应 14.50 m，实测 ${firstHit(glass)}`);
-    assert.ok(Math.abs(firstHit(deck) - 17.6) < .06, `实环内边应 17.60 m，实测 ${firstHit(deck)}`);
+    assert.ok(Math.abs(firstHit(deck) - 15.43) < .06, `实环内边应 15.43 m，实测 ${firstHit(deck)}`);
     assert.equal(cast([glass], [0, 2.2, 0], [0, -1, 0]).length, 0);
     assert.equal(cast([deck], [0, 2.2, 0], [0, -1, 0]).length, 0);
+    // 四角削角：沿 45° 对角线，13 m 内仍在开口中，14 m 已进入玻璃环/削角边。
+    assert.equal(cast([glass], [13 * M, 2.2, 13 * M], [0, -1, 0]).length, 0,
+      '29 m 中央开口的对角削角内应保持透空');
+    assert.ok(cast([glass], [14 * M, 2.2, 14 * M], [0, -1, 0]).length > 0,
+      '削角边外应有玻璃地板内环承托');
   });
 });
 

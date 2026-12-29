@@ -8,7 +8,8 @@ import { buildArchitectureModel } from '../architectureBuilders';
  * - 土耳其文旅部口径：主体 100 × 69.5 m（外前厅至后殿）、穹顶冠高 55.60 m、
  *   内跨 30.86（东西）× 31.87（南北）m、鼓座 40 窗（research/hagia-sophia/README.md）。
  * - Commons 2024 NW / 2022 south / 2024 west-front（local/.../hagia-sophia/refs/）：
- *   鼓座窗上方是深色铅制齿环；南北主扶壁是带圆形浮雕圆章的浅拱顶塔墩；
+ *   外墙主色是低饱和赭粉灰泥，墙脚局部露旧砌体；鼓座与半穹屋面为冷灰铅皮；
+ *   南北中央外拱框厚实退深，内凹墙更偏陶土色；圆头扶壁带圆章与窄窗槽；
  *   东南宣礼塔砖身，其余三塔为浅色石身；西大厅是五门四窗。
  * - 北南山墙 12 扇大窗分两排（下 7、上 5）：
  *   https://www.goarch.org/-/the-church-of-hagia-sophia
@@ -375,7 +376,7 @@ test('西端大圆拱窗配石栅，左右两座小圆顶楼梯塔夹峙', () =>
     const grille = named(model, 'c07-west-lunette-stone-grille');
     const g = box(grille);
     assert.ok(vertexCount(grille) > 500, '西大窗的石栅应有多道横竖格条');
-    assert.ok(g.max.y * M > 22.5 && g.min.y * M < 16, '石栅应填满圆拱窗');
+    assert.ok(g.max.y * M > 27.5 && g.min.y * M < 20, '石栅应填满抬高的圆拱窗');
     assert.ok((g.max.z - g.min.z) * M > 12, '石栅应横跨整扇大窗');
 
     const domes = named(model, 'c07-west-lunette-turret-domes');
@@ -560,18 +561,34 @@ test('主穹顶顶的金色阿莱姆（alem）立于铅壳之上，含尖杆与�
   });
 });
 
-test('铅皮屋面、暗红砖山墙、赭粉灰泥侧墙的材质分工符合外景', () => {
+// 旧断言把山墙整面按暗红砖处理，和 2024 NW、2022 south 实景冲突；
+// 新口径按实景改为赭粉灰泥外皮、陶土色深拱退墙与独立露砌体带。
+test('铅皮屋面、赭粉灰泥墙身、深色拱券凹墙与露砌体带的分工符合外景', () => {
   withModel((model) => {
     const lead = named(model, 'c03-main-lead-shell').material as THREE.MeshStandardMaterial;
     assert.ok(lead.roughness > .65 && lead.metalness > .1 && lead.metalness < .35,
       '铅皮应呈粗糙的暗金属灰，不是镜面金属');
-    for (const name of ['c04-west-lead', 'c04-east-lead', 'c08-eastern-apse-lead']) {
+    for (const name of [
+      'c04-west-lead', 'c04-east-lead', 'c05-west--1-lead', 'c05-east-1-lead', 'c08-eastern-apse-lead',
+    ]) {
       assert.equal(named(model, name).material, lead, `${name} 应共用铅皮材质`);
     }
-    const brick = named(model, 'c06-tympana-with-arched-openings').material as THREE.MeshStandardMaterial;
-    const plaster = named(model, 'c01-side-gallery-walls').material as THREE.MeshStandardMaterial;
-    assert.ok(brick.color.r > brick.color.g * 1.5, '山墙应为裸露的暗红砖，不应与灰泥同色');
-    assert.ok(plaster.color.r < plaster.color.g * 1.8, '侧廊外墙应为赭粉灰泥，不应同砖红');
-    assert.ok(plaster.roughness > .7 && brick.roughness > .7, '砖与灰泥应为高粗糙度哑光');
+    const wall = named(model, 'c01-side-gallery-walls').material as THREE.MeshStandardMaterial;
+    const tympanum = named(model, 'c06-tympana-with-arched-openings').material as THREE.MeshStandardMaterial;
+    const recess = named(model, 'c06-tympanum-recess-wall').material as THREE.MeshStandardMaterial;
+    const exposed = named(model, 'c11-exposed-masonry-bands').material as THREE.MeshStandardMaterial;
+    const tile = named(model, 'c10-minaret-tile-bands').material as THREE.MeshStandardMaterial;
+    assert.equal(wall.userData.pbrSurface, 'plaster', '侧廊外墙应为赭粉灰泥');
+    assert.equal(tympanum.userData.pbrSurface, 'plaster', '山墙外皮应覆灰泥，不能整面读作裸砖');
+    assert.ok(wall.roughness > .7 && tympanum.roughness > .7, '灰泥应为高粗糙度哑光');
+    const redChannel = (color: THREE.Color) => (color.getHex() >> 16) & 255;
+    const greenChannel = (color: THREE.Color) => (color.getHex() >> 8) & 255;
+    assert.ok(redChannel(wall.color) > greenChannel(wall.color) &&
+      redChannel(wall.color) < greenChannel(wall.color) * 1.7,
+      '外墙灰泥应保持低饱和赭粉而不是纯砖红');
+    assert.ok(redChannel(recess.color) < redChannel(wall.color), '深拱内的墙应比外墙灰泥更深、更偏陶土色');
+    assert.equal(recess.userData.pbrSurface, 'masonry', '拱内砖砌浅拱墙应保留独立砌体材质');
+    assert.equal(exposed.userData.pbrSurface, 'masonry', '墙脚露出的旧砌体应另用砌体材质');
+    assert.equal(tile.userData.pbrSurface, 'glazedCeramic', '塔身锥顶下应有蓝绿釉砖带');
   });
 });

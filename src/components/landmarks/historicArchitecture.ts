@@ -10,7 +10,9 @@ import {
   frameWithHole,
   gridSurface,
   lathe,
+  pbrMat,
   relief,
+  shape,
   sphere,
   stone,
   variation,
@@ -48,16 +50,43 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
   const top = 73 * unit;
   const halfPlinth = 95.65 * unit / 2;
   const baseY = 6.7 * unit;
-  const marble = stone(ctx, 0xcfc4ae, .67, 0, 'masonry');
-  const brightMarble = stone(ctx, 0xe1d7c5, .58, 0, 'masonry');
+  const marble = pbrMat(ctx, {
+    color: 0xcfc4ae, roughness: .68, metalness: 0, surface: 'masonry',
+    scale: 8.4, bumpStrength: .0018, envMapIntensity: .90,
+  });
+  const brightMarble = pbrMat(ctx, {
+    color: 0xe1d7c5, roughness: .60, metalness: 0, surface: 'masonry',
+    scale: 8.8, bumpStrength: .0016, envMapIntensity: .94,
+  });
+  // Smooth variants: carved jali screens and their deep backing should not
+  // inherit the ashlar joint pattern (which reads as horizontal seams through
+  // the honeycomb openings).
+  const jaliFront = pbrMat(ctx, {
+    color: 0xe8dfcc, roughness: .62, metalness: 0, surface: 'plaster',
+    scale: 6.8, bumpStrength: .0018, envMapIntensity: .90, side: THREE.DoubleSide,
+  });
+  const recessShadow = pbrMat(ctx, {
+    color: 0xb7aa92, roughness: .88, metalness: 0, surface: 'plaster',
+    scale: 5.2, bumpStrength: .0024, envMapIntensity: .85,
+  });
+  const jaliBacking = pbrMat(ctx, {
+    color: 0x554c3f, roughness: .92, metalness: 0, surface: 'plaster',
+    scale: 7.0, bumpStrength: .0018, envMapIntensity: .72,
+  });
+  const drumBandInlay = pbrMat(ctx, {
+    color: 0x665b4c, roughness: .70, metalness: 0, surface: 'plaster',
+    scale: 8.0, bumpStrength: .0030, envMapIntensity: .80,
+  });
   const sandstone = stone(ctx, 0xa4664f, .86, 0, 'sandstone');
   const shadowInset = stone(ctx, 0xa59880, .85, 0, 'masonry');
   const inlay = stone(ctx, 0x493c32, .57, 0, 'masonry');
+  const guldastaInlay = stone(ctx, 0x574c3f, .66, 0, 'masonry');
   const goldBronze = stone(ctx, 0x947553, .34, .82, 'gildedMetal');
   // The 2014 portal photo shows red-orange blossoms and dark green leaves
   // inside the dark vine arabesques of the pishtaq spandrels.
-  const floralRed = stone(ctx, 0x9c4632, .62, 0, 'masonry');
-  const floralGreen = stone(ctx, 0x4a5a3c, .64, 0, 'masonry');
+  const floralRed = stone(ctx, 0x984b3a, .64, 0, 'masonry');
+  const floralGreen = stone(ctx, 0x4c5944, .66, 0, 'masonry');
+  const floralSlate = stone(ctx, 0x374a4d, .65, 0, 'masonry');
   const mark = (mesh: THREE.Object3D | undefined, label: string) => {
     if (mesh) mesh.name = `taj-mahal:${label}`;
   };
@@ -86,87 +115,134 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
     new THREE.PlaneGeometry(Math.hypot(x2 - x1, y2 - y1), width)
       .rotateZ(Math.atan2(y2 - y1, x2 - x1))
       .translate((x1 + x2) / 2, (y1 + y2) / 2, 0);
-  // Dense calligraphic row in a 0.06-wide band. A continuous baseline carries
-  // alif-like ascenders, teeth, descending bowls, medial loops and diacritics;
-  // this replaces the old isolated tick marks that read as a barcode.
+  // Dense Thuluth-style row filling the full 0.058-high inlay field. Each
+  // unit is a ligature-like group of tall ascenders, teeth, bowls, des-
+  // cenders and slanted diacritics drawn on a shared baseline; the units
+  // vary in width and silhouette so the band reads as flowing script rather
+  // than a repeated stitch pattern.
   const tajScriptRow = (length: number, seed: number) => {
     const strokes: THREE.BufferGeometry[] = [];
+    const bandH = .058;
+    const base = .006;
+    const baseline = base + bandH * .34;
+    strokes.push(flatStroke(0, baseline, length, baseline, .0032));
     const ink = (x1: number, y1: number, x2: number, y2: number, width: number) => {
       if (Math.hypot(x2 - x1, y2 - y1) < 1e-4) return;
-      strokes.push(flatStroke(x1, y1, x2, y2, width));
+      strokes.push(flatStroke(x1, y1, x2, y2, width * 1.45));
     };
-    const dot = (x: number, y: number, size = .0046) => strokes.push(
-      new THREE.PlaneGeometry(size, size).rotateZ(.6).translate(x, y, 0),
+    const dot = (x: number, y: number, size = .0030, angle = .16, aspect = 1.9) => strokes.push(
+      new THREE.PlaneGeometry(size * 1.3 * aspect, size * 1.3 * .72).rotateZ(angle).translate(x, y, 0),
     );
-    let x = .005;
-    let i = 0;
-    while (x < length - .030) {
-      const unit = .038 + variation(seed + i * 29) * .014;
-      if (x + unit > length - .004) break;
-      const kind = Math.floor(variation(seed * 5 + i * 13 + 3) * 6);
-      const base = .015 + variation(seed + i * 7 + 5) * .004;
-      const r = (n: number) => variation(seed * 11 + i * 41 + n * 17);
-      // Joined baseline with a slight rise or fall at each unit.
-      ink(x, base, x + unit * .52, base + (i % 2 ? .003 : -.001), .0046);
-      ink(x + unit * .52, base + (i % 2 ? .003 : -.001), x + unit, base, .0046);
-      if (kind === 0) {
-        ink(x + unit * .17, base - .002, x + unit * .20, .046 + r(1) * .009, .0058);
-        ink(x + unit * .10, base - .003, x + unit * .34, base - .003, .0044);
-        dot(x + unit * .58, .050, .005);
-        ink(x + unit * .46, .007, x + unit * .62, .010, .0042);
-      } else if (kind === 1) {
-        for (let k = 0; k < 3; k++) {
-          const tx = x + unit * (.16 + k * .20);
-          ink(tx, base - .001, tx + .001, base + .012 + r(k + 2) * .012, .0042);
-        }
-        dot(x + unit * .26, .046);
-        dot(x + unit * .46, .046);
-        ink(x + unit * .58, base + .006, x + unit * .82, base + .002, .004);
-      } else if (kind === 2) {
-        // A bowl descends below the baseline and turns back up.
-        ink(x + unit * .10, base, x + unit * .15, .004, .0048);
-        ink(x + unit * .15, .004, x + unit * .55, .004, .0048);
-        ink(x + unit * .55, .004, x + unit * .62, base, .0048);
-        ink(x + unit * .72, base - .002, x + unit * .75, base + .018 + r(2) * .006, .0052);
-        dot(x + unit * .78, .048, .0048);
-        dot(x + unit * .30, base + .018, .0042);
-      } else if (kind === 3) {
-        // A medial loop: stem, upper arc and returning bowl.
-        const top = base + .024 + r(3) * .006;
-        ink(x + unit * .28, base, x + unit * .30, top, .005);
-        ink(x + unit * .30, top, x + unit * .64, top, .0046);
-        ink(x + unit * .64, top, x + unit * .67, base + .004, .0048);
-        ink(x + unit * .67, base + .004, x + unit * .38, base + .002, .0048);
-        ink(x + unit * .12, base, x + unit * .13, base + .014 + r(4) * .009, .0044);
-        ink(x + unit * .82, .038 + r(5) * .012, x + unit * .96, .032 + r(6) * .012, .0038);
-      } else if (kind === 4) {
-        // A tall lam-alif beside a shallow bowl, with two dots above.
-        ink(x + unit * .48, base - .004, x + unit * .51, .043 + r(7) * .010, .006);
-        ink(x + unit * .08, base, x + unit * .12, base + .009, .005);
-        ink(x + unit * .12, base + .009, x + unit * .34, .010, .0048);
-        ink(x + unit * .34, .010, x + unit * .40, base + .001, .0052);
-        dot(x + unit * .26, .045, .0044);
-        dot(x + unit * .36, .040, .0044);
-        ink(x + unit * .64, base - .002, x + unit * .70, base + .016 + r(8) * .006, .005);
-        ink(x + unit * .82, base + .004, x + unit * .96, base - .002, .0042);
-      } else {
-        ink(x + unit * .24, base - .003, x + unit * .27, base + .012 + r(9) * .022, .0054);
-        ink(x + unit * .42, base, x + unit * .48, base + .008, .0048);
-        ink(x + unit * .48, base + .008, x + unit * .70, .006, .0046);
-        ink(x + unit * .70, .006, x + unit * .78, base + .002, .0048);
-        ink(x + unit * .86, .050, x + unit * .96, .034, .0038);
-        dot(x + unit * .34, .050, .0042);
-        dot(x + unit * .58, .022, .0042);
+    const path = (points: Array<[number, number]>, width: number) => {
+      const smooth = points.length >= 3
+        ? new THREE.CatmullRomCurve3(
+          points.map(([px, py]) => new THREE.Vector3(px, py, 0)),
+          false,
+          'centripetal',
+        ).getPoints(points.length * 2 - 1).map((p) => [p.x, p.y] as [number, number])
+        : points;
+      for (let k = 1; k < smooth.length; k++) {
+        ink(smooth[k - 1][0], smooth[k - 1][1], smooth[k][0], smooth[k][1], width);
       }
-      x += unit * 1.04;
+    };
+    let x = .002;
+    let i = 0;
+    while (x < length - .042) {
+      const kind = Math.floor(variation(seed * 7 + i * 19 + 5) * 8);
+      const unit = .034 + variation(seed + i * 29) * .016 + ((kind === 1 || kind === 4 || kind === 7) ? .007 : 0);
+      if (x + unit > length - .002) break;
+      const X = (t: number) => x + unit * t;
+      const Y = (v: number) => base + v * bandH;
+      if (kind === 0) {
+        ink(X(.18), Y(.34), X(.23), Y(.98), .0054);
+        path([
+          [X(.03), Y(.34)], [X(.12), Y(.31)], [X(.19), Y(.36)], [X(.30), Y(.24)],
+          [X(.38), Y(.10)], [X(.55), Y(.04)], [X(.70), Y(.10)], [X(.76), Y(.26)],
+          [X(.68), Y(.38)], [X(.55), Y(.36)], [X(.48), Y(.24)], [X(.54), Y(.14)],
+          [X(.66), Y(.16)], [X(.77), Y(.32)], [X(.90), Y(.37)], [X(1), Y(.34)],
+        ], .0046);
+        dot(X(.32), Y(.88), .0028, .08, 2.0);
+        dot(X(.38), Y(.92), .0025, .08, 2.0);
+      } else if (kind === 1) {
+        ink(X(.13), Y(.32), X(.18), Y(.97), .0052);
+        ink(X(.30), Y(.36), X(.29), Y(.84), .0052);
+        path([
+          [X(.03), Y(.34)], [X(.13), Y(.28)], [X(.23), Y(.12)], [X(.35), Y(.04)],
+          [X(.47), Y(.10)], [X(.50), Y(.24)], [X(.46), Y(.36)], [X(.62), Y(.39)],
+          [X(.80), Y(.33)], [X(.92), Y(.36)], [X(1), Y(.34)],
+        ], .0044);
+        dot(X(.42), Y(.82), .0028, .12, 2.1);
+        dot(X(.48), Y(.88), .0025, .12, 2.1);
+      } else if (kind === 2) {
+        ink(X(.42), Y(.34), X(.46), Y(.96), .0048);
+        path([
+          [X(.02), Y(.34)], [X(.09), Y(.46)], [X(.14), Y(.68)], [X(.20), Y(.48)],
+          [X(.28), Y(.30)], [X(.36), Y(.52)], [X(.42), Y(.84)], [X(.49), Y(.56)],
+          [X(.57), Y(.33)], [X(.66), Y(.46)], [X(.72), Y(.66)], [X(.79), Y(.44)],
+          [X(.88), Y(.34)], [X(1), Y(.34)],
+        ], .0044);
+        dot(X(.38), Y(.95), .0024, .2, 1.8);
+        dot(X(.45), Y(.96), .0022, .2, 1.8);
+      } else if (kind === 3) {
+        ink(X(.68), Y(.38), X(.73), Y(.94), .0046);
+        path([
+          [X(.03), Y(.34)], [X(.12), Y(.38)], [X(.22), Y(.55)], [X(.32), Y(.40)],
+          [X(.42), Y(.16)], [X(.56), Y(.02)], [X(.70), Y(.08)], [X(.76), Y(.26)],
+          [X(.68), Y(.40)], [X(.54), Y(.42)], [X(.46), Y(.30)], [X(.50), Y(.20)],
+          [X(.62), Y(.20)], [X(.74), Y(.34)], [X(.88), Y(.38)], [X(1), Y(.34)],
+        ], .0046);
+        dot(X(.26), Y(.78), .0028, .15, 2.0);
+        dot(X(.32), Y(.84), .0026, .15, 2.0);
+      } else if (kind === 4) {
+        ink(X(.72), Y(.34), X(.78), Y(.96), .0052);
+        path([
+          [X(.02), Y(.34)], [X(.12), Y(.37)], [X(.30), Y(.31)], [X(.50), Y(.36)],
+          [X(.64), Y(.33)], [X(.72), Y(.38)], [X(.84), Y(.36)], [X(1), Y(.34)],
+        ], .0050);
+        path([
+          [X(.82), Y(.62)], [X(.90), Y(.72)], [X(.96), Y(.62)], [X(.90), Y(.50)], [X(.84), Y(.58)],
+        ], .0036);
+        dot(X(.58), Y(.72), .0026, .1, 2.0);
+        dot(X(.64), Y(.76), .0024, .1, 2.0);
+      } else if (kind === 5) {
+        ink(X(.34), Y(.34), X(.37), Y(.90), .0046);
+        path([
+          [X(.02), Y(.34)], [X(.10), Y(.30)], [X(.20), Y(.44)], [X(.26), Y(.72)],
+          [X(.34), Y(.88)], [X(.42), Y(.70)], [X(.38), Y(.48)], [X(.30), Y(.40)],
+          [X(.34), Y(.28)], [X(.46), Y(.32)], [X(.56), Y(.58)], [X(.66), Y(.76)],
+          [X(.75), Y(.52)], [X(.70), Y(.34)], [X(.82), Y(.32)], [X(1), Y(.34)],
+        ], .0044);
+        dot(X(.52), Y(.22), .0028, .1, 1.8);
+        dot(X(.60), Y(.16), .0025, .1, 1.8);
+      } else if (kind === 6) {
+        ink(X(.40), Y(.36), X(.46), Y(.94), .0050);
+        ink(X(.62), Y(.36), X(.67), Y(.88), .0046);
+        path([
+          [X(.02), Y(.34)], [X(.12), Y(.36)], [X(.22), Y(.30)], [X(.34), Y(.38)],
+          [X(.44), Y(.62)], [X(.56), Y(.36)], [X(.68), Y(.18)], [X(.82), Y(.12)],
+          [X(.94), Y(.22)], [X(.98), Y(.36)],
+        ], .0043);
+        dot(X(.62), Y(.66), .0027, .16, 2.0);
+      } else {
+        path([
+          [X(.02), Y(.34)], [X(.08), Y(.30)], [X(.14), Y(.68)], [X(.20), Y(.72)],
+          [X(.25), Y(.34)], [X(.33), Y(.66)], [X(.40), Y(.72)], [X(.45), Y(.34)],
+          [X(.54), Y(.56)], [X(.62), Y(.88)], [X(.69), Y(.62)], [X(.74), Y(.34)],
+          [X(.86), Y(.28)], [X(1), Y(.34)],
+        ], .0045);
+        dot(X(.14), Y(.86), .0024, .1, 1.8);
+        dot(X(.20), Y(.90), .0022, .1, 1.8);
+        dot(X(.70), Y(.20), .0024, .1, 1.8);
+      }
+      x += unit * .88;
       i++;
     }
     return strokes;
   };
   const lowerY = .019;
   mark(bunch(ctx, sandstone, [
-    box(7.18, .030, 7.28, 0, .005, -.05),
-    box(7.26, .17, .16, 0, -.064, -3.65),
+    box(7.18, .030, 7.28, 0, .016, -.05),
+    box(7.26, .17, .16, 0, .086, -3.65),
   ], 'foundation'), 'c01-river-terrace-crop');
   const plinthCore: THREE.BufferGeometry[] = [
     box(6.44, baseY - lowerY, 6.14, 0, (baseY + lowerY) / 2, -.16),
@@ -185,11 +261,13 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
       if (side === 0 && Math.abs(i - 8) <= 1) continue;
       const outer: Plan[] = [[x - pitch / 2, lowerY], [x + pitch / 2, lowerY],
         [x + pitch / 2, baseY], [x - pitch / 2, baseY]];
-      const opening = pointedArch(.25, .265, .055, x);
+      const opening = pointedArch(.25, .345, .050, x);
       plinthFront.push(frameWithHole(outer, opening, .075).translate(0, 0, halfPlinth - .075).rotateY(a));
       plinthNiches.push(
-        relief(opening, .01).translate(0, 0, halfPlinth - .056).rotateY(a),
-        box(.22, .09, .016, x, baseY - .081, halfPlinth + .005).rotateY(a),
+        // Keep the blind-arch backing embedded through the frame's rear lip
+        // so it reads as a recessed bay rather than a disconnected plane.
+        relief(opening, .012).translate(0, 0, halfPlinth - .082).rotateY(a),
+        box(.22, .024, .016, x, lowerY + .012, halfPlinth + .005).rotateY(a),
       );
       // Each blind-arch bay sits inside a sunk rectangular frame (south-2011).
       plinthBorders.push(
@@ -284,20 +362,81 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
 
   const southStairs: THREE.BufferGeometry[] = [];
   const vaults: THREE.BufferGeometry[] = [];
+  const tunnelLining: THREE.BufferGeometry[] = [];
+  const tunnelRibs: THREE.BufferGeometry[] = [];
+  const portalArch = (width: number, height: number, base: number, cx: number): Plan[] => {
+    const pts: Plan[] = [[cx - width / 2, base]];
+    const left = new THREE.CubicBezierCurve(
+      new THREE.Vector2(cx - width / 2, base + height * .48),
+      new THREE.Vector2(cx - width * .50, base + height * .84),
+      new THREE.Vector2(cx - width * .12, base + height * .985),
+      new THREE.Vector2(cx - width * .030, base + height),
+    );
+    const cap = new THREE.QuadraticBezierCurve(
+      new THREE.Vector2(cx - width * .030, base + height),
+      new THREE.Vector2(cx, base + height * 1.012),
+      new THREE.Vector2(cx + width * .030, base + height),
+    );
+    for (const p of left.getPoints(28)) pts.push([p.x, p.y]);
+    for (const p of cap.getPoints(8).slice(1)) pts.push([p.x, p.y]);
+    const mirrored = left.getPoints(28)
+      .map((p) => new THREE.Vector2(2 * cx - p.x, p.y))
+      .reverse()
+      .slice(1);
+    for (const p of mirrored) pts.push([p.x, p.y]);
+    pts.push([cx + width / 2, base]);
+    return pts;
+  };
+  const southSpandrelWall = shape([
+    [-.584, lowerY - .004], [.584, lowerY - .004], [.584, baseY], [-.584, baseY],
+  ]);
   for (const s of [-1, 1]) {
     const x = s * .179;
-    const z0 = 3.65;
+    const z0 = 3.585;
     const z1 = 2.91;
     const steps = 21;
     for (let i = 0; i < steps; i++) {
       const h = (baseY - lowerY) * (i + 1) / steps;
-      southStairs.push(box(.234, h, (z0 - z1) / steps + .002, x, lowerY + h * .5, z0 - (i + .5) * (z0 - z1) / steps));
+      southStairs.push(box(.145, h, (z0 - z1) / steps + .002, x, lowerY + h * .5, z0 - (i + .5) * (z0 - z1) / steps));
     }
-    const tunnel = (inner: boolean) => pointedArch(inner ? .249 : .335, inner ? .218 : .274, inner ? lowerY : lowerY - .008, x);
-    vaults.push(frameWithHole(tunnel(false), tunnel(true), .176).translate(0, 0, 3.31));
-    vaults.push(box(.053, .288, .382, x + s * .144, baseY - .144, 3.10));
-    vaults.push(box(.052, .285, .37, x - s * .141, baseY - .142, 3.10));
+    const outerArch = portalArch(.345, .435, lowerY - .002, x);
+    const innerArch = portalArch(.300, .400, lowerY, x);
+    const archHole = new THREE.Path();
+    outerArch.forEach(([px, py], index) => {
+      if (index === 0) archHole.moveTo(px, py);
+      else archHole.lineTo(px, py);
+    });
+    archHole.closePath();
+    southSpandrelWall.holes.push(archHole);
+    // The arch passes through the plinth facade thickness (z 3.235–3.31)
+    // instead of projecting out as a separate barrel hood. Its taller
+    // opening leaves shadowed headroom above the mid-flight steps.
+    vaults.push(frameWithHole(outerArch, innerArch, .075).translate(0, 0, 3.235));
+    // Segmented barrel lining following the stair slope in depth: the arch
+    // section rises from the portal so its soffit clears the upper treads,
+    // then 4 transverse ribs articulate the vault interior.
+    tunnelLining.push(gridSurface(10, innerArch.length - 1, (u, v) => {
+      const q = v * (innerArch.length - 1);
+      const i = Math.min(innerArch.length - 2, Math.floor(q));
+      const f = q - i;
+      const px = THREE.MathUtils.lerp(innerArch[i][0], innerArch[i + 1][0], f);
+      const py = THREE.MathUtils.lerp(innerArch[i][1], innerArch[i + 1][1], f);
+      const baseOff = (baseY - lowerY) * .105 * u;
+      return [px, py + baseOff, 3.235 - u * .305] as Point;
+    }));
+    tunnelLining.push(new THREE.ShapeGeometry(shape(
+      innerArch.map(([px, py]) => [px, py + .046] as Plan),
+    )).translate(0, 0, 2.9108));
+    for (const u of [.22, .44, .66, .88]) {
+      const baseOff = (baseY - lowerY) * .105 * u;
+      const z = 3.235 - u * .305;
+      const ribPts = innerArch.map(([px, py]) => new THREE.Vector3(px, py + baseOff, z));
+      tunnelRibs.push(new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3(ribPts, false, 'centripetal'), 36, .0045, 5,
+      ));
+    }
   }
+  vaults.push(new THREE.ExtrudeGeometry(southSpandrelWall, { depth: .075, bevelEnabled: false }).translate(0, 0, 3.235));
   const stairMesh = bunch(ctx, marble, southStairs, 'foundation', [0, -.10, .16]);
   mark(stairMesh, 'c03-south-stair-treads');
   if (stairMesh) {
@@ -309,6 +448,12 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
     };
   }
   mark(bunch(ctx, brightMarble, vaults, 'foundation', [0, -.10, .16]), 'c03-south-vaults');
+  const tunnelInterior = pbrMat(ctx, {
+    color: 0xb9ad98, roughness: .90, metalness: 0, surface: 'masonry',
+    scale: 8.0, bumpStrength: .002, envMapIntensity: .85, side: THREE.DoubleSide,
+  });
+  mark(bunch(ctx, tunnelInterior, tunnelLining, 'foundation', [0, -.10, .16]), 'c03-south-tunnel-linings');
+  mark(bunch(ctx, drumBandInlay, tunnelRibs, 'foundation', [0, -.10, .16], 'recess'), 'c03-south-tunnel-ribs');
 
   const hw = 57.3 * unit / 2;
   const ch = 1.40;
@@ -327,7 +472,7 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
   // actual finial top overshoot: 73.1156 - 44.4).
   const roofY = 28.60 * unit;
   const wallH = roofY - baseY;
-  const pishtaqTopY = 34.34 * unit;
+  const pishtaqTopY = 31.80 * unit;
 
   bunch(
     ctx,
@@ -365,24 +510,34 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
   const mouldings: THREE.BufferGeometry[] = [];
   const inlays: THREE.BufferGeometry[] = [];
   const screens: THREE.BufferGeometry[] = [];
+  const mainJaliBacks: THREE.BufferGeometry[] = [];
   const setting: THREE.BufferGeometry[] = [];
   const soffits: THREE.BufferGeometry[] = [];
+  const vaultRibs: THREE.BufferGeometry[] = [];
+  const lotusFlutes: THREE.BufferGeometry[] = [];
   const vines: THREE.BufferGeometry[] = [];
   const calligraphyGlyphs: THREE.BufferGeometry[] = [];
+  const calligraphyFrameRails: THREE.BufferGeometry[] = [];
   const floralPetals: THREE.BufferGeometry[] = [];
   const floralLeaves: THREE.BufferGeometry[] = [];
+  const floralAccent: THREE.BufferGeometry[] = [];
   const iwanPanels: THREE.BufferGeometry[] = [];
   const iwanPanelBorders: THREE.BufferGeometry[] = [];
   const secondaryJali: THREE.BufferGeometry[] = [];
   const secondaryJaliBacks: THREE.BufferGeometry[] = [];
+  const jaliReveal: THREE.BufferGeometry[] = [];
+  const nicheFrameShadows: THREE.BufferGeometry[] = [];
+  const nichePanelOutlines: THREE.BufferGeometry[] = [];
   const archBeads: THREE.BufferGeometry[] = [];
   const pishtaqCresting: THREE.BufferGeometry[] = [];
   const guldastaChevrons: THREE.BufferGeometry[] = [];
+  const guldastaBands: THREE.BufferGeometry[] = [];
   const guldastaCaps: THREE.BufferGeometry[] = [];
   const frameChevrons: THREE.BufferGeometry[] = [];
   let blossomCount = 0;
   let leafCount = 0;
   let chevronRingCount = 0;
+  let chevronPairCount = 0;
 
   const polygonContains = (polygon: Plan[], x: number, y: number) => {
     let inside = false;
@@ -393,6 +548,82 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
     }
     return inside;
   };
+  const outsetRect = (rect: Plan[], d: number): Plan[] => {
+    const xs = rect.map((p) => p[0]);
+    const ys = rect.map((p) => p[1]);
+    const x0 = Math.min(...xs) - d;
+    const x1 = Math.max(...xs) + d;
+    const y0 = Math.min(...ys) - d;
+    const y1 = Math.max(...ys) + d;
+    return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  };
+
+  // Square marble lattice jali: horizontal and vertical bars are clipped to
+  // the arched (or rectangular) opening. The 2014 portal close-up shows square
+  // panes, not honeycomb cells: about 17 columns across the great windows and
+  // 7 across the small rectangular niche windows.
+  function squareGridInArch(
+    polygon: Plan[],
+    lower: number,
+    width: number,
+    centerX: number,
+    pitch: number,
+    barWidth: number,
+    bottomInset: number,
+    door?: { halfWidth: number; top: number },
+  ) {
+    const bars: THREE.BufferGeometry[] = [];
+    const bottom = lower + bottomInset;
+    const top = Math.max(...polygon.map((p) => p[1]));
+    const cols = Math.max(2, Math.round(width / pitch));
+    const rows = Math.max(2, Math.round((top - bottom) / pitch));
+    const scan = .0045;
+    for (let i = 1; i < cols; i++) {
+      const x = centerX - width / 2 + (i / cols) * width;
+      let y0: number | null = null;
+      let y1: number | null = null;
+      for (let y = bottom; y <= top + 1e-4; y += scan) {
+        if (polygonContains(polygon, x, Math.min(y, top))) {
+          if (y0 === null) y0 = y;
+          y1 = y;
+        }
+      }
+      if (door && y0 !== null && Math.abs(x - centerX) < door.halfWidth) y0 = Math.max(y0, door.top);
+      if (y0 !== null && y1 !== null && y1 - y0 > .012) {
+        bars.push(new THREE.PlaneGeometry(barWidth, y1 - y0 + barWidth * .2)
+          .translate(x, (y0 + y1) / 2, 0));
+      }
+    }
+    for (let j = 1; j < rows; j++) {
+      const y = bottom + (j / rows) * (top - bottom);
+      let x0: number | null = null;
+      let x1: number | null = null;
+      for (let x = centerX - width / 2; x <= centerX + width / 2 + 1e-4; x += scan) {
+        if (polygonContains(polygon, x, y)) {
+          if (x0 === null) x0 = x;
+          x1 = x;
+        }
+      }
+      if (x0 !== null && x1 !== null && x1 - x0 > .012) {
+        if (door && y < door.top && x0 < centerX - door.halfWidth && x1 > centerX + door.halfWidth) {
+          const left = centerX - door.halfWidth;
+          const right = centerX + door.halfWidth;
+          if (left - x0 > .012) {
+            bars.push(new THREE.PlaneGeometry(left - x0 + barWidth * .2, barWidth)
+              .translate((x0 + left) / 2, y, 0));
+          }
+          if (x1 - right > .012) {
+            bars.push(new THREE.PlaneGeometry(x1 - right + barWidth * .2, barWidth)
+              .translate((right + x1) / 2, y, 0));
+          }
+        } else {
+          bars.push(new THREE.PlaneGeometry(x1 - x0 + barWidth * .2, barWidth)
+            .translate((x0 + x1) / 2, y, 0));
+        }
+      }
+    }
+    return bars;
+  }
 
   function gridInArch(
     polygon: Plan[],
@@ -400,24 +631,16 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
     width: number,
     openDoor: boolean,
     centerX = 0,
-    pitch = .043,
-    barWidth = .007,
+    pitch = .034,
+    barWidth = .0052,
   ) {
-    const grid: THREE.BufferGeometry[] = [];
-    const bottom = lower + (openDoor ? .21 : .018);
-    const top = Math.max(...polygon.map((p) => p[1]));
-    for (let y = bottom; y < top; y += pitch) {
-      for (let x = centerX - width / 2 + .024; x <= centerX + width / 2 - .016; x += pitch) {
-        if (!polygonContains(polygon, x, y)) continue;
-        if (polygonContains(polygon, x + pitch, y)) grid.push(box(pitch + .006, barWidth, .018, x + pitch / 2, y, 0));
-        if (polygonContains(polygon, x, y + pitch)) grid.push(box(barWidth, pitch + .006, .018, x, y + pitch / 2, 0));
-      }
-    }
-    return grid;
+    return squareGridInArch(
+      polygon, lower, width, centerX, pitch, barWidth, .018,
+      openDoor ? { halfWidth: .125, top: lower + .225 } : undefined,
+    );
   }
 
-  // Flat two-triangle bars for the small secondary niche jalis: they sit in
-  // front of the dark jali backing and are only ever read from the facade side.
+  // Flat square lattice bars for the rectangular secondary niche windows.
   function flatGridInArch(
     polygon: Plan[],
     lower: number,
@@ -426,21 +649,7 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
     pitch: number,
     barWidth: number,
   ) {
-    const grid: THREE.BufferGeometry[] = [];
-    const bottom = lower + .018;
-    const top = Math.max(...polygon.map((p) => p[1]));
-    for (let y = bottom; y < top; y += pitch) {
-      for (let x = centerX - width / 2 + .024; x <= centerX + width / 2 - .016; x += pitch) {
-        if (!polygonContains(polygon, x, y)) continue;
-        if (polygonContains(polygon, x + pitch, y)) {
-          grid.push(new THREE.PlaneGeometry(pitch + .004, barWidth).translate(x + pitch / 2, y, 0));
-        }
-        if (polygonContains(polygon, x, y + pitch)) {
-          grid.push(new THREE.PlaneGeometry(barWidth, pitch + .004).translate(x, y + pitch / 2, 0));
-        }
-      }
-    }
-    return grid;
+    return squareGridInArch(polygon, lower, width, centerX, pitch, barWidth, .004);
   }
 
   // V-shaped stone inlay wrapped around a guldasta shaft. Thin flat strips are
@@ -453,9 +662,11 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
     height: number,
     zOffset: number,
     angle: number,
+    cz = 0,
+    strokeWidth = .0042,
   ) => {
     const arc = TAU / count;
-    const half = arc * .34;
+    const half = arc * (count <= 4 ? .32 : .42);
     const d = Math.tan(half) * radius;
     const len = Math.hypot(d, height * .5);
     const slope = Math.atan2(height * .5, d);
@@ -463,16 +674,148 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
       const centre = i * arc;
       for (const sign of [-1, 1]) {
         guldastaChevrons.push(
-          new THREE.PlaneGeometry(len, .0048)
+          new THREE.PlaneGeometry(len, strokeWidth)
             .rotateZ(-sign * slope)
             .translate(sign * d * .5, 0, 0)
             .rotateY(centre)
-            .translate(cx + Math.sin(centre) * radius, y, Math.cos(centre) * radius + zOffset)
+            .translate(cx + Math.sin(centre) * radius, y, cz + Math.cos(centre) * radius + zOffset)
             .rotateY(angle),
         );
       }
     }
     chevronRingCount++;
+    chevronPairCount += count;
+  };
+
+  const addNicheShoulder = (
+    place: (g: THREE.BufferGeometry, z: number) => THREE.BufferGeometry,
+    z: number,
+    fx: number,
+    fy: number,
+    inward: number,
+    level: number,
+    scale = 1,
+  ) => {
+    const P = (ix: number, iy: number) => new THREE.Vector3(
+      fx + inward * ix * scale,
+      fy + iy * 1.22 * scale,
+      0,
+    );
+    const stem = new THREE.CatmullRomCurve3([
+      P(.052, -.088), P(.030, -.068), P(.038, -.044), P(.018, -.020),
+      P(0, 0), P(-.020, .018), P(-.038, .010), P(-.036, -.008), P(-.020, -.010),
+    ], false, 'centripetal');
+    vines.push(place(new THREE.TubeGeometry(stem, 22, .0012 * scale, 4), z + .0009));
+    const twig = (points: THREE.Vector3[]) => {
+      const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal');
+      vines.push(place(new THREE.TubeGeometry(curve, 9, .0010 * scale, 4), z + .0009));
+    };
+    const blossom = (
+      cx: number, cy: number, petals: number, petalLen: number,
+      petalWid: number, orbit: number, phase: number, accent = false,
+    ) => {
+      const target = accent ? floralAccent : floralPetals;
+      for (let k = 0; k < petals; k++) {
+        const angle = k * TAU / petals + phase;
+        target.push(place(
+          new THREE.CircleGeometry(1, 7)
+            .scale(petalLen * scale, petalWid * scale, 1)
+            .rotateZ(angle)
+            .translate(cx + Math.cos(angle) * orbit * scale, cy + Math.sin(angle) * orbit * scale, 0),
+          z + (accent ? .0016 : .0012),
+        ));
+      }
+      if (!accent) {
+        vines.push(place(new THREE.CircleGeometry(.0022 * scale, 7).translate(cx, cy, 0), z + .0015));
+        blossomCount++;
+      }
+    };
+    const leafOutline: Plan[] = [
+      [0, 0], [.14, .42], [.38, .92], [.66, 1], [.90, .46], [1, 0],
+      [.90, -.46], [.66, -1], [.38, -.92], [.14, -.42],
+    ];
+    const leaf = (x: number, y: number, angle: number, length: number, width: number, accent = false) => {
+      const geo = relief(
+        leafOutline.map(([lx, ly]) => [lx * length * scale, ly * width * scale] as Plan),
+        .0008,
+      ).rotateZ(angle).translate(x, y, 0);
+      if (accent) floralAccent.push(place(geo, z + .0013));
+      else {
+        floralLeaves.push(place(geo, z + .0010));
+        leafCount++;
+      }
+    };
+    const phase = .58 + level * 1.3 + (inward > 0 ? .37 : 0);
+    blossom(fx, fy, 6, .0078, .0034, .0066, phase);
+    const budA = P(.036, -.046);
+    twig([P(.020, -.030), P(.030, -.042), budA]);
+    blossom(budA.x, budA.y, 5, .0062, .0029, .0051, phase + .5);
+    const budB = P(-.030, .034);
+    twig([P(-.018, .016), P(-.026, .026), budB]);
+    blossom(budB.x, budB.y, 5, .0064, .0029, .0053, phase + 1.1);
+    const budC = P(.034, .026);
+    twig([P(.022, .014), P(.030, .020), budC]);
+    blossom(budC.x, budC.y, 5, .0060, .0027, .0048, phase + .9);
+    const budD = P(-.026, -.040);
+    twig([P(-.016, -.024), P(-.022, -.034), budD]);
+    blossom(budD.x, budD.y, 3, .0054, .0026, .0044, phase + 1.6);
+    const budE = P(.006, .056);
+    twig([P(-.004, .020), P(.000, .040), budE]);
+    blossom(budE.x, budE.y, 5, .0060, .0028, .0048, phase + 2.1);
+    const budF = P(-.024, .050);
+    twig([P(-.015, .024), P(-.020, .038), budF]);
+    blossom(budF.x, budF.y, 3, .0052, .0025, .0042, phase + 2.5);
+    leaf(fx + inward * .014 * scale, fy - .012 * scale, phase + .5, .018, .0070);
+    leaf(fx + inward * .014 * scale, fy + .012 * scale, phase - .4, .017, .0068);
+    leaf(fx - inward * .012 * scale, fy + .010 * scale, phase + 2.1, .017, .0068);
+    leaf(fx - inward * .012 * scale, fy - .010 * scale, phase + 3.6, .017, .0064);
+    leaf(budA.x + inward * .004 * scale, budA.y - .008 * scale, phase + 2.7, .016, .0062);
+    leaf(budB.x - inward * .004 * scale, budB.y + .007 * scale, phase + .9, .016, .0062);
+    leaf(budC.x + inward * .003 * scale, budC.y + .007 * scale, phase + 1.8, .015, .0058);
+    leaf(budD.x - inward * .003 * scale, budD.y - .007 * scale, phase + 2.9, .015, .0058);
+    leaf(fx + inward * .004 * scale, fy - .024 * scale, phase + 3.9, .014, .0056, true);
+    leaf(fx - inward * .004 * scale, fy + .026 * scale, phase + 2.3, .014, .0056, true);
+    leaf(budA.x, budA.y - .004 * scale, phase + .2, .014, .0056, true);
+    leaf(budC.x, budC.y + .004 * scale, phase + 1.4, .013, .0052, true);
+    leaf(budB.x, budB.y - .004 * scale, phase + .6, .013, .0052, true);
+    leaf(budE.x + inward * .002 * scale, budE.y + .006 * scale, phase + 1.2, .014, .0056);
+    leaf(budF.x - inward * .002 * scale, budF.y + .006 * scale, phase + 2.2, .013, .0052);
+    leaf(budE.x, budE.y - .004 * scale, phase + 2.0, .012, .0048, true);
+    leaf(budF.x, budF.y - .004 * scale, phase + 1.6, .011, .0044, true);
+  };
+
+  const buildGuldastaCap = (cx: number, baseTop: number, scale = 1) => {
+    const parts: THREE.BufferGeometry[] = [];
+    const profile: Plan[] = [
+      [.030, 0], [.038, .010], [.032, .022], [.024, .034], [.022, .048],
+      [.030, .064], [.040, .082], [.038, .098], [.026, .112], [.020, .126],
+      [.027, .136], [.030, .144], [.020, .154], [.011, .164], [.004, .178],
+    ];
+    parts.push(lathe(
+      profile.map(([r, h]) => [r * scale, h * scale] as Plan),
+      cx, baseTop, 0, 20,
+    ));
+    parts.push(cylinder(.031 * scale, .025 * scale, .014 * scale, cx, baseTop + .004 * scale, 0, 18));
+    parts.push(new THREE.TorusGeometry(.030 * scale, .0034 * scale, 6, 20)
+      .rotateX(Math.PI / 2).translate(cx, baseTop + .018 * scale, 0));
+    parts.push(new THREE.TorusGeometry(.024 * scale, .0028 * scale, 6, 20)
+      .rotateX(Math.PI / 2).translate(cx, baseTop + .071 * scale, 0));
+    for (let ring = 0; ring < 2; ring++) {
+      const count = ring === 0 ? 10 : 8;
+      const orbit = (ring === 0 ? .032 : .026) * scale;
+      const y = (ring === 0 ? .044 : .076) * scale;
+      const petalScale = (ring === 0 ? 1.0 : .82) * scale;
+      for (let k = 0; k < count; k++) {
+        const angle = k * TAU / count + (ring ? Math.PI / count : 0);
+        parts.push(new THREE.SphereGeometry(.018 * petalScale, 8, 6)
+          .scale(.62, 1.65, .40)
+          .rotateX(ring === 0 ? .22 : .10)
+          .translate(0, y, orbit)
+          .rotateY(angle)
+          .translate(cx, baseTop, 0));
+      }
+    }
+    return parts;
   };
 
   for (let side = 0; side < 4; side++) {
@@ -502,46 +845,89 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
     // down toward the arch spring and crossed in front of the upper jali and
     // its blind panels, cutting their tops. This cap meets the rear wall top
     // (baseY + 1.39) and the arch curve above it, leaving the window clear.
-    const iwanRearTop = baseY + 1.39;
-    const capCurve = curve.filter(([, y]) => y >= iwanRearTop - 1e-5);
-    const rearSoffit = gridSurface(8, capCurve.length - 1, (t, v) => {
-      const [x, y] = capCurve[Math.round(v * (capCurve.length - 1))];
-      return [x, THREE.MathUtils.lerp(iwanRearTop, y, t), THREE.MathUtils.lerp(iwanRearWall + .063, 1.80, t)];
+    const iwanRearTop = baseY + 1.24;
+    const iwanSpline = new THREE.CatmullRomCurve3(
+      curve.map(([x, y]) => new THREE.Vector3(x, y, 0)),
+      false,
+      'centripetal',
+    );
+    const capCurve = iwanSpline.getPoints(96)
+      .filter((p) => p.y >= iwanRearTop - 1e-5)
+      .map((p) => [p.x, p.y] as Plan);
+    const capSpline = new THREE.CatmullRomCurve3(
+      capCurve.map(([x, y]) => new THREE.Vector3(x, y, 0)),
+      false,
+      'centripetal',
+    );
+    const sampleCapCurve = (v: number) => {
+      const point = capSpline.getPoint(THREE.MathUtils.clamp(v, 0, 1));
+      return [point.x, point.y] as Plan;
+    };
+    const sampleVault = (t: number, v: number, lift = 0) => {
+      const [x, y] = sampleCapCurve(v);
+      return [
+        x,
+        THREE.MathUtils.lerp(iwanRearTop, y, t) - lift * .75,
+        THREE.MathUtils.lerp(iwanRearWall + .063, 1.80, t) + lift,
+      ] as Point;
+    };
+    const rearSoffit = gridSurface(44, 56, (t, v) => {
+      return sampleVault(t, v);
     }).rotateY(a);
     soffits.push(rearSoffit);
+    for (let rib = 0; rib <= 12; rib++) {
+      const vEnd = THREE.MathUtils.lerp(.05, .95, rib / 12);
+      const points: THREE.Vector3[] = [];
+      for (let step = 0; step <= 12; step++) {
+        const t = step / 12;
+        const v = THREE.MathUtils.lerp(.5, vEnd, t);
+        points.push(new THREE.Vector3(...sampleVault(t, v, .006)));
+      }
+      vaultRibs.push(
+        new THREE.TubeGeometry(
+          new THREE.CatmullRomCurve3(points, false, 'centripetal'), 20, .0022, 5,
+        ).rotateY(a),
+      );
+    }
     // Pishtaq crown parapet & crenellation band (deepened to the new front).
-    mouldings.push(orient(box(1.78, 0.055, iwanFront - 1.625, 0, pishtaqTopY + 0.02, 0), (iwanFront + 1.625) / 2));
+    mouldings.push(orient(box(1.78, 0.035, iwanFront - 1.625, 0, pishtaqTopY + 0.012, 0), (iwanFront + 1.625) / 2));
     // Raised bead border following the great iwan arch (2014 portal close-up).
     archBeads.push(
       orient(frameWithHole(pointedArch(1.246, 1.524, baseY + .006), iwanArch, .012), iwanFront - .0005),
     );
     // Kangura cresting along both faces of the pishtaq crown slab.
-    for (let px = -.822; px <= .8221; px += .054) {
+      for (let px = -.822; px <= .8221; px += .054) {
       pishtaqCresting.push(
-        orient(relief(simpleMerlon(.044, .052), .022).translate(px, pishtaqTopY + .046, iwanFront - .022), 0),
+        orient(relief(simpleMerlon(.044, .034), .022).translate(px, pishtaqTopY + .024, iwanFront - .022), 0),
       );
     }
-    // Zigzag stone frieze in the otherwise plain upper margin of the frame,
-    // between the calligraphy band and the crest (2014 top close-up). The
-    // corner guldastas occupy the vertical margins, so this band is top-only.
-    for (let cx = -.798; cx < .792; cx += .053) {
-      const cy = pishtaqTopY - .030;
-      frameChevrons.push(
-        orient(flatStroke(cx, cy - .016, cx + .0265, cy + .016, .0036), iwanFront + .002),
-        orient(flatStroke(cx + .0265, cy + .016, cx + .053, cy - .016, .0036), iwanFront + .002),
-      );
-    }
+    // Fine dark border rules frame the outer margin; the broad band itself is
+    // filled by the floral rinceau below rather than geometric lozenges.
+    frameChevrons.push(
+      orient(flatStroke(-.785, pishtaqTopY - .055, .785, pishtaqTopY - .055, .0018), iwanFront + .002),
+      orient(flatStroke(-.785, pishtaqTopY - .006, .785, pishtaqTopY - .006, .0018), iwanFront + .002),
+    );
     // Two openings pierce the rear wall of the main vault. Four outer jambs
     // remain visible in a grazing view; the south lower opening is the entrance.
-    const innerDoorways = [[baseY + .05, .48, .63], [baseY + .85, .42, .46]];
+    const innerDoorways = [[baseY + .05, .48, .63], [baseY + .85, .42, .34]];
     for (const [level, [y, width, height]] of innerDoorways.entries()) {
       const win = pointedArch(width, height, y);
       const surround: Plan[] = [[-.59, level ? baseY + .80 : baseY + .026], [.59, level ? baseY + .80 : baseY + .026],
-        [.59, level ? baseY + 1.39 : baseY + .80], [-.59, level ? baseY + 1.39 : baseY + .80]];
+        [.59, level ? baseY + 1.24 : baseY + .80], [-.59, level ? baseY + 1.24 : baseY + .80]];
       setting.push(orient(frameWithHole(surround, win, .060), iwanRearWall));
       mouldings.push(orient(frameWithHole(pointedArch(width + .076, height + .043, y - .014), win, .026), iwanRearWall + .053));
       const opening = level === 0 && side === 0;
-      screens.push(...gridInArch(win, y, width, opening).map((g) => orient(g, iwanRearWall - .018)));
+      screens.push(...gridInArch(win, y, width, opening, 0, .028, .0048)
+        .map((g) => orient(g, iwanRearWall - .018)));
+      jaliReveal.push(orient(
+        frameWithHole(
+          pointedArch(width + .028, height + .024, y - .004),
+          win,
+          .006,
+        ),
+        iwanRearWall - .021,
+      ));
+      mainJaliBacks.push(orient(relief(win, .004), iwanRearWall - .025));
       if (opening) {
         for (const x of [-.181, .181]) {
           const g = box(.097, .207, .025, 0, y + .1035, 0).rotateY(Math.sign(x) * -.72);
@@ -554,7 +940,7 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
     // (2014 lower portal photograph: two columns of panels on each side).
     for (const [y0, h, top, xInner, xOuter, w] of [
       [baseY + .095, .33, baseY + .755, .335, .465, .100],
-      [baseY + .862, .25, baseY + 1.365, .325, .455, .090],
+      [baseY + .862, .20, baseY + 1.22, .325, .455, .090],
     ] as const) {
       for (const sign of [-1, 1]) {
         for (const panelX of [sign * xInner, sign * xOuter]) {
@@ -572,76 +958,468 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
         }
       }
     }
-    // Representative vegetal inlay sits in the spandrels, apart from the calligraphy band.
-    for (const sign of [-1, 1]) {
-      for (let j = 0; j < 3; j++) {
-        const centerX = sign * (.435 + j * .092);
-        const centerY = baseY + 1.61 + j * .071;
-        const stem = new THREE.CatmullRomCurve3([
-          new THREE.Vector3(centerX - sign * .030, centerY - .035, 0),
-          new THREE.Vector3(centerX + sign * .031, centerY + .011, 0),
-          new THREE.Vector3(centerX + sign * .018, centerY + .039, 0),
-          new THREE.Vector3(centerX - sign * .013, centerY + .054, 0),
-        ]);
-        vines.push(orient(new THREE.TubeGeometry(stem, 9, .0034, 4), iwanFront + .006));
-        for (const sx of [-1, 1]) {
-          vines.push(orient(relief([[0, 0], [sx * .022, .017], [sx * .017, .032], [sx * .003, .022]], .002)
-            .translate(centerX, centerY + .010, 0), iwanFront + .005));
+    // Two interwoven scrolling vines per side fill each spandrel from spring
+    // to apex, with cross-scrolls, curled offshoots, rounded blossoms and
+    // pointed leaves. Both scroll ends join a central stem carrying the apex
+    // rosette, so no vine or flower floats free.
+    {
+      const archCurve = iwanArch.slice(1, -1);
+      const last = archCurve.length - 1;
+      const frameLimit = (x: number, y: number) =>
+        Math.abs(x) <= .708 && y <= pishtaqTopY - .142 && y >= baseY + .80;
+      const archYAt = (x: number) => {
+        let highest = baseY + .80;
+        for (let i = 0; i < last; i++) {
+          const [ax, ay] = archCurve[i];
+          const [bx, by] = archCurve[i + 1];
+          if ((x - ax) * (x - bx) <= 0 && Math.abs(bx - ax) > 1e-5) {
+            const t = (x - ax) / (bx - ax);
+            highest = Math.max(highest, THREE.MathUtils.lerp(ay, by, t));
+          }
         }
-        // Red-orange semi-precious blossoms with green leaves woven into the vines.
-        const flowerX = centerX + sign * .012;
-        const flowerY = centerY + .033;
-        for (let p = 0; p < 5; p++) {
-          const fa = (p * TAU) / 5 + j * .33;
-          floralPetals.push(orient(
-            relief([[-.0042, 0], [0, .0098], [.0042, 0], [0, -.0042]], .0022)
-              .rotateZ(fa)
-              .translate(flowerX + Math.cos(fa) * .0072, flowerY + Math.sin(fa) * .0072, 0),
-            iwanFront + .0065,
-          ));
-        }
-        floralPetals.push(orient(
-          relief([[-.0032, 0], [0, .0032], [.0032, 0], [0, -.0032]], .0026)
-            .translate(flowerX, flowerY, 0),
-          iwanFront + .0068,
+        return highest;
+      };
+      const inSpandrel = (x: number, y: number) =>
+        frameLimit(x, y) && Math.abs(x) > .008 && y > archYAt(x) + .032;
+      const frameAt = (index: number) => {
+        const point = archCurve[index];
+        const prev = archCurve[Math.max(0, index - 1)];
+        const next = archCurve[Math.min(last, index + 1)];
+        const tx = next[0] - prev[0];
+        const ty = next[1] - prev[1];
+        const inv = 1 / Math.max(1e-6, Math.hypot(tx, ty));
+        return {
+          x: point[0], y: point[1],
+          tx: tx * inv, ty: ty * inv,
+          nx: -ty * inv, ny: tx * inv,
+        };
+      };
+      const scrollOffset = (step: number, outer: boolean) =>
+        (outer ? .132 : .066) + Math.sin(step * (outer ? 1.52 : 1.92) + (outer ? 1.0 : .32)) * .018;
+      const sitePoint = (mirrorSide: boolean, step: number, outer: boolean, extra = 0) => {
+        const index = mirrorSide ? last - step : step;
+        const frame = frameAt(index);
+        return {
+          x: frame.x + frame.nx * (scrollOffset(step, outer) + extra),
+          y: frame.y + frame.ny * (scrollOffset(step, outer) + extra),
+          tx: frame.tx, ty: frame.ty, nx: frame.nx, ny: frame.ny,
+        };
+      };
+      const leafOutline: Plan[] = [
+        [0, 0], [.14, .42], [.38, .92], [.66, 1], [.90, .46], [1, 0],
+        [.90, -.46], [.66, -1], [.38, -.92], [.14, -.42],
+      ];
+      const addLeaf = (x: number, y: number, angle: number, length = .026, width = .0088) => {
+        const outline = leafOutline.map(([lx, ly]) => [lx * length, ly * width] as Plan);
+        floralLeaves.push(orient(
+          relief(outline, .0008).rotateZ(angle).translate(x, y, 0),
+          iwanFront + .0048,
         ));
-        blossomCount++;
-        for (const leafSign of [-1, 1]) {
-          floralLeaves.push(orient(
-            relief([
-              [0, 0],
-              [leafSign * .020, .004],
-              [leafSign * .031, .019],
-              [leafSign * .012, .013],
-            ], .002)
-              .translate(centerX + sign * .004, centerY - .022, 0),
-            iwanFront + .0055,
+        leafCount++;
+        if (leafCount % 4 === 0) {
+          floralAccent.push(orient(
+            relief(outline.map(([lx, ly]) => [lx * .72, ly * .68] as Plan), .0007)
+              .rotateZ(angle + .62).translate(x, y, 0),
+            iwanFront + .0051,
           ));
-          leafCount++;
+        }
+      };
+      const placedBlossoms: Array<[number, number]> = [];
+      const seedForFill = (sign: number, y: number, x: number, salt: number) =>
+        Math.round((sign + 2) * 1100 + y * 970 + x * 1390 + salt * 71);
+      const addBlossom = (cx: number, cy: number, seed: number, scale = 1) => {
+        if (!frameLimit(cx, cy)) return false;
+        const petalCount = seed % 7 === 0 ? 8 : seed % 4 === 0 ? 6 : seed % 5 === 0 ? 3 : 5;
+        const rosette = petalCount === 8;
+        const petalLen = (rosette ? .0074 : petalCount === 3 ? .0056 : .0063) * scale;
+        const petalWid = (rosette ? .0028 : petalCount === 3 ? .0027 : .0033) * scale;
+        const orbit = (rosette ? .0070 : petalCount === 3 ? .0044 : .0058) * scale;
+        for (let petal = 0; petal < petalCount; petal++) {
+          const angle = (petal * TAU) / petalCount + seed * .71;
+          floralPetals.push(orient(
+            new THREE.CircleGeometry(1, 8)
+              .scale(petalLen, petalWid, 1)
+              .rotateZ(angle)
+              .translate(cx + Math.cos(angle) * orbit, cy + Math.sin(angle) * orbit, 0),
+            iwanFront + .0072,
+          ));
+        }
+        vines.push(orient(
+          new THREE.CircleGeometry(.0022 * scale, 8).translate(cx, cy, 0),
+          iwanFront + .0075,
+        ));
+        if (rosette) {
+          for (let k = 0; k < 4; k++) {
+            const angle = k * TAU / 4 + seed * .21;
+            floralAccent.push(orient(
+              new THREE.CircleGeometry(1, 6).scale(.0031 * scale, .0013 * scale, 1)
+                .rotateZ(angle + .45)
+                .translate(cx + Math.cos(angle) * .0094 * scale, cy + Math.sin(angle) * .0094 * scale, 0),
+              iwanFront + .0070,
+            ));
+          }
+        }
+        blossomCount++;
+        placedBlossoms.push([cx, cy]);
+        const leafAngle = seed * .25;
+        addLeaf(cx - .010 * scale, cy - .008 * scale, leafAngle + 2.25, .025 * scale, .0084 * scale);
+        addLeaf(cx + .009 * scale, cy - .009 * scale, leafAngle + .86, .025 * scale, .0084 * scale);
+        addLeaf(cx + .001 * scale, cy - .011 * scale, leafAngle + .26, .022 * scale, .0074 * scale);
+        return true;
+      };
+      const apexFrame = frameAt(12);
+      const apexY = apexFrame.y + .066;
+      for (const mirrorSide of [false, true]) {
+        placedBlossoms.length = 0;
+        const sideSign = mirrorSide ? 1 : -1;
+        const sideGuide: THREE.Vector3[] = [];
+        for (const outer of [false, true]) {
+          for (let step = 1; step <= 11; step++) {
+            const first = sitePoint(mirrorSide, step, outer, 0);
+            if (!frameLimit(first.x, first.y)) continue;
+            const anchorIndex = mirrorSide ? last - step : step;
+            const archAnchor = frameAt(anchorIndex);
+            const anchor = new THREE.CatmullRomCurve3([
+              new THREE.Vector3(archAnchor.x, archAnchor.y, 0),
+              new THREE.Vector3(
+                THREE.MathUtils.lerp(archAnchor.x, first.x, .5) + first.nx * .015,
+                THREE.MathUtils.lerp(archAnchor.y, first.y, .5) + first.ny * .015,
+                0,
+              ),
+              new THREE.Vector3(first.x, first.y, 0),
+            ]);
+            vines.push(orient(new THREE.TubeGeometry(anchor, 10, .0018, 4), iwanFront + .0058));
+            break;
+          }
+        }
+        for (const outer of [false, true]) {
+          const scrollPoints: THREE.Vector3[] = [];
+          for (let step = 1; step <= 11; step++) {
+            const p = sitePoint(mirrorSide, step, outer);
+            if (frameLimit(p.x, p.y)) scrollPoints.push(new THREE.Vector3(p.x, p.y, 0));
+          }
+          if (scrollPoints.length >= 3) {
+            sideGuide.push(...scrollPoints);
+            vines.push(orient(
+              new THREE.TubeGeometry(new THREE.CatmullRomCurve3(scrollPoints, false, 'centripetal'),
+                Math.max(20, scrollPoints.length * 3), outer ? .0020 : .0024, 4),
+              iwanFront + .0056,
+            ));
+          }
+          for (const step of [2, 6, 10]) {
+            const p = sitePoint(mirrorSide, step, outer, .008);
+            if (!frameLimit(p.x, p.y)) continue;
+            for (const sign of [-1, 1]) {
+              addLeaf(
+                p.x + p.tx * sign * .006,
+                p.y + p.ty * sign * .006,
+                Math.atan2(p.ty, p.tx) + sign * 1.1,
+                .026,
+                .0088,
+              );
+            }
+          }
+          for (const step of [1, 4, 7, 11]) {
+            const p = sitePoint(mirrorSide, step, outer, .012);
+            if (!frameLimit(p.x, p.y)) continue;
+            const sign = step % 2 ? 1 : -1;
+            addLeaf(
+              p.x + p.nx * .006,
+              p.y + p.ny * .006,
+              Math.atan2(p.ty, p.tx) + sign * 1.05,
+              .025,
+              .0084,
+            );
+          }
+        }
+        for (const step of [2, 3, 5, 6, 8, 9, 10]) {
+          const p = sitePoint(mirrorSide, step, false, .004);
+          addBlossom(p.x, p.y, step + (mirrorSide ? 3 : 0), 1.0);
+        }
+        for (const step of [1, 4, 7, 11]) {
+          const p = sitePoint(mirrorSide, step, false, .010);
+          addBlossom(p.x, p.y, step + 31 + (mirrorSide ? 2 : 0), .82);
+        }
+        for (const step of [3, 5, 7, 9]) {
+          const p = sitePoint(mirrorSide, step, true, .004);
+          addBlossom(p.x, p.y, step + 11 + (mirrorSide ? 2 : 0), .94);
+        }
+        for (const step of [2, 4, 6, 8, 10, 11]) {
+          const p = sitePoint(mirrorSide, step, true, .010);
+          addBlossom(p.x, p.y, step + 41 + (mirrorSide ? 2 : 0), .82);
+        }
+        for (const step of [4, 7]) {
+          const inner = sitePoint(mirrorSide, step, false, 0);
+          const outer = sitePoint(mirrorSide, step, true, 0);
+          const midX = (inner.x + outer.x) / 2 + (inner.nx + outer.nx) * .016 + inner.tx * .010;
+          const midY = (inner.y + outer.y) / 2 + (inner.ny + outer.ny) * .016 + inner.ty * .010;
+          const bridge = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(inner.x, inner.y, 0),
+            new THREE.Vector3(midX, midY, 0),
+            new THREE.Vector3(outer.x, outer.y, 0),
+          ]);
+          vines.push(orient(new THREE.TubeGeometry(bridge, 14, .0018, 4), iwanFront + .0058));
+          addBlossom(midX, midY, step + 21 + (mirrorSide ? 1 : 0), .82);
+        }
+        let innerTop = sitePoint(mirrorSide, 8, false, 0);
+        for (let step = 11; step >= 2; step--) {
+          const candidate = sitePoint(mirrorSide, step, false, 0);
+          if (frameLimit(candidate.x, candidate.y)) {
+            innerTop = candidate;
+            break;
+          }
+        }
+        if (frameLimit(innerTop.x, innerTop.y)) {
+          const join = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(innerTop.x, innerTop.y, 0),
+            new THREE.Vector3(innerTop.x * .60, innerTop.y + .030, 0),
+            new THREE.Vector3(innerTop.x * .30, innerTop.y + .050, 0),
+            new THREE.Vector3(0, archCurve[12][1] + .060, 0),
+          ]);
+          vines.push(orient(new THREE.TubeGeometry(join, 16, .0019, 4), iwanFront + .0059));
+        }
+        let outerTop = sitePoint(mirrorSide, 8, true, 0);
+        for (let step = 11; step >= 2; step--) {
+          const candidate = sitePoint(mirrorSide, step, true, 0);
+          if (frameLimit(candidate.x, candidate.y)) {
+            outerTop = candidate;
+            break;
+          }
+        }
+        if (frameLimit(outerTop.x, outerTop.y)) {
+          const outerJoin = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(outerTop.x, outerTop.y, 0),
+            new THREE.Vector3(
+              outerTop.x * .70 + outerTop.tx * .010 + outerTop.nx * .014,
+              THREE.MathUtils.lerp(outerTop.y, apexY, .45) + .012,
+              0,
+            ),
+            new THREE.Vector3(
+              outerTop.x * .32 + outerTop.tx * .006,
+              THREE.MathUtils.lerp(outerTop.y, apexY, .82) + .006,
+              0,
+            ),
+            new THREE.Vector3(0, apexY - .012, 0),
+          ]);
+          vines.push(orient(new THREE.TubeGeometry(outerJoin, 16, .0018, 4), iwanFront + .0059));
+        }
+        const addGuideBranch = (controls: Array<[number, number]>, radius = .0019) => {
+          const branch = new THREE.CatmullRomCurve3(
+            controls.map(([px, py]) => new THREE.Vector3(sideSign * px, py, 0)),
+            false,
+            'centripetal',
+          ).getPoints(30);
+          const runs: THREE.Vector3[][] = [];
+          let run: THREE.Vector3[] = [];
+          for (const p of branch) {
+            if (inSpandrel(p.x, p.y)) run.push(p);
+            else if (run.length > 1) { runs.push(run); run = []; } else run = [];
+          }
+          if (run.length > 1) runs.push(run);
+          for (const points of runs) {
+            if (points.length < 3) continue;
+            sideGuide.push(...points);
+            vines.push(orient(
+              new THREE.TubeGeometry(
+                new THREE.CatmullRomCurve3(points, false, 'centripetal'),
+                Math.max(18, points.length * 2),
+                radius,
+                4,
+              ),
+              iwanFront + .0058,
+            ));
+            for (let k = 2; k < points.length - 1; k += 4) {
+              const p = points[k];
+              const q = points[k + 1];
+              addLeaf(
+                p.x + (k % 2 ? .008 : -.008),
+                p.y + (k % 2 ? .005 : -.005),
+                Math.atan2(q.y - p.y, q.x - p.x) + (k % 2 ? 1.15 : -1.15),
+                .025,
+                .0084,
+              );
+            }
+          }
+        };
+        addGuideBranch([
+          [.664, baseY + .845], [.682, baseY + .985], [.632, baseY + 1.12],
+          [.685, baseY + 1.27], [.648, baseY + 1.425], [.575, baseY + 1.52],
+          [.43, baseY + 1.55], [.29, baseY + 1.565],
+        ]);
+        addGuideBranch([
+          [.655, baseY + 1.09], [.56, baseY + 1.29], [.46, baseY + 1.40],
+          [.44, baseY + 1.525], [.27, baseY + 1.55], [.15, baseY + 1.54],
+        ], .0018);
+        addGuideBranch([
+          [.62, baseY + 1.375], [.54, baseY + 1.46], [.39, baseY + 1.44],
+          [.30, baseY + 1.50], [.20, baseY + 1.54],
+        ], .0018);
+        let added = 0;
+        for (let gy = baseY + .870; gy <= pishtaqTopY - .168 && added < 58; gy += .042) {
+          const row = Math.round((gy - baseY - .870) / .042);
+          for (let gx = .100 + (row % 2) * .025; gx <= .668 && added < 58; gx += .050) {
+            const wx = sideSign * (gx + (variation(seedForFill(sideSign, gy, gx, 1)) - .5) * .024);
+            const wy = gy + (variation(seedForFill(sideSign, gy, gx, 2)) - .5) * .020;
+            if (!inSpandrel(wx, wy)) continue;
+            if (placedBlossoms.some(([bx, by]) => Math.hypot(wx - bx, wy - by) < .038)) continue;
+            if (!sideGuide.length) continue;
+            let nearest = sideGuide[0];
+            let nearestDistance = Infinity;
+            for (const point of sideGuide) {
+              const distance = Math.hypot(point.x - wx, point.y - wy);
+              if (distance < nearestDistance) { nearestDistance = distance; nearest = point; }
+            }
+            if (nearestDistance > .30) continue;
+            const dx = wx - nearest.x;
+            const dy = wy - nearest.y;
+            const inv = 1 / Math.max(1e-5, Math.hypot(dx, dy));
+            const mid = new THREE.Vector3(
+              (nearest.x + wx) / 2 - dy * inv * .014,
+              (nearest.y + wy) / 2 + dx * inv * .014,
+              0,
+            );
+            vines.push(orient(
+              new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+                nearest.clone(), mid, new THREE.Vector3(wx, wy, 0),
+              ], false, 'centripetal'), 10, .0016, 4),
+              iwanFront + .0057,
+            ));
+            sideGuide.push(new THREE.Vector3(wx, wy, 0));
+            addLeaf(mid.x, mid.y, Math.atan2(dy, dx) + 1.1, .023, .0078);
+            addBlossom(wx, wy, 300 + row * 17 + Math.round(gx * 100), .78 + variation(seedForFill(sideSign, gy, gx, 3)) * .16);
+            added++;
+          }
         }
       }
+      const apexStem = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, apexFrame.y + .004, 0),
+        new THREE.Vector3(.012, apexFrame.y + .036, 0),
+        new THREE.Vector3(-.010, apexFrame.y + .062, 0),
+        new THREE.Vector3(0, apexY, 0),
+      ]);
+      vines.push(orient(new THREE.TubeGeometry(apexStem, 12, .0019, 4), iwanFront + .0058));
+      addBlossom(apexFrame.x, apexY, 31, 1.12);
     }
     // Dark inlaid Quranic calligraphy border framing the Pishtaq arch
     inlays.push(
       orient(
         frameWithHole(
           [
-            [-0.79, baseY + 0.02],
-            [0.79, baseY + 0.02],
-            [0.79, pishtaqTopY - 0.06],
-            [-0.79, pishtaqTopY - 0.06],
+            [-0.812, baseY + 0.02],
+            [0.812, baseY + 0.02],
+            [0.812, pishtaqTopY - 0.06],
+            [-0.812, pishtaqTopY - 0.06],
           ],
           [
-            [-0.73, baseY + 0.06],
-            [0.73, baseY + 0.06],
-            [0.73, pishtaqTopY - 0.12],
-            [-0.73, pishtaqTopY - 0.12],
+            [-0.712, baseY + 0.06],
+            [0.712, baseY + 0.06],
+            [0.712, pishtaqTopY - 0.13],
+            [-0.712, pishtaqTopY - 0.13],
           ],
           0.006,
         ),
         iwanFront + .001,
       ),
     );
+    // Thin dark double-rail outlines make the calligraphy read as a framed
+    // inscription panel on all four sides of the pishtaq.
+    calligraphyFrameRails.push(
+      orient(
+        frameWithHole(
+          [
+            [-0.819, baseY + 0.012], [0.819, baseY + 0.012],
+            [0.819, pishtaqTopY - 0.052], [-0.819, pishtaqTopY - 0.052],
+          ],
+          [
+            [-0.812, baseY + 0.020], [0.812, baseY + 0.020],
+            [0.812, pishtaqTopY - 0.060], [-0.812, pishtaqTopY - 0.060],
+          ],
+          .0022,
+        ),
+        iwanFront + .0076,
+      ),
+      orient(
+        frameWithHole(
+          [
+            [-0.712, baseY + 0.060], [0.712, baseY + 0.060],
+            [0.712, pishtaqTopY - 0.130], [-0.712, pishtaqTopY - 0.130],
+          ],
+          [
+            [-0.704, baseY + 0.069], [0.704, baseY + 0.069],
+            [0.704, pishtaqTopY - 0.139], [-0.704, pishtaqTopY - 0.139],
+          ],
+          .0022,
+        ),
+        iwanFront + .0076,
+      ),
+    );
+    // Floral rinceau bands occupy both the bottom arm of the white frame and
+    // the upper margin outside it, replacing the former geometric lozenges.
+    const addBandScroll = (yCenter: number, halfWidth: number, amp: number, seed: number) => {
+      const steps = 24;
+      const leafOutline: Plan[] = [
+        [0, 0], [.16, .40], [.42, .88], [.70, .92], [.92, .42], [1, 0],
+        [.92, -.42], [.70, -.92], [.42, -.88], [.16, -.40],
+      ];
+      for (let strand = 0; strand < 2; strand++) {
+        const phase = seed + strand * Math.PI;
+        const chain: THREE.Vector3[] = [];
+        for (let k = 0; k <= steps; k++) {
+          const t = k / steps;
+          chain.push(new THREE.Vector3(
+            -halfWidth + 2 * halfWidth * t,
+            yCenter + Math.sin(k * 1.38 + phase) * amp,
+            0,
+          ));
+        }
+        vines.push(orient(
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(chain, false, 'centripetal'), 48, .0019, 4),
+          iwanFront + .0078,
+        ));
+        for (let k = 1; k < steps; k++) {
+          const point = chain[k];
+          const next = chain[k + 1];
+          const tangent = Math.atan2(next.y - point.y, next.x - point.x);
+          const side = (k + strand) % 2 === 0 ? 1 : 4.2;
+          const leafLength = .021 + (k % 3) * .002;
+          const leafGeo = relief(
+            leafOutline.map(([px, py]) => [px * leafLength, py * .0080] as Plan),
+            .0007,
+          ).rotateZ(tangent + side + .35).translate(point.x, point.y, 0);
+          if ((k + strand) % 5 === 0) {
+            floralAccent.push(orient(leafGeo, iwanFront + .0080));
+          } else {
+            floralLeaves.push(orient(leafGeo, iwanFront + .0079));
+            leafCount++;
+          }
+        }
+        for (let k = 2; k <= steps - 2; k += 2) {
+          const point = chain[k];
+          const petalCount = (k + strand) % 2 === 0 ? 5 : 6;
+          const blossomPhase = seed * .4 + k * .77 + strand;
+          for (let petal = 0; petal < petalCount; petal++) {
+            const angle = petal * TAU / petalCount + blossomPhase;
+            floralPetals.push(orient(
+              new THREE.CircleGeometry(1, 7).scale(.0058, .0031, 1)
+                .rotateZ(angle)
+                .translate(
+                  point.x + Math.cos(angle) * .0052,
+                  point.y + Math.sin(angle) * .0052,
+                  0,
+                ),
+              iwanFront + .0083,
+            ));
+          }
+          vines.push(orient(
+            new THREE.CircleGeometry(.0021, 7).translate(point.x, point.y, 0),
+            iwanFront + .0085,
+          ));
+          blossomCount++;
+        }
+      }
+    };
+    addBandScroll(baseY + .040, .684, .0065, side * 1.1);
+    addBandScroll(pishtaqTopY - .031, .686, .0095, side * 1.7 + 2.0);
     // Flowing inlaid script fills the band height: a π-shaped inscription
     // across the top and down both jambs. The strokes sit 8.5 mm in front of
     // the white band face, which itself stands 1 mm proud of the frame — three
@@ -649,40 +1427,54 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
     {
       const scriptZ = iwanFront + .0085;
       for (const g of tajScriptRow(1.424, 1000 + side * 97)) {
-        calligraphyGlyphs.push(orient(g.translate(-.712, pishtaqTopY - .12, 0), scriptZ));
+        calligraphyGlyphs.push(orient(g.translate(-.712, pishtaqTopY - .131, 0), scriptZ));
       }
-      const rowLength = pishtaqTopY - .135 - (baseY + .079);
+      const rowBottom = baseY + .045;
+      const rowLength = pishtaqTopY - .066 - rowBottom;
       for (const jambSign of [-1, 1]) {
         const row = tajScriptRow(rowLength, 4000 + side * 131 + (jambSign > 0 ? 17 : 0));
         for (const g of row) {
           calligraphyGlyphs.push(orient(
-            g.rotateZ(-Math.PI / 2).translate(jambSign * .761 - .030, baseY + .079 + rowLength, 0),
+            g.rotateZ(-Math.PI / 2).translate(jambSign * .762 - .030, rowBottom + rowLength, 0),
             scriptZ,
           ));
         }
       }
     }
-    // Slender fluted Guldasta corner pinnacles crowning both sides of every Pishtaq
+    // Solid Guldasta shafts: single cylinder drums separated by carved lotus
+    // collars, with a continuous herringbone inlay wrapping each drum.
     for (const gx of [-0.84, 0.84]) {
+      const shaftHeight = pishtaqTopY - baseY + .085;
       mouldings.push(
-        orient(cylinder(0.024, 0.030, pishtaqTopY - baseY + .085, gx, baseY, 0, 12), iwanFront - .013),
+        orient(cylinder(.030, .026, shaftHeight, gx, baseY, 0, 24), iwanFront - .013),
       );
-      guldastaCaps.push(orient(
-        lathe([[.029, 0], [.036, .010], [.033, .021], [.022, .034], [.012, .045], [.005, .056], [.002, .070]],
-          gx, pishtaqTopY + .055, 0, 8),
-        iwanFront - .013,
-      ));
+      for (const bandT of [.20, .42, .64, .85]) {
+        const bandY = baseY + bandT * shaftHeight;
+        const bandR = THREE.MathUtils.lerp(.030, .026, bandT) + .006;
+        guldastaBands.push(
+          orient(cylinder(bandR, bandR + .001, .020, gx, bandY - .010, 0, 24), iwanFront - .013),
+          orient(new THREE.TorusGeometry(bandR + .003, .0038, 6, 24)
+            .rotateX(Math.PI / 2).translate(gx, bandY, 0), iwanFront - .013),
+        );
+      }
+      for (const part of buildGuldastaCap(gx, pishtaqTopY + .030, 1.12)) {
+        guldastaCaps.push(orient(part, iwanFront - .013));
+      }
       const shaftTop = pishtaqTopY + .085;
-      for (let k = 0; k < 4; k++) {
-        const cy = baseY + .34 + k * ((shaftTop - .22 - (baseY + .34)) / 3);
+      const ringPitch = (shaftTop - .055 - (baseY + .075)) / 25;
+      for (let k = 0; k < 26; k++) {
+        const t = k / 25;
+        const cy = baseY + .075 + t * (shaftTop - .055 - (baseY + .075));
         addChevronRing(
           gx,
-          THREE.MathUtils.lerp(.024, .030, (cy - baseY) / (shaftTop - baseY)) + .0012,
+          THREE.MathUtils.lerp(.030, .026, t) + .0022,
           cy,
-          6,
-          .027,
+          8,
+          ringPitch * 2.02,
           iwanFront - .013,
           a,
+          0,
+          .0044,
         );
       }
     }
@@ -692,40 +1484,121 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
         const height = level ? .57 : .65;
         const nook = pointedArch(.409, height, ny, sx);
         const bottom = level ? baseY + .75 : baseY;
+        const wallTop = level ? roofY : baseY + .75;
         const wall: Plan[] = [[sx - .275, bottom], [sx + .275, bottom],
-          [sx + .275, level ? roofY : baseY + .75], [sx - .275, level ? roofY : baseY + .75]];
+          [sx + .275, wallTop], [sx - .275, wallTop]];
         walls.push(orient(frameWithHole(wall, nook, .215), hw - .215));
-        recesses.push(orient(relief(nook, .025), hw - .191));
-        mouldings.push(orient(frameWithHole(pointedArch(.446, height + .026, ny - .009, sx), nook, .013), hw - .006));
+        recesses.push(orient(relief(nook, .018), hw - .208));
+        mouldings.push(orient(
+          frameWithHole(pointedArch(.464, height + .038, ny - .016, sx), nook, .018),
+          hw - .002,
+        ));
+        const rectOuter: Plan[] = [
+          [sx - .322, bottom - .022], [sx + .322, bottom - .022],
+          [sx + .322, wallTop + .026], [sx - .322, wallTop + .026],
+        ];
+        mouldings.push(orient(
+          frameWithHole(rectOuter, wall, .024),
+          hw - .005,
+        ));
+        nichePanelOutlines.push(orient(
+          frameWithHole(outsetRect(rectOuter, .030), rectOuter, .016),
+          hw + .002,
+        ));
+        mouldings.push(orient(
+          frameWithHole(
+            pointedArch(.438, height + .020, ny - .006, sx),
+            pointedArch(.365, height - .045, ny + .024, sx),
+            .022,
+          ),
+          hw - .186,
+        ));
+        nicheFrameShadows.push(
+          orient(
+            frameWithHole([
+              [sx - .336, bottom - .036], [sx + .336, bottom - .036],
+              [sx + .336, wallTop + .040], [sx - .336, wallTop + .040],
+            ], rectOuter, .008),
+            hw + .006,
+          ),
+          orient(
+            frameWithHole(
+              pointedArch(.486, height + .052, ny - .023, sx),
+              pointedArch(.464, height + .038, ny - .016, sx),
+              .007,
+            ),
+            hw + .004,
+          ),
+          orient(
+            frameWithHole(
+              pointedArch(.460, height + .034, ny - .013, sx),
+              pointedArch(.438, height + .020, ny - .006, sx),
+              .008,
+            ),
+            hw - .190,
+          ),
+        );
         // A small jali window sits at the sill of every two-storey flanking niche.
         const jaliW = level ? .132 : .156;
         const jaliH = level ? .176 : .205;
         const jaliY = ny + .020;
-        const jaliArch = pointedArch(jaliW, jaliH, jaliY, sx);
-        secondaryJaliBacks.push(orient(relief(jaliArch, .004), hw - .165));
-        secondaryJali.push(...flatGridInArch(jaliArch, jaliY, jaliW, sx, .034, .005)
-          .map((g) => orient(g, hw - .157)));
+        const jaliRect: Plan[] = [
+          [sx - jaliW / 2, jaliY], [sx + jaliW / 2, jaliY],
+          [sx + jaliW / 2, jaliY + jaliH], [sx - jaliW / 2, jaliY + jaliH],
+        ];
+        secondaryJaliBacks.push(orient(relief(jaliRect, .004), hw - .187));
+        jaliReveal.push(orient(
+          frameWithHole(
+            [
+              [sx - jaliW / 2 - .014, jaliY - .008], [sx + jaliW / 2 + .014, jaliY - .008],
+              [sx + jaliW / 2 + .014, jaliY + jaliH + .014], [sx - jaliW / 2 - .014, jaliY + jaliH + .014],
+            ],
+            jaliRect,
+            .007,
+          ),
+          hw - .186,
+        ));
+        secondaryJali.push(...flatGridInArch(jaliRect, jaliY, jaliW, sx, .022, .0035)
+          .map((g) => orient(g, hw - .180)));
+        for (const spandrelSign of [-1, 1]) {
+          const fx = sx + spandrelSign * .247;
+          const fy = ny + height * .87;
+          addNicheShoulder(orient, hw, fx, fy, -spandrelSign, level, 1.22);
+          addNicheShoulder(orient, hw, fx - spandrelSign * .020, fy + .045, -spandrelSign, level + 2, .82);
+          addNicheShoulder(orient, hw, fx - spandrelSign * .032, fy + .084, -spandrelSign, level + 4, .68);
+        }
       }
       // Corner Guldasta pinnacles at chamfer junctions
       const cornerX = Math.sign(sx) * ch;
       mouldings.push(
-        orient(cylinder(.020, .023, wallH + .15, cornerX, baseY, 0, 10), hw),
+        orient(cylinder(.028, .024, wallH + .15, cornerX, baseY, 0, 24), hw),
       );
-      guldastaCaps.push(orient(
-        lathe([[.023, 0], [.030, .010], [.028, .021], [.019, .034], [.010, .045], [.004, .057], [.002, .072]],
-          cornerX, roofY + .132, 0, 8),
-        hw,
-      ));
-      for (let k = 0; k < 5; k++) {
-        const cy = baseY + .26 + k * ((roofY + .06 - (baseY + .26)) / 4);
+      for (const bandT of [.22, .48, .74]) {
+        const bandY = baseY + bandT * (wallH + .15);
+        const bandR = THREE.MathUtils.lerp(.028, .024, bandT) + .006;
+        guldastaBands.push(
+          orient(cylinder(bandR, bandR + .001, .018, cornerX, bandY - .009, 0, 24), hw),
+          orient(new THREE.TorusGeometry(bandR + .0028, .0034, 6, 24)
+            .rotateX(Math.PI / 2).translate(cornerX, bandY, 0), hw),
+        );
+      }
+      for (const part of buildGuldastaCap(cornerX, roofY + .105, 1.0)) {
+        guldastaCaps.push(orient(part, hw));
+      }
+      const cornerRingPitch = (roofY + .035 - (baseY + .075)) / 23;
+      for (let k = 0; k < 24; k++) {
+        const t = k / 23;
+        const cy = baseY + .075 + t * (roofY + .035 - (baseY + .075));
         addChevronRing(
           cornerX,
-          THREE.MathUtils.lerp(.020, .023, (cy - baseY) / (wallH + .15)) + .0012,
+          THREE.MathUtils.lerp(.028, .024, t) + .0020,
           cy,
-          6,
-          .028,
+          8,
+          cornerRingPitch * 2.02,
           hw,
           a,
+          0,
+          .0040,
         );
       }
     }
@@ -742,32 +1615,125 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
       const bottom = level ? baseY + .75 : baseY;
       const upper = level ? roofY : baseY + .75;
       const arch = pointedArch(.507, height, ny);
+      const wall = [
+        [-width / 2, bottom], [width / 2, bottom],
+        [width / 2, upper], [-width / 2, upper],
+      ] as Plan[];
       walls.push(orient(frameWithHole([[-width / 2, bottom], [width / 2, bottom],
         [width / 2, upper], [-width / 2, upper]], arch, .240), diagDist - .24));
-      recesses.push(orient(relief(arch, .024), diagDist - .222));
-      mouldings.push(orient(frameWithHole(pointedArch(.558, height + .026, ny - .007), arch, .014), diagDist - .007));
+      recesses.push(orient(relief(arch, .018), diagDist - .233));
+      mouldings.push(orient(
+        frameWithHole(pointedArch(.558, height + .026, ny - .007), arch, .018),
+        diagDist - .003,
+      ));
+      const rectOuter: Plan[] = [
+        [-width / 2 - .020, bottom - .020], [width / 2 + .020, bottom - .020],
+        [width / 2 + .020, upper + .024], [-width / 2 - .020, upper + .024],
+      ];
+      mouldings.push(orient(
+        frameWithHole(rectOuter, wall, .022),
+        diagDist - .004,
+      ));
+      nichePanelOutlines.push(orient(
+        frameWithHole(outsetRect(rectOuter, .030), rectOuter, .016),
+        diagDist + .002,
+      ));
+      mouldings.push(orient(
+        frameWithHole(
+          pointedArch(.538, height + .020, ny - .006),
+          pointedArch(.462, height - .045, ny + .024),
+          .022,
+        ),
+        diagDist - .212,
+      ));
+      nicheFrameShadows.push(
+        orient(
+          frameWithHole([
+            [-width / 2 - .034, bottom - .034], [width / 2 + .034, bottom - .034],
+            [width / 2 + .034, upper + .038], [-width / 2 - .034, upper + .038],
+          ], rectOuter, .008),
+          diagDist + .005,
+        ),
+        orient(
+          frameWithHole(
+            pointedArch(.582, height + .046, ny - .017),
+            pointedArch(.558, height + .026, ny - .007),
+            .007,
+          ),
+          diagDist + .003,
+        ),
+        orient(
+          frameWithHole(
+            pointedArch(.562, height + .036, ny - .016),
+            pointedArch(.538, height + .020, ny - .006),
+            .008,
+          ),
+          diagDist - .216,
+        ),
+      );
       // Chamfer faces carry the same two-tier jali windows at the niche sills.
       const jaliW = level ? .160 : .186;
       const jaliH = level ? .198 : .230;
       const jaliY = ny + .020;
-      const jaliArch = pointedArch(jaliW, jaliH, jaliY);
-      secondaryJaliBacks.push(orient(relief(jaliArch, .004), diagDist - .197));
-      secondaryJali.push(...flatGridInArch(jaliArch, jaliY, jaliW, 0, .034, .005)
-        .map((g) => orient(g, diagDist - .189)));
+      const jaliRect: Plan[] = [
+        [-jaliW / 2, jaliY], [jaliW / 2, jaliY],
+        [jaliW / 2, jaliY + jaliH], [-jaliW / 2, jaliY + jaliH],
+      ];
+      secondaryJaliBacks.push(orient(relief(jaliRect, .004), diagDist - .212));
+      jaliReveal.push(orient(
+        frameWithHole(
+          [
+            [-jaliW / 2 - .015, jaliY - .008], [jaliW / 2 + .015, jaliY - .008],
+            [jaliW / 2 + .015, jaliY + jaliH + .015], [-jaliW / 2 - .015, jaliY + jaliH + .015],
+          ],
+          jaliRect,
+          .007,
+        ),
+        diagDist - .211,
+      ));
+      secondaryJali.push(...flatGridInArch(jaliRect, jaliY, jaliW, 0, .023, .0036)
+        .map((g) => orient(g, diagDist - .205)));
+      for (const spandrelSign of [-1, 1]) {
+        const fx = spandrelSign * .325;
+        const fy = ny + height * .88;
+        addNicheShoulder(orient, diagDist, fx, fy, -spandrelSign, level, 1.36);
+        addNicheShoulder(orient, diagDist, fx - spandrelSign * .022, fy + .048, -spandrelSign, level + 2, .86);
+        addNicheShoulder(orient, diagDist, fx - spandrelSign * .034, fy + .088, -spandrelSign, level + 4, .72);
+      }
     }
   }
 
   mark(bunch(ctx, marble, walls, 'facade', [0, .42, 0]), 'c05-deep-facade-and-chamfers');
-  mark(bunch(ctx, shadowInset, recesses, 'facade', [0, .42, 0], 'recess'), 'c06-recess-backs');
+  mark(bunch(ctx, recessShadow, recesses, 'facade', [0, .42, 0], 'recess'), 'c06-recess-backs');
   mark(bunch(ctx, brightMarble, mouldings, 'facade', [0, .42, 0]), 'c05-arch-mouldings-and-pinnacles');
   mark(bunch(ctx, marble, setting, 'facade', [0, .42, 0]), 'c05-inner-door-jambs');
-  const vaultMaterial = marble.clone();
+  const vaultMaterial = brightMarble.clone();
   vaultMaterial.side = THREE.DoubleSide;
-  mark(bunch(ctx, ctx.mat(vaultMaterial, 'masonry'), soffits, 'facade', [0, .42, 0]), 'c05-curved-vault-soffits');
+  vaultMaterial.color.setHex(0xf1e8d6);
+  vaultMaterial.emissive = new THREE.Color(0x352e24);
+  vaultMaterial.emissiveIntensity = .28;
+  const doubleSidedMarble = ctx.mat(vaultMaterial, 'masonry');
+  mark(bunch(ctx, doubleSidedMarble, soffits, 'facade', [0, .42, 0]), 'c05-curved-vault-soffits');
+  mark(bunch(ctx, shadowInset, vaultRibs, 'facade', [0, .42, 0]), 'c05-vault-ribs');
   // The band itself is white marble; the dark inlaid script supplies the contrast.
   mark(bunch(ctx, brightMarble, inlays, 'facade', [0, .42, 0]), 'c11-calligraphy-band-outline');
+  mark(bunch(ctx, drumBandInlay, calligraphyFrameRails, 'facade', [0, .42, 0], 'recess'), 'c11-calligraphy-frame-rails');
   mark(bunch(ctx, inlay, vines, 'facade', [0, .42, 0], 'recess'), 'c11-spandrel-inlay');
-  mark(bunch(ctx, marble, screens, 'facade', [0, .42, 0]), 'c12-perforated-jali');
+  const mainJaliMesh = bunch(ctx, jaliFront, screens, 'facade', [0, .42, 0]);
+  mark(mainJaliMesh, 'c12-perforated-jali');
+  if (mainJaliMesh) {
+    mainJaliMesh.userData = {
+      ...mainJaliMesh.userData,
+      screenCount: 8,
+      lattice: 'square',
+      minColumnsAcross: Math.round(.42 / .028),
+    };
+  }
+  const mainJaliBackMesh = bunch(ctx, jaliBacking, mainJaliBacks, 'facade', [0, .42, 0], 'recess');
+  mark(mainJaliBackMesh, 'c06-main-jali-backs');
+  if (mainJaliBackMesh) {
+    mainJaliBackMesh.userData = { ...mainJaliBackMesh.userData, screenCount: 8 };
+  }
 
   // Pointed kangura merlons along the roof parapet (2009/2011 silhouettes).
   const roofCresting: THREE.BufferGeometry[] = [];
@@ -808,6 +1774,8 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
   const leafMesh = bunch(ctx, floralGreen, floralLeaves, 'facade', [0, .42, 0], 'recess');
   mark(leafMesh, 'c11-spandrel-leaves');
   if (leafMesh) leafMesh.userData = { ...leafMesh.userData, leafCount };
+  const accentLeafMesh = bunch(ctx, floralSlate, floralAccent, 'facade', [0, .42, 0], 'recess');
+  mark(accentLeafMesh, 'c11-spandrel-accent-leaves');
   const iwanPanelMesh = bunch(ctx, shadowInset, iwanPanels, 'facade', [0, .42, 0], 'recess');
   mark(iwanPanelMesh, 'c06-iwan-back-panels');
   if (iwanPanelMesh) {
@@ -822,108 +1790,255 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
   if (iwanBorderMesh) {
     iwanBorderMesh.userData = { ...iwanBorderMesh.userData, blindArchCount: 32 };
   }
-  const secondaryJaliMesh = bunch(ctx, marble, secondaryJali, 'facade', [0, .42, 0]);
+  const secondaryJaliMesh = bunch(ctx, jaliFront, secondaryJali, 'facade', [0, .42, 0]);
   mark(secondaryJaliMesh, 'c12-secondary-niche-jali');
   if (secondaryJaliMesh) {
-    secondaryJaliMesh.userData = { ...secondaryJaliMesh.userData, screenCount: 24 };
+    secondaryJaliMesh.userData = {
+      ...secondaryJaliMesh.userData,
+      screenCount: 24,
+      lattice: 'square',
+      windowShape: 'rectangular',
+      minColumnsAcross: Math.round(.132 / .022),
+    };
   }
-  const secondaryJaliBackMesh = bunch(ctx, inlay, secondaryJaliBacks, 'facade', [0, .42, 0], 'recess');
+  const secondaryJaliBackMesh = bunch(ctx, jaliBacking, secondaryJaliBacks, 'facade', [0, .42, 0], 'recess');
   mark(secondaryJaliBackMesh, 'c06-secondary-niche-jali-backs');
   if (secondaryJaliBackMesh) {
     secondaryJaliBackMesh.userData = { ...secondaryJaliBackMesh.userData, screenCount: 24 };
   }
+  const jaliRevealMesh = bunch(ctx, shadowInset, jaliReveal, 'facade', [0, .42, 0], 'recess');
+  mark(jaliRevealMesh, 'c06-jali-reveal-frames');
+  const nicheFrameShadowMesh = bunch(ctx, jaliBacking, nicheFrameShadows, 'facade', [0, .42, 0], 'recess');
+  mark(nicheFrameShadowMesh, 'c06-niche-frame-shadows');
+  if (nicheFrameShadowMesh) {
+    nicheFrameShadowMesh.userData = { ...nicheFrameShadowMesh.userData, nicheCount: 24 };
+  }
+  const nichePanelOutlineMesh = bunch(ctx, brightMarble, nichePanelOutlines, 'facade', [0, .42, 0]);
+  mark(nichePanelOutlineMesh, 'c06-niche-panel-outlines');
+  if (nichePanelOutlineMesh) {
+    nichePanelOutlineMesh.userData = { ...nichePanelOutlineMesh.userData, nicheCount: 24 };
+  }
   const frameFriezeMesh = bunch(ctx, inlay, frameChevrons, 'facade', [0, .42, 0], 'recess');
   mark(frameFriezeMesh, 'c05-pishtaq-chevron-frieze');
   if (frameFriezeMesh) {
-    frameFriezeMesh.userData = { ...frameFriezeMesh.userData, chevronCount: frameChevrons.length / 2 };
+    frameFriezeMesh.userData = { ...frameFriezeMesh.userData, borderCount: frameChevrons.length };
   }
-  const chevronMesh = bunch(ctx, inlay, guldastaChevrons, 'facade', [0, .42, 0], 'recess');
+  const chevronMesh = bunch(ctx, guldastaInlay, guldastaChevrons, 'facade', [0, .42, 0], 'recess');
   mark(chevronMesh, 'c05-guldasta-chevron-inlay');
   if (chevronMesh) {
     chevronMesh.userData = {
       ...chevronMesh.userData,
       ringCount: chevronRingCount,
-      chevronCount: chevronRingCount * 6,
+      chevronCount: chevronPairCount,
     };
   }
+  const guldastaBandMesh = bunch(ctx, drumBandInlay, guldastaBands, 'facade', [0, .42, 0], 'recess');
+  mark(guldastaBandMesh, 'c05-guldasta-segment-bands');
   const guldastaCapMesh = bunch(ctx, brightMarble, guldastaCaps, 'facade', [0, .42, 0]);
   mark(guldastaCapMesh, 'c05-guldasta-lotus-caps');
   if (guldastaCapMesh) {
-    guldastaCapMesh.userData = { ...guldastaCapMesh.userData, capCount: guldastaCaps.length };
+    guldastaCapMesh.userData = { ...guldastaCapMesh.userData, capCount: 16 };
   }
 
-  // Exterior profile traced by ratios from Koch, fig. 109. The inner
-  // chamber dome is a separate structure and stays outside the displayed scope.
+  // A06's single-photo measurement gives a 31.91 m drum top and a 33.62 m
+  // outer bulb whose maximum sits 9.24 m above drum top. A02 puts the drum
+  // base-to-finial height at 44.4 m; together these require a broad, low
+  // onion shell and a much taller lotus / gilded finial than the old egg.
   const drumY = roofY;
   const drumH = 7.01 * unit;
-  const domeTopY = 65.45 * unit;
-  const domeH = domeTopY - drumY - drumH;
-  const bulbProfile: Plan[] = [
-    [.895, 0], [.910, .06], [.969, .14], [1.001, .24], [1.032, .33], [1.023, .42],
-    [.983, .53], [.900, .63], [.755, .72], [.583, .80], [.414, .87], [.285, .92],
-    [.176, .962], [.085, .989], [.012, 1.0],
-  ].map(([radius, y]) => [radius, y * domeH] as Plan);
+  const domeBaseY = drumY + drumH;
+  const domeTopY = 59.60 * unit;
+  const domeH = domeTopY - domeBaseY;
+  const domeRadiusU = 16.81 * unit;
+  const drumRadiusU = 15.955 * unit;
+  const bulbShape: Plan[] = [
+    [.949, 0], [.965, .035], [.987, .09], [.998, .18], [1.0, .30], [1.0, .385],
+    [.989, .47], [.955, .56], [.892, .64], [.795, .72], [.665, .80], [.515, .865],
+    [.360, .918], [.215, .961], [.095, .987], [.018, 1.0],
+  ];
+  const bulbProfile: Plan[] = bulbShape.map(
+    ([radius, y]) => [radius * domeRadiusU, y * domeH] as Plan,
+  );
   mark(bunch(ctx, brightMarble, [
-    cylinder(.917, .917, drumH, 0, drumY, 0, 96),
-    lathe(bulbProfile, 0, drumY + drumH, 0, 96),
+    cylinder(drumRadiusU * 1.012, drumRadiusU, drumH, 0, drumY, 0, 96),
+    lathe(bulbProfile, 0, domeBaseY, 0, 96),
   ], 'crown', [0, 1.12, 0]), 'c07-drum-and-bulb');
   const drumBand: THREE.BufferGeometry[] = [];
+  const drumBandMotifs: THREE.BufferGeometry[] = [];
+  const bandHeight = .175;
+  const bandBase = domeBaseY - .190;
+  const drumBandBacks: THREE.BufferGeometry[] = [
+    cylinder(drumRadiusU + .002, drumRadiusU + .002, bandHeight, 0, bandBase, 0, 96),
+  ];
   for (let i = 0; i < 50; i++) {
     const a = i * TAU / 50;
-    const niche = pointedArch(.093, .130, drumY + drumH - .15);
-    const outer = pointedArch(.102, .141, drumY + drumH - .156);
-    drumBand.push(frameWithHole(outer, niche, .006).translate(0, 0, .918).rotateY(a));
+    const niche = pointedArch(.104, .132, bandBase + .014);
+    const outer = pointedArch(.120, .152, bandBase + .006);
+    drumBand.push(
+      frameWithHole(outer, niche, .014).translate(0, 0, drumRadiusU + .006).rotateY(a),
+    );
+    drumBandMotifs.push(
+      relief([[0, bandBase + .046], [.018, bandBase + .070], [0, bandBase + .094], [-.018, bandBase + .070]], .009)
+        .translate(0, 0, drumRadiusU + .010).rotateY(a),
+      new THREE.CircleGeometry(.0065, 8).translate(0, bandBase + .112, drumRadiusU + .011).rotateY(a),
+      new THREE.CircleGeometry(.0055, 8).translate(0, bandBase + .006, drumRadiusU + .011).rotateY(a),
+    );
+    drumBandBacks.push(relief(niche, .006).translate(0, 0, drumRadiusU + .001).rotateY(a));
   }
-  const drumBandMesh = bunch(ctx, inlay, drumBand, 'crown', [0, 1.12, 0]);
+  for (let i = 0; i < 100; i++) {
+    const a = i * TAU / 100;
+    drumBandMotifs.push(relief([
+      [0, bandBase + .157], [.010, bandBase + .166], [0, bandBase + .175], [-.010, bandBase + .166],
+    ], .008).translate(0, 0, drumRadiusU + .005).rotateY(a));
+  }
+  const drumBandMesh = bunch(ctx, brightMarble, drumBand, 'crown', [0, 1.12, 0]);
   mark(drumBandMesh, 'c07-drum-inlay-band');
   if (drumBandMesh) {
     drumBandMesh.userData = { ...drumBandMesh.userData, archCount: drumBand.length };
   }
-  // Twisted-rope moulding inlay at the drum / dome transition (official text
-  // "a moulding with a twisted rope design in inlay").
+  const drumBandBackMesh = bunch(ctx, marble, drumBandBacks, 'crown', [0, 1.12, 0]);
+  mark(drumBandBackMesh, 'c07-drum-arch-backs');
+  if (drumBandBackMesh) drumBandBackMesh.userData = { ...drumBandBackMesh.userData, archCount: drumBandBacks.length };
+  const drumBandMotifMesh = bunch(ctx, drumBandInlay, drumBandMotifs, 'crown', [0, 1.12, 0], 'recess');
+  mark(drumBandMotifMesh, 'c07-drum-band-motifs');
+  if (drumBandMotifMesh) drumBandMotifMesh.userData = { ...drumBandMotifMesh.userData, motifCount: 50 * 3 + 100 };
+  // Raised marble twisted-rope moulding over a thin darker groove at the
+  // drum / dome transition (official text "a moulding with a twisted rope
+  // design in inlay").
   const ropeInlay: THREE.BufferGeometry[] = [];
+  const ropeGroove: THREE.BufferGeometry[] = [];
+  const ropeTwistCount = 64;
   {
-    const ropeSegments = 96;
-    const ropeY = drumY + drumH - .002;
-    const ropeRadius = .936;
-    for (let i = 0; i < ropeSegments; i++) {
-      const start = (i * TAU) / ropeSegments;
-      const end = start + (TAU / ropeSegments) * 1.55;
-      ropeInlay.push(bar(
-        [Math.sin(start) * ropeRadius, ropeY - .016, Math.cos(start) * ropeRadius],
-        [Math.sin(end) * ropeRadius, ropeY + .016, Math.cos(end) * ropeRadius],
-        .008,
-        .005,
+    const ropeY = bandBase - .012;
+    const ropeRadius = drumRadiusU + .013;
+    ropeGroove.push(
+      new THREE.TorusGeometry(ropeRadius - .003, .018, 10, 128)
+        .rotateX(Math.PI / 2)
+        .translate(0, ropeY, 0),
+    );
+    // Two interleaved helical strands over a darker recessed torus:
+    // the strands separate and cross 64 times around the drum, so the
+    // rounded marble rope reads as a real braided moulding instead of a
+    // thin zig-zag line.
+    for (const phase of [0, Math.PI]) {
+      const helix: THREE.Vector3[] = [];
+      for (let i = 0; i < 512; i++) {
+        const theta = (i / 512) * TAU;
+        helix.push(new THREE.Vector3(
+          Math.sin(theta) * ropeRadius,
+          ropeY + Math.sin(ropeTwistCount * theta + phase) * .018,
+          Math.cos(theta) * ropeRadius,
+        ));
+      }
+      ropeInlay.push(new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3(helix, true, 'centripetal'),
+        512,
+        .013,
+        8,
+        true,
       ));
     }
   }
-  const ropeMesh = bunch(ctx, inlay, ropeInlay, 'crown', [0, 1.12, 0], 'recess');
+  const ropeGrooveMesh = bunch(ctx, drumBandInlay, ropeGroove, 'crown', [0, 1.12, 0], 'recess');
+  mark(ropeGrooveMesh, 'c07-drum-rope-groove');
+  const ropeMesh = bunch(ctx, marble, ropeInlay, 'crown', [0, 1.12, 0]);
   mark(ropeMesh, 'c07-drum-rope-inlay');
-  if (ropeMesh) ropeMesh.userData = { ...ropeMesh.userData, twistCount: ropeInlay.length };
+  if (ropeMesh) ropeMesh.userData = { ...ropeMesh.userData, twistCount: ropeTwistCount };
   mark(bunch(ctx, marble, [
-    cylinder(.945, .918, .045, 0, drumY + .055, 0, 96),
-    cylinder(.938, .925, .042, 0, drumY + drumH - .21, 0, 96),
-    cylinder(.941, .931, .038, 0, drumY + drumH - .058, 0, 96),
+    cylinder(drumRadiusU + .048, drumRadiusU + .004, .050, 0, drumY, 0, 96),
+    cylinder(drumRadiusU + .028, drumRadiusU + .004, .040, 0, bandBase - .026, 0, 96),
+    cylinder(drumRadiusU + .028, drumRadiusU + .004, .040, 0, bandBase + bandHeight - .004, 0, 96),
   ], 'crown', [0, 1.12, 0]), 'c07-drum-mouldings');
-  const lotus = [lathe([[.174, 0], [.208, .024], [.155, .059], [.074, .096], [.028, .119]],
-    0, domeTopY - .080, 0, 48) as THREE.BufferGeometry];
-  for (let i = 0; i < 20; i++) {
-    const petal = relief([[0, .084], [.027, .026], [.024, 0], [-.024, 0], [-.027, .026]], .013);
-    lotus.push(petal.rotateX(-.62).translate(0, domeTopY - .072, .17).rotateY(i * TAU / 20));
+  // Wide shallow inverted-lotus skirt: the 0.500 base radius meets the dome
+  // surface 0.176 below the apex, and the 0.326-high flared profile tops out
+  // at domeTop+0.150, where a short plain neck carries it to the finial seat.
+  const lotusBaseY = domeTopY - .176;
+  const lotusProfile: Plan[] = [
+    [.500, 0], [.512, .018], [.494, .048], [.452, .084], [.392, .122],
+    [.322, .158], [.245, .193], [.168, .228], [.104, .262], [.058, .296], [.030, .326],
+  ];
+  const lotusCurve = new THREE.CatmullRomCurve3(
+    lotusProfile.map(([r, h]) => new THREE.Vector3(r, h, 0)),
+    false,
+    'centripetal',
+  );
+  const lotusSteps = 24;
+  const lotusSamples = lotusCurve.getPoints(lotusSteps);
+  const petalsAround = 28;
+  const columnsPerPetal = 8;
+  const petalCols = petalsAround * columnsPerPetal;
+  const petalPositions: number[] = [];
+  const petalIndices: number[] = [];
+  for (let ti = 0; ti <= lotusSteps; ti++) {
+    const sample = lotusSamples[ti];
+    const envelope = Math.pow(Math.sin(Math.PI * ti / lotusSteps), .62);
+    for (let ai = 0; ai < petalCols; ai++) {
+      const theta = ai * TAU / petalCols;
+      const phase = ((theta * petalsAround / TAU) % 1) - .5;
+      const ridge = Math.pow(Math.max(0, Math.cos(Math.PI * phase)), 1.25);
+      const radius = sample.x + ridge * envelope * .027;
+      petalPositions.push(
+        Math.sin(theta) * radius,
+        lotusBaseY + sample.y,
+        Math.cos(theta) * radius,
+      );
+    }
+  }
+  for (let ti = 0; ti < lotusSteps; ti++) {
+    for (let ai = 0; ai < petalCols; ai++) {
+      const a = ti * petalCols + ai;
+      const b = ti * petalCols + ((ai + 1) % petalCols);
+      const c = a + petalCols;
+      const d = b + petalCols;
+      petalIndices.push(a, b, c, b, d, c);
+    }
+  }
+  const petalGeometry = new THREE.BufferGeometry();
+  petalGeometry.setAttribute('position', new THREE.Float32BufferAttribute(petalPositions, 3));
+  petalGeometry.setIndex(petalIndices);
+  petalGeometry.computeVertexNormals();
+  const lotus: THREE.BufferGeometry[] = [
+    lathe(lotusProfile, 0, lotusBaseY, 0, 96),
+    lathe([[.072, 0], [.064, .05], [.056, .10], [.048, .15]], 0, domeTopY + .148, 0, 24),
+    petalGeometry,
+  ];
+  for (let i = 0; i < 28; i++) {
+    const a = i * TAU / 28;
+    lotus.push(sphere(.019, Math.sin(a) * .502, lotusBaseY + .016, Math.cos(a) * .502, 10, 6));
+    for (let k = 1; k < lotusSteps; k++) {
+      const p0 = lotusSamples[k - 1];
+      const p1 = lotusSamples[k];
+      const r0 = p0.x + .0030;
+      const r1 = p1.x + .0030;
+      lotusFlutes.push(bar(
+        [Math.sin(a) * r0, lotusBaseY + p0.y, Math.cos(a) * r0],
+        [Math.sin(a) * r1, lotusBaseY + p1.y, Math.cos(a) * r1],
+        .0064,
+        .0052,
+      ));
+    }
   }
   mark(bunch(ctx, brightMarble, lotus, 'crown', [0, 1.12, 0]), 'c10-lotus-collar');
+  mark(bunch(ctx, drumBandInlay, lotusFlutes, 'crown', [0, 1.12, 0], 'recess'), 'c10-lotus-flutes');
+  const finialBaseY = domeTopY + .30;
+  const goldH = top - finialBaseY;
   mark(bunch(
     ctx,
     goldBronze,
     [
-      cylinder(.019, .024, top - domeTopY + .002, 0, domeTopY - .002, 0, 14),
-      cylinder(.028, .028, .040, 0, domeTopY + .015, 0, 14),
-      sphere(0.068, 0, domeTopY + 0.14, 0, 14, 10),
-      sphere(0.052, 0, domeTopY + 0.28, 0, 14, 10),
-      sphere(0.036, 0, domeTopY + .379, 0, 12, 8),
-      new THREE.TorusGeometry(0.044, 0.011, 8, 20, Math.PI * 1.25)
-        .rotateZ(-Math.PI * 0.625)
-        .translate(0, top - .047, 0),
+      lathe([
+        [.014, 0], [.060, .004], [.086, .02], [.078, .055], [.050, .085],
+        [.048, .13], [.078, .18], [.114, .25], [.119, .31], [.096, .37],
+        [.060, .41], [.042, .46], [.072, .48], [.076, .51], [.056, .535],
+      ].map(([r, y]) => [r * .68, y * goldH] as Plan), 0, finialBaseY, 0, 32),
+      sphere(.048, 0, finialBaseY + goldH * .605, 0, 16, 12),
+      sphere(.033, 0, finialBaseY + goldH * .755, 0, 14, 10),
+      cylinder(.014, .019, goldH * .14, 0, finialBaseY + goldH * .825, 0, 12),
+      sphere(.021, 0, finialBaseY + goldH * .925, 0, 12, 8),
+      new THREE.TorusGeometry(.058, .010, 8, 22, Math.PI * 1.25)
+        .rotateZ(-Math.PI * 1.125)
+        .translate(0, top - .036, 0),
+      cylinder(.0045, .0045, goldH * .24, 0, finialBaseY + goldH * .72, 0, 10),
     ],
     'crown',
     [0, 1.56, 0],
@@ -931,32 +2046,67 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
   ), 'c10-finial-and-crescent');
 
   // 4. Four Open Octagonal Chhatris (8 slender columns + overhanging Chhajja eaves + onion cupolas + finials).
+  const cupolaProfile: Plan[] = new THREE.CatmullRomCurve3(
+    [
+      [.78, 0], [.90, .04], [.98, .12], [1.0, .24], [.995, .36],
+      [.955, .48], [.88, .60], [.76, .72], [.60, .83], [.42, .92],
+      [.25, .975], [.10, .998], [.012, 1.0],
+    ].map(([r, h]) => new THREE.Vector3(r, h, 0)),
+    false,
+    'centripetal',
+  ).getPoints(32).map((p) => [
+    Math.max(.005, p.x),
+    THREE.MathUtils.clamp(p.y, 0, 1),
+  ] as Plan);
+  const roofPaving: THREE.BufferGeometry[] = [];
   for (const x of [-1.12, 1.12]) {
     for (const z of [-1.12, 1.12]) {
+      roofPaving.push(box(.88, .012, .88, x, roofY + .034, z));
       const fitChhatri = (part: THREE.BufferGeometry) =>
         part.translate(0, -roofY, 0).scale(1, .86, 1).translate(0, roofY, 0);
+      const cupolaR = .290;
+      const cupolaH = .560;
+      const cupolaBaseY = roofY + .700;
       const chhatri: THREE.BufferGeometry[] = [
-        cylinder(0.32, 0.31, 0.08, x, roofY, z, 8),
+        cylinder(0.36, 0.345, 0.08, x, roofY, z, 16),
         // Projecting chhajja, eight jambs and arch spandrels each cast their own shadows.
-        cylinder(0.376, 0.317, .053, x, roofY + .57, z, 8),
-        cylinder(0.292, 0.296, .048, x, roofY + .621, z, 32),
+        cylinder(0.400, 0.340, .040, x, roofY + .638, z, 8),
+        cylinder(0.314, 0.330, .040, x, roofY + .678, z, 32),
+        // Lotus seat + short drum neck closed onto the eave and overlapping the cupola foot.
+        new THREE.TorusGeometry(.320, .0075, 8, 32).rotateX(Math.PI / 2).translate(x, roofY + .716, z),
+        cylinder(.324, .252, .030, x, roofY + .714, z, 32),
         lathe(
-          bulbProfile.map(([r, h]) => [r * .287, h / domeH * .49]),
+          cupolaProfile.map(([r, h]) => [r * cupolaR, h * cupolaH]),
           x,
-          roofY + .665,
+          cupolaBaseY,
           z,
-          32,
+          72,
         ),
+        lathe([
+          [.020, 0], [.060, .010], [.050, .022], [.028, .034], [.008, .043],
+        ], x, cupolaBaseY + cupolaH - .020, z, 24),
       ];
+      for (let k = 0; k < 14; k++) {
+        const angle = k * TAU / 14;
+        chhatri.push(new THREE.SphereGeometry(.032, 8, 6)
+          .scale(1.05, 1.55, .45)
+          .rotateX(.72)
+          .translate(0, .018, cupolaR)
+          .rotateY(angle)
+          .translate(x, cupolaBaseY, z));
+      }
       for (let i = 0; i < 8; i++) {
         const a = (i * TAU) / 8;
+        const cx = x + Math.sin(a) * .250;
+        const cz = z + Math.cos(a) * .250;
         chhatri.push(
-          cylinder(.026, .031, .478, x + Math.sin(a) * .266, roofY + .07, z + Math.cos(a) * .266, 10),
+          cylinder(.019, .016, .575, cx, roofY + .060, cz, 16),
+          cylinder(.024, .018, .014, cx, roofY + .620, cz, 16),
         );
-        const opening = pointedArch(.157, .248, roofY + .299);
-        const frame: Plan[] = [[-.108, roofY + .27], [.108, roofY + .27], [.108, roofY + .57], [-.108, roofY + .57]];
-        chhatri.push(frameWithHole(frame, opening, .034)
-          .translate(0, 0, .236).rotateY(a + Math.PI / 8).translate(x, 0, z));
+        const opening = pointedArch(.164, .420, roofY + .190);
+        const frame: Plan[] = [[-.0925, roofY + .150], [.0925, roofY + .150], [.0925, roofY + .632], [-.0925, roofY + .632]];
+        chhatri.push(frameWithHole(frame, opening, .030)
+          .translate(0, 0, .231).rotateY(a + Math.PI / 8).translate(x, 0, z));
       }
       const chhatriMesh = bunch(ctx, brightMarble, chhatri.map(fitChhatri), 'crown', [x * .18, .83, z * .18]);
       mark(chhatriMesh, `c08-roof-chhatri-${x}-${z}`);
@@ -968,12 +2118,15 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
         ctx,
         goldBronze,
         [
-          fitChhatri(cylinder(.006, .010, .095, x, roofY + 1.145, z, 10)),
-          fitChhatri(lathe([[.007, 0], [.021, .012], [.024, .028], [.016, .042], [.007, .052]],
-            x, roofY + 1.215, z, 12)),
-          fitChhatri(sphere(.014, x, roofY + 1.285, z, 10, 8)),
-          fitChhatri(new THREE.TorusGeometry(.016, .0042, 6, 14, Math.PI * 1.25)
-            .rotateZ(-Math.PI * .625).translate(x, roofY + 1.315, z)),
+          fitChhatri(cylinder(.004, .006, .090, x, roofY + 1.215, z, 10)),
+          fitChhatri(lathe([[.007, 0], [.015, .014], [.021, .038], [.018, .064], [.011, .090], [.008, .108], [.016, .118], [.012, .132], [.006, .140]],
+            x, roofY + 1.228, z, 18)),
+          fitChhatri(sphere(.016, x, roofY + 1.380, z, 14, 10)),
+          fitChhatri(cylinder(.007, .005, .036, x, roofY + 1.398, z, 10)),
+          fitChhatri(sphere(.011, x, roofY + 1.442, z, 12, 8)),
+          fitChhatri(cylinder(.004, .003, .052, x, roofY + 1.450, z, 8)),
+          fitChhatri(new THREE.TorusGeometry(.016, .0044, 6, 16, Math.PI * 1.25)
+            .rotateZ(-Math.PI * 1.125).translate(x, roofY + 1.525, z)),
         ],
         'crown',
         [x * .18, .83, z * .18],
@@ -983,6 +2136,13 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
       if (finial) finial.userData = { ...finial.userData, bulbCount: 2 };
     }
   }
+  for (const sign of [-1, 1]) {
+    roofPaving.push(
+      box(2 * ch + .12, .012, .11, 0, roofY + .034, sign * (hw - .10)),
+      box(.11, .012, 2 * ch + .12, sign * (hw - .10), roofY + .034, 0),
+    );
+  }
+  mark(bunch(ctx, sandstone, roofPaving, 'structure', [0, .35, 0]), 'c08-roof-sandstone-paving');
 
   // A02's 1965 maximum axis displacement (21.65 cm) over the 137 ft tower
   // height gives atan(0.2165 / 41.7576) ≈ 0.29°. This is an order-of-magnitude
@@ -1030,25 +2190,44 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
       // 8-column open Chhatri crown atop each minaret
       for (let i = 0; i < 8; i++) {
         const a = (i * TAU) / 8;
+        const cx = Math.sin(a) * .118;
+        const cz = Math.cos(a) * .118;
         segs.push(
-          placeMinaret(cylinder(.012, .014, .228, Math.sin(a) * .118, 2.62, Math.cos(a) * .118, 10)),
+          placeMinaret(cylinder(.0120, .0110, .012, cx, 2.620, cz, 20)),
+          placeMinaret(cylinder(.0105, .0090, .236, cx, 2.632, cz, 20)),
+          placeMinaret(cylinder(.0155, .0110, .010, cx, 2.866, cz, 20)),
         );
-        const win = pointedArch(.070, .098, 2.765);
-        const surround: Plan[] = [[-.047, 2.749], [.047, 2.749], [.047, 2.869], [-.047, 2.869]];
-        segs.push(placeMinaret(frameWithHole(surround, win, .012).translate(0, 0, .103).rotateY(a + Math.PI / 8)));
+        const win = pointedArch(.066, .100, 2.754);
+        const surround: Plan[] = [[-.047, 2.742], [.047, 2.742], [.047, 2.862], [-.047, 2.862]];
+        segs.push(placeMinaret(frameWithHole(surround, win, .014).translate(0, 0, .109).rotateY(a + Math.PI / 8)));
       }
       segs.push(
-        placeMinaret(cylinder(0.185, 0.15, 0.05, 0, 2.84, 0, 8)),
+        placeMinaret(cylinder(0.188, 0.15, 0.016, 0, 2.876, 0, 16)),
         placeMinaret(
           lathe(
-            bulbProfile.map(([r, h]) => [r * .144, h / domeH * .307]),
+            bulbShape.map(([r, h]) => [r * .158, h * .230]),
             0,
-            2.88,
+            2.892,
             0,
             28,
           ),
         ),
+        // White lotus / kalash pedestal crowns the stone body; the gilded
+        // finial then starts higher. This keeps the full tower at 41.76 m
+        // while the stone body itself reads at the correct height.
+        placeMinaret(
+          lathe([[.042, 0], [.056, .010], [.048, .022], [.032, .034], [.016, .042], [.008, .046]],
+            0, 3.098, 0, 20),
+        ),
       );
+      for (let k = 0; k < 12; k++) {
+        segs.push(placeMinaret(new THREE.SphereGeometry(.020, 8, 6)
+          .scale(.62, 1.15, .40)
+          .rotateX(.30)
+          .translate(0, .012, .050)
+          .rotateY(k * TAU / 12)
+          .translate(0, 3.104, 0)));
+      }
       const minaretMesh = bunch(ctx, brightMarble, segs, 'structure', [sx * .52, .32, sz * .52]);
       mark(minaretMesh, `c09-minaret-${sx}-${sz}`);
       if (minaretMesh) {
@@ -1066,10 +2245,14 @@ export function buildTajMahal(ctx: ArchitectureBuilderContext) {
         ctx,
         goldBronze,
         [
-          placeMinaret(cylinder(.004, .007, .065, 0, 3.178, 0, 8)),
-          placeMinaret(sphere(.019, 0, 3.238, 0, 10, 8)),
-          placeMinaret(sphere(.011, 0, 3.282, 0, 8, 6)),
-          placeMinaret(cylinder(.006, .0004, .030, 0, 3.30, 0, 8)),
+          placeMinaret(cylinder(.0025, .0040, .040, 0, 3.138, 0, 8)),
+          placeMinaret(lathe([[.0035, 0], [.0075, .010], [.0105, .026], [.008, .044], [.005, .060], [.009, .072], [.0065, .086], [.0035, .100], [.007, .108], [.004, .118]],
+            0, 3.172, 0, 18)),
+          placeMinaret(sphere(.0075, 0, 3.295, 0, 10, 8)),
+          placeMinaret(cylinder(.003, .002, .018, 0, 3.304, 0, 8)),
+          placeMinaret(new THREE.TorusGeometry(.0115, .0032, 6, 14, Math.PI * 1.25)
+            .rotateZ(-Math.PI * 1.125).translate(0, 3.306, 0)),
+          placeMinaret(cylinder(.0035, .0012, .024, 0, 3.306, 0, 10)),
         ],
         'structure',
         [sx * 0.52, 0.32, sz * 0.52],

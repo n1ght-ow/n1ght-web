@@ -99,13 +99,18 @@ test('隔扇/槛窗每扇棂心外缘补出贴金线，覆盖全部 12 开间可
     const leaf = .679 / 4;
     for (const bay of [0, 3, 7, 10]) {
       const a = bay * TAU / 12;
+      const doorBay = bay === 0 || bay === 1 || bay === 11;
+      const mainY = STAGE_Y + (doorBay ? .0975 : .1085);
+      const mainBottomY = STAGE_Y + (doorBay ? .047 : .070);
+      const transomY = STAGE_Y + .2125;
       for (const j of [0, 3]) {
         const x = (j - 1.5) * leaf;
-        // 外侧竖梃落在开间大框后面（与大框重叠），取每扇靠间的竖梃与下枋。
+        // 每扇下排主窗与上排横披窗的竖边、下枋均有连续金线。
         const stileX = j === 0 ? x + leaf * .43 : x - leaf * .43;
         for (const [xLocal, y] of [
-          [stileX, STAGE_Y + .410],
-          [x, STAGE_Y + .259],
+          [stileX, mainY],
+          [x, mainBottomY],
+          [stileX, transomY],
         ] as const) {
           const p = new THREE.Vector3(xLocal, y, 1.275 + .027)
             .applyAxisAngle(new THREE.Vector3(0, 1, 0), a);
@@ -114,7 +119,7 @@ test('隔扇/槛窗每扇棂心外缘补出贴金线，覆盖全部 12 开间可
           const hit = ray.intersectObjects([fittings, frames], false)[0];
           assert.ok(hit, `开间 ${bay} 第 ${j} 扇的贴金线应可命中`);
           assert.ok(hit.object === fittings, '外框红梃前面的贴金线应首先命中');
-          assert.ok(Math.abs(hit.point.y - y) < .012, '贴金线应沿竖梃/下枋连续');
+          assert.ok(Math.abs(hit.point.y - y) < .012, '贴金线应沿下排窗与横披窗连续');
         }
       }
     }
