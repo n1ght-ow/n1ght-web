@@ -31,6 +31,7 @@ function collectSourceFiles(dir: string, out: string[] = []): string[] {
 /** Matches Python common.py source_revision() for cross-tool freshness checking. */
 function computeSourceRevision(): string {
   const files = collectSourceFiles(join(REPO, 'src'));
+  collectSourceFiles(join(REPO, 'landmarks', 'src'), files);
   files.push(join(REPO, 'package-lock.json'), join(REPO, 'vite.config.ts'), join(HERE, 'capture.py'));
   files.sort((a, b) => relative(REPO, a).replaceAll('\\', '/').localeCompare(relative(REPO, b).replaceAll('\\', '/')));
   const map: Record<string, string> = {};

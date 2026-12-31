@@ -38,6 +38,8 @@ def load_font(size: int) -> ImageFont.ImageFont:
         "C:/Windows/Fonts/msyhbd.ttc",
         "C:/Windows/Fonts/simhei.ttf",
         "C:/Windows/Fonts/arial.ttf",
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        "/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc",
     ):
         try:
             return ImageFont.truetype(candidate, size)

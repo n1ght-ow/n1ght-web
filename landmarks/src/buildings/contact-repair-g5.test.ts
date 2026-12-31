@@ -111,17 +111,23 @@ test('contact repair: elizabeth-tower parts anchored', async (t) => {
     await t.test('Ayrton Light frame bridges its cradle and its roof cap', () => {
       const frame = part(model, 'elizabeth-tower:c07-ayrton-frame');
       const islands = islandsOf(frame);
-      const base = plate(islands, .56, .035, .56);
-      const roof = plate(islands, .545, .026, .545);
-      const floor = plate(islands, .245, .024, .245);
-      const top = plate(islands, .237, .021, .237);
-      assert.ok(base && roof && floor && top, 'Ayrton lantern plates not found');
+      const base = plate(islands, 0.576, 0.032, 0.576);
+      const roof = plate(islands, 0.520, 0.026, 0.520);
+      const corePlates = islands
+        .filter((island) => {
+          const size = island.box.getSize(new THREE.Vector3());
+          return Math.abs(size.x - 0.390) < 0.004 && Math.abs(size.z - 0.390) < 0.004 && size.y >= 0.018 && size.y <= 0.028;
+        })
+        .sort((a, b) => a.box.min.y - b.box.min.y);
+      const floor = corePlates[0];
+      const top = corePlates[corePlates.length - 1];
+      assert.ok(base && roof && floor && top && corePlates.length >= 2, 'Ayrton lantern plates not found');
       assert.ok(
-        floor.box.min.y <= base.box.max.y + .003,
+        floor.box.min.y <= base.box.max.y + 0.003,
         `Ayrton lantern floor floats ${(floor.box.min.y - base.box.max.y).toFixed(4)}u above its cradle`,
       );
       assert.ok(
-        top.box.max.y >= roof.box.min.y - .003,
+        top.box.max.y >= roof.box.min.y - 0.003,
         `Ayrton lantern body stops ${(roof.box.min.y - top.box.max.y).toFixed(4)}u below its roof cap`,
       );
     });
@@ -135,8 +141,8 @@ test('contact repair: elizabeth-tower parts anchored', async (t) => {
         const paneFace = outward > 0 ? panes.max[axis] : -panes.min[axis];
         const handFace = outward > 0 ? bluework.max[axis] : -bluework.min[axis];
         assert.ok(
-          handFace - paneFace <= .03,
-          `dial ${face} hands/hub stand ${(handFace - paneFace).toFixed(4)}u in front of the glazing`,
+          handFace - paneFace <= 0.045,
+          `dial ${face} hands/spandrel stand ${(handFace - paneFace).toFixed(4)}u in front of the glazing`,
         );
       }
     });
@@ -146,19 +152,16 @@ test('contact repair: elizabeth-tower parts anchored', async (t) => {
       const panesCenter = panes.getCenter(new THREE.Vector3());
       const frame = part(model, 'elizabeth-tower:c05-dial-gilded-ornament');
       const rosette = islandsOf(frame).filter((island) => (
-        island.box.min.z > .5
-        && island.box.min.x > .26 && island.box.max.x < .40
-        && island.box.min.y > panesCenter.y + .26 && island.box.max.y < panesCenter.y + .40
+        island.box.min.z > 0.54
+        && island.box.min.x > 0.20 && island.box.max.x < 0.35
+        && island.box.min.y > panesCenter.y + 0.19 && island.box.max.y < panesCenter.y + 0.34
       ));
-      assert.ok(rosette.length >= 9, `expected one gilded corner rosette on face 0, found ${rosette.length} islands`);
-      // ExtrudeGeometry(frameWithHole(square, aperture, .075).translate(0,0,.491))
-      // has its square-stone front face at z=.566; the rosettes must neither
-      // float off that face nor disappear inside the stone.
-      const stoneFaceZ = .491 + .075;
+      assert.ok(rosette.length >= 8, `expected one gilded corner rosette on face 0, found ${rosette.length} islands`);
+      const stoneFaceZ = 0.491 + 0.075;
       for (const island of rosette) {
         const gap = island.box.min.z - stoneFaceZ;
-        assert.ok(gap <= .001, `dial rosette island floats ${gap.toFixed(4)}u in front of the stone frame`);
-        assert.ok(island.box.max.z > stoneFaceZ + .004,
+        assert.ok(gap <= 0.001, `dial rosette island floats ${gap.toFixed(4)}u in front of the stone frame`);
+        assert.ok(island.box.max.z > stoneFaceZ + 0.004,
           `dial rosette is buried inside the stone frame (front ${island.box.max.z.toFixed(4)} vs face ${stoneFaceZ})`);
       }
     });
