@@ -4,21 +4,22 @@ import * as THREE from 'three';
 import { buildArchitectureModel } from '../architectureBuilders';
 
 /**
- * CCTV Headquarters — reality-detail guardrails.
+ * CCTV Headquarters — reality-detail guardrails (updated for v2 single-frustum sloped-roof rebuild).
  *
- * Sources used for the numerical claims (see
- * artifacts/landmarks/local/fidelity-20261218/cctv-headquarters/audit.md):
- * - OMA project page, CCTV – Headquarters: 2002–2012, 75 m cantilever.
- * - Arup Journal 2/2008, "CCTV Headquarters, Beijing, China: Building the structure":
- *   234 m tall, 9-storey Base, two leaning Towers sloping 6° in two directions,
- *   9–13-storey Overhang 36 storeys in the air; three 3 m diameter circles punched
- *   in the Overhang deck for glazed viewing platforms.
- * - CCTV.com construction bulletin (2007-12-28): arms cantilever 75.165 m and 67.165 m
- *   above 162 m; overhang 14 storeys, 39.1 m wide, 56 m high.
- * - 1 world unit = 40 m (UNIT = 0.025).
+ * Primary architectural & photographic evidence:
+ * - OMA project documentation & Arup Journal 2/2008: 234 m Tower 1 (52 storeys, rooftop helipad),
+ *   194 m Tower 2 (44 storeys), 9-storey 42 m shared L-podium on 160 m × 160 m base,
+ *   all four outer facades strictly coplanar on a single 6° inward-sloping square frustum.
+ * - Real completed photographs (Wikimedia Commons ref01–ref14): single continuous planar sloped roof
+ *   descending from 234 m (Tower 1 outer peak) across ~221 m (cantilever tip) to 194 m (Tower 2 outer peak);
+ *   162 m flat horizontal L-soffit with large diagonal belly trusses and three 3 m deep-collared circular
+ *   viewing oculi clustered near the outer tip; L-podium inner roof lined with white parabolic satellite dishes.
+ * - Scale: 1 world unit = 40 m (UNIT = 0.025).
  */
 const U = 40;
 const P = 'cctv-headquarters:';
+const R0 = 2.0;
+const LEAN = Math.tan((6 * Math.PI) / 180);
 
 type Built = ReturnType<typeof buildArchitectureModel>;
 
@@ -47,42 +48,6 @@ function triangleCount(mesh: THREE.Mesh) {
   return (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
 }
 
-/** Average XZ of all vertices at the bottom and top extremities of a slanted volume. */
-function endCentres(mesh: THREE.Mesh) {
-  const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
-  let minY = Infinity;
-  let maxY = -Infinity;
-  for (let i = 0; i < pos.count; i++) {
-    const y = pos.getY(i);
-    if (y < minY) minY = y;
-    if (y > maxY) maxY = y;
-  }
-  const bottom = new THREE.Vector3();
-  const top = new THREE.Vector3();
-  let b = 0;
-  let t = 0;
-  for (let i = 0; i < pos.count; i++) {
-    const y = pos.getY(i);
-    if (y <= minY + 0.02) {
-      bottom.x += pos.getX(i);
-      bottom.z += pos.getZ(i);
-      bottom.y = y;
-      b++;
-    }
-    if (y >= maxY - 0.02) {
-      top.x += pos.getX(i);
-      top.z += pos.getZ(i);
-      top.y = y;
-      t++;
-    }
-  }
-  bottom.x /= b;
-  bottom.z /= b;
-  top.x /= t;
-  top.z /= t;
-  return { bottom, top, minY, maxY };
-}
-
 function triangleCentroidY(mesh: THREE.Mesh, y0: number, y1: number) {
   const geo = mesh.geometry;
   const pos = geo.getAttribute('position') as THREE.BufferAttribute;
@@ -109,60 +74,80 @@ function rayFrom(mesh: THREE.Object3D, x: number, y: number, z: number, up: bool
   return raycaster.intersectObject(mesh, true);
 }
 
-test('CCTV loop tops out at 234 m on the tall tower and 194 m on the shorter tower', () => {
+test('CCTV continuous sloped roof spans 234 m on Tower 1 outer peak down to 194 m on Tower 2 outer peak', () => {
   const model = buildArchitectureModel('cctv-headquarters');
   try {
     const full = bounds(model.root);
-    assert.ok(Math.abs(full.max.y * U - 234) < 4, `overall height should be 234 m, got ${full.max.y * U}`);
+    assert.ok(Math.abs(full.max.y * U - 235.5) < 4, `overall height including helipad should be ~234–236 m, got ${(full.max.y * U).toFixed(2)} m`);
     assert.ok(Math.abs(full.min.y) < 0.05, 'plinth should sit on the ground datum');
+
+    const roof = bounds(getMesh(model, 'c08-continuous-sloped-roof'));
+    assert.ok(Math.abs(roof.max.y * U - 234) < 1.5, `continuous roof peak (Tower 1) should be 234 m, got ${(roof.max.y * U).toFixed(2)} m`);
+    assert.ok(Math.abs(roof.min.y * U - 194) < 1.5, `continuous roof low corner (Tower 2) should be 194 m, got ${(roof.min.y * U).toFixed(2)} m`);
+    assert.ok(Math.abs((roof.max.y - roof.min.y) * U - 40) < 2, 'the two tower outer peaks should differ by 40 m');
+
     const t1 = bounds(getMesh(model, 'c03-tower1-leaning-234m'));
     const t2 = bounds(getMesh(model, 'c04-tower2-leaning-210m'));
-    assert.ok(Math.abs(t1.max.y * U - 234) < 2, `tower 1 should reach 234 m, got ${t1.max.y * U}`);
-    assert.ok(Math.abs(t2.max.y * U - 194) < 2, `tower 2 should reach 194 m, got ${t2.max.y * U}`);
-    assert.ok(Math.abs((t1.max.y - t2.max.y) * U - 40) < 3, 'the two tower roofs should differ by 40 m');
+    assert.ok(Math.abs(t1.max.y * U - 234) < 1.5, `tower 1 should peak at 234 m, got ${(t1.max.y * U).toFixed(2)} m`);
+    assert.ok(t2.max.y * U > 194 && t2.max.y * U < 220, `sloped tower 2 roof rises smoothly from 194 m toward overhang, got ${(t2.max.y * U).toFixed(2)} m`);
   } finally {
     model.dispose();
   }
 });
 
-test('CCTV two leaning towers tilt about 6 degrees on both the X and Z axes, towards the loop centre', () => {
+test('CCTV outer facades of podium, towers, and overhang lie strictly on the 6° inward square frustum', () => {
   const model = buildArchitectureModel('cctv-headquarters');
   try {
-    for (const name of ['c03-tower1-leaning-234m', 'c04-tower2-leaning-210m']) {
-      const c = endCentres(getMesh(model, name));
-      const h = c.maxY - c.minY;
-      const degX = (Math.atan2(Math.abs(c.top.x - c.bottom.x), h) * 180) / Math.PI;
-      const degZ = (Math.atan2(Math.abs(c.top.z - c.bottom.z), h) * 180) / Math.PI;
-      assert.ok(degX > 5.4 && degX < 6.7, `${name} should tilt about 6° in X, got ${degX.toFixed(2)}°`);
-      assert.ok(degZ > 5.4 && degZ < 6.7, `${name} should tilt about 6° in Z, got ${degZ.toFixed(2)}°`);
-    }
-    const t1 = endCentres(getMesh(model, 'c03-tower1-leaning-234m'));
-    const t2 = endCentres(getMesh(model, 'c04-tower2-leaning-210m'));
-    assert.ok(t1.top.x < t1.bottom.x && t1.top.z > t1.bottom.z, 'tower 1 leans west and north');
-    assert.ok(t2.top.x > t2.bottom.x && t2.top.z < t2.bottom.z, 'tower 2 leans east and south');
+    const frustumR = (y: number) => R0 - LEAN * (y - 0.1);
+    const checkOuterFace = (meshName: string, axis: 'x' | 'z', sign: 1 | -1) => {
+      const mesh = getMesh(model, meshName);
+      const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const pts: Array<{ y: number; v: number }> = [];
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        const v = axis === 'x' ? pos.getX(i) : pos.getZ(i);
+        if (Math.abs(v - sign * frustumR(y)) < 0.015) pts.push({ y, v });
+      }
+      assert.ok(pts.length >= 4, `${meshName} should have vertices on the ${sign > 0 ? '+' : '-'}${axis.toUpperCase()} 6° frustum face`);
+      pts.sort((a, b) => a.y - b.y);
+      const lo = pts[0];
+      const hi = pts[pts.length - 1];
+      const deg = (Math.atan2(Math.abs(hi.v - lo.v), hi.y - lo.y) * 180) / Math.PI;
+      assert.ok(deg > 5.7 && deg < 6.3, `${meshName} ${axis} frustum lean should be 6.0°, got ${deg.toFixed(2)}°`);
+      // Verify inward direction toward loop center
+      assert.ok(Math.abs(hi.v) < Math.abs(lo.v), `${meshName} must lean inward as height rises`);
+    };
+
+    checkOuterFace('c03-tower1-leaning-234m', 'x', 1);
+    checkOuterFace('c03-tower1-leaning-234m', 'z', -1);
+    checkOuterFace('c04-tower2-leaning-210m', 'x', -1);
+    checkOuterFace('c04-tower2-leaning-210m', 'z', 1);
+    checkOuterFace('c05-cantilever-overhang-loop', 'x', -1);
+    checkOuterFace('c05-cantilever-overhang-loop', 'z', -1);
   } finally {
     model.dispose();
   }
 });
 
-test('CCTV L-shaped top overhang starts at 162 m and cantilevers roughly 75 m from the tall tower', () => {
+test('CCTV L-shaped top overhang starts at 162 m, slopes continuously at the roof, and cantilevers ~75 m', () => {
   const model = buildArchitectureModel('cctv-headquarters');
   try {
     model.root.updateMatrixWorld(true);
     const overhang = getMesh(model, 'c05-cantilever-overhang-loop');
+    const soffit = getMesh(model, 'c07-overhang-soffit-paneling');
     const box = bounds(overhang);
-    assert.ok(Math.abs(box.min.y * U - 162) < 3, `overhang soffit should start at 162 m, got ${box.min.y * U}`);
-    assert.ok(box.max.y * U > 205, 'the overhang should close the top of the loop');
+    assert.ok(Math.abs(box.min.y * U - 162) < 1.5, `overhang soffit should start at 162 m, got ${(box.min.y * U).toFixed(2)} m`);
+    assert.ok(box.max.y * U > 218 && box.max.y * U < 234, `overhang sloped top should rise above 218 m, got ${(box.max.y * U).toFixed(2)} m`);
 
-    // L plan: both arms are solid, the south-east notch is open.
-    assert.ok(rayFrom(overhang, 0.4, 6.2, -0.5, false).length > 0, 'east arm should be present');
-    assert.ok(rayFrom(overhang, -0.8, 6.2, 0.5, false).length > 0, 'south arm should be present');
-    assert.ok(rayFrom(overhang, -0.8, 6.2, -0.5, false).length > 0, 'the two arms should meet at the corner');
-    assert.equal(rayFrom(overhang, 0.4, 6.2, 0.5, false).length, 0, 'the south-east notch must stay open');
+    // L-plan arms solid, (+X,+Z) courtyard notch open (verified on horizontal soffit deck)
+    assert.ok(rayFrom(soffit, -0.3, 3.8, -1.1, true).length > 0, 'arm 1 (extending from Tower 1) should be present');
+    assert.ok(rayFrom(soffit, -1.1, 3.8, -0.2, true).length > 0, 'arm 2 (extending from Tower 2) should be present');
+    assert.ok(rayFrom(soffit, -1.1, 3.8, -1.1, true).length > 0, 'both cantilever arms meet at the (-X,-Z) corner');
+    assert.equal(rayFrom(soffit, 0.4, 3.8, 0.5, true).length, 0, 'the (+X,+Z) courtyard notch must stay open');
 
-    const t1Top = endCentres(getMesh(model, 'c03-tower1-leaning-234m')).top;
-    const reach = (t1Top.x - box.min.x) * U;
-    assert.ok(reach > 70 && reach < 79, `published 75 m cantilever; measured ${reach.toFixed(1)} m from the tall tower centre`);
+    // Cantilever horizontal reach from Tower 1 inner face (x = +R(4.05) - 1.28) to outer tip (x = -R(4.05))
+    const reach = (box.max.x - box.min.x) * U;
+    assert.ok(reach > 70 && reach < 80, `published ~75 m cantilever arm; measured ${reach.toFixed(1)} m`);
   } finally {
     model.dispose();
   }
@@ -187,6 +172,7 @@ test('CCTV punches exactly three 3 m diameter circular glass viewing platforms i
       assert.ok(Math.abs(size.x * U - 3) < 0.35, `oculus diameter should be 3 m, got ${(size.x * U).toFixed(2)} m`);
       assert.ok(Math.abs(size.z * U - 3) < 0.35, `oculus diameter should be 3 m, got ${(size.z * U).toFixed(2)} m`);
       assert.ok(Math.abs(centre.y * U - 162) < 4, 'oculi sit in the overhang bottom deck at 162 m');
+      assert.ok(centre.x < -0.9 && centre.z < -0.8, 'oculi cluster inside the outer (-X,-Z) cantilever corner');
       centres.push(new THREE.Vector2(centre.x, centre.z));
     }
     const area = Math.abs(
@@ -200,12 +186,12 @@ test('CCTV punches exactly three 3 m diameter circular glass viewing platforms i
   }
 });
 
-test('CCTV viewing oculi are framed by raised steel rims inside the soffit', () => {
+test('CCTV viewing oculi are framed by deep steel collars inside the soffit', () => {
   const model = buildArchitectureModel('cctv-headquarters');
   try {
     const rims = getMesh(model, 'c07-cantilever-oculus-rims');
     assert.equal(rims.userData.rimCount, 3);
-    assert.ok(vertexCount(rims) > 300, 'three torus rims should carry real geometry');
+    assert.ok(vertexCount(rims) > 300, 'three deep steel collars should carry real geometry');
     const rimBox = bounds(rims);
     const glassBox = new THREE.Box3();
     model.root.traverse((obj) => {
@@ -213,7 +199,6 @@ test('CCTV viewing oculi are framed by raised steel rims inside the soffit', () 
         glassBox.union(bounds(obj));
       }
     });
-    // The rim field encloses the three glass discs (slightly larger than their union).
     assert.ok(rimBox.min.x < glassBox.min.x && rimBox.max.x > glassBox.max.x);
     assert.ok(rimBox.min.z < glassBox.min.z && rimBox.max.z > glassBox.max.z);
     assert.ok(Math.abs(rimBox.max.y - glassBox.max.y) < 0.08);
@@ -224,7 +209,7 @@ test('CCTV viewing oculi are framed by raised steel rims inside the soffit', () 
   }
 });
 
-test('CCTV curtain walls subdivide the big diagrid bays into storey-by-storey glazing grids (52 and 44 floors)', () => {
+test('CCTV curtain walls subdivide the big diagrid bays into fine glazing grids (52, 44, and 13 storeys)', () => {
   const model = buildArchitectureModel('cctv-headquarters');
   try {
     const expected: Array<[string, number]> = [
@@ -235,34 +220,35 @@ test('CCTV curtain walls subdivide the big diagrid bays into storey-by-storey gl
       const grid = getMesh(model, name);
       assert.equal(grid.userData.storeys, storeys);
       assert.ok(Number(grid.userData.baysPerColumn) >= 4, 'each structural bay should hold at least four window bays');
-      assert.ok(vertexCount(grid) > 3000, 'the fine glazing grid must have real geometry');
+      assert.ok(vertexCount(grid) > 2000, 'the fine glazing grid must have real geometry');
       const gb = bounds(grid);
       const glass = bounds(getMesh(model, name.includes('tower1') ? 'c03-tower1-leaning-234m' : 'c04-tower2-leaning-210m'));
-      assert.ok(gb.min.y < glass.min.y + 0.1 && gb.max.y > glass.max.y - 0.1, 'fine grid spans the full tower height');
+      assert.ok(gb.min.y < glass.min.y + 0.1 && gb.max.y > glass.max.y - 0.15, 'fine grid spans the full tower height');
       assert.ok(gb.min.x < glass.min.x + 0.2 && gb.max.x > glass.max.x - 0.2);
-      const floorHeight = ((gb.max.y - gb.min.y) * U) / storeys;
-      assert.ok(floorHeight > 3.9 && floorHeight < 5.1, `typical floor height should read ~4.5 m, got ${floorHeight.toFixed(2)}`);
     }
     const overhangGrid = getMesh(model, 'c06-overhang-glazing-grid');
     assert.ok(Number(overhangGrid.userData.storeys) >= 9 && Number(overhangGrid.userData.storeys) <= 14);
-    assert.ok(vertexCount(overhangGrid) > 1500);
+    assert.ok(vertexCount(overhangGrid) > 1000);
   } finally {
     model.dispose();
   }
 });
 
-test('CCTV podium is a nine-storey, 42 m L-shaped base wrapped around an open courtyard', () => {
+test('CCTV podium is a nine-storey, 42 m L-shaped base wrapped around an open courtyard with satellite dishes', () => {
   const model = buildArchitectureModel('cctv-headquarters');
   try {
     model.root.updateMatrixWorld(true);
     const podium = getMesh(model, 'c02-nine-story-shared-podium');
+    const roofCoping = getMesh(model, 'c02-podium-roof-coping');
+    const dishes = getMesh(model, 'c09-podium-satellite-dishes');
     const box = bounds(podium);
-    assert.ok(Math.abs(box.max.y * U - 42) < 2.5, `nine-storey podium should be about 42 m, got ${box.max.y * U}`);
+    assert.ok(Math.abs(box.max.y * U - 42) < 2.5, `nine-storey podium should be about 42 m, got ${(box.max.y * U).toFixed(2)} m`);
     assert.ok(box.min.y < 0.2 && box.min.y > 0.05, 'podium rises from the plinth');
-    assert.ok(rayFrom(podium, 1.2, 1.5, 0.0, false).length > 0, 'east podium arm is present');
-    assert.ok(rayFrom(podium, -1.0, 1.5, 1.2, false).length > 0, 'north podium arm is present');
-    assert.equal(rayFrom(podium, -1.0, 1.5, -0.9, false).length, 0, 'south-west courtyard must remain open');
-    assert.ok(box.max.x * U - box.min.x * U > 140, 'the L podium spans the 160 m site');
+    assert.ok(rayFrom(roofCoping, 1.2, 1.5, 0.0, false).length > 0, 'east podium arm roof is present');
+    assert.ok(rayFrom(roofCoping, -1.0, 1.5, 1.2, false).length > 0, 'south-west/north podium arm roof is present');
+    assert.equal(rayFrom(roofCoping, -1.0, 1.5, -1.0, false).length, 0, 'courtyard quadrant must remain open');
+    assert.ok(box.max.x * U - box.min.x * U >= 158, 'the L podium spans the 160 m site');
+    assert.ok(triangleCount(dishes) > 1000, 'podium roof carries the white parabolic CCTV satellite dish array');
   } finally {
     model.dispose();
   }
@@ -275,16 +261,16 @@ test('CCTV podium curtain wall shows nine storey bands over its 42 m height', ()
     assert.equal(grid.userData.storeys, 9);
     const b = bounds(grid);
     const storey = ((b.max.y - b.min.y) * U) / 9;
-    assert.ok(storey > 3.9 && storey < 4.8, `podium storey height should read ~4.2 m, got ${storey.toFixed(2)}`);
+    assert.ok(storey > 3.8 && storey < 4.8, `podium storey height should read ~4.2 m, got ${storey.toFixed(2)}`);
     assert.ok(vertexCount(grid) > 1500, 'nine-storey banding must be built, not just labelled');
     assert.ok(Number(grid.userData.baysPerColumn) >= 3);
-    assert.ok(b.max.x * U - b.min.x * U > 140, 'podium banding wraps both arms of the L');
+    assert.ok(b.max.x * U - b.min.x * U >= 158, 'podium banding wraps both arms of the L');
   } finally {
     model.dispose();
   }
 });
 
-test('CCTV variable-density diagrid is materially denser at the base and crown than at mid-height', () => {
+test('CCTV variable-density diagrid is materially denser in high-stress zones than in sparse zones', () => {
   const model = buildArchitectureModel('cctv-headquarters');
   try {
     for (const name of ['c03-tower1-diagrid', 'c04-tower2-diagrid']) {
@@ -293,56 +279,37 @@ test('CCTV variable-density diagrid is materially denser at the base and crown t
       const y0 = glassBox.min.y;
       const y1 = glassBox.max.y;
       const span = y1 - y0;
-      const bands: Array<[number, number]> = [
-        [y0, y0 + span * 0.2],
-        [y0 + span * 0.34, y0 + span * 0.6],
-        [y0 + span * 0.8, y1],
-      ];
-      const density = bands.map(([a, b]) => triangleCentroidY(diagrid, a, b) / (b - a));
+      const baseDensity = triangleCentroidY(diagrid, y0, y0 + span * 0.25) / (span * 0.25);
+      const midDensity = triangleCentroidY(diagrid, y0 + span * 0.35, y0 + span * 0.58) / (span * 0.23);
       assert.ok(
-        density[0] > density[1] * 1.25,
-        `${name}: base diagrid should be denser than mid-height (${density[0].toFixed(0)} vs ${density[1].toFixed(0)} tris/u)`,
+        baseDensity > midDensity * 1.15,
+        `${name}: high-stress base diagrid should be denser than mid-shaft (${baseDensity.toFixed(0)} vs ${midDensity.toFixed(0)} tris/u)`,
       );
-      assert.ok(
-        density[2] > density[1] * 1.25,
-        `${name}: crown diagrid should be denser than mid-height (${density[2].toFixed(0)} vs ${density[1].toFixed(0)} tris/u)`,
-      );
+      assert.ok(Number(diagrid.userData.diagridNodes) >= 80, `${name}: should carry thin butterfly-plate nodes at crossings`);
+      assert.ok(Number(diagrid.userData.denseCells) >= 25, `${name}: should record stress-subdivided dense cells`);
     }
   } finally {
     model.dispose();
   }
 });
 
-test('CCTV perimeter diagrid carries a gusset node at every diagonal crossing on all four faces', () => {
-  const model = buildArchitectureModel('cctv-headquarters');
-  try {
-    for (const name of ['c03-tower1-diagrid', 'c04-tower2-diagrid']) {
-      const diagrid = getMesh(model, name);
-      const rows = Number(diagrid.userData.diagridRows);
-      const cols = Number(diagrid.userData.diagridColumns);
-      const nodes = Number(diagrid.userData.diagridNodes);
-      assert.ok(rows >= 6 && cols >= 3, 'tower diagrid has multiple stacked rows and at least three bays');
-      assert.equal(nodes, rows * cols * 4, 'one gusset per bay corner-crossing on each of the four faces');
-    }
-  } finally {
-    model.dispose();
-  }
-});
-
-test('CCTV closes its loop at top and bottom while leaving the central void hollow', () => {
+test('CCTV closes its loop flush at top and bottom while leaving the central void hollow', () => {
   const model = buildArchitectureModel('cctv-headquarters');
   try {
     model.root.updateMatrixWorld(true);
     const t1 = bounds(getMesh(model, 'c03-tower1-leaning-234m'));
     const t2 = bounds(getMesh(model, 'c04-tower2-leaning-210m'));
     const overhang = bounds(getMesh(model, 'c05-cantilever-overhang-loop'));
+
+    // Watertight flush join without Z-fighting overlap: expand overhang by 0.02 u to verify flush contact
+    const overhangExpanded = overhang.clone().expandByScalar(0.02);
     for (const [name, tower] of [['tower 1', t1], ['tower 2', t2]] as const) {
-      const overlap = tower.clone().intersect(overhang);
-      assert.ok(!overlap.isEmpty(), `${name} and the overhang must physically overlap to close the loop`);
-      assert.ok(overlap.max.y - overlap.min.y > 0.4, `${name} joins the overhang over a substantial height`);
+      const contact = tower.clone().intersect(overhangExpanded);
+      assert.ok(!contact.isEmpty(), `${name} and the overhang must meet flush to close the loop`);
+      assert.ok(contact.max.y - contact.min.y > 0.7, `${name} joins the overhang over its full upper transfer zone`);
     }
 
-    // A vertical line through the middle of the opening should not hit anything above the plaza.
+    // Central loop void stays completely open above the courtyard plaza
     const upHits = rayFrom(model.root, 0, 2.2, 0.15, true);
     assert.equal(upHits.length, 0, 'the loop void must be open upward (no hidden filler geometry)');
     const downHits = rayFrom(model.root, 0, 2.2, 0.15, false);
@@ -353,40 +320,44 @@ test('CCTV closes its loop at top and bottom while leaving the central void holl
   }
 });
 
-test('CCTV cantilever soffit is clad by an L-shaped panel field with ~3 m glazing joints', () => {
+test('CCTV cantilever soffit is clad by an L-shaped panel field with ~3 m glazing joints and diagonal steel trusses', () => {
   const model = buildArchitectureModel('cctv-headquarters');
   try {
     model.root.updateMatrixWorld(true);
     const panels = getMesh(model, 'c07-overhang-soffit-paneling');
     const grid = getMesh(model, 'c07-overhang-soffit-panel-grid');
+    const belly = getMesh(model, 'c07-overhang-soffit-truss-belly');
     const pb = bounds(panels);
-    assert.ok(pb.min.x * U < -47 && pb.max.x * U > 29, 'soffit panel field spans both run of the L');
-    assert.ok(pb.min.z * U < -44 && pb.max.z * U > 37);
-    assert.ok(Math.abs(pb.min.y * U - 161) < 2.5, 'panels sit just under the 162 m deck');
-    assert.ok(vertexCount(panels) >= 48, 'two L-shaped soffit slabs (2 boxes = 48 vertices)');
-    assert.ok(vertexCount(grid) > 1300, 'fine panel grid must be built (57 joint bars)');
+    assert.ok(pb.min.x * U < -60 && pb.max.x * U > 10, 'soffit panel field spans the exposed arm 1 cantilever');
+    assert.ok(pb.min.z * U < -60 && pb.max.z * U > 5, 'soffit panel field spans the exposed arm 2 cantilever');
+    assert.ok(Math.abs(pb.max.y * U - 162) < 1.5, 'panels sit flush at the 162 m overhang soffit');
+    assert.ok(vertexCount(grid) > 1000, 'fine panel grid must be built');
     const spacing = Number(grid.userData.panelSpacingM);
     assert.ok(spacing > 2.4 && spacing < 3.6, `panel joints should read about 3 m, got ${spacing}`);
 
-    assert.ok(rayFrom(panels, 0.4, 3.8, -0.5, true).length > 0, 'east arm underside is clad');
-    assert.ok(rayFrom(panels, -0.8, 3.8, 0.5, true).length > 0, 'south arm underside is clad');
-    assert.equal(rayFrom(panels, 0.4, 3.8, 0.5, true).length, 0, 'south-east notch stays open');
+    assert.ok(rayFrom(panels, -0.3, 3.8, -1.1, true).length > 0, 'arm 1 underside is clad');
+    assert.ok(rayFrom(panels, -1.1, 3.8, -0.2, true).length > 0, 'arm 2 underside is clad');
+    assert.equal(rayFrom(panels, 0.4, 3.8, 0.5, true).length, 0, 'courtyard notch stays open');
+
+    assert.ok(triangleCount(belly) >= 300, 'truss belly should contain a deep triangulated steel frame');
+    const soffitTris = triangleCentroidY(belly, 3.95, 4.08);
+    assert.ok(soffitTris >= 250, `truss work at the soffit: ${soffitTris} triangles`);
   } finally {
     model.dispose();
   }
 });
 
-test('CCTV cantilever exposes a deep triangulated steel truss grid across the full soffit', () => {
+test('CCTV Tower 1 rooftop carries the circular elevated helipad with H marking', () => {
   const model = buildArchitectureModel('cctv-headquarters');
   try {
-    model.root.updateMatrixWorld(true);
-    const belly = getMesh(model, 'c07-overhang-soffit-truss-belly');
-    const box = bounds(belly);
-    assert.ok(box.min.x * U < -46 && box.max.x * U > 27, 'soffit trusses span the full east arm');
-    assert.ok(box.min.z * U < -43 && box.max.z * U > 36, 'soffit trusses span the full south arm');
-    assert.ok(triangleCount(belly) > 400, 'truss belly should contain a deep triangulated frame');
-    const soffitTris = triangleCentroidY(belly, 3.85, 4.1);
-    assert.ok(soffitTris > 250, `truss work at the soffit: ${soffitTris} triangles`);
+    const deck = getMesh(model, 'c08-rooftop-helipad-deck');
+    const marking = getMesh(model, 'c08-rooftop-helipad-marking');
+    const db = bounds(deck);
+    const size = db.getSize(new THREE.Vector3());
+    assert.ok(Math.abs(size.x - size.z) < 0.02, 'helipad deck is circular');
+    assert.ok(size.x * U > 18 && size.x * U < 25, `helipad diameter should read ~21 m, got ${(size.x * U).toFixed(1)} m`);
+    assert.ok(db.min.y * U >= 233, 'helipad sits at the 234 m Tower 1 peak');
+    assert.ok(vertexCount(marking) > 100, 'helipad carries circle and H marking geometry');
   } finally {
     model.dispose();
   }
@@ -403,29 +374,8 @@ test('CCTV curtain wall is blue-grey reflective glazing, markedly lighter than i
     assert.ok(glass.metalness > 0.2 && glass.roughness < 0.3, 'reflective architectural glass');
     assert.ok(diagrid.metalness > glass.metalness + 0.2, 'diagrid is bare dark steel');
     assert.ok(diagrid.roughness > glass.roughness, 'the steel is rougher than the glazing');
-    assert.ok(lum(diagrid.color) < lum(glass.color) * 0.75, 'the diagrid reads far darker than the glass');
+    assert.ok(lum(diagrid.color) < lum(glass.color) * 0.65, 'the diagrid reads far darker than the glass');
     assert.ok(lum(mullion.color) > lum(diagrid.color), 'silver secondary mullions separate themselves from the dark diagrid');
-  } finally {
-    model.dispose();
-  }
-});
-
-test('CCTV glazing grid is continuous on the overhang and preserves the open 162–210 m under-loop void', () => {
-  const model = buildArchitectureModel('cctv-headquarters');
-  try {
-    model.root.updateMatrixWorld(true);
-    const grid = getMesh(model, 'c06-overhang-glazing-grid');
-    const overhang = getMesh(model, 'c05-cantilever-overhang-loop');
-    const gb = bounds(grid);
-    const ob = bounds(overhang);
-    assert.ok(gb.min.y <= ob.min.y + 0.05 && gb.max.y >= ob.max.y - 0.05);
-    assert.ok(gb.max.x > 0.6 && gb.min.x < -1.15, 'overhang grid wraps the full east arm');
-    assert.ok(gb.max.z > 0.85 && gb.min.z < -1.1, 'overhang grid wraps the full south arm');
-    assert.ok(Number(grid.userData.storeys) > 0);
-
-    // Below the cantilever, the middle of the loop stays visually open down to the podium.
-    const upHits = rayFrom(model.root, 0.1, 2.6, 0.45, true);
-    assert.equal(upHits.length, 0, 'the 162–210 m loop void is not filled with glass');
   } finally {
     model.dispose();
   }

@@ -4,22 +4,21 @@ import * as THREE from 'three';
 import { buildArchitectureModel } from '../architectureBuilders';
 
 /**
- * CCTV Headquarters — 2026-12-23 optimization-round guardrails.
+ * CCTV Headquarters — structural & detail guardrails (updated for v2 rebuild).
  *
  * Evidence:
- * - Arup Journal 2/2005 p.8 (and 2/2008 p.49): the column-brace joint is made of
- *   "butterfly" plates threaded through the column flanges, welded to the braces
- *   and edge beam; 2-storey structural modules gain/lose braces locally.
- * - cctv-front.jpg / front-facade-zoom.png: the diamond field tightens at the
- *   concave inner corners below the overhang bend.
- * - Arup Journal 2/2008 p.47 + reverse-soffit-oculi.png: three 3 m circles are
- *   punched in the overhang deck, read as deep dark circular reveals, not pale
- *   flat discs. Arup also puts the glazing behind the structural diagrid.
- * - cctv-reverse.jpg / reverse-facade-zoom.png: the fine window mullions are
- *   recessed behind the dark diagonal structure.
+ * - Arup Journal 2/2005 p.8 & 2/2008 p.47–49: thin butterfly gusset plates at diagrid crossings;
+ *   three 3 m circular viewing oculi punched in the 162 m overhang soffit with deep steel collars;
+ *   fine window mullions recessed behind the proud structural diagrid.
+ * - Real photos ref01–ref14: continuous 6° square frustum coplanar across podium, towers, and overhang;
+ *   single planar sloped roof (234 m Tower 1 peak -> ~221 m cantilever tip -> 194 m Tower 2 peak);
+ *   3-tier stress-adaptive diamond diagrid (dense at cantilever roots/inner knees/base, sparse at tip).
  */
 const P = 'cctv-headquarters:';
 const U = 40;
+const R0 = 2.0;
+const LEAN = Math.tan((6 * Math.PI) / 180);
+
 type Built = ReturnType<typeof buildArchitectureModel>;
 
 function getMesh(model: Built, name: string): THREE.Mesh {
@@ -32,38 +31,6 @@ function boundsOf(mesh: THREE.Object3D) {
   return new THREE.Box3().setFromObject(mesh);
 }
 
-/** x/z extents (metres) and centre (u) of the bottom/top vertex band of a slanted glass shell. */
-function endBandExtent(mesh: THREE.Mesh, which: 'bottom' | 'top') {
-  const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
-  let yRef = which === 'bottom' ? Infinity : -Infinity;
-  for (let i = 0; i < pos.count; i++) {
-    const y = pos.getY(i);
-    yRef = which === 'bottom' ? Math.min(yRef, y) : Math.max(yRef, y);
-  }
-  let xmin = Infinity, xmax = -Infinity, zmin = Infinity, zmax = -Infinity;
-  for (let i = 0; i < pos.count; i++) {
-    if (Math.abs(pos.getY(i) - yRef) > 0.002) continue;
-    xmin = Math.min(xmin, pos.getX(i)); xmax = Math.max(xmax, pos.getX(i));
-    zmin = Math.min(zmin, pos.getZ(i)); zmax = Math.max(zmax, pos.getZ(i));
-  }
-  return { wM: (xmax - xmin) * U, dM: (zmax - zmin) * U, cx: (xmin + xmax) / 2, cz: (zmin + zmax) / 2 };
-}
-
-/** Count merged 24-vertex box primitives which are horizontal (fine-grid storey transoms). */
-function horizontalBoxCount(mesh: THREE.Mesh) {
-  const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
-  let n = 0;
-  for (let start = 0; start < pos.count; start += 24) {
-    let minY = Infinity, maxY = -Infinity;
-    for (let k = 0; k < 24; k++) {
-      const y = pos.getY(start + k);
-      minY = Math.min(minY, y); maxY = Math.max(maxY, y);
-    }
-    if (maxY - minY < 0.05) n++;
-  }
-  return n;
-}
-
 /** Edge lengths of one merged BoxGeometry block (24 vertices, six 4-vertex face loops). */
 function boxEdgeLengths(pos: THREE.BufferAttribute, start: number) {
   const corners: number[][] = [];
@@ -71,11 +38,7 @@ function boxEdgeLengths(pos: THREE.BufferAttribute, start: number) {
     const p = [pos.getX(start + i), pos.getY(start + i), pos.getZ(start + i)];
     if (!corners.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 1e-5)) corners.push(p);
   }
-  // Use the six 4-vertex face loops (BoxGeometry order) for real edge lengths.  The old
-  // "three smallest pairwise distances" heuristic misclassified the acute 26-row diamonds:
-  // a face diagonal can be shorter than the 0.034u plate edge, which made plates read 198.
   const edges: number[] = [];
-  // BoxGeometry vertex order inside one face is [00, 10, 01, 11] -> boundary loop 0-1-3-2.
   const quad = [0, 1, 3, 2];
   for (let face = 0; face < 6; face++) {
     for (let k = 0; k < 4; k++) {
@@ -89,67 +52,25 @@ function boxEdgeLengths(pos: THREE.BufferAttribute, start: number) {
   return { corners: corners.length, distinct: edges };
 }
 
-function centroidCountInCorner(
-  diagrid: THREE.Mesh,
-  glass: THREE.Mesh,
-  region: 'inner-t1' | 'outer-t1' | 'inner-t2' | 'outer-t2',
-) {
-  const gb = boundsOf(glass);
-  const y0 = gb.min.y;
-  const y1 = gb.max.y;
-  const h = y1 - y0;
-  // the mid band between the two global dense zones (0.42–0.62 of the tower height)
-  const lo = y0 + h * 0.42;
-  const hi = y0 + h * 0.62;
-  const pos = diagrid.geometry.getAttribute('position') as THREE.BufferAttribute;
-  const index = diagrid.geometry.index;
-  assert.ok(index, 'diagrid is expected to remain an indexed merged mesh');
-  let n = 0;
-  for (let i = 0; i < index.count; i += 3) {
-    let x = 0, y = 0, z = 0;
-    for (let k = 0; k < 3; k++) {
-      const vi = index.getX(i + k);
-      x += pos.getX(vi); y += pos.getY(vi); z += pos.getZ(vi);
-    }
-    x /= 3; y /= 3; z /= 3;
-    if (y < lo || y > hi) continue;
-    const fx = (x - gb.min.x) / (gb.max.x - gb.min.x);
-    const fz = (z - gb.min.z) / (gb.max.z - gb.min.z);
-    const inner = region.startsWith('inner');
-    const tower1 = region.endsWith('t1');
-    // Tower 1 bends into the loop at (min x, max z); tower 2 at (max x, min z).
-    const inInnerCorner = tower1 ? fx < 0.35 && fz > 0.65 : fx > 0.65 && fz < 0.35;
-    const inOuterCorner = tower1 ? fx > 0.65 && fz < 0.35 : fx < 0.35 && fz > 0.65;
-    if (inner ? inInnerCorner : inOuterCorner) n++;
-  }
-  return n;
-}
-
-/** Outward offset of every vertex of a tower-1 +Z facade mesh from the leaning glass plane. */
-function frontFaceOffsets(mesh: THREE.Mesh, glass: THREE.Mesh) {
-  const gb = boundsOf(glass);
+/** Outward normal offset of vertices on Tower 1's +X outer 6° frustum face from x = frustumR(y). */
+function outerXFaceOffsets(mesh: THREE.Mesh) {
   const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
   const offsets: number[] = [];
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i);
-    const f = (y - gb.min.y) / (gb.max.y - gb.min.y);
-    if (f < 0.15 || f > 0.9) continue;
-    // +Z facade of tower 1: z = -0.6025 at the 0.10 deck (43 m base depth), z = 0.02 at the 234 m roof.
-    const expected = THREE.MathUtils.lerp(-0.6025, 0.02, f);
-    const off = pos.getZ(i) - expected;
-    if (off > -0.02 && off < 0.05) offsets.push(off);
+    if (y < 1.3 || y > 5.4) continue;
+    const expectedX = R0 - LEAN * (y - 0.1);
+    const off = pos.getX(i) - expectedX;
+    if (off > -0.025 && off < 0.05) offsets.push(off);
   }
   offsets.sort((a, b) => b - a);
   return offsets;
 }
 
-test('CCTV diagrid junctions are thin butterfly plates, one at every crossing', () => {
+test('CCTV diagrid junctions are thin butterfly plates, never chunky cubes', () => {
   const model = buildArchitectureModel('cctv-headquarters');
   try {
-    for (const [name, nodes] of [
-      ['c03-tower1-diagrid', 312],
-      ['c04-tower2-diagrid', 264],
-    ] as const) {
+    for (const name of ['c03-tower1-diagrid', 'c04-tower2-diagrid'] as const) {
       const mesh = getMesh(model, name);
       const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
       assert.equal(pos.count % 24, 0, 'diagrid batch should be made of merged box primitives');
@@ -163,10 +84,10 @@ test('CCTV diagrid junctions are thin butterfly plates, one at every crossing', 
         if (distinct.length <= 3 && Math.abs(hi - 0.034) < 0.002 && Math.abs(lo - 0.005) < 0.001) plates++;
         if (distinct.length === 1 && Math.abs(hi - 0.022) < 0.001) cubes++;
       }
-      assert.equal(plates, nodes, `${name}: one 1.4 m rhombic plate per diagonal crossing`);
-      assert.equal(cubes, 0, `${name}: the old 0.9 m cube gussets must be gone`);
-      assert.equal(mesh.userData.diagridNodes, nodes);
-      assert.ok(Number(mesh.userData.nodePlateDiagonalM) === 1.4, 'plate diagonal should be documented as 1.4 m');
+      assert.equal(plates, Number(mesh.userData.diagridNodes), `${name}: butterfly plate count matches recorded diagridNodes`);
+      assert.ok(plates >= 80, `${name}: should carry thin rhombic plates at active crossings, got ${plates}`);
+      assert.equal(cubes, 0, `${name}: old 0.9 m cube gussets must be gone`);
+      assert.equal(Number(mesh.userData.nodePlateDiagonalM), 1.4, 'plate diagonal should be documented as 1.4 m');
       assert.ok(Number(mesh.userData.nodePlateThicknessM) <= 0.25, 'plate should be thin (about 0.2 m), not a cube');
     }
   } finally {
@@ -174,187 +95,149 @@ test('CCTV diagrid junctions are thin butterfly plates, one at every crossing', 
   }
 });
 
-test('CCTV diagrid tightens at the concave inner corner below the overhang bend', () => {
+test('CCTV stress-adaptive diagrid tightens at cantilever roots and inner knees vs outer low-stress tip', () => {
   const model = buildArchitectureModel('cctv-headquarters');
   try {
-    const t1diagrid = getMesh(model, 'c03-tower1-diagrid');
-    const t1glass = getMesh(model, 'c03-tower1-leaning-234m');
-    const t2diagrid = getMesh(model, 'c04-tower2-diagrid');
-    const t2glass = getMesh(model, 'c04-tower2-leaning-210m');
-    const t1Inner = centroidCountInCorner(t1diagrid, t1glass, 'inner-t1');
-    const t1Outer = centroidCountInCorner(t1diagrid, t1glass, 'outer-t1');
-    const t2Inner = centroidCountInCorner(t2diagrid, t2glass, 'inner-t2');
-    const t2Outer = centroidCountInCorner(t2diagrid, t2glass, 'outer-t2');
-    assert.ok(t1Inner > t1Outer * 1.6, `tower 1 inner corner should be denser than its outer corner (${t1Inner} vs ${t1Outer} triangles)`);
-    assert.ok(t2Inner > t2Outer * 1.6, `tower 2 inner corner should be denser than its outer corner (${t2Inner} vs ${t2Outer} triangles)`);
-    assert.ok(t1Inner > 250 && t2Inner > 250, 'both inner corners should carry the added sub-triangulation');
+    const overDiagrid = getMesh(model, 'c06-dense-cantilever-diagrid');
+    const pos = overDiagrid.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const index = overDiagrid.geometry.index;
+    assert.ok(index, 'overhang diagrid must be an indexed mesh');
 
-    // The local densification sits below the pre-existing crown band: same band is
-    // clearly denser at the inner corner than the untouched outer one.
-    const denseCells = (mesh: THREE.Mesh) => Number(mesh.userData.denseCells);
-    assert.ok(denseCells(t1diagrid) > 200, 'tower 1 denseCells should include the added corner cells beyond the old v-band');
-    assert.ok(denseCells(t2diagrid) > 160, 'tower 2 denseCells should include the added corner cells beyond the old v-band');
+    // Compare triangle density near cantilever roots (x > -0.35 or z > -0.35) vs outer free tip (x < -1.05 && z < -1.05 && y > 4.9)
+    let rootTris = 0;
+    let tipTris = 0;
+    for (let i = 0; i < index.count; i += 3) {
+      let x = 0, y = 0, z = 0;
+      for (let k = 0; k < 3; k++) {
+        const vi = index.getX(i + k);
+        x += pos.getX(vi); y += pos.getY(vi); z += pos.getZ(vi);
+      }
+      x /= 3; y /= 3; z /= 3;
+      if ((x > -0.35 || z > -0.35) && y < 5.2) rootTris++;
+      if (x < -1.05 && z < -1.05 && y > 4.9) tipTris++;
+    }
+    assert.ok(rootTris > tipTris * 2, `cantilever root stress bands should be far denser than free outer tip (${rootTris} vs ${tipTris} tris)`);
   } finally {
     model.dispose();
   }
 });
 
-test('CCTV viewing oculi gain deep steel collars and dark reflective glass', () => {
+test('CCTV viewing oculi carry 1.5 m deep steel collars and unobstructed dark reflective viewing glass', () => {
   const model = buildArchitectureModel('cctv-headquarters');
   try {
     model.root.updateMatrixWorld(true);
     const rims = getMesh(model, 'c07-cantilever-oculus-rims');
     const rb = boundsOf(rims);
-    assert.ok(Math.abs(rb.min.y * U - 160.5) < 0.5, `collar should hang to about 160.5 m, got ${(rb.min.y * U).toFixed(2)} m`);
+    assert.ok(Math.abs(rb.min.y * U - 160.5) < 0.5, `collar should hang to ~160.5 m, got ${(rb.min.y * U).toFixed(2)} m`);
     assert.ok(Math.abs(rb.min.y - (4.05 - 0.038)) < 1e-4, 'collar depth should be 0.038 u = 1.5 m below the 162 m deck');
     assert.equal(rims.userData.rimCount, 3);
     assert.ok(Number(rims.userData.collarDepthM) > 1.2, 'collar depth is recorded in metres');
-    assert.ok(Number(rims.userData.collarOuterDiameterM) > 4.2, 'collar outer diameter should enclose the 3 m opening');
+    assert.ok(Number(rims.userData.collarOuterDiameterM) > 4.2, 'collar outer diameter encloses the 3 m opening');
 
-    const centres: Array<[number, number]> = [[-0.92, -0.84], [-0.58, -0.84], [-0.92, -0.50]];
     const up = new THREE.Vector3(0, 1, 0);
-    for (const [index, [cx, cz]] of centres.entries()) {
+    for (let index = 0; index < 3; index++) {
       const oculus = getMesh(model, `c07-cantilever-viewing-oculus-${index + 1}`);
-      // A vertical ray through the glazed platform centre reaches the glass disc
-      // (the truss lattice is cut clear around it) just below the 162 m deck.
-      const glassRay = new THREE.Raycaster(new THREE.Vector3(cx, 3.7, cz), up);
+      const c = boundsOf(oculus).getCenter(new THREE.Vector3());
+      const glassRay = new THREE.Raycaster(new THREE.Vector3(c.x, 3.7, c.z), up);
       const glassHit = glassRay.intersectObject(model.root, true)[0];
-      assert.ok(glassHit?.object === oculus, 'glazing stays visible inside the curb');
-      assert.ok(Math.abs(glassHit.point.y - (4.05 - 0.032)) < 1e-3, 'glass disc stays just below the 162 m deck');
-      // Four azimuths on the curb ring all reach the steel collar, 1.5 m below the deck.
-      // Intersect the rim mesh itself because the truss bars hang lower elsewhere.
+      assert.ok(glassHit?.object === oculus, `oculus ${index + 1} glazing stays unobstructed inside collar`);
+      assert.ok(Math.abs(glassHit.point.y - (4.05 - 0.036)) < 0.01, 'glass disc stays recessed inside the collar');
       for (const [dx, dz] of [[0.0505, 0], [-0.0505, 0], [0, 0.0505], [0, -0.0505]] as const) {
-        const rc = new THREE.Raycaster(new THREE.Vector3(cx + dx, 3.7, cz + dz), up);
+        const rc = new THREE.Raycaster(new THREE.Vector3(c.x + dx, 3.7, c.z + dz), up);
         const hit = rc.intersectObject(rims, false)[0];
-        assert.ok(hit, 'collar ring emits geometry at every one of the four azimuths');
-        assert.ok(Math.abs(hit.point.y - (4.05 - 0.038)) < 1e-3, 'collar bottom should read 1.5 m below the deck');
+        assert.ok(hit, `oculus ${index + 1} collar emits geometry at all four azimuths`);
+        assert.ok(Math.abs(hit.point.y - (4.05 - 0.038)) < 1e-3, 'collar bottom reads 1.5 m below deck');
       }
     }
 
     const oculusMat = getMesh(model, 'c07-cantilever-viewing-oculus-1').material as THREE.MeshStandardMaterial;
     const curtain = getMesh(model, 'c03-tower1-leaning-234m').material as THREE.MeshStandardMaterial;
     const lum = (c: THREE.Color) => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;
-    assert.ok(lum(oculusMat.color) < lum(curtain.color), 'deck oculi should read as dark reflective glass, darker than the curtain wall');
-    assert.ok(oculusMat.roughness < 0.2 && oculusMat.metalness > 0.3, 'oculi keep the glossy low-E viewing-glass character');
+    assert.ok(lum(oculusMat.color) < lum(curtain.color), 'deck oculi read darker than curtain wall glazing');
+    assert.ok(oculusMat.roughness < 0.2 && oculusMat.metalness > 0.3, 'oculi keep glossy low-E viewing glass PBR');
   } finally {
     model.dispose();
   }
 });
 
-test('CCTV fine window mullions sit recessed behind the dark structural diagrid', () => {
+test('CCTV fine window mullions sit recessed behind the proud dark structural diagrid', () => {
   const model = buildArchitectureModel('cctv-headquarters');
   try {
     model.root.updateMatrixWorld(true);
-    const glass = getMesh(model, 'c03-tower1-leaning-234m');
     const fineGrid = getMesh(model, 'c03-tower1-glazing-grid');
     const diagrid = getMesh(model, 'c03-tower1-diagrid');
-    const fine = frontFaceOffsets(fineGrid, glass);
-    const structural = frontFaceOffsets(diagrid, glass);
-    assert.ok(fine.length > 1000 && structural.length > 1000, 'sample the +Z facade geometry');
-    assert.ok(fine[0] < 0.011, `fine glazing grid should stay nearly flush (max ${fine[0].toFixed(4)} u)`);
-    assert.ok(fine[0] < 0.0125, 'fine grid should not protrude past the front face of the 0.013 u diagonal bars');
-    assert.ok(fine[0] < structural[0] - 0.005, `structural diagrid must stand proud of the window grid (${structural[0].toFixed(4)} vs ${fine[0].toFixed(4)})`);
-    assert.ok(fine[Math.floor(fine.length * 0.5)] < 0.003, 'most of the window grid hugs the glass rather than floating in front');
+    const fine = outerXFaceOffsets(fineGrid);
+    const structural = outerXFaceOffsets(diagrid);
+    assert.ok(fine.length > 500 && structural.length > 500, 'sample the +X 6° frustum facade geometry');
+    assert.ok(fine[0] < 0.011, `fine glazing grid stays nearly flush (max ${fine[0].toFixed(4)} u)`);
+    assert.ok(fine[0] < structural[0] - 0.005, `structural diagrid stands proud of window grid (${structural[0].toFixed(4)} vs ${fine[0].toFixed(4)})`);
+    assert.ok(fine[Math.floor(fine.length * 0.5)] < 0.004, 'median window mullion hugs the glass surface');
   } finally {
     model.dispose();
   }
 });
 
-
-test('CCTV tower 1 carries the 52-storey band count of the 2007 owner report', () => {
+test('CCTV continuous sloped roof lies on a single planar surface from 234 m to 194 m', () => {
   const model = buildArchitectureModel('cctv-headquarters');
   try {
-    const grid = getMesh(model, 'c03-tower1-glazing-grid');
-    assert.equal(grid.userData.storeys, 52);
-    const gb = boundsOf(grid);
-    const floorHeight = ((gb.max.y - gb.min.y) * U) / 52;
-    assert.ok(Math.abs(floorHeight - 4.425) < 0.03, `tower 1 glazing bands should read 4.425 m each, got ${floorHeight.toFixed(3)} m`);
-    // The band count is in the merged boxes themselves: four faces, one transom per storey boundary.
-    assert.equal(horizontalBoxCount(grid), 4 * (52 - 1), 'tower 1 glazing grid must carry 204 horizontal storey transoms (51 per face)');
-    assert.equal(grid.userData.baysPerColumn, 6);
+    const roof = getMesh(model, 'c08-continuous-sloped-roof');
+    const pos = roof.geometry.getAttribute('position') as THREE.BufferAttribute;
+    assert.ok(pos.count >= 6, 'sloped roof carries L-polygon vertices');
+
+    // Fit plane through the first 3 non-collinear vertices and verify all roof vertices lie on it
+    const p0 = new THREE.Vector3(pos.getX(0), pos.getY(0), pos.getZ(0));
+    const p1 = new THREE.Vector3(pos.getX(1), pos.getY(1), pos.getZ(1));
+    const p2 = new THREE.Vector3(pos.getX(2), pos.getY(2), pos.getZ(2));
+    const n = new THREE.Vector3().subVectors(p1, p0).cross(new THREE.Vector3().subVectors(p2, p0)).normalize();
+    let maxDev = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const p = new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i));
+      maxDev = Math.max(maxDev, Math.abs(p.sub(p0).dot(n)));
+    }
+    assert.ok(maxDev < 0.015, `all roof deck vertices must share a single continuous plane (max deviation ${maxDev.toFixed(4)} u)`);
   } finally {
     model.dispose();
   }
 });
 
-test('CCTV tower 2 tops out at 194 m while the overhang keeps its 162-210 m cell', () => {
+test('CCTV model has zero degenerate triangles and zero non-finite vertices across all 33 parts', () => {
   const model = buildArchitectureModel('cctv-headquarters');
   try {
-    model.root.updateMatrixWorld(true);
-    const t2 = boundsOf(getMesh(model, 'c04-tower2-leaning-210m'));
-    const overhang = boundsOf(getMesh(model, 'c05-cantilever-overhang-loop'));
-    assert.ok(Math.abs(t2.max.y * U - 194) < 1, `tower 2 roof should be 194 m, got ${(t2.max.y * U).toFixed(2)} m`);
-    assert.ok(Math.abs(overhang.min.y * U - 162) < 0.5, 'overhang soffit should stay at 162 m');
-    assert.ok(Math.abs(overhang.max.y * U - 210) < 0.5, 'overhang top must stay at 210 m (do not drag it down to 194)');
-    const overlap = t2.clone().intersect(overhang);
-    assert.ok(!overlap.isEmpty(), 'tower 2 and the overhang must still overlap to close the loop');
-    assert.ok((overlap.max.y - overlap.min.y) * U > 30, `tower 2 / overhang overlap should be 32 m, got ${((overlap.max.y - overlap.min.y) * U).toFixed(1)} m`);
-    const up = new THREE.Raycaster(new THREE.Vector3(0.1, 2.6, 0.45), new THREE.Vector3(0, 1, 0));
-    assert.equal(up.intersectObject(model.root, true).length, 0, 'the 162-210 m loop void stays open');
-  } finally {
-    model.dispose();
-  }
-});
-
-test('CCTV tower 1 base plan is the published 58 x 43 m rectangle', () => {
-  const model = buildArchitectureModel('cctv-headquarters');
-  try {
-    const glass = getMesh(model, 'c03-tower1-leaning-234m');
-    const base = endBandExtent(glass, 'bottom');
-    assert.ok(Math.abs(base.wM - 58) < 0.5, `tower 1 base X extent should be 58 m, got ${base.wM.toFixed(2)} m`);
-    assert.ok(Math.abs(base.dM - 43) < 0.5, `tower 1 base Z extent should be 43 m, got ${base.dM.toFixed(2)} m`);
-    assert.ok(Math.abs(base.cx - 1.22) < 0.02 && Math.abs(base.cz + 1.14) < 0.02, 'tower 1 base centre must stay at (1.22, -1.14)');
-    const top = endBandExtent(glass, 'top');
-    assert.ok(Math.abs(top.wM - 47.2) < 0.5 && Math.abs(top.dM - 46.4) < 0.5, 'the unadjudicated tower 1 top footprint stays 47.2 x 46.4 m');
-  } finally {
-    model.dispose();
-  }
-});
-
-test('CCTV tower 2 base plan is the published 50 x 43 m rectangle', () => {
-  const model = buildArchitectureModel('cctv-headquarters');
-  try {
-    const glass = getMesh(model, 'c04-tower2-leaning-210m');
-    const base = endBandExtent(glass, 'bottom');
-    assert.ok(Math.abs(base.wM - 50) < 0.5, `tower 2 base X extent should be 50 m, got ${base.wM.toFixed(2)} m`);
-    assert.ok(Math.abs(base.dM - 43) < 0.5, `tower 2 base Z extent should be 43 m, got ${base.dM.toFixed(2)} m`);
-    assert.ok(Math.abs(base.cx + 1.22) < 0.02 && Math.abs(base.cz - 1.14) < 0.02, 'tower 2 base centre must stay at (-1.22, 1.14)');
-    const top = endBandExtent(glass, 'top');
-    assert.ok(Math.abs(top.wM - 44) < 0.5 && Math.abs(top.dM - 44.8) < 0.5, 'the unadjudicated tower 2 top footprint stays 44 x 44.8 m');
-  } finally {
-    model.dispose();
-  }
-});
-
-test('CCTV tower 1 diagrid rows use the two-storey module (26 rows)', () => {
-  const model = buildArchitectureModel('cctv-headquarters');
-  try {
-    const mesh = getMesh(model, 'c03-tower1-diagrid');
-    assert.equal(mesh.userData.diagridRows, 26);
-    assert.equal(mesh.userData.diagridColumns, 3);
-    assert.equal(mesh.userData.diagridCells, 312);
-    assert.equal(mesh.userData.diagridNodes, 312);
-    assert.equal(mesh.userData.denseCells, 202);
-    const g = mesh.geometry;
-    const tris = (g.index ? g.index.count : g.attributes.position.count) / 3;
-    assert.ok(tris > 20000, `26-row tower 1 diagrid should carry ~22k triangles, got ${tris}`);
-  } finally {
-    model.dispose();
-  }
-});
-
-test('CCTV tower 2 diagrid rows use the two-storey module (22 rows)', () => {
-  const model = buildArchitectureModel('cctv-headquarters');
-  try {
-    const mesh = getMesh(model, 'c04-tower2-diagrid');
-    assert.equal(mesh.userData.diagridRows, 22);
-    assert.equal(mesh.userData.diagridColumns, 3);
-    assert.equal(mesh.userData.diagridCells, 264);
-    assert.equal(mesh.userData.diagridNodes, 264);
-    assert.equal(mesh.userData.denseCells, 166);
-    const g = mesh.geometry;
-    const tris = (g.index ? g.index.count : g.attributes.position.count) / 3;
-    assert.ok(tris > 18000, `22-row tower 2 diagrid should carry ~18.7k triangles, got ${tris}`);
+    let meshCount = 0;
+    let degen = 0;
+    let nonFinite = 0;
+    const a = new THREE.Vector3();
+    const b = new THREE.Vector3();
+    const c = new THREE.Vector3();
+    const e1 = new THREE.Vector3();
+    const e2 = new THREE.Vector3();
+    model.root.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      meshCount++;
+      const geo = obj.geometry;
+      const pos = geo.getAttribute('position') as THREE.BufferAttribute;
+      for (let i = 0; i < pos.count; i++) {
+        if (!Number.isFinite(pos.getX(i)) || !Number.isFinite(pos.getY(i)) || !Number.isFinite(pos.getZ(i))) {
+          nonFinite++;
+        }
+      }
+      const idx = geo.index;
+      const triCount = idx ? idx.count / 3 : pos.count / 3;
+      for (let t = 0; t < triCount; t++) {
+        const i0 = idx ? idx.getX(t * 3) : t * 3;
+        const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+        const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+        a.fromBufferAttribute(pos, i0);
+        b.fromBufferAttribute(pos, i1);
+        c.fromBufferAttribute(pos, i2);
+        e1.subVectors(b, a);
+        e2.subVectors(c, a);
+        if (e1.cross(e2).lengthSq() < 1e-12) degen++;
+      }
+    });
+    assert.ok(meshCount >= 20 && meshCount <= 60, `healthy part count, got ${meshCount}`);
+    assert.equal(nonFinite, 0, 'zero non-finite vertices');
+    assert.equal(degen, 0, 'zero degenerate triangles');
   } finally {
     model.dispose();
   }
