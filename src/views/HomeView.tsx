@@ -49,7 +49,7 @@ export function HomeView({ onNavigate }: HomeViewProps) {
           <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[#cfd3dc] lg:mt-5">
             摄影、书架、诗歌、名画、体育、剧集、电影、游戏、应用与世界建筑。
             <br />
-            拖动画面旋转装置，或从下方步入任意展室。
+            拖动画面旋转装置，或从下方进入任意展室。
           </p>
 
           {/* Dynamic preview note synced to hovered entrance */}
