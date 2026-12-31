@@ -85,7 +85,9 @@ def digest(data: object) -> str:
 
 def source_revision() -> str:
     """Include uncommitted edits, shared render code, styles and capture instrumentation."""
+    # Both the root React shell and the standalone landmarks sub-app hold model code.
     paths = [p for p in (REPO / "src").rglob("*") if p.suffix in {".ts", ".tsx", ".css"} and not p.name.endswith(".test.ts")]
+    paths.extend(p for p in (REPO / "landmarks" / "src").rglob("*") if p.suffix in {".ts", ".tsx", ".css"} and not p.name.endswith(".test.ts"))
     paths.extend([REPO / "package-lock.json", REPO / "vite.config.ts", MATRIX / "capture.py"])
     return digest({p.relative_to(REPO).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)})
 

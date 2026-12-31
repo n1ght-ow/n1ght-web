@@ -385,26 +385,32 @@ test('contact repair: yingxian-wooden-pagoda parts anchored', () => {
   const read = reader(root);
 
   const rafters = read('yingxian-wooden-pagoda:c05-eave-rafters');
+  const soffits = read('yingxian-wooden-pagoda:c07-eave-soffits');
   const roofs = read('yingxian-wooden-pagoda:c07-six-tier-grey-tile-eaves');
-  for (const island of rafters.islands) {
-    assert.ok(contacts(island, roofs.all, tol), 'eave rafter must meet the tiled eave');
+  const eaveSupports = [...soffits.all, ...roofs.all];
+  for (const component of components(rafters.islands, tol)) {
+    assert.ok(
+      component.some((island) => contacts(island, eaveSupports, tol)),
+      'eave rafter or windbell assembly must meet the eave soffit/roof',
+    );
   }
 
   const wall = read('yingxian-wooden-pagoda:c03-octagonal-plaster-walls');
+  const groundWall = read('yingxian-wooden-pagoda:c03b-ground-storey-brick-walls');
+  const verandaCols = read('yingxian-wooden-pagoda:c04-veranda-timber-pillars');
+  const frames = read('yingxian-wooden-pagoda:c06-historic-plaques-frames');
+  const anchors = [...wall.all, ...groundWall.all, ...verandaCols.all, ...frames.all];
   for (const name of [
     'yingxian-wooden-pagoda:c06-historic-plaques',
     'yingxian-wooden-pagoda:c06-historic-plaques-shijia',
+    'yingxian-wooden-pagoda:c06-historic-plaques-blue',
+    'yingxian-wooden-pagoda:c06-historic-plaques-dark',
   ]) {
     const plaqueMesh = read(name);
     for (const component of components(plaqueMesh.islands, tol)) {
-      // 正直/万古观瞻 use explicit radius overrides and hang on the Pingzuo/veranda;
-      // 天柱地轴 sits on the ground-storey brick wall (c03b), not the plaster wall.
-      // The five plaster-wall plaques have bounding z < 1.10.
-      const maxZ = Math.max(...component.flatMap((island) => island.map((entry) => entry.box[5])));
-      if (name.endsWith('c06-historic-plaques') && maxZ > 1.10) continue;
       assert.ok(
-        component.some((island) => contacts(island, wall.all, tol)),
-        `${name} plaque component must be fixed to the plaster wall`,
+        component.some((island) => contacts(island, anchors, tol)),
+        `${name} plaque component must be anchored via frame/bracket or wall`,
       );
     }
   }
@@ -416,17 +422,60 @@ test('contact repair: yellow-crane-tower parts anchored', () => {
   const tol = toleranceOf(root);
   const read = reader(root);
 
-  const pendants = read('yellow-crane-tower:c05-gilt-xuanyu-pendants');
+  const beasts = read('yellow-crane-tower:c07-ridge-chiwen-beasts');
   const ridges = read('yellow-crane-tower:c07-upturned-hip-and-gable-ridges');
   const roofs = read('yellow-crane-tower:c06-flying-yellow-roofs');
-  const hangerTargets = [...ridges.all, ...roofs.all];
-  for (const island of pendants.islands) {
-    assert.ok(contacts(island, hangerTargets, tol), 'gilt xuanyu pendant must hang from the gable ridge');
+  const soffits = read('yellow-crane-tower:c06-deep-green-eave-soffits');
+  const ridgeTargets = [...ridges.all, ...roofs.all];
+  // Each chiwen beast is built from 4 overlapping primitives (base, curved lower/upper body, head);
+  // verify transitive anchoring from every primitive island to the ridge/roof.
+  const anchoredBeasts = new Set<number>();
+  const beastQueue: number[] = [];
+  beasts.islands.forEach((island, i) => {
+    if (contacts(island, ridgeTargets, tol)) {
+      anchoredBeasts.add(i);
+      beastQueue.push(i);
+    }
+  });
+  assert.ok(beastQueue.length >= 40, 'ridge chiwen beast bases must anchor to the ridge or roof');
+  while (beastQueue.length > 0) {
+    const cur = beastQueue.shift()!;
+    beasts.islands.forEach((island, i) => {
+      if (!anchoredBeasts.has(i) && contacts(island, beasts.islands[cur], tol)) {
+        anchoredBeasts.add(i);
+        beastQueue.push(i);
+      }
+    });
+  }
+  assert.equal(anchoredBeasts.size, beasts.islands.length, 'all ridge chiwen beast primitives must stay transitively anchored');
+
+  for (let tier = 1; tier <= 5; tier++) {
+    const corners = read(`yellow-crane-tower:c09-golden-fishtail-corners-${tier}`);
+    const anchored = new Set<number>();
+    const q: number[] = [];
+    corners.islands.forEach((island, i) => {
+      if (contacts(island, ridgeTargets, tol)) {
+        anchored.add(i);
+        q.push(i);
+      }
+    });
+    assert.ok(q.length >= 12, `tier ${tier} must have at least 12 corner stems anchored to roof/ridge`);
+    while (q.length > 0) {
+      const cur = q.shift()!;
+      corners.islands.forEach((island, i) => {
+        if (!anchored.has(i) && contacts(island, corners.islands[cur], tol)) {
+          anchored.add(i);
+          q.push(i);
+        }
+      });
+    }
+    assert.equal(anchored.size, corners.islands.length, `all tier ${tier} corner ornament primitives must stay transitively anchored`);
   }
 
   const rafters = read('yellow-crane-tower:c05-eave-rafters');
+  const eaveTargets = [...roofs.all, ...soffits.all];
   for (const island of rafters.islands) {
-    assert.ok(contacts(island, roofs.all, tol), 'eave rafter must meet the roof shell');
+    assert.ok(contacts(island, eaveTargets, tol), 'eave rafter must meet the roof shell or soffit');
   }
 });
 

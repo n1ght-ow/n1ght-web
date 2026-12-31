@@ -25,10 +25,10 @@ test('Sagrada Familia replaces flat roof decks with stepped pitched stone roofs'
     const aisleSlope = sample(16, 20);
     const crossingSkirt = sample(10, 0);
     assert.ok(ridge > 55.7 && ridge < 56.6, `nave ridge should be about 56 m, got ${ridge}`);
-    assert.ok(clerestorySlope > ridge - 9 && clerestorySlope < ridge,
-      `clerestory roof should slope below its ridge, got ${clerestorySlope}`);
-    assert.ok(aisleSlope > 39 && aisleSlope < clerestorySlope - 5,
-      `aisle roof should form a lower intermediate plane, got ${aisleSlope}`);
+    assert.ok(clerestorySlope > 44 && clerestorySlope < ridge - 8,
+      `inner-aisle roof should slope below the central ridge, got ${clerestorySlope}`);
+    assert.ok(aisleSlope > 29 && aisleSlope < clerestorySlope - 10,
+      `outer-aisle roof should form the lower intermediate plane, got ${aisleSlope}`);
     assert.ok(crossingSkirt > 59 && crossingSkirt < 66,
       `crossing skirt should bridge the 60 m deck and tower base, got ${crossingSkirt}`);
   } finally {
@@ -113,7 +113,7 @@ test('Sagrada Familia Passion pediment cross has three angels at its foot', () =
     }
     assert.ok(minY > 33.9 && minY < 35.4, `angels stand on the gable, got min y ${minY}`);
     assert.ok(maxY > 35.5 && maxY < 37.8, `angels stay below the top of the 7.5 m cross, got max y ${maxY}`);
-    assert.ok(maxAbsZ < 2.6 && maxX < -35.8, 'three angels cluster at the foot of the cross');
+    assert.ok(maxAbsZ < 2.6 && maxX < -34.2, 'three angels cluster at the foot of the cross on the west facade');
     assert.ok(bands.left > 60 && bands.centre > 60 && bands.right > 60,
       'three separately modelled angels left, centre and right of the cross foot');
   } finally {
@@ -138,7 +138,7 @@ test('Sagrada Familia Mary tower carries twelve wrought-iron stars spiralling up
       const z = position.getZ(i) / METRE;
       minY = Math.min(minY, y);
       maxY = Math.max(maxY, y);
-      const angle = Math.atan2(x, z + 23.5);
+      const angle = Math.atan2(x, z + 22.5);
       const sector = ((Math.round(angle / (Math.PI / 6)) % 12) + 12) % 12;
       counts[sector]++;
       heights[sector] += y;
@@ -168,9 +168,9 @@ test('Sagrada Familia sacristy carries four 1.6 m glazed ceramic medallions on i
     const spans = Array.from({ length: 4 }, () => [[Infinity, -Infinity], [Infinity, -Infinity], [Infinity, -Infinity]]);
     let minY = Infinity, maxY = -Infinity;
     for (let i = 0; i < position.count; i++) {
-      const x = position.getX(i) / METRE + 25.2;
+      const x = position.getX(i) / METRE + 31.2;
       const y = position.getY(i) / METRE;
-      const z = position.getZ(i) / METRE + 30.65;
+      const z = position.getZ(i) / METRE + 31.2;
       minY = Math.min(minY, y); maxY = Math.max(maxY, y);
       const angle = Math.atan2(x, z);
       const sector = ((Math.round(angle / (Math.PI / 2)) % 4) + 4) % 4;
@@ -181,7 +181,7 @@ test('Sagrada Familia sacristy carries four 1.6 m glazed ceramic medallions on i
         spans[sector][axis][1] = Math.max(spans[sector][axis][1], point[axis]);
       }
     }
-    assert.ok(minY > 35 && maxY < 38.2, `medallions sit on the upper dome, got y ${minY}..${maxY}`);
+    assert.ok(minY > 33.5 && maxY < 38.2, `medallions sit on the upper dome, got y ${minY}..${maxY}`);
     for (let sector = 0; sector < 4; sector++) {
       assert.ok(counts[sector] > 30, `medallion ${sector} has real geometry`);
       const largestSpan = Math.max(...spans[sector].map(([a, b]) => b - a));

@@ -91,20 +91,22 @@ test('Gate approach ramp has flanking stone parapets and keeps the carriageway c
   withModel((model) => {
     const ramp = named(model, 'c06-approach-ramp-parapets');
     const gate = named(model, 'c06-gatehouse-open-passage');
-    assert.equal(ramp.userData.count, 4);
+    assert.equal(ramp.userData.count, 11);
     const box = bounds(ramp);
     const gateBox = bounds(gate);
     assert.ok(box.max.x > gateBox.max.x + .3, 'parapets run east down the approach ramp');
-    assert.ok(box.min.x > gateBox.max.x - .05, 'they begin at the east gate threshold');
+    assert.ok(box.min.x < gateBox.min.x, 'the approach curves beyond the north tower');
     assert.ok(box.max.y < (gate.userData.eave as number), 'parapets stay below the gatehouse eave');
     assert.ok(box.max.y - box.min.y > .03, 'a low cheek wall, not a line');
-    const mid = new THREE.Vector3((gateBox.max.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, 0);
+    const mid = new THREE.Vector3(gateBox.max.x + .11, (box.min.y + box.max.y) / 2, 0);
     const forward = rayHits([ramp], mid, new THREE.Vector3(0, 0, 1), .14);
     assert.equal(forward.length, 0, 'nothing crosses the centre of the ramp');
     const reachesSide = rayHits([ramp], mid, new THREE.Vector3(0, 0, 1), .5);
     assert.ok(reachesSide.length > 0, 'the ramp is walled on its south flank');
     const back = rayHits([ramp], mid, new THREE.Vector3(0, 0, -1), .5);
     assert.ok(back.length > 0, 'the ramp is walled on its north flank');
+    const turn = new THREE.Vector3(gateBox.max.x + .25, mid.y, 0);
+    assert.equal(rayHits([ramp], turn, new THREE.Vector3(0, 0, -1), .7).length, 0);
   });
 });
 

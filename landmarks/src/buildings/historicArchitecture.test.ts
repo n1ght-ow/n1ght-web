@@ -82,7 +82,7 @@ test('Giza keeps the Petrie course sequence and exposes stepped weathered shelve
   }
 });
 
-test('Colosseum exposes broken attic crown and two recessed gaps in the southern inner ring', () => {
+test('Colosseum keeps a continuous 33-bay north attic above three inner ring storeys', () => {
   const model = buildArchitectureModel('colosseum');
   try {
     model.root.updateMatrixWorld(true);
@@ -91,16 +91,17 @@ test('Colosseum exposes broken attic crown and two recessed gaps in the southern
     assert.ok(stoneCrown && brickCrown);
     const crownPoints = [...worldVertices(stoneCrown), ...worldVertices(brickCrown)];
     const crownHeights = new Set(crownPoints.map((point) => point.y.toFixed(3)));
-    assert.ok(crownHeights.size > 15, 'attic crown should be built from uneven surviving fragments');
+    assert.ok(crownHeights.size > 15, 'attic crown should keep uneven surviving fragments');
     assert.ok(Math.max(...crownPoints.map((point) => point.y)) < 2.08,
       'broken crown must remain inside the documented 48.5 m envelope');
-    const atticTops = [1, 2, 3, 4].map((band) => {
-      const object = model.root.getObjectByName(`colosseum:c02-outer-tier-4-broken-${band}`);
-      assert.ok(object, `attic band ${band} should exist`);
-      return new THREE.Box3().setFromObject(object).max.y;
-    });
-    assert.ok(Math.max(...atticTops) - Math.min(...atticTops) > .10,
-      'the north outer attic should have distinct surviving heights');
+    const attic = model.root.getObjectByName('colosseum:c02-outer-tier-4');
+    assert.ok(attic, 'the north attic should be one continuous 33-bay storey');
+    const atticData = attic.userData as { bayCount: number; windowBays: number; blankBays: number };
+    assert.equal(atticData.bayCount, 33);
+    assert.equal(atticData.windowBays, 17);
+    assert.equal(atticData.blankBays, 16);
+    assert.equal(model.root.getObjectByName('colosseum:c02-outer-tier-4-broken-1'), undefined,
+      'the old four-band sawtooth attic must be gone');
 
     const innerOne = model.root.getObjectByName('colosseum:c02-inner-tier-1');
     const innerTwo = model.root.getObjectByName('colosseum:c02-inner-tier-2');
@@ -109,7 +110,8 @@ test('Colosseum exposes broken attic crown and two recessed gaps in the southern
     const tops = [innerOne, innerTwo, innerThree].map((mesh) =>
       new THREE.Box3().setFromObject(mesh).max.y);
     assert.ok(tops[1] > tops[0] + .25);
-    assert.ok(tops[2] > tops[1] + .25);
+    assert.ok(tops[2] > tops[1] + .25, 'second ring carries the brick third storey around the south');
+    assert.ok(model.root.getObjectByName('colosseum:c02-inner-tier-3-third-ring'));
   } finally {
     model.dispose();
   }

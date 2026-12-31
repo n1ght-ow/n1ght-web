@@ -10,7 +10,8 @@ import {
 import { buildChichenItza, keepCastilloCameraOutside } from './archaeologicalLandmarks';
 import { buildPetraTreasury } from './petraTreasury';
 import { buildAngkorWat } from './angkorWat';
-import { buildCheongWaDae, buildPotalaPalace } from './asianPalaceLandmarks';
+import { buildCheongWaDae } from './cheongWaDae';
+import { buildPotalaPalace } from './asianPalaceLandmarks';
 import { buildPetronasTowers } from './petronasTowers';
 import { buildHagiaSophia } from './hagiaSophia';
 import { buildHungarianParliament } from './eurasianMasterpieces';

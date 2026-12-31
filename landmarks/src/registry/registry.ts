@@ -49,7 +49,7 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistryMap = {
     async () => ({ build: (await import('../buildings/burjKhalifa')).buildBurjKhalifa }),
   ),
   'cheong-wa-dae': procedural(
-    async () => ({ build: (await import('../buildings/asianPalaceLandmarks')).buildCheongWaDae }),
+    async () => ({ build: (await import('../buildings/cheongWaDae')).buildCheongWaDae }),
     true,
   ),
   'empire-state': procedural(

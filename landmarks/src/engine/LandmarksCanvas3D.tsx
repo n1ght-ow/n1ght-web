@@ -101,8 +101,8 @@ const closeInspection: Partial<Record<LandmarkId, CloseInspection>> = {
     near: .008, minDistance: .13, maxPolar: .77, clearance: .019, minHeight: .036, radiusSquared: 104,
   },
   'cheong-wa-dae': {
-    obstacles: /^cheong-wa-dae:c(01-raised|02-two|03-.*(glazed|soffit)|04-four|06-.*piers)/,
-    near: .007, minDistance: .105, maxPolar: .77, clearance: .018, minHeight: .028, radiusSquared: 87,
+    obstacles: /^cheong-wa-dae:c(01-forecourt|01-central|01-terrace|02-|03-.*(glazed|soffit)|04-|05-|06-.*(walls|roof-glazed)|08-main)/,
+    near: .008, minDistance: .12, maxPolar: .77, clearance: .022, minHeight: .032, radiusSquared: 180,
   },
   'burj-khalifa': {
     obstacles: /^burj-khalifa:c(03-.*backing|07-.*(backing|canopies)|08-installed|10-neutral)/,

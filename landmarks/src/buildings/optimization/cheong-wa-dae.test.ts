@@ -3,12 +3,12 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { buildArchitectureModel } from '../architectureBuilders';
 
-// 本轮（2026-12-23）青瓦台本馆修正：
-// - 主屋顶东西侧檐补齐与前后檐一致的青釉圆瓦当（S04 正面、exterior-1 檐口近照、
-//   local/fidelity-20261218/cheong-wa-dae/screens/after-V08-eave.png）
-// - 主屋顶后檐/侧檐补齐斗拱与丹青带（exterior-1、exterior-2 西南斜视、holdout 正面）
-// - 南侧礼仪石阶与平台边缘的石栏杆（holdout-cheong-wa-dae.jpg、local/.../refcrops/holdout-steps.jpg）
-// - 两翼正面门窗为真实退入门洞（holdout 两翼、local/.../refcrops/holdout-wings.jpg）
+// 本轮（2026-12-30，v2 单栋重做）青瓦台本馆修正：
+// - 主馆/两翼/门廊/连廊共 6 座八作顶（主、门廊、两翼 + 两段低连廊）
+// - 两翼高陡屋顶与砖红菱格山墙，翼脊接近主脊
+// - 六柱五间门廊、彩画斗拱梁枋与白底匾额
+// - 抬高台地 + 中央大台阶 + 四段石栏 + 两翼侧梯；主馆层间长阳台石栏与退入下层柱廊
+// 现实依据见本轮 local/cheong-wa-dae/spec.md 与 refs/。
 const PREFIX = 'cheong-wa-dae:';
 
 function withModel(run: (root: THREE.Object3D) => void) {
@@ -31,134 +31,165 @@ function boxOf(object: THREE.Object3D) {
   return new THREE.Box3().setFromObject(object);
 }
 
-function meshHits(root: THREE.Object3D, origin: THREE.Vector3, direction: THREE.Vector3) {
-  const raycaster = new THREE.Raycaster(origin, direction.clone().normalize());
-  return raycaster.intersectObject(root, true).filter((hit) => (hit.object as THREE.Mesh).isMesh === true);
+function hits(root: THREE.Object3D, x: number, y: number, z = 6) {
+  const ray = new THREE.Raycaster(new THREE.Vector3(x, y, z), new THREE.Vector3(0, 0, -1));
+  return ray.intersectObject(root, true).filter((hit) => (hit.object as THREE.Mesh).isMesh === true);
 }
 
-test('主屋顶东西侧檐补齐青釉圆瓦当：四边连续排列、凸出于檐板之外', () => {
+test('屋檐装饰完整：四座主屋顶四边连续瓦当并凸出檐板，连廊小屋面也带瓦当', () => {
   withModel((root) => {
-    const shell = named(root, 'c03-main-roof-glazed-shell-and-tiles');
-    const ends = named(root, 'c03-main-roof-eave-tile-ends');
-    const shellBox = boxOf(shell);
-    const endBox = boxOf(ends);
-    assert.equal(ends.userData.eaveTileEndCount, 422, '246 前后檐 + 2×88 侧檐圆瓦当');
-    assert.ok(shellBox.getSize(new THREE.Vector3()).x > 5.1);
-    // 侧檐圆瓦当位于东西檐线 (|x|≈halfW)，在南北檐之间连续成带。
-    const position = ends.geometry.attributes.position;
-    let side = 0;
-    let front = 0;
-    let back = 0;
-    const sideZ = new Set<number>();
-    for (let i = 0; i < position.count; i++) {
-      const x = position.getX(i);
-      const z = position.getZ(i);
-      if (Math.abs(x) > 2.585 && Math.abs(z + 0.18) < 0.9) {
-        side++;
-        sideZ.add(+z.toFixed(2));
+    const roofs = [
+      'c03-main-roof', 'c04-porch-roof', 'c06-sejong-wing-roof',
+      'c06-chungmu-wing-roof', 'c07-sejong-connector-roof', 'c07-chungmu-connector-roof',
+    ];
+    for (const roof of roofs) {
+      const shell = named(root, `${roof}-glazed-shell-and-tiles`);
+      const ends = named(root, `${roof}-eave-tile-ends`);
+      const shellBox = boxOf(shell);
+      const endBox = boxOf(ends);
+      assert.ok(endBox.max.x > shellBox.max.x, `${roof}: side tile ends proud of shell (east)`);
+      assert.ok(endBox.min.x < shellBox.min.x, `${roof}: side tile ends proud of shell (west)`);
+      assert.ok(endBox.max.z > shellBox.max.z, `${roof}: front tile ends proud of shell`);
+      assert.ok(endBox.min.z < shellBox.min.z, `${roof}: rear tile ends proud of shell`);
+      assert.ok(endBox.max.y < shellBox.max.y, `${roof}: tile ends stay at the eave, not the crest`);
+      const pos = ends.geometry.attributes.position;
+      let front = 0; let back = 0; let east = 0; let west = 0;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const z = pos.getZ(i);
+        const cx = (shellBox.min.x + shellBox.max.x) / 2;
+        const cz = (shellBox.min.z + shellBox.max.z) / 2;
+        if (z > cz + shellBox.getSize(new THREE.Vector3()).z * 0.42) front++;
+        if (z < cz - shellBox.getSize(new THREE.Vector3()).z * 0.42) back++;
+        if (x > cx + shellBox.getSize(new THREE.Vector3()).x * 0.42) east++;
+        if (x < cx - shellBox.getSize(new THREE.Vector3()).x * 0.42) west++;
       }
-      if (z > endBox.max.z - 0.025) front++;
-      if (z < endBox.min.z + 0.025) back++;
-    }
-    assert.ok(side > 1000, `侧檐 rafter-end vertices ${side}`);
-    assert.ok(front > 100 && back > 100, 'front and rear eave runs remain');
-    assert.ok(sideZ.size > 50, `side eave is continuous in z (${sideZ.size} distinct rows)`);
-    assert.ok(endBox.max.x > shellBox.max.x, 'side tile ends sit proud of the roof shell');
-    assert.ok(endBox.min.x < shellBox.min.x);
-    assert.ok(endBox.max.y < shellBox.max.y, 'tile ends stay at the eave, not the crest');
-  });
-});
-
-test('主屋顶后檐与东西侧檐补齐斗拱/丹青带，不再是只有南面的一排构件', () => {
-  withModel((root) => {
-    const shellBox = boxOf(named(root, 'c03-main-roof-glazed-shell-and-tiles'));
-    const brackets = named(root, 'c08-main-eave-layered-brackets-and-rafter-heads');
-    const pigment = named(root, 'c08-main-eave-pigment-bands');
-    const edges = named(root, 'c08-main-eave-painted-edges');
-    for (const mesh of [brackets, pigment, edges]) {
-      const box = boxOf(mesh);
-      assert.ok(box.max.z > shellBox.max.z - 0.35, 'south run still present');
-      assert.ok(box.min.z < shellBox.min.z + 0.35, 'rear run exists');
-      assert.ok(box.max.x > 2.3 && box.min.x < -2.3, 'east/west side runs exist');
-    }
-    let rear = 0;
-    let left = 0;
-    let right = 0;
-    let front = 0;
-    const position = pigment.geometry.attributes.position;
-    for (let i = 0; i < position.count; i++) {
-      const x = position.getX(i);
-      const z = position.getZ(i);
-      if (z < -1.55) rear++;
-      if (z > 1.25) front++;
-      if (x < -2.1) left++;
-      if (x > 2.1) right++;
-    }
-    assert.ok(rear > 800 && front > 800, `front ${front} / rear ${rear} pigment vertices`);
-    assert.ok(left > 400 && right > 400, `west ${left} / east ${right} pigment vertices`);
-    // 공포 位于后檐与侧檐的檐底高度，不会顶到屋面以上。
-    for (const mesh of [brackets, pigment, edges]) {
-      assert.ok(boxOf(mesh).max.y < shellBox.max.y - 0.3);
+      assert.ok(front > 200 && back > 200, `${roof}: front/rear runs ${front}/${back}`);
+      assert.ok(east > 200 && west > 200, `${roof}: side runs ${east}/${west}`);
     }
   });
 });
 
-test('南侧石阶与平台边缘补石栏杆：立柱/栏板/扶手落地、对称、中轴留空', () => {
+test('檩椽与斗拱：主馆/两翼四边补充素面斗拱，门廊只有彩画斗拱且拱下由圆柱承托', () => {
   withModel((root) => {
-    const balustrade = named(root, 'c01-stair-and-terrace-stone-balustrade');
+    for (const [part, shellName, cx] of [
+      ['c08-main-eave-layered-brackets-and-rafter-heads', 'c03-main-roof-glazed-shell-and-tiles', 0],
+      ['c06-sejong-wing-eave-brackets', 'c06-sejong-wing-roof-glazed-shell-and-tiles', 0],
+      ['c08-porch-eave-layered-brackets-and-rafter-heads', 'c04-porch-roof-glazed-shell-and-tiles', 0],
+    ] as const) {
+      const brackets = named(root, part);
+      const shellBox = boxOf(named(root, shellName));
+      const box = boxOf(brackets);
+      assert.ok(box.min.x < shellBox.min.x + 1.0 && box.max.x > shellBox.max.x - 1.0, `${part}: east/west runs`);
+      assert.ok(box.min.z < shellBox.min.z + 1.0 && box.max.z > shellBox.max.z - 1.0, `${part}: front/back runs`);
+      assert.ok(box.max.y < shellBox.max.y - 0.2, `${part}: brackets stay under the roof`);
+      void cx;
+    }
+    const columns = named(root, 'c04-six-round-porch-columns');
+    const brackets = boxOf(named(root, 'c08-porch-eave-layered-brackets-and-rafter-heads'));
+    assert.ok(columns && brackets.min.y > boxOf(columns).max.y - 0.05, 'porch brackets sit on the column capitals/beam');
+  });
+});
+
+test('南侧台地石栏：四段水平栏 + 两段斜栏杆对称、落地、中央通行带留空', () => {
+  withModel((root) => {
+    const balustrade = named(root, 'c01-terrace-and-stair-balustrade');
     const box = boxOf(balustrade);
-    assert.equal(balustrade.userData.balusterCount, 34);
-    assert.equal(balustrade.userData.balusterPostCount, 10);
+    assert.equal(balustrade.userData.terraceRuns, 4);
     assert.equal(balustrade.userData.stairRuns, 2);
-    assert.equal(balustrade.userData.terraceRuns, 2);
-    assert.ok(box.min.y > 0.045, 'curbs sit on the lawn / plinth, not floating');
-    assert.ok(box.max.y > 0.35 && box.max.y < boxOf(named(root, 'c04-porch-roof-glazed-shell-and-tiles')).min.y);
-    assert.ok(Math.abs(box.min.x + box.max.x) < 0.005, 'left/right mirrored');
-    assert.ok(box.min.z < 2.2 && box.max.z > 2.6, 'covers both terrace edge and stair foot');
-    const position = balustrade.geometry.attributes.position;
-    let inCentralGap = 0;
-    let stairSide = 0;
-    for (let i = 0; i < position.count; i++) {
-      const x = Math.abs(position.getX(i));
-      const y = position.getY(i);
-      const z = position.getZ(i);
-      if (x < 0.95) inCentralGap++;
-      if (x > 0.95 && x < 1.06 && z > 2.25 && y > 0.24) stairSide++;
+    assert.ok(balustrade.userData.balusterPostCount as number >= 20);
+    assert.ok(balustrade.userData.balusterCount as number >= 100);
+    assert.ok(box.min.y > 0.02, 'balustrade posts sit on the terrace coping/stairs');
+    assert.ok(box.max.y > 0.65 && box.max.y < 0.75, 'balustrade rises above the terrace');
+    assert.ok(Math.abs(box.min.x + box.max.x) < 0.01, 'left/right mirrored');
+    assert.ok(box.min.z < 4.52 && box.max.z > 4.58, 'balustrade follows the retaining wall edge');
+    const pos = balustrade.geometry.attributes.position;
+    let inGap = 0;
+    for (let i = 0; i < pos.count; i++) {
+      if (Math.abs(pos.getX(i)) < 1.04) inGap++;
     }
-    assert.equal(inCentralGap, 0, 'the 1.97-wide ceremonial approach stays clear');
-    assert.ok(stairSide > 20, 'sloping balustrade follows the stair down');
-    // 栏杆有真实的间距（不是一块实心板）：水平段 baluster 高度内能看到多根独立小柱。
-    const uniqueX = new Set<number>();
-    for (let i = 0; i < position.count; i++) {
-      if (position.getX(i) > 1.15 && position.getX(i) < 2.3 && position.getY(i) > 0.09 && position.getY(i) < 0.15) {
-        uniqueX.add(+position.getX(i).toFixed(2));
-      }
-    }
-    assert.ok(uniqueX.size > 8, `independent balusters across the terrace (${uniqueX.size} positions)`);
+    assert.equal(inGap, 0, '2.16-wide central approach stays clear');
+    const joints = named(root, 'c01-stair-riser-joints');
+    assert.ok(boxOf(joints).max.y < 0.42, 'stair riser joint lines stay on the steps');
   });
 });
 
-test('两翼正面为真实退入门洞：窗心射线先命中退入玻璃、窗边先命中外墙', () => {
+test('栏杆不是实心板：栏间可数出独立小柱；主馆阳台与台地石栏各自成件', () => {
   withModel((root) => {
-    for (const [side, id, wingX] of [[-1, 'sejong', -3.62], [1, 'chungmu', 3.62]] as const) {
-      const bayX = wingX - 0.63; // outermost bay centre
-      const centerHits = meshHits(root, new THREE.Vector3(bayX, 0.36, 6), new THREE.Vector3(0, 0, -1));
-      assert.ok(centerHits.length > 0, `${id}: no hit through the window bay`);
-      const first = centerHits[0];
-      assert.ok(first.object.name === PREFIX + `c06-${id}-wing-recessed-doors`,
-        `${id}: first hit at window centre is ${first.object.name}`);
-      const glassZ = first.point.z;
-      const borderHits = meshHits(root, new THREE.Vector3(bayX + side * 0.18, 0.36, 6), new THREE.Vector3(0, 0, -1));
-      const wallHit = borderHits.find((hit) => hit.object.name === PREFIX + `c06-${id}-wing-piers-and-base`);
-      assert.ok(wallHit, `${id}: no wall hit beside the window`);
-      // 外墙最前缘是壁柱 (≈1.837)，退入后窗洞外墙面在 1.675，玻璃在 1.60。
-      const wallZ = wallHit.point.z;
-      assert.ok(wallZ > glassZ + 0.06, `${id}: glazing ${glassZ} must sit behind wall ${wallZ}`);
-      assert.ok(glassZ > 1.55 && glassZ < 1.63, `${id}: glass plane at the recessed depth (${glassZ})`);
-      // 窗洞周边的墙体在最外墙面是实心的，洞不是只画在墙面上的贴片。
-      const borderOuter = borderHits.filter((hit) => hit.object.name === PREFIX + `c06-${id}-wing-piers-and-base`)
-        .map((hit) => hit.point.z);
-      assert.ok(borderOuter.some((z) => Math.abs(z - 1.675) < 0.01), `${id}: wall-with-hole face at 1.675`);
+    const terrace = named(root, 'c01-terrace-and-stair-balustrade');
+    const pos = terrace.geometry.attributes.position;
+    let thinBalusterVerts = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      if (y > 0.50 && y < 0.60 && z > 4.5 && z < 4.6) thinBalusterVerts++;
+    }
+    assert.ok(thinBalusterVerts > 400, `independent balusters across the terrace wall (${thinBalusterVerts})`);
+    const balcony = named(root, 'c02-upper-balcony-balustrade');
+    assert.ok(balcony.userData.balusterCount as number > 60);
+    const slab = boxOf(named(root, 'c02-upper-balcony-slab'));
+    const rail = boxOf(balcony);
+    assert.ok(Math.abs(rail.min.y - (slab.max.y - 0.001)) < 0.02, 'balcony rail stands on its slab');
+    assert.ok(rail.max.z > slab.max.z, 'front rail sits at the slab edge');
+  });
+});
+
+test('下层柱廊与上层窗退深：先命中退入玻璃/格栅，门窗不是贴墙贴片', () => {
+  withModel((root) => {
+    const pitch = 4.84 / 10;
+    const bayX = -2.42 + pitch * 1.5;
+    const upper = hits(root, bayX, 1.075);
+    assert.ok(upper.length > 0);
+    assert.ok(upper[0].object.name.startsWith(PREFIX + 'c09-main-window-'),
+      `upper bay first hit ${upper[0].object.name}`);
+    assert.ok(upper[0].point.z < 1.40, 'upper glazing recessed behind the granite wall face');
+    const lower = hits(root, bayX, 0.66);
+    assert.ok(lower.length > 0);
+    assert.ok(lower[0].object.name.startsWith(PREFIX + 'c09-main-window-'),
+      `lower bay first hit ${lower[0].object.name}`);
+    assert.ok(lower[0].point.z < 1.30, 'lower glazing recessed behind the loggia piers');
+    const pierHit = hits(root, -2.42 + 0, 0.66).find((hit) =>
+      hit.object.name === PREFIX + 'c02-lower-loggia-piers');
+    assert.ok(pierHit, 'front loggia pier catches rays on the bay boundary');
+    assert.ok(pierHit.point.z > lower[0].point.z + 0.3, 'piers stand significantly proud of the glass');
+    const wingX = -4.82 - 1.09 + (0.5 / 4) * 2.18 - 0.15;
+    const wing = hits(root, wingX, 0.74);
+    assert.ok(wing.length > 0);
+    assert.ok(wing[0].object.name.startsWith(PREFIX + 'c06-sejong-wing-window-'),
+      `wing bay first hit ${wing[0].object.name}`);
+    assert.ok(wing[0].point.z < 2.09, 'wing glazing recessed behind its pier face');
+  });
+});
+
+test('瓦垄顺坡平行：正坡瓦行等 X、戗脊坡瓦行等 Z，不再向坡顶收拢成扇形', () => {
+  withModel((root) => {
+    for (const roof of ['c03-main-roof', 'c06-sejong-wing-roof', 'c04-porch-roof']) {
+      const shell = named(root, roof + '-glazed-shell-and-tiles');
+      assert.equal(shell.userData.ribLayout, 'parallel-x-and-z');
+      assert.ok(shell.userData.parallelXRows as number > 40, `${roof}: parallel N-S rows`);
+      assert.ok(shell.userData.parallelZRows as number > 8, `${roof}: parallel hip rows`);
+      const ribMesh = named(root, roof + '-glazed-tile-ribs');
+      assert.equal(ribMesh.userData.ribLayout, 'parallel-x-and-z');
+      assert.ok(ribMesh.geometry.attributes.position.count > 5000, `${roof}: dense rib geometry`);
+      assert.ok(((ribMesh.material as THREE.MeshStandardMaterial).roughness) > 0.5, 'ribs use a satin, less reflective glaze');
+    }
+  });
+});
+
+test('檐底由随檐弯曲的望板封闭：从檐下仰射先命中望板，不露瓦面', () => {
+  withModel((root) => {
+    for (const [roof, x, z, y] of [
+      ['c03-main-roof', 2.0, 1.62, 1.15],
+      ['c03-main-roof', -0.6, -1.85, 1.15],
+      ['c06-sejong-wing-roof', -4.4, 2.12, 1.05],
+    ] as const) {
+      const ray = new THREE.Raycaster(new THREE.Vector3(x, y, z), new THREE.Vector3(0, 1, 0));
+      const hits = ray.intersectObject(root, true).filter((h) => (h.object as THREE.Mesh).isMesh);
+      assert.ok(hits.length > 0, roof + ': upward ray hit');
+      assert.ok(!hits[0].object.name.endsWith('-glazed-shell-and-tiles'),
+        `${roof}: first upward hit is ${hits[0].object.name}, tile underside exposed`);
+      assert.ok(hits[0].object.name.includes('-soffit-') || hits[0].object.name.includes('-rafter'),
+        `${roof}: ceiling/rafter hit, got ${hits[0].object.name}`);
     }
   });
 });

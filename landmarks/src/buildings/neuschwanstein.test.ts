@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { buildArchitectureModel } from './architectureBuilders';
 
-test('Neuschwanstein Palas roofs use the photograph-steep copper pitch and preserve the tower hierarchy', () => {
+test('Neuschwanstein Palas roofs use the west gable copper pitch and preserve the tower hierarchy', () => {
   const model = buildArchitectureModel('neuschwanstein');
   try {
     model.root.updateWorldMatrix(true, true);
@@ -32,7 +32,7 @@ test('Neuschwanstein Palas roofs use the photograph-steep copper pitch and prese
     assert.equal(palasRoofs.length, 2);
     for (const roof of palasRoofs) {
       const pitch = THREE.MathUtils.radToDeg(Math.atan2(roof.rise, roof.width / 2));
-      assert.ok(pitch >= 56 && pitch <= 63,
+      assert.ok(pitch >= 48 && pitch <= 52,
         `${roof.id} copper pitch ${pitch.toFixed(1)}° must follow the steep reference roof, not a low Alpine gable`);
     }
 

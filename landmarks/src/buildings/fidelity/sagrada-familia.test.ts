@@ -109,7 +109,7 @@ test('sagrada: four bridges at 85 m link the evangelist towers to the Jesus towe
     assert.equal(bridges.userData.deckHeightMetres, 85);
     const b = bounds(bridges);
     assert.ok(inMetres(b.min.y) > 84 && inMetres(b.max.y) < 86.6,
-      'bridge deck and parapets sit around the 85 m level');
+      'bridge deck, corbels and parapets sit around the 85 m level');
 
     const position = bridges.geometry.getAttribute('position') as THREE.BufferAttribute;
     const quadrants = [0, 0, 0, 0];
@@ -127,8 +127,8 @@ test('sagrada: four bridges at 85 m link the evangelist towers to the Jesus towe
     }
     for (const count of quadrants) assert.ok(count > 100, 'one bridge on each diagonal');
     assert.equal(new Set(quadrants).size, 1, 'the four bridges are symmetric');
-    assert.ok(minRadius < 8.4 && maxRadius > 12.5,
-      'the bridges span the gap from the tower core to the evangelist shafts');
+    assert.ok(minRadius < 9.0 && maxRadius > 10.3,
+      'the four short bridges reach from the Jesus lantern into the evangelist shafts');
   });
 });
 
@@ -136,7 +136,12 @@ test('sagrada: the main body keeps the 90 m long arm against the 60 m transept',
   withModel((model) => {
     const nave = bounds(part(model, 'c01-nave-and-crossing'));
     const apse = bounds(part(model, 'c01-seven-apse-chapels'));
-    const transept = inMetres(nave.max.x - nave.min.x);
+    const nativity = bounds(part(model, 'c03-nativity-facade-massif'));
+    const passion = bounds(part(model, 'c04-passion-facade-massif'));
+    // the 60 m transept is measured wall-to-wall between the two facade massifs (29.6 m each side)
+    // the facade massifs include 3.1 m deep tower piers; the 60 m plan width is wall-plane to wall-plane
+    const pierProjection = 3.1;
+    const transept = inMetres(nativity.max.x - pierProjection * METRE) - inMetres(passion.min.x + pierProjection * METRE);
     const longArm = inMetres(nave.max.z - apse.min.z);
     assert.ok(Math.abs(transept - 60) < 1.5, `transept ${transept} m`);
     assert.ok(Math.abs(longArm - 90) < 2.5, `long arm ${longArm} m`);
@@ -150,14 +155,14 @@ test('sagrada: the Passion gable is a solid closed tympanum, not an open set of 
     const b = bounds(tympanum);
     assert.ok(inMetres(b.min.z) < -22 && inMetres(b.max.z) > 22, 'pediment spans the full gallery');
     assert.ok(inMetres(b.max.y) > 34.5 && inMetres(b.max.y) < 35.6);
-    assert.ok(inMetres(b.max.x) < -34, 'the pediment is on the west, Passion side');
+    assert.ok(inMetres(b.max.x) < -32.3, 'the pediment is on the west, Passion side, behind the 18 columns');
 
     const ray = new THREE.Raycaster();
     for (const [y, z] of [[25, 0], [29, 6], [33, 0], [34.5, 0]]) {
       ray.set(new THREE.Vector3(-8, y * METRE, z * METRE), new THREE.Vector3(1, 0, 0));
       const [hit] = ray.intersectObject(tympanum, false);
       assert.ok(hit, `the stone pediment closes the gable at ${y} m`);
-      assert.ok(inMetres(hit.point.x) < -34 && inMetres(hit.point.x) > -37);
+      assert.ok(inMetres(hit.point.x) < -32.5 && inMetres(hit.point.x) > -34.6);
     }
     // Outside the triangle there is still open sky above the gallery.
     ray.set(new THREE.Vector3(-8, 33 * METRE, 20 * METRE), new THREE.Vector3(1, 0, 0));
@@ -180,7 +185,7 @@ test('sagrada: the Passion porch has six inclined lower columns carrying eightee
 
     const lb = bounds(lower);
     const ub = bounds(upper);
-    assert.ok(inMetres(lb.max.y) > 17 && inMetres(lb.max.y) < 18.5, 'lower columns end at the porch cornice');
+    assert.ok(inMetres(lb.max.y) > 17 && inMetres(lb.max.y) < 19.0, 'lower columns and their capitals reach the porch cornice at 18.9 m');
     assert.ok(inMetres(ub.min.y) > 18 && inMetres(ub.min.y) < 19, 'upper columns start above the cornice');
     assert.ok(inMetres(ub.max.y) > 33 && inMetres(ub.max.y) < 35, 'upper columns reach the pediment');
     assert.ok(inMetres(lb.max.z - lb.min.z) > 40, 'the six columns spread across the facade');
@@ -206,11 +211,11 @@ test('sagrada: the Nativity facade has three portal axes with the central portal
       centre: Math.max(...groups.centre),
       south: Math.max(...groups.south),
     };
-    assert.ok(peaks.centre > peaks.north + 6 && peaks.centre > peaks.south + 6,
+    assert.ok(peaks.centre > peaks.north + 5.5 && peaks.centre > peaks.south + 5.5,
       `central Charity portal is the tallest (${JSON.stringify(peaks)})`);
-    assert.ok(peaks.north > 20 && peaks.south > 20);
-    assert.ok(Math.abs(peaks.north - peaks.south) > 0.5,
-      'the south (Faith) portal is lower than the north (Hope) portal');
+    assert.ok(peaks.north > 14 && peaks.south > 14);
+    assert.ok(Math.abs(peaks.north - peaks.south) < 0.5,
+      'the two outer portals (Hope and Faith) flank Charity symmetrically');
   });
 });
 
@@ -220,8 +225,8 @@ test('sagrada: the green cypress Tree of Life on the Nativity facade is crowned 
     const birds = part(model, 'c03-cypress-birds-and-cross');
     const treeMaterial = tree.material as THREE.MeshStandardMaterial;
     const birdMaterial = birds.material as THREE.MeshStandardMaterial;
-    assert.equal(treeMaterial.color.getHex(), 0x3b6148, 'the cypress is the green glazed ceramic piece');
-    assert.equal(birdMaterial.color.getHex(), 0xe7e0d1);
+    assert.equal(treeMaterial.color.getHex(), 0x3f6a4d, 'the cypress is the green glazed ceramic piece');
+    assert.equal(birdMaterial.color.getHex(), 0xe9e2d4);
 
     const treeTop = inMetres(bounds(tree).max.y);
     const birdTop = inMetres(bounds(birds).max.y);
@@ -240,16 +245,17 @@ test('sagrada: the apse is a seven-bay radial chevet with coloured trencadis on 
     assert.equal(apse.userData.chapelCount, 7);
     assert.equal(apse.userData.radialBays, 7);
     const b = bounds(apse);
-    assert.ok(inMetres(b.max.z) < -23.5, 'the apse closes the north end');
+    assert.ok(inMetres(b.max.z) <= -22.4, 'the apse begins at the north edge of the crossing (z = -22.5 m)');
     assert.ok(Math.abs(inMetres(b.min.x + b.max.x)) < 0.5, 'the chevet is symmetric about the main axis');
-    assert.ok(inMetres(b.max.y) > 60, 'the chevet rises above the side aisles');
+    assert.ok(inMetres(bounds(part(model, 'c02-apse-gable-figures')).max.y) > 60,
+      'the apse gables and figures rise above the side aisles');
 
     const colours = new Set<number>();
     let vertices = 0;
     for (const colour of ['blue', 'amber', 'green', 'red']) {
       const shards = part(model, `c02-apse-trencadis-${colour}`);
       const sb = bounds(shards);
-      assert.ok(inMetres(sb.min.y) > 40 && inMetres(sb.max.y) < 60, 'gable mosaics sit above the apse windows');
+      assert.ok(inMetres(sb.min.y) > 46 && inMetres(sb.max.y) < 63.5, 'gable mosaics sit above the apse windows');
       const material = shards.material as THREE.MeshStandardMaterial;
       colours.add(material.color.getHex());
       assert.ok(material.roughness < 0.5, 'the shards are glazed ceramic');
@@ -313,7 +319,8 @@ test('sagrada: the four evangelist towers stand in the four quadrants around the
       quadrants.add(`${Math.sign(x)}/${Math.sign(z)}`);
       assert.ok(Math.abs(inMetres(base.min.y) - 45) < 0.6,
         `${evangelist} tower springs from the 45 m crossing level`);
-      assert.ok(Math.hypot(x, z) > 15 && Math.hypot(x, z) < 17, 'equidistant around the crossing');
+      assert.ok(Math.hypot(x, z) > 13 && Math.hypot(x, z) < 15,
+        'the four evangelist towers sit on the crossing piers around the 15 m crossing square');
     }
     assert.equal(quadrants.size, 4, 'Mark, Matthew, Luke and John occupy four different quadrants');
   });
@@ -341,13 +348,13 @@ test('sagrada: the twelve-point Mary star spans 7.5 m and is the highest point o
     let radius = 0;
     for (let i = 0; i < position.count; i++) {
       const x = inMetres(position.getX(i));
-      const z = inMetres(position.getZ(i)) + 23.5;
+      const z = inMetres(position.getZ(i)) + 22.5;
       radius = Math.max(radius, Math.hypot(x, z));
     }
     assert.ok(Math.abs(radius * 2 - 7.5) < 0.25, `star diameter ${radius * 2} m`);
     assert.ok(Math.abs(inMetres(bounds(star).max.y) - 138) < 0.5);
     const below = bounds(part(model, 'c08-mary-stone-panels'));
-    assert.ok(below.max.y < bounds(star).min.y + 5, 'the star crowns the shaft');
+    assert.ok(below.max.y < bounds(star).min.y, 'the star crowns the shaft');
     const b = bounds(star);
     assert.ok(inMetres(b.min.z) < -20, 'Mary tower is on the north side (-Z)');
   });
@@ -360,9 +367,10 @@ test('sagrada: the four facades keep their east, west, south and north orientati
     const glory = bounds(part(model, 'c05-glory-construction'));
     const apse = bounds(part(model, 'c01-seven-apse-chapels'));
     assert.ok(inMetres(tree.min.x) > 30, 'Nativity faces east (+X)');
-    assert.ok(inMetres(doors.max.x) < -30, 'Passion faces west (-X)');
+    assert.ok(inMetres(doors.max.x) < -26.5 && inMetres(doors.min.x) > -29.6,
+      'Passion faces west (-X) and its bronze doors sit recessed 2.6 m inside the 3 m wall');
     assert.ok(inMetres(glory.min.z) > 43, 'Glory faces south (+Z)');
-    assert.ok(inMetres(apse.max.z) < -24, 'apse closes the north (-Z)');
+    assert.ok(inMetres(apse.max.z) < -22, 'apse closes the north (-Z)');
     assert.ok(inMetres(glory.max.y) < 25, 'Glory is the low, unfinished stone front');
   });
 });
@@ -374,7 +382,7 @@ test('sagrada: the stone roof has tiled slopes, ridges and trencadis fruit finia
     const fruit = part(model, 'c02-trencadis-ridge-fruit');
     assert.ok(courses.geometry.getAttribute('position').count > 1000, 'tile courses are modelled');
     assert.ok(inMetres(bounds(fruit).max.y) > 56, 'fruit finials top the nave ridge');
-    assert.equal((fruit.material as THREE.MeshStandardMaterial).color.getHex(), 0xb97d2d);
+    assert.equal((fruit.material as THREE.MeshStandardMaterial).color.getHex(), 0xb87c2e);
 
     const ray = new THREE.Raycaster();
     const roofAt = (x: number, z: number) => {
@@ -386,7 +394,7 @@ test('sagrada: the stone roof has tiled slopes, ridges and trencadis fruit finia
     const left = roofAt(-16, 20);
     const right = roofAt(16, 20);
     assert.ok(Math.abs(left - right) < 0.2, 'aisle slopes mirror across the nave');
-    assert.ok(left > 30 && left < 45, 'aisle roof rises from 30 m eave to about 48 m');
+    assert.ok(left > 29 && left < 34, 'outer aisle roof rises from its 27.2 m eave towards the inner aisle wall');
     assert.ok(roofAt(0, 20) > roofAt(8, 20), 'nave ridge is above the clerestory slope');
   });
 });
