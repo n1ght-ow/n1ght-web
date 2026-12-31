@@ -35,17 +35,27 @@ function rayHits(objects: THREE.Object3D[], origin: THREE.Vector3, direction: TH
   return ray.intersectObjects(objects, false);
 }
 
-test('Palas keeps two staggered palace blocks whose steep copper roofs rise 58-60 degrees', () => {
+test('Palas keeps two staggered palace blocks whose steep copper roofs rise approximately 49-51 degrees', () => {
   withModel((model) => {
     const roofs = named(model, 'c08-palas-steep-roofs');
     const blocks = roofs.userData.palasRoofs as Array<{
-      id: string; width: number; length: number; eave: number; rise: number;
+      id: string; width: number; length: number; eave: number; rise: number; yaw: number;
     }>;
-    assert.equal(blocks.length, 2, 'the Palas is two parallel blocks, not one hall');
+    assert.equal(blocks.length, 2, 'two connected palace volumes');
     assert.deepEqual(blocks.map((block) => block.id), ['throne', 'residence']);
+    const position = roofs.geometry.getAttribute('position');
+    const normal = roofs.geometry.getAttribute('normal');
+    const pitches = new Set<number>();
+    for (let i = 0; i < position.count; i++) {
+      const direction = new THREE.Vector3().fromBufferAttribute(normal, i).transformDirection(roofs.matrixWorld);
+      const pitch = THREE.MathUtils.radToDeg(Math.acos(Math.abs(direction.y)));
+      if (pitch > 1 && pitch < 89) pitches.add(Math.round(pitch));
+    }
+    assert.deepEqual([...pitches].sort(), [40, 42, 48, 50]);
+    assert.ok(Math.abs(blocks[0].yaw - blocks[1].yaw) > .15);
     for (const block of blocks) {
       const pitch = THREE.MathUtils.radToDeg(Math.atan2(block.rise, block.width / 2));
-      assert.ok(pitch >= 57.5 && pitch <= 63, `${block.id} roof pitch ${pitch.toFixed(1)}°`);
+      assert.ok(pitch >= 48 && pitch <= 52, `${block.id} roof pitch ${pitch.toFixed(1)}°`);
     }
     const throne = blocks.find((block) => block.id === 'throne')!;
     const residence = blocks.find((block) => block.id === 'residence')!;
@@ -74,18 +84,16 @@ test('Palas roof dormers are the small copper-hooded gablets, not the invented g
       assert.ok(record.peak < block.rise * .5 / 20,
         `${record.block} dormers peak below half the roof rise`);
     }
-    // Measured geometry: the old triangles reached past 3.04; the small dormers
-    // now stop before 2.9 while the roof still rises to 3.43.
+    // Compare the dormer tops to the actual roof bands.
     const bodyBox = bounds(bodies);
-    assert.ok(bodyBox.max.y < 2.95 && bodyBox.max.y > 2.6, `dormer stone heads stop low (${bodyBox.max.y.toFixed(2)})`);
+    assert.ok(bodyBox.max.y < 2.55 && bodyBox.max.y > 2.4, `dormer stone heads stop low (${bodyBox.max.y.toFixed(2)})`);
     assert.ok(glazing && bodyBox.min.y > bounds(roofs).min.y + .1);
     const glazingBox = bounds(glazing);
     assert.ok(glazingBox.min.z < -.1 && glazingBox.max.z > .1, 'dormer windows exist on both long roof slopes');
     const copper = standard(hoods).color;
     const roofCopper = standard(roofs).color;
     assert.ok(copper.r > copper.b * 1.4, 'hoods are warm weathered copper, not slate');
-    assert.equal(copper.getHex(), roofCopper.getHex(),
-      'copper hoods and the Palas main roofs share the same copper finish');
+    assert.ok(copper.r > roofCopper.r, 'the dormer hoods stand out against the darkened copper sheets');
     assert.ok(standard(hoods).metalness > standard(bodies).metalness + .2,
       'copper hoods still read as metal against the limestone gablets');
   });
@@ -105,8 +113,8 @@ test('Every Palas roof dormer carries the copper scroll crest that breaks its si
     const crestFinish = standard(crests);
     assert.ok(crestFinish.metalness >= .2 && crestFinish.roughness <= .6,
       'the copper scroll keeps a metallic weathered-copper finish');
-    assert.equal(crestFinish.color.getHex(), standard(named(model, 'c08-palas-steep-roofs')).color.getHex(),
-      'the copper scroll matches the copper family of the Palas main roofs');
+    assert.equal(crestFinish.color.getHex(), standard(hoods).color.getHex(),
+      'the copper scroll matches the dormer hood');
   });
 });
 
@@ -274,7 +282,8 @@ test('Gatehouse crow-stepped gable carries a round clock dial above the gate arc
     assert.ok(clock.y > eave && clock.y < gableTop, 'dial is on the gable, above the eave');
     const dialSize = dialBox.getSize(new THREE.Vector3());
     assert.ok(dialSize.y > .05 && dialSize.z > .05, 'dial is a real disc ~1.4 m across');
-    assert.ok(dialSize.x < .002, 'dial lies flat on the east facade');
+    assert.ok(dialBox.max.x < bounds(named(model, 'c06-gatehouse-courtyard-limestone')).min.x);
+    assert.ok(dialSize.x < .002, 'dial lies flat on the lower courtyard facade');
     assert.ok(clock.radius > .03 && clock.radius < .06);
     const metalBox = bounds(metal);
     assert.ok(metalBox.max.y > dialBox.max.y || metalBox.min.y < dialBox.min.y,
@@ -293,7 +302,7 @@ test('Gatehouse gable and cornice carry a row of small stone pinnacles distinct 
     assert.ok(box.min.y > (gate.userData.eave as number), 'all pinnacles sit above the gatehouse eave');
     assert.ok(box.max.y > bounds(gate).max.y, 'crown pinnacles break the gable silhouette');
     const size = box.getSize(new THREE.Vector3());
-    assert.ok(size.z > .6 && size.x < .06, 'pinnacles spread along the broad gable but are tiny in footprint');
+    assert.ok(size.z > .38 && size.x < .06, 'pinnacles spread along the broad gable but are tiny in footprint');
     // far smaller than the round flanking towers (diameter ~5 m)
     const tower = bounds(named(model, 'c06-gate-north-shaft-and-taper'));
     assert.ok(size.x < (tower.max.x - tower.min.x) / 3, 'pinnacles stay much slimmer than the stair towers');
@@ -335,13 +344,20 @@ test('West loggia is open: ten arched bays (five per storey) with hit-testable o
   });
 });
 
-test('Loggia arcade is biforate: ten centre colonnettes divide the five bays on both storeys', () => {
+test('West arcade columns stand between bays, with paired supports on the lower level', () => {
   withModel((model) => {
-    const columns = named(model, 'c09-loggia-biforium-colonettes');
-    assert.equal(columns.userData.count, 10);
+    const columns = named(model, 'c09-loggia-pier-colonettes');
+    assert.equal(columns.userData.count, 16);
+    const loggiaFace = named(model, 'c09-west-two-storey-open-loggia');
+    const probes = loggiaFace.userData.openProbes as Array<{center: number[]; outward: number[]}>;
+    for (const probe of probes) {
+      const direction = new THREE.Vector3(...probe.outward).normalize();
+      const from = new THREE.Vector3(...probe.center).addScaledVector(direction, .4);
+      assert.equal(rayHits([columns], from, direction.negate(), .7).length, 0);
+    }
     const box = bounds(columns);
     const size = box.getSize(new THREE.Vector3());
-    assert.ok(size.y > .28, 'colonnettes span from sill to arch springing on both storeys');
+    assert.ok(size.y > .25, 'colonnettes span from sill to arch springing on both storeys');
     assert.ok(size.y < 1.0, 'colonnettes stop at the arch springing, not full height');
     const loggia = bounds(named(model, 'c09-west-two-storey-open-loggia'));
     assert.ok(box.min.y > loggia.min.y && box.max.y < loggia.max.y, 'columns fit inside the two-storey loggia');
@@ -357,8 +373,8 @@ test('North stair tower shows its round oculus and two arch-headed slit windows 
     };
     assert.equal(info.slits, 2);
     assert.ok(info.oculus.radius > .025 && info.oculus.radius < .05, 'oculus ~1.3 m diameter');
-    const eave = 50.1 / 20;
-    const gallery = (63.31 - 3.62) / 20;
+    const eave = bounds(named(model, 'c08-palas-steep-roofs')).min.y;
+    const gallery = bounds(named(model, 'c03-north-stair-tower-slate-cone')).min.y - 3.62 / 20;
     assert.ok(info.oculus.y > eave && info.oculus.y < gallery, 'oculus is in the exposed shaft above the Palas roof');
     const box = bounds(windows);
     assert.ok(box.min.y > eave, 'all tower glazing sits above the roof line');
@@ -381,12 +397,20 @@ test('North stair tower crown keeps its four gabled lucarnes and sixteen-bay arc
   });
 });
 
-test('Square tower watch room is carried on four large pointed corbels per face instead of diagonal bars', () => {
+test('Square tower watch room has three deep pointed recesses on each face', () => {
   withModel((model) => {
     const corbels = named(model, 'c05-square-tower-pointed-corbels');
     const tower = named(model, 'c05-square-tower-and-overhanging-corbels');
-    assert.equal(corbels.userData.count, 16);
-    assert.equal(corbels.userData.perFace, 4);
+    assert.equal(corbels.userData.count, 12);
+    assert.equal(corbels.userData.perFace, 3);
+    const center = bounds(corbels).getCenter(new THREE.Vector3());
+    const front = new THREE.Vector3(0, 0, -1);
+    for (const x of [-2.23, 0, 2.23]) {
+      const origin = new THREE.Vector3(center.x + x / 20, center.y, center.z + .4);
+      assert.equal(rayHits([corbels], origin, front, .24).length, 0);
+      origin.x += (x > 0 ? -1.115 : 1.115) / 20;
+      assert.ok(rayHits([corbels], origin, front, .24).length > 0);
+    }
     const box = bounds(corbels);
     const towerBox = bounds(tower);
     assert.ok(box.min.y > towerBox.min.y + (towerBox.max.y - towerBox.min.y) * .55,

@@ -383,7 +383,8 @@ test('contact repair: cheong-wa-dae parts anchored', async (t) => {
     await t.test('tile ribs touch the glazed roof shell', () => {
       for (const roof of roofs) {
         const mesh = part(model, `${roof}-glazed-shell-and-tiles`);
-        const islands = islandsOf(mesh);
+        const ribMesh = part(model, `${roof}-glazed-tile-ribs`) ?? mesh;
+        const islands = islandsOf(ribMesh);
         const ribs = islands.filter((island) => island.triangles === 12);
         assert.ok(ribs.length > 0, `${roof} has no tile ribs`);
         const shellBottom = bounds(mesh).min.y;
