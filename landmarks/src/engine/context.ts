@@ -45,6 +45,11 @@ export class ArchitectureBuilderContext {
     dayIntensity: number;
     nightIntensity: number;
   }> = [];
+  private readonly nightColorMats: Array<{
+    mat: THREE.MeshStandardMaterial;
+    dayColor: THREE.Color;
+    nightColor: THREE.Color;
+  }> = [];
   private cameraConstraint?: (cameraPos: THREE.Vector3) => boolean;
 
   readonly maquettePrimary: THREE.MeshStandardMaterial;
@@ -152,6 +157,18 @@ export class ArchitectureBuilderContext {
     return mat;
   }
 
+  registerNightTint(
+    mat: THREE.MeshStandardMaterial,
+    nightHex: number,
+  ): THREE.MeshStandardMaterial {
+    this.nightColorMats.push({
+      mat,
+      dayColor: mat.color.clone(),
+      nightColor: new THREE.Color(nightHex),
+    });
+    return mat;
+  }
+
   addPart(
     geometry: THREE.BufferGeometry,
     material: THREE.Material,
@@ -240,6 +257,9 @@ export class ArchitectureBuilderContext {
             entry.nightIntensity,
             t,
           );
+        }
+        for (const entry of this.nightColorMats) {
+          entry.mat.color.copy(entry.dayColor).lerp(entry.nightColor, t);
         }
       },
       dispose: () => {
