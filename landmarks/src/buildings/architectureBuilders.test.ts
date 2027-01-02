@@ -52,6 +52,8 @@ const ASPECT_GUARDRAILS: Record<LandmarkId, { minH: number; maxH: number; minAsp
   'walt-disney-concert-hall': { minH: 3.95, maxH: 4.65, minAspect: 0.48, maxAspect: 0.68 },
   'independence-hall': { minH: 4.95, maxH: 5.35, minAspect: 0.50, maxAspect: 0.68 },
   'one-world-trade-center': { minH: 9.50, maxH: 10.00, minAspect: 3.20, maxAspect: 4.40 },
+  'oriental-pearl-tower': { minH: 6.95, maxH: 7.10, minAspect: 2.80, maxAspect: 3.15 },
+  'notre-dame': { minH: 4.70, maxH: 4.90, minAspect: 0.68, maxAspect: 0.82 },
 };
 
 test('Brasília bell hoods and interior surfaces stay above their supporting blade', () => {
@@ -87,8 +89,8 @@ test('Djenné north portal stays clear of the side buttresses', () => {
   }
 });
 
-test('all 46 architectural models build cleanly with finite geometry, grounded bases, and authentic proportions', () => {
-  assert.equal(LANDMARKS.length, 46);
+test('all 48 architectural models build cleanly with finite geometry, grounded bases, and authentic proportions', () => {
+  assert.equal(LANDMARKS.length, 48);
 
   for (const landmark of LANDMARKS) {
     const model = buildArchitectureModel(landmark.id);

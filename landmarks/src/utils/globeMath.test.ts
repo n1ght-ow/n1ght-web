@@ -38,8 +38,8 @@ test('latLonToCartesian and cartesianToLatLon round-trip accurately across hemis
   }
 });
 
-test('all 46 landmark coordinates resolve onto procedural land polygons while open oceans resolve to water', () => {
-  assert.equal(LANDMARKS.length, 46);
+test('all 48 landmark coordinates resolve onto procedural land polygons while open oceans resolve to water', () => {
+  assert.equal(LANDMARKS.length, 48);
   for (const landmark of LANDMARKS) {
     assert.equal(
       isLandCoordinate(landmark.lat, landmark.lon),
@@ -78,9 +78,9 @@ test('computeGreatCircleArc lifts cleanly above sphere radius and lands on endpo
 });
 
 test('filterLandmarks and formatLatLon behave deterministically', () => {
-  assert.equal(filterLandmarks(LANDMARKS, 'ALL', '').length, 46);
-  assert.equal(filterLandmarks(LANDMARKS, 'EUROPE', '').length, 10);
-  assert.equal(filterLandmarks(LANDMARKS, 'ASIA', '').length, 18);
+  assert.equal(filterLandmarks(LANDMARKS, 'ALL', '').length, 48);
+  assert.equal(filterLandmarks(LANDMARKS, 'EUROPE', '').length, 11);
+  assert.equal(filterLandmarks(LANDMARKS, 'ASIA', '').length, 19);
   assert.equal(filterLandmarks(LANDMARKS, 'AMERICAS', '').length, 15);
   assert.equal(filterLandmarks(LANDMARKS, 'AFRICA', '').length, 2);
   assert.equal(filterLandmarks(LANDMARKS, 'ALL', '青瓦台').length, 1);

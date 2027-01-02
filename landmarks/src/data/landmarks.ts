@@ -44,7 +44,9 @@ export type LandmarkId =
   | 'guggenheim-museum'
   | 'walt-disney-concert-hall'
   | 'independence-hall'
-  | 'one-world-trade-center';
+  | 'one-world-trade-center'
+  | 'oriental-pearl-tower'
+  | 'notre-dame';
 
 export type LandmarkRegion =
   | 'ALL'
@@ -3072,6 +3074,154 @@ export const LANDMARKS: LandmarkItem[] = [
         markerPos: [0, 0.56, 0.58],
         cameraPos: [2.45, 1.35, 3.15],
         lookTarget: [0, 0.55, 0.25],
+      },
+    ],
+  },
+  {
+    id: 'oriental-pearl-tower',
+    index: '47',
+    nameZh: '东方明珠广播电视塔',
+    nameEn: 'Oriental Pearl Radio & Television Tower',
+    city: '上海',
+    country: '中国',
+    region: 'ASIA',
+    lat: 31.2416694,
+    lon: 121.4947167,
+    year: '1991–1994',
+    height: '468 m',
+    style: '未来主义多筒式广播电视塔',
+    architect: '华东建筑设计研究院 · 江欢成领衔设计团队',
+    accentHex: '#B95272',
+    tagline: '三筒与三斜撑托起十一颗明珠',
+    overview:
+      '东方明珠广播电视塔位于上海浦东陆家嘴，与外滩隔黄浦江相望。塔高468米，兼具广播电视发射和观光功能。三根竖筒围合塔心，五颗旅馆球沿筒间竖向排列。下球体设室外观光廊，上球体的玻璃环廊向外悬挑。三颗银色小球标出斜撑分叉的位置。塔身在上球体内收束为单筒，向上连接太空舱与发射天线。',
+    engineeringNote:
+      '三根钢筋混凝土竖筒由七组连梁联结，三根斜撑在93米标高与塔心轴线汇交，组成抵抗风荷载和地震作用的巨型空间框架。下球体由预应力混凝土锥壳承托，上球体通过十二榀钢屋架和吊柱悬挂楼板。长118米的钢桅杆在地面拼装后，由液压千斤顶整体攀升就位。',
+    specs: [
+      { label: '塔尖总高', value: '468 m' },
+      { label: '下球体直径', value: '50 m' },
+      { label: '上球体直径', value: '45 m' },
+      { label: '透明悬空观光廊', value: '259 m' },
+      { label: '太空舱观光层', value: '351 m（运营标示）' },
+      { label: '钢桅杆总长', value: '118 m（外伸约 110 m）' },
+    ],
+    defaultCamera: { position: [2.4, 3.9, 9.8], target: [0, 3.51, 0] },
+    source: {
+      name: '江欢成 · 设计创新对东方明珠和雅加达塔的贡献',
+      url: 'https://www.engineering.org.cn/sscae/CN/1160104412205081051',
+    },
+    hotspots: [
+      {
+        id: 'opt-frame',
+        label: '三筒与三斜撑',
+        partName: '巨型空间框架及斜撑分叉',
+        detail: '三根直径9米的竖筒围成三角形，直径7米的斜撑从筒间向外展开。每根斜撑在银色球形节点处分出一根向塔心下方回接的支杆。',
+        markerPos: [0, 0.63, 0.44],
+        cameraPos: [1.3, 1.8, 2.85],
+        lookTarget: [0, 0.68, 0],
+      },
+      {
+        id: 'opt-lower',
+        label: '下球体与五颗旅馆球',
+        partName: '50 米下球体及筒间连梁',
+        detail: '下球体底部的混凝土锥壳与六根筒体连成一体。沿塔心向上看，五颗直径约12米的旅馆球逐层嵌入连梁，球腰处可见横向色带。',
+        markerPos: [0, 1.395, 0.375],
+        cameraPos: [0.65, 2.20, 4.85],
+        lookTarget: [0, 2.38, 0],
+      },
+      {
+        id: 'opt-gallery',
+        label: '259 米玻璃环廊',
+        partName: '45 米上球体及悬空观光廊',
+        detail: '上球体下缘的透明环廊由24组扇形玻璃单元围合。沿幕墙向上依次是263米主观光层和267米旋转餐厅。',
+        markerPos: [0, 3.885, 0.34],
+        cameraPos: [0.95, 3.55, 1.35],
+        lookTarget: [0, 4.04, 0],
+      },
+      {
+        id: 'opt-spire',
+        label: '太空舱与发射天线',
+        partName: '351 米太空舱观光层及钢桅杆',
+        detail: '上球体顶端的单筒通向直径16米的太空舱。351米是观光层的运营标示。发射钢桅杆总长118米，施工资料记载其中约110米伸出主体。',
+        markerPos: [0, 5.13, 0.12],
+        cameraPos: [0.6, 5.88, 3.35],
+        lookTarget: [0, 6.01, 0],
+      },
+    ],
+  },
+  {
+    id: 'notre-dame',
+    index: '48',
+    nameZh: '巴黎圣母院',
+    nameEn: 'Notre-Dame de Paris Cathedral',
+    city: '巴黎',
+    country: '法国',
+    region: 'EUROPE',
+    lat: 48.85306,
+    lon: 2.35,
+    year: '1163–1363',
+    height: '96 m',
+    style: '法国哥特式，耳堂采用辐射式哥特风格',
+    architect: '初建建筑师佚名，后续主持者包括让·德·谢勒、皮埃尔·德·蒙特勒伊和让·拉维。中央尖塔由欧仁·维奥莱-勒-迪克设计',
+    accentHex: '#D5BC8F',
+    tagline: '飞扶壁跨过双侧廊，玫瑰窗照亮耳堂',
+    overview:
+      '巴黎圣母院位于塞纳河西岱岛，1163 年奠基，主要营建延续至 14 世纪中叶。整座教堂采用拉丁十字平面，外墙以卢台特石灰岩砌筑。西立面以三座雕刻门廊、国王长廊和玫瑰窗连接两座平顶钟楼。中殿两侧各有两条侧廊，东端双重外廊环绕五面后殿。2019 年火灾后，木屋架与中央尖塔重建，教堂于 2024 年 12 月重新开放。',
+    engineeringNote:
+      '中殿的六分肋架拱顶将荷载传向柱墩，飞扶壁跨过两条侧廊，把高墙承受的侧推力传至外墩。拱背的排水槽将雨水引向滴水兽。拱顶上方的橡木屋架支承铅板屋面，交叉部四根大柱承托独立的尖塔木构，八角塔身向上收成两层透空拱亭和细长尖锥。',
+    specs: [
+      { label: '主要营建期', value: '1163–1363 年' },
+      { label: '主体长 × 宽', value: '127 × 48 m' },
+      { label: '西塔高度', value: '69 m' },
+      { label: '尖塔总高', value: '96 m，含顶部公鸡' },
+      { label: '玫瑰窗直径', value: '西窗 9.70 m，南北窗各 13.10 m' },
+      { label: '圣坛飞扶壁', value: '14 道，跨度 15 m' },
+    ],
+    defaultCamera: { position: [5.6, 3.6, 7.1], target: [0, 1.85, 0.25] },
+    source: {
+      name: 'Cathédrale Notre-Dame de Paris · Plans & Architecture',
+      url: 'https://www.notredamedeparis.fr/comprendre/architecture/plans/',
+    },
+    hotspots: [
+      {
+        id: 'west-facade',
+        label: '双塔与三门',
+        partName: '西立面',
+        detail:
+          '面对西立面，左侧北塔略宽。三门中以最后审判门最高，左侧圣母门有小三角山花。上方的国王长廊排列着 28 尊雕像。',
+        markerPos: [0, 1.25, 3.525],
+        cameraPos: [0.9, 1.4, 6.75],
+        lookTarget: [0, 1.5, 3.4],
+      },
+      {
+        id: 'chevet-buttresses',
+        label: '跨越双重外廊',
+        partName: '东端后殿飞扶壁',
+        detail:
+          '圣坛区的 14 道飞扶壁中有 6 道环绕弧形后殿。每道长券跨越双重外廊，将高墙的侧推力传给外墩，拱背的水槽把雨水导向滴水兽。',
+        markerPos: [0.9, 1.2, -2.3],
+        cameraPos: [2.6, 1.4, -3.6],
+        lookTarget: [0.3, 1.1, -2.1],
+      },
+      {
+        id: 'transept-roses',
+        label: '南北玫瑰窗',
+        partName: '耳堂两端的石窗格与彩玻璃',
+        detail:
+          '南北大玫瑰窗直径均为 13.10 米，比西窗大 3.40 米。南窗与下方透空窗列合计近 19 米高。两端山花另有小圆窗，为屋架层采光。',
+        markerPos: [1.225, 1.34, 0],
+        cameraPos: [3.3, 1.4, 0.7],
+        lookTarget: [1.1, 1.34, 0],
+      },
+      {
+        id: 'crossing-spire',
+        label: '交叉部尖塔',
+        partName: '维奥莱-勒-迪克尖塔',
+        detail:
+          '八角塔身上方是两层透空拱亭。塔脚四组铜像各有三位使徒和一个福音象征。南侧的多马回首望向尖塔，其面容取自设计者维奥莱-勒-迪克。',
+        markerPos: [0.3, 2.8, 0.3],
+        cameraPos: [2.45, 3.75, 3.05],
+        lookTarget: [0, 3.45, 0],
       },
     ],
   },

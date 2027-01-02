@@ -18,7 +18,7 @@ function procedural(
 }
 
 /**
- * Built-in lazy registry for all 46 procedural landmarks.
+ * Built-in lazy registry for all 48 procedural landmarks.
  * Every entry resolves through dynamic import() so Vite emits one chunk per
  * building module instead of bundling all geometry into a single view chunk.
  */
@@ -175,6 +175,13 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistryMap = {
   ),
   'one-world-trade-center': procedural(
     async () => ({ build: (await import('../buildings/oneWorldTradeCenter')).buildOneWorldTradeCenter }),
+  ),
+  'oriental-pearl-tower': procedural(
+    async () => ({ build: (await import('../buildings/orientalPearlTower')).buildOrientalPearlTower }),
+  ),
+  'notre-dame': procedural(
+    async () => ({ build: (await import('../buildings/notreDame')).buildNotreDame }),
+    true,
   ),
 };
 

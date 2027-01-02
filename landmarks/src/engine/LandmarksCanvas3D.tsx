@@ -256,6 +256,14 @@ const closeInspection: Partial<Record<LandmarkId, CloseInspection>> = {
     obstacles: /^one-world-trade-center:c(01-|02-|03-|06-)/,
     near: .008, minDistance: .11, maxPolar: .76, clearance: .020, minHeight: .028, radiusSquared: 116,
   },
+  'oriental-pearl-tower': {
+    obstacles: /^oriental-pearl-tower:c(01-|02-|03-|04-|05-)/,
+    near: .008, minDistance: .11, maxPolar: .78, clearance: .020, minHeight: .028, radiusSquared: 112,
+  },
+  'notre-dame': {
+    obstacles: /^notre-dame:c(01-|02-|03-|04-|05-|06-|07-|08-)/,
+    near: .009, minDistance: .13, maxPolar: .78, clearance: .022, minHeight: .032, radiusSquared: 112,
+  },
 };
 
 function globeDistance(aspect: number) {
@@ -326,6 +334,8 @@ const globeShortNames: Partial<Record<LandmarkId, string>> = {
   'guggenheim-museum': '古根海姆',
   'walt-disney-concert-hall': '迪士尼音乐厅',
   'one-world-trade-center': '世贸一号楼',
+  'oriental-pearl-tower': '东方明珠',
+  'notre-dame': '巴黎圣母院',
 };
 
 // Label centres in globe-local latitude and longitude. Each leader connects
@@ -377,6 +387,8 @@ const labelCoordinates: Record<LandmarkId, [number, number]> = {
   'walt-disney-concert-hall': [28, -118],
   'independence-hall': [37, -67],
   'one-world-trade-center': [45, -49],
+  'oriental-pearl-tower': [27, 128],
+  'notre-dame': [49, 10],
 };
 
 function hidePin(button: HTMLButtonElement) {

@@ -51,6 +51,8 @@ import { buildGuggenheimMuseum } from './guggenheimMuseum';
 import { buildWaltDisneyConcertHall } from './waltDisneyConcertHall';
 import { buildIndependenceHall } from './independenceHall';
 import { buildOneWorldTradeCenter } from './oneWorldTradeCenter';
+import { buildOrientalPearlTower } from './orientalPearlTower';
+import { buildNotreDame } from './notreDame';
 
 export {
   ArchitectureBuilderContext,
@@ -80,7 +82,8 @@ export function buildArchitectureModel(id: LandmarkId): BuiltArchitecture {
       id === 'chengqi-tulou' ||
       id === 'us-capitol' ||
       id === 'lincoln-memorial' ||
-      id === 'independence-hall',
+      id === 'independence-hall' ||
+      id === 'notre-dame',
   );
   switch (id) {
     case 'temple-of-heaven':
@@ -222,6 +225,12 @@ export function buildArchitectureModel(id: LandmarkId): BuiltArchitecture {
       break;
     case 'one-world-trade-center':
       buildOneWorldTradeCenter(ctx);
+      break;
+    case 'oriental-pearl-tower':
+      buildOrientalPearlTower(ctx);
+      break;
+    case 'notre-dame':
+      buildNotreDame(ctx);
       break;
   }
   return ctx.finalize();
