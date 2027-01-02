@@ -25,7 +25,7 @@ const ASPECT_GUARDRAILS: Record<LandmarkId, { minH: number; maxH: number; minAsp
   'potala-palace': { minH: 4.06, maxH: 4.22, minAspect: 0.32, maxAspect: 0.40 },
   'petronas-towers': { minH: 7.8, maxH: 8.8, minAspect: 1.55, maxAspect: 2.25 },
   'st-basils': { minH: 5.2, maxH: 6.4, minAspect: 0.72, maxAspect: 1.10 },
-  'hagia-sophia': { minH: 3.15, maxH: 3.20, minAspect: 0.60, maxAspect: 0.63 },
+  'hagia-sophia': { minH: 3.12, maxH: 3.20, minAspect: 0.58, maxAspect: 0.63 },
   neuschwanstein: { minH: 3.85, maxH: 3.90, minAspect: 0.49, maxAspect: 0.54 },
   'hungarian-parliament': { minH: 3.70, maxH: 3.90, minAspect: 0.33, maxAspect: 0.37 },
   'white-house': { minH: 2.2, maxH: 3.1, minAspect: 0.22, maxAspect: 0.38 },

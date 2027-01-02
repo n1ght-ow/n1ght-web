@@ -75,22 +75,6 @@ function mergeLevels(values: number[], tolerance: number): number[] {
   return out;
 }
 
-function modeOf(values: number[]): number {
-  const counts = new Map<string, number>();
-  for (const value of values) {
-    const key = value.toFixed(3);
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  let best = '';
-  let bestCount = -1;
-  for (const [key, count] of counts) {
-    if (count > bestCount) {
-      best = key;
-      bestCount = count;
-    }
-  }
-  return Number(best);
-}
 
 function groupZ(values: number[], gap: number): number[][] {
   const sorted = [...values].sort((a, b) => a - b);
@@ -191,29 +175,38 @@ test('主要退台按 6 / 21 / 25 / 30 / 72 / 81 / 85 层分为八级，逐级�
  * 4. LPC facade rhythm: 30–72 is 3 groups of 3 bays on the long faces, 7 bays
  *    on the Fifth Avenue faces, with wider piers at the three group joints.
  * ------------------------------------------------------------------------- */
-test('30–72 层长立面分为三组各三跨，分组石柱加宽且间距相等', () => {
+test('30–72 层长立面分为三组各三跨，中央三跨内凹成竖向采光阴影槽，分组石柱加宽且间距相等', () => {
   withModel((model) => {
+    const tier30 = boundsOf(part(model, 'c04-floors-30-to-71'));
     const all = blocks(part(model, 'c05-c06-30-piers'));
     const tallest = Math.max(...all.map((block) => block.size.y));
     const full = all.filter((block) => block.size.y > tallest * .95);
 
-    const longSide = full.filter((block) => block.center.x > 0);
-    const longPlane = modeOf(longSide.map((block) => block.center.x));
-    const longBays = longSide.filter((block) => Math.abs(block.center.x - longPlane) < .002);
-    const columns = [...new Set(longBays.map((block) => block.center.z.toFixed(3)))].map(Number).sort((a, b) => a - b);
-    assert.equal(columns.length, 9, 'three groups of three bays on the 424 ft north/south faces');
-    const pitch = (columns[columns.length - 1] - columns[0]) / 8;
+    // On the real 30–71 north/south long face, the outer 3+3 wing bays stand proud while
+    // the central 3 bays sit recessed inward as a vertical shadow court (top-of-rock.jpg / aerial.jpg).
+    const longSide = full.filter((block) => block.center.x > tier30.max.x - .08 && Math.abs(block.center.z) <= tier30.max.z + .01);
+    const columns = mergeLevels(longSide.map((block) => block.center.z), .012);
+    assert.equal(columns.length, 10, 'nine bays (ten pier lines) on the north/south faces');
+    const pitch = (columns[columns.length - 1] - columns[0]) / 9;
     assert.ok(pitch > .12 && pitch < .18, 'nine bays share an even pitch');
-    const wide = longBays.filter((block) => block.size.z > pitch * .28).sort((a, b) => a.center.z - b.center.z);
-    assert.equal(wide.length, 3, 'three wider stone strings mark the group joints');
-    const gaps = [wide[1].center.z - wide[0].center.z, wide[2].center.z - wide[1].center.z];
-    assert.ok(Math.abs(gaps[0] - gaps[1]) < .006 && Math.abs(gaps[0] - pitch * 3) < .006, 'the three groups are equal thirds');
 
-    const shortSide = full.filter((block) => block.center.z > 0);
-    const shortPlane = modeOf(shortSide.map((block) => block.center.z));
-    const shortBays = shortSide.filter((block) => Math.abs(block.center.z - shortPlane) < .002);
-    const shortColumns = new Set(shortBays.map((block) => block.center.x.toFixed(3)));
-    assert.equal(shortColumns.size, 7, 'seven bays on the Fifth Avenue / rear faces from 30 to 72');
+    const outerPierX = Math.max(...longSide.map((block) => block.center.x));
+    const centralInner = longSide.filter((block) => Math.abs(block.center.z) < pitch * 1.1);
+    assert.ok(centralInner.length >= 2, 'central three bays carry intermediate recessed piers');
+    assert.ok(
+      centralInner.every((block) => outerPierX - block.center.x > .03),
+      'central three bays sit recessed behind the proud outer flanking wings',
+    );
+
+    const wide = longSide
+      .filter((block) => block.size.z > pitch * .28 && block.center.z > columns[0] + pitch * .5 && block.center.z < columns[columns.length - 1] - pitch * .5)
+      .sort((a, b) => a.center.z - b.center.z);
+    assert.equal(wide.length, 2, 'two interior wider stone strings divide the nine bays into 3+3+3');
+    assert.ok(Math.abs(wide[0].center.z - columns[3]) < .008 && Math.abs(wide[1].center.z - columns[6]) < .008, 'the three groups are equal thirds');
+
+    const shortSide = full.filter((block) => block.center.z > tier30.max.z - .03);
+    const shortColumns = mergeLevels(shortSide.map((block) => block.center.x), .012);
+    assert.equal(shortColumns.length, 8, 'seven bays (eight pier lines) on the Fifth Avenue / rear faces from 30 to 72');
   });
 });
 
@@ -431,7 +424,8 @@ test('85 层南北立面三条中央窗带顶部各有尖顶金属饰板，共�
     const p = caps.geometry.getAttribute('position') as THREE.BufferAttribute;
     const vertices: [number, number, number][] = [];
     for (let i = 0; i < p.count; i++) vertices.push([p.getX(i), p.getY(i), p.getZ(i)]);
-    assert.ok(vertices.every(([x]) => Math.abs(x) > .33), 'caps belong only to the north and south long faces');
+    const tier81HalfW = boundsOf(part(model, 'c04-floors-81-to-84')).max.x;
+    assert.ok(vertices.every(([x]) => Math.abs(x) > tier81HalfW), 'caps belong only to the north and south long faces');
 
     for (const sign of [-1, 1]) {
       const side = vertices.filter(([x]) => Math.sign(x) === sign).map(([, , z]) => z);

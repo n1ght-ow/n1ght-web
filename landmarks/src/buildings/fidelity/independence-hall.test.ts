@@ -100,16 +100,16 @@ function maxXZRadius(obj: THREE.Mesh, cx: number, cz: number, yMax = Infinity): 
   return maxR;
 }
 
-/** 钟体上下界：上端取中轴附近顶点（钟顶环），下端排除吊梁顶点。 */
-function bellBodyYBounds(bell: THREE.Mesh, cz: number): { top: number; bottom: number } {
+/** 钟体上下界：上端取中轴附近顶点（钟顶环），下端排除吊梁顶点（按实际吊梁底高度切分）。 */
+function bellBodyYBounds(bell: THREE.Mesh, cz: number, beamBottomY: number): { top: number; bottom: number } {
   const pos = bell.geometry.getAttribute('position');
   let top = -Infinity;
   let bottom = Infinity;
   for (let i = 0; i < pos.count; i++) {
     const r = Math.hypot(pos.getX(i), pos.getZ(i) - cz);
     const y = pos.getY(i);
-    if (r < 0.035) top = Math.max(top, y);
-    if (y < 3.522) bottom = Math.min(bottom, y);
+    if (r < 0.035 && y <= beamBottomY + 0.002) top = Math.max(top, y);
+    if (y < beamBottomY - 0.002) bottom = Math.min(bottom, y);
   }
   return { top, bottom };
 }
@@ -129,13 +129,16 @@ function dialFaceRadii(obj: THREE.Mesh, cy: number, cz: number): Record<'N' | 'S
   return max;
 }
 
-test('总体尺度：主楼 32.6 × 13.6 m（107 × 45 ft），最高点 51.4 m（168 ft 7¼ in）', () => {
+test('总体尺度：主楼 32.6 × 13.6 m（107 × 45 ft，含砖砌退深窗套与台基），最高点 51.4 m（168 ft 7¼ in）', () => {
   const model = buildArchitectureModel('independence-hall');
   try {
     const hall = mesh(model, 'c02-central-georgian-brick-hall');
+    assert.equal(hall.userData.widthM, 32.6);
+    assert.equal(hall.userData.depthM, 13.6);
     const s = size(hall);
-    assert.ok(Math.abs(s.x - MAIN_WIDTH) < 0.02, `主楼东西宽应 3.26 u（32.6 m），实测 ${s.x.toFixed(3)}`);
-    assert.ok(Math.abs(s.z - 13.6 * UNIT) < 0.02, `主楼南北深应 1.36 u（13.6 m），实测 ${s.z.toFixed(3)}`);
+    // HABS 实景主楼墙体 3.26 × 1.36 u，外含半露出砖基座（+0.036 u）与退深砖窗套（每面 +0.038 u）
+    assert.ok(s.x >= MAIN_WIDTH - 0.01 && s.x <= MAIN_WIDTH + 0.10, `主楼东西宽含砖窗套应在 3.26–3.36 u，实测 ${s.x.toFixed(3)}`);
+    assert.ok(s.z >= 13.6 * UNIT - 0.01 && s.z <= 13.6 * UNIT + 0.10, `主楼南北深含砖窗套应在 1.36–1.46 u，实测 ${s.z.toFixed(3)}`);
     const full = bounds(model.root);
     assert.ok(Math.abs(full.max.y - TOTAL_HEIGHT) < 0.02, `塔尖应到 5.14 u（51.4 m），实测 ${full.max.y.toFixed(3)}`);
     assert.ok(Math.abs(full.min.y) < 0.03, '基座应落在 y=0 地面');
@@ -150,12 +153,12 @@ test('北立面九开间：二层 9 樘、一层 8 樘+中央门；南立面中�
     const glass = mesh(model, 'c03-georgian-sash-and-palladian-windows');
     assert.deepEqual(glass.userData.bayCounts, { northUpper: 9, northLower: 8, southUpper: 6, southLower: 6 });
 
-    // 北立面（+Z）：二层 9 樘 = 18 条玻璃竖边，一层 8 樘 = 16 条
-    assert.equal(facadeGlassEdges(glass, { xMax: 1.62, yMin: 0.75, yMax: 1.09, zMin: 0.69 }) / 2, 9);
-    assert.equal(facadeGlassEdges(glass, { xMax: 1.62, yMin: 0.20, yMax: 0.58, zMin: 0.69 }) / 2, 8);
-    // 南立面（−Z）：塔两侧各 3 樘，上下相同，共 6 樘/层 = 12 条玻璃竖边
-    assert.equal(facadeGlassEdges(glass, { xMax: 1.62, yMin: 0.75, yMax: 1.09, zMax: -0.66, zMin: -0.72 }) / 2, 6);
-    assert.equal(facadeGlassEdges(glass, { xMax: 1.62, yMin: 0.20, yMax: 0.58, zMax: -0.66, zMin: -0.72 }) / 2, 6);
+    // 北立面（+Z，zNorth=0.68，玻璃面 z≈0.685）：二层 y=1.055（9 樘=18 条竖边），一层 y=0.495（8 樘=16 条，避开 y=0.561 门楣亮窗）
+    assert.equal(facadeGlassEdges(glass, { xMax: 1.62, yMin: 0.90, yMax: 1.20, zMin: 0.678 }) / 2, 9);
+    assert.equal(facadeGlassEdges(glass, { xMax: 1.62, yMin: 0.34, yMax: 0.52, zMin: 0.678, zMax: 0.692 }) / 2, 8);
+    // 南立面（−Z，zSouth=-0.68，玻璃面 z≈-0.685）：塔两侧各 3 樘，上下相同，共 6 樘/层 = 12 条玻璃竖边
+    assert.equal(facadeGlassEdges(glass, { xMax: 1.62, yMin: 0.90, yMax: 1.20, zMax: -0.678, zMin: -0.695 }) / 2, 6);
+    assert.equal(facadeGlassEdges(glass, { xMax: 1.62, yMin: 0.34, yMax: 0.65, zMax: -0.678, zMin: -0.695 }) / 2, 6);
   } finally {
     model.dispose();
   }
@@ -171,7 +174,7 @@ test('12-over-12 白木格窗：3 列 × 每扇 4 行、上下两扇共 24 格�
     assert.equal(sash.panesPerWindow, 24);
     assert.equal(sash.meetingRail, true);
 
-    // 取北立面二层偏东的一樘标准窗（x=0.34, y=0.91, w=0.18, h=0.28）的窗棂顶点：
+    // 取北立面二层 b=1 标准窗（x=0.335, y=1.055, w=0.162, h=0.268, sashZ=0.694）的窗棂顶点：
     // 4 条竖向构件（两侧边框 + 2 根竖棂 → 3 列）× 9 条横向构件（上下边框 + 中梃 + 每扇 3 根横棂 → 8 行）。
     const trim = mesh(model, 'c03-georgian-cornice-and-sash-muntins').geometry.getAttribute('position');
     const ys: number[] = [];
@@ -180,13 +183,13 @@ test('12-over-12 白木格窗：3 列 × 每扇 4 行、上下两扇共 24 格�
       const x = trim.getX(i);
       const y = trim.getY(i);
       const z = trim.getZ(i);
-      if (Math.abs(x - 0.34) < 0.105 && y > 0.74 && y < 1.10 && z > 0.69 && z < 0.72) {
+      if (Math.abs(x - 0.335) < 0.095 && y > 0.91 && y < 1.20 && z > 0.684 && z < 0.71) {
         ys.push(y);
         xs.push(x);
       }
     }
-    assert.equal(bands(ys).length, 9, '标准窗应有 9 道横档（含中梃），形成 8 行玻璃');
-    assert.equal(bands(xs).length, 4, '标准窗应有 4 条竖向构件，形成 3 列玻璃');
+    assert.equal(bands(ys, 0.015).length, 9, '标准窗应有 9 道横档（含中梃），形成 8 行玻璃');
+    assert.equal(bands(xs, 0.015).length, 4, '标准窗应有 4 条竖向构件，形成 3 列玻璃');
   } finally {
     model.dispose();
   }
@@ -218,18 +221,18 @@ test('窗顶是砖砌平拱 + 单块梯形白色大理石墨拱心石，不再�
     assert.equal(marble.userData.continuousWhiteLintel, false);
     assert.match(String(marble.userData.windowHeads), /keystone/i);
 
-    // 标准北窗（x=0.34）窗框顶 y≈1.05：过梁若存在，会在窗顶上方出现一条横跨整窗（宽 0.23）的白木
+    // 标准北窗（b=1, x=0.335, y=1.055, hh=0.134）窗框顶 y≈1.189：窗顶上方不应有横跨整窗的白木过梁
     const trim = mesh(model, 'c03-georgian-cornice-and-sash-muntins').geometry.getAttribute('position');
     let trimAboveHead = 0;
     for (let i = 0; i < trim.count; i++) {
       const x = trim.getX(i);
       const y = trim.getY(i);
       const z = trim.getZ(i);
-      if (Math.abs(x - 0.34) < 0.13 && y > 1.058 && y < 1.10 && z > 0.68) trimAboveHead++;
+      if (Math.abs(x - 0.335) < 0.11 && y > 1.196 && y < 1.25 && z > 0.68) trimAboveHead++;
     }
     assert.equal(trimAboveHead, 0, '窗顶上方不应再有白色木过梁');
 
-    // 石质拱心石在窗顶上方收尖：下端宽≈0.031、上端宽≈0.056，明显窄于整窗
+    // 石质拱心石在窗顶砖砌平拱中居中：下部宽 0.030、顶部冠帽宽 0.042，上宽下窄且明显窄于整窗
     const mp = marble.geometry.getAttribute('position');
     let bottomMin = Infinity;
     let bottomMax = -Infinity;
@@ -240,20 +243,20 @@ test('窗顶是砖砌平拱 + 单块梯形白色大理石墨拱心石，不再�
       const x = mp.getX(i);
       const y = mp.getY(i);
       const z = mp.getZ(i);
-      if (Math.abs(x - 0.34) < 0.08 && y > 1.05 && y < 1.14 && z > 0.68) {
+      if (Math.abs(x - 0.335) < 0.07 && y > 1.184 && y < 1.250 && z > 0.68) {
         keyVerts++;
-        if (y < 1.065) {
+        if (y < 1.205) {
           bottomMin = Math.min(bottomMin, x);
           bottomMax = Math.max(bottomMax, x);
         }
-        if (y > 1.11) {
+        if (y > 1.232) {
           topMin = Math.min(topMin, x);
           topMax = Math.max(topMax, x);
         }
       }
     }
     assert.ok(keyVerts > 0, '窗顶应有一块白色石拱心石');
-    assert.ok(topMax - topMin > bottomMax - bottomMin + 0.01, '拱心石应上宽下窄（梯形）');
+    assert.ok(topMax - topMin > bottomMax - bottomMin + 0.01, '拱心石应上宽下窄（梯形/带冠帽）');
     assert.ok(topMax - topMin < 0.075, '拱心石不应是横跨整窗的白条');
   } finally {
     model.dispose();
@@ -316,52 +319,71 @@ test('屋顶白石栏杆横贯两端烟囱之间（占主楼宽 81%），不再�
   }
 });
 
-test('两座砖烟囱位于屋顶两端（x≈±1.49 u），顶端高过望栏并带 2 个陶烟道口', () => {
+test('两座砖烟囱为平齐东西山墙的三拱四墩透空砖屏（HABS 实景无陶罐），配平顶双坡屋面与西山墙挂钟', () => {
   const model = buildArchitectureModel('independence-hall');
   try {
+    const roof = mesh(model, 'c04-main-hipped-slate-roof');
+    assert.equal(roof.userData.roofForm, 'decked-gable', 'HABS 与 NPS 实景为带平顶平台与东西砖山墙的 decked gable 屋面');
+
     const chimneys = mesh(model, 'c04-two-corbeled-end-chimneys');
     assert.equal(chimneys.userData.chimneyCount, 2);
-    assert.equal(chimneys.userData.clayPotsPerChimney, 2);
+    assert.equal(chimneys.userData.archesPerChimney, 3, 'HABS 与实景照显示东西烟囱为 3 拱 4 墩透空砖屏');
+    assert.equal(chimneys.userData.piersPerChimney, 4);
+    assert.equal(chimneys.userData.clayPotsPerChimney, 0, '独立厅东西砖烟囱采用阶梯砖帽收口，无现代陶罐');
     const centers = chimneys.userData.centersX as number[];
     assert.equal(centers.length, 2);
-    for (const x of centers) assert.ok(Math.abs(x) > 1.3, `烟囱应移到屋顶两端，实测 x=${x}`);
+    for (const x of centers) assert.ok(Math.abs(x) > 1.5, `烟囱应平齐东西山墙外端，实测 x=${x}`);
     assert.ok(Math.abs(centers[0] + centers[1]) < 1e-6, '两座烟囱应左右对称');
     const b = bounds(chimneys);
-    assert.ok(b.min.x < -1.55 && b.max.x > 1.55, '烟囱总体应覆盖到主楼两端');
+    assert.ok(b.min.x < -1.6 && b.max.x > 1.6, '烟囱总体应覆盖到主楼东西山墙两端');
     assert.ok(b.max.y > bounds(mesh(model, 'c03-rooftop-balustrade-between-chimneys')).max.y, '烟囱顶应高过望栏');
     const bal = bounds(mesh(model, 'c03-rooftop-balustrade-between-chimneys'));
     assert.ok(centers[0] < bal.min.x && centers[1] > bal.max.x, '栏杆恰好收在两烟囱之间');
+
+    // 西山墙（+X）标志性大理石重锤道与山花挂钟
+    const westClock = mesh(model, 'c03-west-gable-wall-clock-face');
+    assert.ok(bounds(westClock).min.x > MAIN_WIDTH / 2, '西山墙挂钟应位于 +X 西立面外侧');
   } finally {
     model.dispose();
   }
 });
 
-test('主檐口以上的砖塔第三层收进（宽 0.80 u vs 下层 0.98 u），设圆瞳窗（8 辐）与山花券窗', () => {
+test('南侧砖楼梯塔按 HABS 实测南凸 0.945 u（31 ft）、逐层收分（1.04 → 0.96 → 0.84 u），设四圆瞳+三山花+上层砖窗与四角瓮', () => {
   const model = buildArchitectureModel('independence-hall');
   try {
     const tower = mesh(model, 'c05-south-brick-stair-tower');
+    assert.equal(tower.userData.projectionSouthU, 0.945);
+    assert.equal(tower.userData.cornerQuoins, false, 'HABS 实景砖塔转角为红砖壁柱，不设白石隅石');
+    const tb = bounds(tower);
+    assert.ok(tb.min.z < -1.60, `南侧砖塔应向南显著凸出至 z≈-1.625，实测 ${tb.min.z.toFixed(3)}`);
+
     const pos = tower.geometry.getAttribute('position');
     let lowerHalf = 0;
-    let upperHalf = 0;
+    let stage2Half = 0;
+    let stage3Half = 0;
     for (let i = 0; i < pos.count; i++) {
       const x = Math.abs(pos.getX(i));
       const y = pos.getY(i);
-      if (y < 1.09) lowerHalf = Math.max(lowerHalf, x);
-      if (y > 1.3) upperHalf = Math.max(upperHalf, x);
+      if (y > 0.20 && y < 1.29) lowerHalf = Math.max(lowerHalf, x);
+      if (y > 1.30 && y < 1.89) stage2Half = Math.max(stage2Half, x);
+      if (y > 2.35 && y < 2.50) stage3Half = Math.max(stage3Half, x);
     }
-    assert.ok(Math.abs(lowerHalf - 0.49) < 0.01, '下层塔身半宽应 0.49 u');
-    assert.ok(Math.abs(upperHalf - 0.40) < 0.01, '第三层塔身应收进到半宽 0.40 u');
-    assert.ok(upperHalf / lowerHalf < 0.86, '主檐口以上的砖塔应明显收分');
+    assert.ok(lowerHalf >= 0.51 && lowerHalf <= 0.57, `下层塔身半宽应约 0.52 u（含砖窗套），实测 ${lowerHalf.toFixed(3)}`);
+    assert.ok(stage2Half >= 0.47 && stage2Half <= 0.52, `第二层圆瞳段半宽应约 0.48 u，实测 ${stage2Half.toFixed(3)}`);
+    assert.ok(stage3Half >= 0.41 && stage3Half <= 0.47, `第三层砖窗段应收进至约 0.42 u（含砖窗套），实测 ${stage3Half.toFixed(3)}`);
+    assert.ok(stage3Half < stage2Half && stage2Half < lowerHalf, '砖塔应逐层收分');
 
     const trim = mesh(model, 'c05-brick-tower-third-storey-oculus-pediment-window');
-    assert.equal(trim.userData.oculusCount, 1);
+    assert.equal(trim.userData.oculusCount, 4);
     assert.equal(trim.userData.oculusSpokes, 8);
-    assert.equal(trim.userData.pedimentedWindowCount, 1);
+    assert.equal(trim.userData.fullWidthPediments, 3);
+    assert.equal(trim.userData.upperBrickSashWindows, 4);
+    assert.equal(trim.userData.atticParapetUrns, 4);
     assert.equal(trim.userData.setback, true);
-    assert.ok(Math.abs(trim.userData.oculusRadiusU - 0.078) < 1e-6);
+    assert.ok(Math.abs(Number(trim.userData.oculusRadiusU) - 0.112) < 1e-6);
     const b = bounds(trim);
-    assert.ok(b.max.y < 2.45 && b.max.y > 2.35, '第三层装饰最高点是栏杆角瓮（约 2.42 u），低于钟台顶');
-    assert.ok(b.min.y < 1.25, '第三层装饰从主檐口线起');
+    assert.ok(b.max.y > 2.74 && b.max.y < 2.86, `砖塔顶四角瓮应约 2.80 u（低于钟盘中心 2.958 u），实测 ${b.max.y.toFixed(3)}`);
+    assert.ok(b.min.y < 1.55, '砖塔上层装饰从圆瞳窗段起');
   } finally {
     model.dispose();
   }
@@ -403,7 +425,7 @@ test('八角钟亭是 8 个圆拱开间（角部壁柱），铜钟坐在钟亭�
     const bb = bounds(belfry);
     const bs = bb.getSize(new THREE.Vector3());
     assert.ok(Math.abs(bs.x - bs.z) < 1e-6, '八角钟亭的包围盒应呈方形');
-    assert.ok(bs.x > 0.7);
+    assert.ok(bs.x > 0.60 && bs.x < 0.78, `八角钟亭直径应修长匀称（约 0.67 u），实测 ${bs.x.toFixed(3)}`);
 
     const bell = mesh(model, 'c06-belfry-liberty-bell');
     const bellBox = bounds(bell);
@@ -443,21 +465,24 @@ test('钟亭百年钟（Centennial Bell）：1 座、直径 2.286 m、13,000 lb�
     assert.equal(libertyNamed[0], 'independence-hall:c06-belfry-liberty-bell');
     assert.equal(libertyIdentity, 0, '全模型不得把任何钟标记为 Liberty Bell');
 
-    // 从合并几何实测：剔除吊梁后钟身最大直径 2.286 m（7 ft 6 in），高度按比例约 2.143 m。
-    const radius = maxXZRadius(bell, 0, -0.8, 3.522);
+    // 从合并几何实测：以 HABS 真实砖塔中心 cz=-1.105、吊梁底 beamBottomY 剔除吊梁后，钟身直径 2.286 m、高 2.143 m。
+    const cz = -1.105;
+    const beamBottomY = Number(bell.userData.beamBottomY);
+    assert.ok(Number.isFinite(beamBottomY) && beamBottomY > 3.7, `beamBottomY 应位于八角钟亭上部，实测 ${beamBottomY}`);
+    const radius = maxXZRadius(bell, 0, cz, beamBottomY - 0.002);
     const diameterM = radius * 2 * 10;
     assert.ok(
       Math.abs(diameterM - 2.286) <= 0.02,
       `钟身直径应 2.286 m（NPS Fact Sheet 7 ft 6 in），实测 ${diameterM.toFixed(3)} m`,
     );
-    const yb = bellBodyYBounds(bell, -0.8);
+    const yb = bellBodyYBounds(bell, cz, beamBottomY);
     const heightM = (yb.top - yb.bottom) * 10;
     assert.ok(
       Math.abs(heightM - 2.143) <= 0.03,
       `钟身高度应按比例约 2.143 m，实测 ${heightM.toFixed(3)} m`,
     );
-    // 钟顶仍接吊梁底（3.55 - 0.048/2 = 3.526 u），缩径不得使钟悬空。
-    assert.ok(Math.abs(yb.top - 3.526) <= 0.006, `钟顶应接吊梁底 3.526 u，实测 ${yb.top.toFixed(3)} u`);
+    // 钟顶直连吊梁底，不得悬空。
+    assert.ok(Math.abs(yb.top - beamBottomY) <= 0.006, `钟顶应接吊梁底 ${beamBottomY.toFixed(3)} u，实测 ${yb.top.toFixed(3)} u`);
   } finally {
     model.dispose();
   }
@@ -472,8 +497,9 @@ test('四面钟盘浅色盘面按 NPS 10 ft（3.048 m）建模，刻度指针不
       Math.abs(Number(dials.userData.radiusU) - 0.1524) < 1e-6,
       `userData.radiusU 应 0.1524 u（10 ft 半径），实测 ${String(dials.userData.radiusU)}`,
     );
-    const cy = 2.6612;
-    const cz = -0.8;
+    const cy = Number(dials.userData.centerY);
+    const cz = Number(dials.userData.centerZ);
+    assert.ok(Math.abs(cz - -1.105) < 1e-6, '四面钟盘与整个木尖塔须严格居中于砖塔轴线 z=-1.105');
     const radii = dialFaceRadii(dials, cy, cz);
     for (const face of ['N', 'S', 'E', 'W'] as const) {
       assert.ok(
@@ -486,7 +512,7 @@ test('四面钟盘浅色盘面按 NPS 10 ft（3.048 m）建模，刻度指针不
         `${face} 面盘面直径应 3.048 m（10 ft），实测 ${diameterM.toFixed(3)} m`,
       );
     }
-    // 刻度、指针与轴同样按比例缩小，全部留在浅色盘面内（留 0.004 u 边缘）。
+    // 刻度、指针与轴全部留在浅色盘面内（留 0.004 u 边缘）。
     const ink = mesh(model, 'c06-clock-numerals-and-hands');
     const inkRadii = dialFaceRadii(ink, cy, cz);
     for (const face of ['N', 'S', 'E', 'W'] as const) {
@@ -500,7 +526,7 @@ test('四面钟盘浅色盘面按 NPS 10 ft（3.048 m）建模，刻度指针不
   }
 });
 
-test('两翼为五开间、底层中央开间为白色门（两翼共 4 门）；普通窗总数因减 4 樘门而变为 66', () => {
+test('两翼为五开间、底层中央开间为白色门（两翼共 4 门）；全建筑标准 12-over-12 格窗共 89 樘', () => {
   const model = buildArchitectureModel('independence-hall');
   try {
     const wings = mesh(model, 'c08-flanking-five-bay-wings-and-three-arch-arcades');
@@ -514,7 +540,8 @@ test('两翼为五开间、底层中央开间为白色门（两翼共 4 门）�
     assert.ok(db.min.x < -2.5 && db.max.x > 2.5, '门分布在东西两翼的南北两面');
 
     const glass = mesh(model, 'c03-georgian-sash-and-palladian-windows');
-    assert.equal(glass.userData.regularWindowCount, 66, '主楼 29 + 砖塔 1 + 两翼 36 = 66 樘普通格窗');
+    // 主楼南北 29 + 主楼东西山墙 8 + 砖塔底层东西翼面 4 + 砖塔三层四面 4 + 两翼南北 36 + 两翼东西端墙 8 = 89 樘
+    assert.equal(glass.userData.regularWindowCount, 89, '含主楼山墙、砖塔侧翼与三层、两翼端墙的完整 12-over-12 格窗总数应为 89 樘');
   } finally {
     model.dispose();
   }

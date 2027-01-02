@@ -476,8 +476,9 @@ test('contact repair: independence-hall parts anchored', () => {
     const dialTris = trianglesOf([dials]);
     const finial = part(meshes, `${PREFIX.independence}c07-gilded-weathervane-finial`);
     const finialIslands = islandsOf(finial);
-    const wreathRings = finialIslands.filter((island) => island.tris.length >= 400 && island.max[1] < 3);
-    const bezelDiscs = finialIslands.filter((island) => island.tris.length === 96 && island.max[1] < 3);
+    const wreathRings = finialIslands.filter((island) => island.tris.length >= 400 && island.max[1] < 3.3);
+    const bezelDiscs = finialIslands.filter((island) => island.tris.length === 96 && island.max[1] < 3.3);
+    assert.equal(wreathRings.length, 4, `expected 4 clock wreaths below y=3.3, found ${wreathRings.length}`);
     const wreathGaps = wreathRings.map((ring) =>
       gapU(ring.tris, [...dialTris, ...bezelDiscs.flatMap((disc) => disc.tris)]));
     const badWreaths = wreathGaps.filter((gap) => gap > tol);
