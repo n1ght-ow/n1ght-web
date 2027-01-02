@@ -256,6 +256,10 @@ const closeInspection: Partial<Record<LandmarkId, CloseInspection>> = {
     obstacles: /^one-world-trade-center:c(01-|02-|03-|06-)/,
     near: .008, minDistance: .11, maxPolar: .76, clearance: .020, minHeight: .028, radiusSquared: 116,
   },
+  'cologne-cathedral': {
+    obstacles: /^cologne-cathedral:c(01-|02-|03-|04-|05-|07-|08-|09-)/,
+    near: .009, minDistance: .14, maxPolar: .78, clearance: .024, minHeight: .034, radiusSquared: 108,
+  },
 };
 
 function globeDistance(aspect: number) {
@@ -377,6 +381,7 @@ const labelCoordinates: Record<LandmarkId, [number, number]> = {
   'walt-disney-concert-hall': [28, -118],
   'independence-hall': [37, -67],
   'one-world-trade-center': [45, -49],
+  'cologne-cathedral': [54, 15],
 };
 
 function hidePin(button: HTMLButtonElement) {

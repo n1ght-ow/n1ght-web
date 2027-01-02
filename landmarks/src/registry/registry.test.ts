@@ -13,10 +13,10 @@ import {
   unregisterExternalLandmark,
 } from './registry';
 
-test('ARCHITECTURE_REGISTRY covers all 46 built-in landmarks', () => {
-  assert.equal(LANDMARKS.length, 46);
+test('ARCHITECTURE_REGISTRY covers all 47 built-in landmarks', () => {
+  assert.equal(LANDMARKS.length, 47);
   const keys = Object.keys(ARCHITECTURE_REGISTRY);
-  assert.equal(keys.length, 46);
+  assert.equal(keys.length, 47);
   for (const landmark of LANDMARKS) {
     assert.ok(ARCHITECTURE_REGISTRY[landmark.id], `missing registry entry for ${landmark.id}`);
   }
@@ -69,7 +69,7 @@ test('registry supports overriding built-in sources and registering external lan
   });
 
   try {
-    assert.equal(getAllLandmarks().length, 47);
+    assert.equal(getAllLandmarks().length, 48);
     assert.equal(getLandmarkById(testId)?.nameZh, '测试展馆');
     const built = await loadArchitectureModel(testId);
     assert.equal(built.explodables.length, 1);
@@ -78,7 +78,7 @@ test('registry supports overriding built-in sources and registering external lan
     unregisterExternalLandmark(testId);
   }
 
-  assert.equal(getAllLandmarks().length, 46);
+  assert.equal(getAllLandmarks().length, 47);
   assert.equal(getLandmarkById(testId), undefined);
 
   // Source override for an existing built-in ID

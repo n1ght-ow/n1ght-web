@@ -51,6 +51,7 @@ import { buildGuggenheimMuseum } from './guggenheimMuseum';
 import { buildWaltDisneyConcertHall } from './waltDisneyConcertHall';
 import { buildIndependenceHall } from './independenceHall';
 import { buildOneWorldTradeCenter } from './oneWorldTradeCenter';
+import { buildCologneCathedral } from './cologneCathedral';
 
 export {
   ArchitectureBuilderContext,
@@ -222,6 +223,9 @@ export function buildArchitectureModel(id: LandmarkId): BuiltArchitecture {
       break;
     case 'one-world-trade-center':
       buildOneWorldTradeCenter(ctx);
+      break;
+    case 'cologne-cathedral':
+      buildCologneCathedral(ctx);
       break;
   }
   return ctx.finalize();

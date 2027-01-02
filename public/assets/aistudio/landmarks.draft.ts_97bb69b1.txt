@@ -1,0 +1,74 @@
+import type { LandmarkItem, LandmarkHotspot } from '../../../../landmarks/src/data/landmarks';
+
+// Kölner Dom · Köln, Nordrhein-Westfalen, Deutschland
+// 坐标取教堂地理位置，建筑高度采用大教堂官网现行尺寸表。
+// 资料来源 https://www.koelner-dom.de/erleben/geschichte
+// 世界遗产 https://whc.unesco.org/en/list/292/
+// 地理坐标 https://en.wikipedia.org/wiki/Cologne_Cathedral
+// 建筑平面 https://www.baukunst-nrw.de/objekte/180-koelner-dom
+// 结构 https://www.koelner-dombauhuette.de/bauerhalt/gewerke/metall
+
+type HotspotDraft = Pick<LandmarkHotspot, 'id' | 'label' | 'partName' | 'detail'>;
+type LandmarkDraft = Omit<LandmarkItem, 'id' | 'index' | 'defaultCamera' | 'hotspots'> & {
+  id: 'cologne-cathedral';
+  hotspots: HotspotDraft[];
+};
+
+export const cologneCathedral = {
+  id: 'cologne-cathedral',
+  nameZh: '科隆大教堂',
+  nameEn: 'Cologne Cathedral',
+  city: '科隆',
+  country: '德国',
+  region: 'EUROPE',
+  lat: 50.94139,
+  lon: 6.95833,
+  year: '1248–1880',
+  height: '157.22 m',
+  style: '盛期哥特式与十九世纪哥特复兴',
+  architect: '格哈德大师（Meister Gerhard）、恩斯特·弗里德里希·茨维尔纳（Ernst Friedrich Zwirner）、理查德·福伊格特尔（Richard Voigtel）等',
+  accentHex: '#D2AD72',
+  tagline: '两座镂空石尖塔高过教堂全长',
+  overview:
+    '科隆大教堂位于德国科隆莱茵河西岸，始建于1248年，最早兴建的是东端唱诗班。唱诗班于1322年祝圣，外围回廊连接七座多边形礼拜堂。五廊式中殿与三廊式耳堂相交，形成拉丁十字平面。1842年复工后，营造师依照中世纪西立面图完成双塔和镂空石尖顶，教堂于1880年竣工。1996年，科隆大教堂列入联合国教科文组织世界遗产名录。',
+  engineeringNote:
+    '中殿两侧的飞扶壁分为内外两跨，每跨叠置两道石拱。拱顶侧推力经中间墩传至外侧扶壁。西塔由方形塔身过渡到八角塔冠，石肋与镂空花饰构成尖顶。十九世纪建成的轧铁屋架承托铅板屋面，交叉塔的八根斜柱通过铸铁座和角部砌体，将荷载传给围合交叉部的四道石拱。',
+  specs: [
+    { label: '南塔高度', value: '157.22 m' },
+    { label: '北塔高度', value: '157.18 m' },
+    { label: '外部总长', value: '144.58 m' },
+    { label: '耳堂总宽', value: '86.25 m' },
+    { label: '中央廊内高', value: '43.35 m' },
+    { label: '建造跨度', value: '632 年' },
+  ],
+  hotspots: [
+    {
+      id: 'cologne-west-towers',
+      label: '西立面与双塔',
+      partName: '西大窗、角部尖塔群与八角镂空石尖顶（Maßwerkhelme）',
+      detail: '从西面看，左侧北塔高157.18米，右侧南塔高157.22米。三座尖券门上方，六分格西大窗居中。每座塔的四组角塔围住八角塔冠，尖顶的石格之间可以透见天空。',
+    },
+    {
+      id: 'cologne-flying-buttresses',
+      label: '五廊与飞扶壁',
+      partName: '中殿侧廊、中间墩和双跨双层飞拱（Strebewerk）',
+      detail: '中殿中央廊两侧各有两条侧廊。沿一组飞拱向外看，上下两道内跨石拱落在中间墩上，再由两道外跨石拱连接外围扶壁。墩顶的小尖塔增加竖向荷载。',
+    },
+    {
+      id: 'cologne-east-choir',
+      label: '东端七座礼拜堂',
+      partName: '唱诗班、环廊与辐射礼拜堂群（Kapellenkranz）',
+      detail: '唱诗班的四个直段开间通向七边形后殿。围绕后殿的回廊连接七座礼拜堂，轴线一座，南北各三座。由低屋面向内可依次看到扶壁、飞拱和高窗。',
+    },
+    {
+      id: 'cologne-crossing',
+      label: '交叉塔与南耳堂',
+      partName: '铁构交叉塔（Vierungsturm）与南耳堂尖窗、山花',
+      detail: '南耳堂三座门廊上方是一扇高大尖拱窗和透空山花。向屋脊后方看，交叉塔从两组屋顶相交处升起，顶端金星距地约109米。现存铅覆面和天使雕像来自二十世纪的修复。',
+    },
+  ],
+  source: {
+    name: 'Kölner Dom · Der Dom in Zahlen',
+    url: 'https://www.koelner-dom.de/erleben/der-dom-in-zahlen',
+  },
+} satisfies LandmarkDraft;

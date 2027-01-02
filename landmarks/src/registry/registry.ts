@@ -176,6 +176,9 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistryMap = {
   'one-world-trade-center': procedural(
     async () => ({ build: (await import('../buildings/oneWorldTradeCenter')).buildOneWorldTradeCenter }),
   ),
+  'cologne-cathedral': procedural(
+    async () => ({ build: (await import('../buildings/cologneCathedral')).buildCologneCathedral }),
+  ),
 };
 
 const dynamicSources = new Map<string, ArchitectureModelSource>();
