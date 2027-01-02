@@ -46,7 +46,7 @@ test('Hall of Prayer has uninterrupted flights with 10, 9, 9 steps from bottom t
 test('Hall of Prayer retains three stepped eaves and dense bracket sets', () => {
   const model = buildArchitectureModel('temple-of-heaven');
   const unit = 10.36 / 90.3;
-  const radii = [32.72 * unit / 2, 1.61, 1.22].map((radius) => radius + .024);
+  const radii = [32.72 * unit / 2, 1.608, 1.205].map((radius) => radius + .024);
   const bracketSets = [96, 72, 64];
   try {
     model.root.updateMatrixWorld(true);
@@ -109,8 +109,8 @@ test('檐椽与圆椽头整体位于同层斗拱顶之上，不再斜穿斗拱�
       const rb = new THREE.Box3().setFromObject(rafters);
       assert.ok(rb.min.y > bb.max.y + .004,
         `第 ${tier} 层椽底 ${rb.min.y.toFixed(3)} 应高于斗拱顶 ${bb.max.y.toFixed(3)}`);
-      assert.ok(rb.max.y < (shell.userData.eaveY as number) - .055,
-        '圆椽头应止于檐板下缘，不穿入檐口瓦面');
+      assert.ok(rb.max.y < (shell.userData.eaveY as number) - .048,
+        '圆椽头与飞椽头应止于檐板下缘，不穿入檐口瓦面');
       assert.equal(rafters.userData.aboveBracketBand, true);
     }
   } finally {
@@ -118,24 +118,42 @@ test('檐椽与圆椽头整体位于同层斗拱顶之上，不再斜穿斗拱�
   }
 });
 
-test('Hall of Prayer eaves carry painted rafters, twelve radial ridges and gilded ridge ends', () => {
+test('圆形攒尖顶无伪造垂脊与金球，且屋面坡高大于鼓座高度（非蛋糕塔比例）', () => {
   const model = buildArchitectureModel('temple-of-heaven');
   try {
     model.root.updateMatrixWorld(true);
     const rafterCounts = [96, 72, 60];
+    const shells = [1, 2, 3].map((tier) =>
+      model.root.getObjectByName(`temple-of-heaven:c09-roof-shell-${tier}`) as THREE.Mesh);
     for (let tier = 1; tier <= 3; tier++) {
       const rafters = model.root.getObjectByName(`temple-of-heaven:c10-painted-soffit-rafters-${tier}`);
-      const ridges = model.root.getObjectByName(`temple-of-heaven:c09-radial-ridge-beams-${tier}`);
-      const ends = model.root.getObjectByName(`temple-of-heaven:c09-gilded-ridge-ends-${tier}`);
-      assert.ok(rafters && ridges && ends, `missing eave detail ring ${tier}`);
+      const tiles = model.root.getObjectByName(`temple-of-heaven:c09-rounded-tile-courses-${tier}`);
+      const ends = model.root.getObjectByName(`temple-of-heaven:c09-tile-ends-and-drips-${tier}`);
+      assert.ok(rafters && tiles && ends, `missing eave detail ring ${tier}`);
       assert.equal(rafters.userData.rafterCount, rafterCounts[tier - 1]);
-      assert.equal(ridges.userData.ridgeCount, 12);
-      assert.equal(ends.userData.ridgeCount, 12);
-      const ridgeBounds = new THREE.Box3().setFromObject(ridges);
-      assert.ok(ridgeBounds.max.y > ridgeBounds.min.y + .16,
-        `radial ridge ring ${tier} should climb from eave toward the crown`);
+      assert.equal(rafters.userData.doubleRow, true);
+      assert.equal(shells[tier - 1].userData.circularNoRidges, true);
+      assert.equal(model.root.getObjectByName(`temple-of-heaven:c09-radial-ridge-beams-${tier}`), undefined,
+        '圆形攒尖顶无正脊亦无 12 道径向粗垂脊');
+      assert.equal(model.root.getObjectByName(`temple-of-heaven:c09-gilded-ridge-ends-${tier}`), undefined,
+        '圆形攒尖顶檐口无伪造鎏金球');
     }
+    const lowerSlope = shells[0].userData.crownHeight as number;
+    const midDrum = (shells[1].userData.eaveY as number) - ((shells[0].userData.eaveY as number) + lowerSlope);
+    const midSlope = shells[1].userData.crownHeight as number;
+    const upperDrum = (shells[2].userData.eaveY as number) - ((shells[1].userData.eaveY as number) + midSlope);
+    const upperSlope = shells[2].userData.crownHeight as number;
+    assert.ok(lowerSlope > midDrum * 1.5, `下屋面坡高 ${lowerSlope.toFixed(3)} 应显著大于暴露中鼓座 ${midDrum.toFixed(3)}`);
+    assert.ok(upperSlope > upperDrum * 1.8, `上屋面坡高 ${upperSlope.toFixed(3)} 应显著大于暴露上鼓座 ${upperDrum.toFixed(3)}`);
     assert.ok(model.root.getObjectByName('temple-of-heaven:c11-gilded-cloud-and-dragon-frame'));
+    assert.ok(model.root.getObjectByName('temple-of-heaven:c07-upper-truss-frame'));
+    const truss = model.root.getObjectByName('temple-of-heaven:c07-upper-truss-frame') as THREE.Mesh;
+    const trussBox = new THREE.Box3().setFromObject(truss);
+    const upperShell = shells[2];
+    const ray = new THREE.Raycaster(new THREE.Vector3(0.515, 6, 0), new THREE.Vector3(0, -1, 0));
+    const roofHit = ray.intersectObject(upperShell, false)[0];
+    assert.ok(roofHit && trussBox.max.y < roofHit.point.y - 0.05,
+      `上构童柱顶 ${trussBox.max.y.toFixed(3)} 必须低于上屋面坡底 ${roofHit?.point.y.toFixed(3)}`);
   } finally {
     model.dispose();
   }
@@ -217,25 +235,27 @@ test('外檐十二开间：南面三间隔扇门与九间槛窗分尺度，每�
 
     const unit = 10.36 / 90.3;
     const stageY = 5.2 * unit + .046 + .036;
-    const leafWidth = .679 / 4;
+    const wallZ = leaf.userData.wallZ as number;
+    const bayWidth = leaf.userData.bayWidth as number;
+    const leafWidth = bayWidth / 4;
     const axis = new THREE.Vector3(0, 1, 0);
     const ray = new THREE.Raycaster();
     const sample = (bay: number, j: number, y: number) => {
       const angle = bay * Math.PI * 2 / 12;
-      const p = new THREE.Vector3((j - 1.5) * leafWidth, y, 1.275).applyAxisAngle(axis, angle);
+      const p = new THREE.Vector3((j - 1.5) * leafWidth, y, wallZ).applyAxisAngle(axis, angle);
       const origin = new THREE.Vector3(p.x * 1.9, y, p.z * 1.9);
       ray.set(origin, new THREE.Vector3(-origin.x, 0, -origin.z).normalize());
       return ray.intersectObjects([leaf, lattice, frames], false)[0];
     };
     for (const bay of [0, 1, 11]) {
       for (let j = 0; j < 4; j++) {
-        const hit = sample(bay, j, stageY + .026);
+        const hit = sample(bay, j, stageY + .036);
         assert.ok(hit && hit.object === leaf, `南面开间 ${bay} 第 ${j + 1} 扇隔扇裙板应可命中`);
       }
     }
     for (let bay = 2; bay <= 10; bay++) {
       for (let j = 0; j < 4; j++) {
-        const hit = sample(bay, j, stageY + .020);
+        const hit = sample(bay, j, stageY + .056);
         assert.ok(hit && hit.object === leaf,
           `开间 ${bay} 第 ${j + 1} 扇槛窗应有通长槛墙实体，而非落地门扇`);
       }
@@ -245,13 +265,14 @@ test('外檐十二开间：南面三间隔扇门与九间槛窗分尺度，每�
     const offsets = [-.018, -.012, -.006, 0, .006, .012, .018];
     for (let bay = 0; bay < 12; bay++) {
       const doorBay = bay === 0 || bay === 1 || bay === 11;
-      const mainY = stageY + (doorBay ? .0975 : .1085);
+      const mainY = (doorBay ? leaf.userData.doorMainPaneY : leaf.userData.windowMainPaneY) as number;
+      const transomY = leaf.userData.transomPaneY as number;
       for (let j = 0; j < 4; j++) {
         const mainHits = offsets.map((dy) => sample(bay, j, mainY + dy));
         assert.ok(mainHits.some((hit) => hit?.object === lattice),
           `开间 ${bay} 第 ${j + 1} 扇下排菱花应可命中`);
         mainSash++;
-        const transomHits = offsets.map((dy) => sample(bay, j, stageY + .2125 + dy));
+        const transomHits = offsets.map((dy) => sample(bay, j, transomY + dy));
         assert.ok(transomHits.some((hit) => hit?.object === lattice),
           `开间 ${bay} 第 ${j + 1} 扇上排横披窗菱花应可命中`);
         transomSash++;
@@ -281,9 +302,10 @@ test('门窗与横披菱花后有暗褐内衬压条：每个棂眼均被遮挡�
     assert.equal(mat.color.getHexString(), '3b2119', '背衬应为暗红褐，不得是纯黑平面');
     assert.ok(mat.roughness >= .9 && mat.metalness === 0);
 
-    const unit = 10.36 / 90.3;
-    const stageY = 5.2 * unit + .046 + .036;
-    const leafWidth = .679 / 4;
+    const leaf = model.root.getObjectByName('temple-of-heaven:c08-leaf-and-sill-panels') as THREE.Mesh;
+    const wallZ = leaf.userData.wallZ as number;
+    const bayWidth = leaf.userData.bayWidth as number;
+    const leafWidth = bayWidth / 4;
     const axis = new THREE.Vector3(0, 1, 0);
     const ray = new THREE.Raycaster();
     const offsets = [-.018, -.012, -.006, 0, .006, .012, .018];
@@ -293,14 +315,15 @@ test('门窗与横披菱花后有暗褐内衬压条：每个棂眼均被遮挡�
     for (let bay = 0; bay < 12; bay++) {
       const angle = bay * Math.PI * 2 / 12;
       const doorBay = bay === 0 || bay === 1 || bay === 11;
-      const mainY = stageY + (doorBay ? .0975 : .1085);
+      const mainY = (doorBay ? leaf.userData.doorMainPaneY : leaf.userData.windowMainPaneY) as number;
+      const transomY = leaf.userData.transomPaneY as number;
       const toWorld = (xLocal: number, y: number) => {
-        const p = new THREE.Vector3(xLocal, y, 1.275).applyAxisAngle(axis, angle);
+        const p = new THREE.Vector3(xLocal, y, wallZ).applyAxisAngle(axis, angle);
         const origin = new THREE.Vector3(p.x * 1.9, y, p.z * 1.9);
         ray.set(origin, new THREE.Vector3(-origin.x, 0, -origin.z).normalize());
         return ray.intersectObjects([backing, lattice, frames], false)[0];
       };
-      for (const rowY of [mainY, stageY + .2125]) {
+      for (const rowY of [mainY, transomY]) {
         for (let j = 0; j < 4; j++) {
           const x = (j - 1.5) * leafWidth;
           for (const dy of offsets) {

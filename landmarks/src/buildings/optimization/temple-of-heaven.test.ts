@@ -41,7 +41,7 @@ test('三层檐下补齐与既有 96/72/60 根椽一一对应的圆椽头，位�
       assert.equal(rafters.userData.rafterHeadCount, count, '椽头数量应与椽数一一对应');
       const eaveY = shell.userData.eaveY as number;
       const eaveR = shell.userData.eaveRadius as number;
-      const y = eaveY - .081;
+      const y = eaveY - .072;
       for (let j = 0; j < count; j++) {
         const a = (j + .5) * TAU / count;
         const origin = new THREE.Vector3(
@@ -49,15 +49,14 @@ test('三层檐下补齐与既有 96/72/60 根椽一一对应的圆椽头，位�
         );
         const { dir } = radialHit(origin, y);
         ray.set(origin, dir);
-        // 只与椽 batch 与屋面壳比较：修前此高度层没有椽头，首个命中会是
-        // 屋面壳的檐底（半径更靠内）；修后应先在椽头端面命中同批 mesh。
+        // 只与椽 batch 与屋面壳比较：首个命中应在圆椽头端面命中同批 mesh。
         const hit = ray.intersectObjects([rafters, shell], false)[0];
         assert.ok(hit, `第 ${tier} 层第 ${j} 根椽应能命中`);
         assert.ok(hit.object === rafters, `第 ${tier} 层第 ${j} 根椽头应遮挡后方的檐底`);
         const hr = Math.hypot(hit.point.x, hit.point.z);
-        assert.ok(hr > eaveR - .06 && hr < eaveR - .02,
+        assert.ok(hr > eaveR - .065 && hr < eaveR - .02,
           `第 ${tier} 层椽头端面半径 ${hr.toFixed(3)} 应贴着檐口内侧`);
-        assert.ok(Math.abs(hit.point.y - (eaveY - .081)) < .011,
+        assert.ok(Math.abs(hit.point.y - (eaveY - .072)) < .011,
           '椽头应落在檐板下沿的同一水平带上，不是浮在上方');
       }
     }
@@ -94,15 +93,18 @@ test('隔扇/槛窗每扇棂心外缘补出贴金线，覆盖全部 12 开间可
   withModel((model) => {
     const fittings = named(model, 'c08-door-fittings');
     const frames = named(model, 'c08-door-frames-and-threshold');
+    const leaves = named(model, 'c08-leaf-and-sill-panels');
     assert.equal((fittings.material as THREE.MeshStandardMaterial).metalness > .2, true);
     const ray = new THREE.Raycaster();
-    const leaf = .679 / 4;
+    const bayWidth = leaves.userData.bayWidth as number;
+    const wallZ = leaves.userData.wallZ as number;
+    const leaf = bayWidth / 4;
     for (const bay of [0, 3, 7, 10]) {
       const a = bay * TAU / 12;
       const doorBay = bay === 0 || bay === 1 || bay === 11;
-      const mainY = STAGE_Y + (doorBay ? .0975 : .1085);
-      const mainBottomY = STAGE_Y + (doorBay ? .047 : .070);
-      const transomY = STAGE_Y + .2125;
+      const mainY = (doorBay ? leaves.userData.doorMainPaneY : leaves.userData.windowMainPaneY) as number;
+      const mainBottomY = STAGE_Y + (doorBay ? .074 : .124);
+      const transomY = leaves.userData.transomPaneY as number;
       for (const j of [0, 3]) {
         const x = (j - 1.5) * leaf;
         // 每扇下排主窗与上排横披窗的竖边、下枋均有连续金线。
@@ -112,7 +114,7 @@ test('隔扇/槛窗每扇棂心外缘补出贴金线，覆盖全部 12 开间可
           [x, mainBottomY],
           [stileX, transomY],
         ] as const) {
-          const p = new THREE.Vector3(xLocal, y, 1.275 + .027)
+          const p = new THREE.Vector3(xLocal, y, wallZ + .028)
             .applyAxisAngle(new THREE.Vector3(0, 1, 0), a);
           const origin = new THREE.Vector3(p.x * 1.7, y, p.z * 1.7);
           ray.set(origin, radialHit(origin, y).dir);

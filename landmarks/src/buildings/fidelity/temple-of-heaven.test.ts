@@ -199,7 +199,7 @@ test('木构柱网 4＋12＋12 共 28 根：龙井柱最高、金柱次之、檐
     const rings: [string, number, number][] = [
       ['c04-longjing-columns', 4, 19.2 * UNIT],
       ['c05-jinzhu-columns', 12, 1.38],
-      ['c06-eave-columns', 12, .736],
+      ['c06-eave-columns', 12, .70],
     ];
     let total = 0;
     let previousRadius = 0;
@@ -424,9 +424,9 @@ test('檐下热点机位望向“祈年殿”匾额时，首个命中是匾额�
     model.root.traverse((object) => {
       if ((object as THREE.Mesh).isMesh) meshes.push(object);
     });
-    const camera = new THREE.Vector3(.78, 2.20, 3.28);
+    const camera = new THREE.Vector3(.72, 2.40, 3.08);
     const targets: [number, number, number][] = [
-      [0, 2.70, 1.16], [0, 2.65, 1.16], [0, 2.50, 1.16], [-.08, 2.67, 1.16], [.08, 2.67, 1.16],
+      [0, 2.80, 1.05], [0, 2.71, 1.05], [0, 2.62, 1.05], [-.07, 2.71, 1.05], [.07, 2.71, 1.05],
     ];
     const ray = new THREE.Raycaster();
     for (const target of targets) {
