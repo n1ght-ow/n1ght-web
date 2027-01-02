@@ -185,43 +185,45 @@ test('contact repair: empire-state parts anchored', async (t) => {
       assert.ok(gap <= tolerance, `mast base floats ${gap.toFixed(4)}u (${(gap * 443.2 / 8.22).toFixed(2)} m) above the deck`);
     });
 
-    await t.test('antenna collars and struts are seated on the tapered shaft', () => {
-      const unit = 8.22 / 443.2;
-      const referenceMast = 381 * unit;
-      const antennas = [referenceMast + .168, 7.34, 7.57, 7.84, 8.07, 8.209];
-      const radii = [.048, .036, .025, .015, .007, .003];
-      const shaftRadius = (y: number): number => {
-        if (y <= antennas[0]) return radii[0];
-        for (let i = 0; i < antennas.length - 1; i++) {
-          if (y <= antennas[i + 1]) {
-            return THREE.MathUtils.lerp(
-              radii[i], radii[i + 1], (y - antennas[i]) / (antennas[i + 1] - antennas[i]),
-            );
-          }
-        }
-        return radii[radii.length - 1];
-      };
+    await t.test('antenna lattice, platforms and struts are anchored to the mast core and cone collar', () => {
       const antenna = part(model, 'empire-state:c10-broadcast-antenna-and-beacon');
-      let worst = -Infinity;
-      let worstY = 0;
-      for (const island of islandsOf(antenna, true)) {
-        let clearance = Infinity;
-        for (const point of island.points) {
-          if (point.y < antennas[0] - 1e-6 || point.y > antennas[5] + 1e-6) continue;
-          clearance = Math.min(
-            clearance,
-            Math.hypot(point.x, point.z) - shaftRadius(point.y),
-          );
-        }
-        if (!Number.isFinite(clearance)) continue;
-        if (clearance > worst) {
-          worst = clearance;
-          worstY = island.box.min.y;
+      const collar = part(model, 'empire-state:c09-mast-cone-antenna-collar');
+      const collarBox = bounds(collar);
+      const antennaBox = bounds(antenna);
+      assert.ok(
+        antennaBox.min.y <= collarBox.max.y + tolerance,
+        `antenna base at y=${antennaBox.min.y.toFixed(4)}u clears cone collar top ${collarBox.max.y.toFixed(4)}u`,
+      );
+      const islands = islandsOf(antenna, true);
+      assert.ok(islands.length > 0, 'antenna has geometry');
+      // Build contact adjacency graph across antenna islands using bounding-box gap <= tolerance.
+      const boxGap = (a: THREE.Box3, b: THREE.Box3) => {
+        const dx = Math.max(0, a.min.x - b.max.x, b.min.x - a.max.x);
+        const dy = Math.max(0, a.min.y - b.max.y, b.min.y - a.max.y);
+        const dz = Math.max(0, a.min.z - b.max.z, b.min.z - a.max.z);
+        return Math.hypot(dx, dy, dz);
+      };
+      const visited = new Set<number>();
+      const queue: number[] = [];
+      for (let i = 0; i < islands.length; i++) {
+        if (islands[i].box.min.y <= collarBox.max.y + tolerance) {
+          visited.add(i);
+          queue.push(i);
         }
       }
-      assert.ok(
-        worst <= tolerance,
-        `antenna component at y=${worstY.toFixed(3)}u clears the shaft by ${worst.toFixed(4)}u`,
+      while (queue.length > 0) {
+        const cur = queue.shift()!;
+        for (let j = 0; j < islands.length; j++) {
+          if (!visited.has(j) && boxGap(islands[cur].box, islands[j].box) <= tolerance) {
+            visited.add(j);
+            queue.push(j);
+          }
+        }
+      }
+      assert.equal(
+        visited.size,
+        islands.length,
+        `${islands.length - visited.size} antenna island(s) are disconnected from the anchored mast`,
       );
     });
 

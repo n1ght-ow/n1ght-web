@@ -92,7 +92,7 @@ def source_revision() -> str:
         for p in base.rglob("*")
         if p.suffix in {".ts", ".tsx", ".css"} and not p.name.endswith(".test.ts")
     ]
-    paths.extend([REPO / "package-lock.json", REPO / "vite.config.ts", MATRIX / "capture.py"])
+    paths.extend([p for p in (REPO / "package-lock.json", REPO / "vite.config.ts", MATRIX / "capture.py") if p.exists()])
     return digest({p.relative_to(REPO).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)})
 
 

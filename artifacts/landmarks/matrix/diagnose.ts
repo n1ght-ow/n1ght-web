@@ -32,7 +32,9 @@ function collectSourceFiles(dir: string, out: string[] = []): string[] {
 function computeSourceRevision(): string {
   const files = collectSourceFiles(join(REPO, 'src'));
   collectSourceFiles(join(REPO, 'landmarks', 'src'), files);
-  files.push(join(REPO, 'package-lock.json'), join(REPO, 'vite.config.ts'), join(HERE, 'capture.py'));
+  for (const extra of [join(REPO, 'package-lock.json'), join(REPO, 'vite.config.ts'), join(HERE, 'capture.py')]) {
+    if (existsSync(extra)) files.push(extra);
+  }
   files.sort((a, b) => relative(REPO, a).replaceAll('\\', '/').localeCompare(relative(REPO, b).replaceAll('\\', '/')));
   const map: Record<string, string> = {};
   for (const file of files) {

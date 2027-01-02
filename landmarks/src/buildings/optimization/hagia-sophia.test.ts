@@ -76,22 +76,29 @@ function scanHits(
   return clusters(hits, step * 3);
 }
 
-test('鼓座外壁改为铅皮，并在窗上沿加一圈连贯的铅制肩部冠带衔接大穹', () => {
+test('鼓座外壁为深炭灰铅皮，并在窗上沿加一圈连贯铅肩衔接饱满银灰大穹', () => {
   withModel((model) => {
     const shell = named(model, 'c03-main-lead-shell');
     const drum = named(model, 'c03-forty-window-drum');
     const shoulder = named(model, 'c03-drum-shoulder-cornice');
-    assert.equal(drum.material, shell.material, '鼓座外壁应与主穹共用同一铅皮材质');
-    assert.equal(shoulder.material, shell.material, '肩部冠带应为与主穹同料的铅皮');
+    const drumMat = drum.material as THREE.MeshStandardMaterial;
+    const shellMat = shell.material as THREE.MeshStandardMaterial;
+    assert.equal(shoulder.material, drum.material, '肩部冠带应与鼓座共用深炭灰铅皮材质');
+    assert.equal(drumMat.userData.pbrSurface, 'wroughtIron', '鼓座应为铅皮金属表面');
+    assert.equal(shellMat.userData.pbrSurface, 'wroughtIron', '主穹顶应为铅皮金属表面');
+    assert.ok(drumMat.color.getHSL({ h: 0, s: 0, l: 0 }).l < shellMat.color.getHSL({ h: 0, s: 0, l: 0 }).l,
+      '深炭灰鼓座应暗于浅银灰主穹顶（dome-exterior.jpg 实景特征）');
     const drumBox = bounds(drum);
     const shoulderBox = bounds(shoulder);
     const shellBox = bounds(shell);
-    assert.ok(shoulderBox.min.y * M > 47.4 && shoulderBox.max.y * M < 49.3,
-      `冠带应坐在加高鼓座顶、低缓大穹起脚之间（实测 ${(shoulderBox.min.y * M).toFixed(2)}–${(shoulderBox.max.y * M).toFixed(2)} m）`);
+    assert.ok(shoulderBox.min.y * M > 45.2 && shoulderBox.max.y * M < 47.0,
+      `冠带应坐在 40 窗鼓座顶与饱满主穹起脚之间（实测 ${(shoulderBox.min.y * M).toFixed(2)}–${(shoulderBox.max.y * M).toFixed(2)} m）`);
     assert.ok(shoulderBox.max.x > drumBox.max.x && shoulderBox.max.z > drumBox.max.z,
       '铅冠必须挑出鼓座外皮，在轮廓上读出肩部');
     assert.ok(shoulderBox.max.y <= shellBox.max.y,
       '肩部不得高过穹顶轮廓');
+    assert.ok((shellBox.max.y - shoulderBox.max.y) * M > 9.5,
+      '主穹顶冠部应在肩带之上饱满隆起约 10 m，不得压成扁盖');
     // 40 个鼓座开间都应有肩部，且半径朝外挑出。
     const position = shoulder.geometry.getAttribute('position');
     const angles: number[] = [];
@@ -108,8 +115,8 @@ test('鼓座外壁改为铅皮，并在窗上沿加一圈连贯的铅制肩部�
     assert.ok(widestGap < Math.PI * 2 / 30,
       `肩部应为连续一圈，周向最大空隙只有 ${(widestGap * 180 / Math.PI).toFixed(1)}°（约 40 等分）`);
     assert.ok(outerRadius * M > 16.9, `肩部外缘应伸到鼓座外皮之外（实测 ${(outerRadius * M).toFixed(2)} m）`);
-    // 新件只到 44 m 以上，不挡原有 40 个拱窗。
-    assert.ok(shoulderBox.min.y * M > 47.4, '肩部应高于加高的 40 窗拱顶，不能堵窗');
+    // 肩带位于 40 窗拱顶之上，不挡窗。
+    assert.ok(shoulderBox.min.y * M > 45.2, '肩部应高于 40 窗拱顶，不能堵窗');
   });
 });
 

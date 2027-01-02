@@ -10,7 +10,12 @@ from collections import Counter, defaultdict
 from itertools import combinations
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageStat
+import re
+import subprocess
+try:
+    from PIL import Image, ImageChops, ImageStat
+except ImportError:
+    Image = ImageChops = ImageStat = None  # type: ignore[assignment]
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import (
@@ -166,14 +171,25 @@ def verify_phase(landmark, phase, plan):
 
 
 def image_diff_pct(path_a: Path, path_b: Path) -> float:
-    with Image.open(path_a) as im_a, Image.open(path_b) as im_b:
-        rgb_a = im_a.convert('RGB')
-        rgb_b = im_b.convert('RGB')
-        if rgb_a.size != rgb_b.size:
-            return 100.0
-        diff = ImageChops.difference(rgb_a, rgb_b)
-        mean_val = sum(ImageStat.Stat(diff).mean) / 3.0
-        return round((mean_val / 255.0) * 100.0, 2)
+    if Image is not None:
+        with Image.open(path_a) as im_a, Image.open(path_b) as im_b:
+            rgb_a = im_a.convert('RGB')
+            rgb_b = im_b.convert('RGB')
+            if rgb_a.size != rgb_b.size:
+                return 100.0
+            diff = ImageChops.difference(rgb_a, rgb_b)
+            mean_val = sum(ImageStat.Stat(diff).mean) / 3.0
+            return round((mean_val / 255.0) * 100.0, 2)
+    proc = subprocess.run(
+        ['compare', '-metric', 'MAE', str(path_a), str(path_b), 'null:'],
+        capture_output=True,
+        text=True,
+    )
+    out = (proc.stderr or proc.stdout or '').strip()
+    m = re.search(r'\(([0-9.eE+-]+)\)', out)
+    if m:
+        return round(float(m.group(1)) * 100.0, 2)
+    return 100.0
 
 
 def verify(landmark, allow_missing_before=False):

@@ -19,7 +19,15 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+import subprocess
+import tempfile
+
+try:
+    from PIL import Image, ImageDraw, ImageFont, ImageOps
+    HAS_PIL = True
+except ImportError:
+    Image = ImageDraw = ImageFont = ImageOps = None  # type: ignore[assignment]
+    HAS_PIL = False
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import REPO, ROUND, VIEWS_DIR
@@ -32,7 +40,9 @@ ACCENT = (212, 168, 83)
 LABEL_H = 26
 
 
-def load_font(size: int) -> ImageFont.ImageFont:
+def load_font(size: int):
+    if not HAS_PIL:
+        return None
     for candidate in (
         "C:/Windows/Fonts/msyh.ttc",
         "C:/Windows/Fonts/msyhbd.ttc",
@@ -54,6 +64,25 @@ F_LABEL = load_font(14)
 F_SMALL = load_font(12)
 
 
+class _ImTile:
+    def __init__(self, path: Path, w: int, h: int, label: str | None = None, accent: bool = False):
+        self.path = path
+        self.w = w
+        self.h = h
+        self.label = label
+        self.accent = accent
+
+
+class _ImGrid:
+    def __init__(self, tiles: list[_ImTile], cols: int, cell_w: int, cell_h: int, title: str, subtitle: str = ""):
+        self.tiles = tiles
+        self.cols = cols
+        self.cell_w = cell_w
+        self.cell_h = cell_h
+        self.title = title
+        self.subtitle = subtitle
+
+
 def read_manifest(landmark: str, phase: str):
     path = ROUND / landmark / phase / "manifest.json"
     if not path.exists():
@@ -72,7 +101,9 @@ def landmark_name(landmark: str) -> str:
     return landmark
 
 
-def tile_from_path(path: Path, w: int, h: int, label: str | None = None, accent: bool = False) -> Image.Image:
+def tile_from_path(path: Path, w: int, h: int, label: str | None = None, accent: bool = False):
+    if not HAS_PIL:
+        return _ImTile(path, w, h, label, accent)
     label_h = LABEL_H if label is not None else 0
     out = Image.new("RGB", (w, h + label_h), PANEL)
     if not path.is_file():
@@ -98,14 +129,14 @@ def tile_from_path(path: Path, w: int, h: int, label: str | None = None, accent:
     return out
 
 
-def tile(record: dict, w: int, h: int, label: str | None = None) -> Image.Image:
+def tile(record: dict, w: int, h: int, label: str | None = None):
     path = ROUND / record.get("screenshot", "")
     if not record.get("screenshot") or not path.exists():
         raise ValueError(f"Missing image: {path}")
     return tile_from_path(path, w, h, label)
 
 
-def title_bar(width: int, title: str, subtitle: str = "", height: int = 48) -> Image.Image:
+def title_bar(width: int, title: str, subtitle: str = "", height: int = 48):
     bar = Image.new("RGB", (width, height), BG)
     draw = ImageDraw.Draw(bar)
     draw.text((10, 4), title, fill=TEXT, font=F_TITLE)
@@ -114,7 +145,16 @@ def title_bar(width: int, title: str, subtitle: str = "", height: int = 48) -> I
     return bar
 
 
-def grid(records: list[tuple[Image.Image, None] | tuple[dict, str]], cols: int, cell_w: int, cell_h: int, title: str, subtitle: str = "") -> Image.Image:
+def grid(records, cols: int, cell_w: int, cell_h: int, title: str, subtitle: str = ""):
+    if not HAS_PIL:
+        im_tiles: list[_ImTile] = []
+        for item in records:
+            if item[1] is None and isinstance(item[0], _ImTile):
+                im_tiles.append(item[0])
+            else:
+                rec, label = item
+                im_tiles.append(tile(rec, cell_w, cell_h, label))
+        return _ImGrid(im_tiles, cols, cell_w, cell_h, title, subtitle)
     rows = (len(records) + cols - 1) // cols
     width = cols * cell_w
     header = title_bar(width, title, subtitle)
@@ -132,9 +172,100 @@ def grid(records: list[tuple[Image.Image, None] | tuple[dict, str]], cols: int, 
     return out
 
 
-def save_jpg(image: Image.Image, path: Path) -> None:
+def _ascii_safe(text: str) -> str:
+    # Keep ASCII labels crisp when CJK fonts are absent on headless Linux ImageMagick
+    return text.encode("ascii", "ignore").decode("ascii").strip() or "view"
+
+
+def _im_font_args() -> list[str]:
+    for cand in (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/opentype/unifont/unifont.otf",
+        "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
+    ):
+        if Path(cand).is_file():
+            return ["-font", cand]
+    return []
+
+
+def save_jpg(image, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    image.save(path, "JPEG", quality=88, optimize=True)
+    if HAS_PIL:
+        image.save(path, "JPEG", quality=88, optimize=True)
+        return
+    assert isinstance(image, _ImGrid)
+    cols = max(1, image.cols)
+    rows = max(1, (len(image.tiles) + cols - 1) // cols)
+    w, h = image.cell_w, image.cell_h
+    font_args = _im_font_args()
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_dir = Path(tmp)
+        tile_paths: list[str] = []
+        for idx, t in enumerate(image.tiles):
+            out_tile = tmp_dir / f"t{idx:03d}.png"
+            lbl = _ascii_safe(t.label or "")
+            lbl_bg = "#18140e" if t.accent else "#0e1118"
+            lbl_fg = "#d4a853" if t.accent else "#e2e5ec"
+            if t.path.is_file():
+                cmd = [
+                    "convert",
+                    str(t.path),
+                    "-background", "#0b0e14",
+                    "-alpha", "remove",
+                    "-alpha", "off",
+                    "-resize", f"{w}x{h}",
+                    "-background", "#12151d",
+                    "-gravity", "center",
+                    "-extent", f"{w}x{h}",
+                    "(", "-size", f"{w}x{LABEL_H}", f"xc:{lbl_bg}",
+                    *font_args, "-fill", lbl_fg, "-gravity", "west", "-pointsize", "14",
+                    "-annotate", "+8+0", lbl[:72], ")",
+                    "-append",
+                    str(out_tile),
+                ]
+            else:
+                cmd = [
+                    "convert",
+                    "-size", f"{w}x{h + LABEL_H}", "xc:#12151d",
+                    *font_args, "-fill", "#d4a853", "-gravity", "center", "-pointsize", "16",
+                    "-annotate", "+0+0", f"Missing: {t.path.name}",
+                    str(out_tile),
+                ]
+            subprocess.run(cmd, check=True)
+            tile_paths.append(str(out_tile))
+        # Pad empty cells in final row
+        total_cells = rows * cols
+        while len(tile_paths) < total_cells:
+            blank = tmp_dir / f"blank{len(tile_paths):03d}.png"
+            subprocess.run(["convert", "-size", f"{w}x{h + LABEL_H}", "xc:#080a10", str(blank)], check=True)
+            tile_paths.append(str(blank))
+        body_path = tmp_dir / "body.png"
+        subprocess.run(
+            [
+                "montage", *tile_paths,
+                "-tile", f"{cols}x{rows}",
+                "-geometry", "+0+0",
+                "-background", "#080a10",
+                str(body_path),
+            ],
+            check=True,
+        )
+        header_path = tmp_dir / "header.png"
+        hdr_title = _ascii_safe(image.title)
+        subprocess.run(
+            [
+                "convert",
+                "-size", f"{cols * w}x40", "xc:#080a10",
+                *font_args, "-fill", "#e2e5ec", "-gravity", "west", "-pointsize", "20",
+                "-annotate", "+12+0", hdr_title,
+                str(header_path),
+            ],
+            check=True,
+        )
+        subprocess.run(
+            ["convert", str(header_path), str(body_path), "-append", "-quality", "88", str(path)],
+            check=True,
+        )
 
 
 def ring_key(record: dict) -> str:
