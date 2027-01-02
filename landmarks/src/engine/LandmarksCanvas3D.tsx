@@ -264,6 +264,10 @@ const closeInspection: Partial<Record<LandmarkId, CloseInspection>> = {
     obstacles: /^notre-dame:c(01-|02-|03-|04-|05-|06-|07-|08-)/,
     near: .009, minDistance: .13, maxPolar: .78, clearance: .022, minHeight: .032, radiusSquared: 112,
   },
+  'cologne-cathedral': {
+    obstacles: /^cologne-cathedral:c(01-|02-|03-|04-|05-|07-|08-|09-)/,
+    near: .009, minDistance: .14, maxPolar: .78, clearance: .024, minHeight: .034, radiusSquared: 108,
+  },
 };
 
 function globeDistance(aspect: number) {
@@ -389,6 +393,7 @@ const labelCoordinates: Record<LandmarkId, [number, number]> = {
   'one-world-trade-center': [45, -49],
   'oriental-pearl-tower': [27, 128],
   'notre-dame': [49, 10],
+  'cologne-cathedral': [54, 15],
 };
 
 function hidePin(button: HTMLButtonElement) {

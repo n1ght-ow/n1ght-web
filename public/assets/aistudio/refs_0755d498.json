@@ -1,0 +1,275 @@
+[
+  {
+    "label": "西立面正视 · 2022 无脚手架",
+    "ref": "refs/west.jpg",
+    "view": "M-front",
+    "note": "三门、六分西大窗、双塔分层和尖顶透空。正面左北右南。",
+    "url": "https://commons.wikimedia.org/wiki/File:K%C3%B6lner_Dom_-_Westfassade_2022_ohne_Ger%C3%BCst-0968_b.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/04/K%C3%B6lner_Dom_-_Westfassade_2022_ohne_Ger%C3%BCst-0968_b.jpg",
+    "pixels": [
+      3062,
+      4969
+    ],
+    "localSource": "https://www.baukunst-nrw.de/backend/img/objekte/XL/180_23441_Dom_St._Peter_und_Maria_Hohe_Domkirche_Koeln_klein.jpg",
+    "localNote": "Thomas Robbin · 西面夜照，忽略北塔架体和前景复制品。"
+  },
+  {
+    "label": "西南高位斜视 · 2010",
+    "ref": "refs/southwest.png",
+    "view": "M-iso-fl",
+    "note": "塔身与五廊、南耳堂、交叉塔的前后遮挡。",
+    "url": "https://commons.wikimedia.org/wiki/File:K%C3%B6lner_Dom003_%28Flight_over_Cologne%29.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/5/5e/K%C3%B6lner_Dom003_%28Flight_over_Cologne%29.jpg",
+    "pixels": [
+      3264,
+      2448
+    ],
+    "localSource": "https://www.koelner-dombauhuette.de/fileadmin/_processed_/e/c/csm_Koelner_Dom_Isometrie_Sued-West_72599f1d0d.png",
+    "localNote": "K. Kruse · Dombauhütte 西南轴测，红色标记为北塔西北角尖塔群。"
+  },
+  {
+    "label": "东偏北高位斜视 · 2016",
+    "ref": "refs/northeast.jpg",
+    "view": "M-iso-br",
+    "note": "后殿低屋面、辐射扶壁与北侧附房。机位偏东，按北侧可见面调角。",
+    "url": "https://commons.wikimedia.org/wiki/File:K%C3%B6lner_Dom_Luftbild_-_cologne_cathedral_aerial_%2825326292056%29.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/8/85/K%C3%B6lner_Dom_Luftbild_-_cologne_cathedral_aerial_%2825326292056%29.jpg",
+    "pixels": [
+      3570,
+      2676
+    ],
+    "localSource": "https://www.baukunst-nrw.de/backend/img/objekte/XL/180_IMG_20230518_074424~2_a4fc6a3cc34f.jpg",
+    "localNote": "Raimond Spekking · 东北地面视角，剔除围挡。"
+  },
+  {
+    "label": "南侧全景",
+    "ref": "refs/south.jpg",
+    "view": "M-left",
+    "note": "总长与塔高、南耳堂三门、大窗、两翼飞拱与屋顶坡线。",
+    "url": "https://commons.wikimedia.org/wiki/File:Cologne_cathedrale_vue_sud.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/03/Cologne_cathedrale_vue_sud.jpg",
+    "pixels": [
+      2930,
+      3000
+    ],
+    "localSource": "https://www.baukunst-nrw.de/backend/img/objekte/XL/180_31911_Dom_St._Peter_und_Maria_Hohe_Domkirche_Koeln_klein.jpg",
+    "localNote": "Thomas Robbin · 南面微仰，东端局部被遮挡。"
+  },
+  {
+    "label": "西北高空斜俯 · 2016",
+    "ref": "refs/aerial.jpg",
+    "view": "M-top",
+    "note": "十字屋脊和耳堂伸出量。斜俯图按平面校正，东端在画面后方。",
+    "url": "https://commons.wikimedia.org/wiki/File:K%C3%B6ln_Dom_Altstadt_Luftbild_-_cologne_aerial_%2825056740580%29.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/4/41/K%C3%B6ln_Dom_Altstadt_Luftbild_-_cologne_aerial_%2825056740580%29.jpg",
+    "pixels": [
+      3530,
+      2646
+    ],
+    "localSource": "https://www.baukunst-nrw.de/backend/img/objekte/XL/180_31903_Dom_St._Peter_und_Maria_Hohe_Domkirche_Koeln_klein.jpg",
+    "localNote": "dronepicr · 东侧远景，平面轮廓另对照第 8 图。"
+  },
+  {
+    "label": "北塔顶近摄 · 1881",
+    "ref": "refs/riss-f.jpg",
+    "view": "M-front",
+    "note": "八角石尖顶、逐层横带、蟹爪饰与多级十字花。放大左塔顶端。",
+    "url": "https://commons.wikimedia.org/wiki/File:K%C3%B6lner_Dom_-_Spitze_des_Nordtumes_1881.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/08/K%C3%B6lner_Dom_-_Spitze_des_Nordtumes_1881.jpg",
+    "pixels": [
+      2600,
+      3500
+    ],
+    "localSource": "https://api.koelner-dom.de/uploads/cont_Booklet_Riss_F_Westfassade_489a597923.jpg",
+    "localNote": "官网 Riss F 设计图，非竣工测绘。参考左塔冠。",
+    "extra": [
+      {
+        "ref": "refs/crockets.jpg",
+        "url": "https://www.koelner-dombauhuette.de/fileadmin/_processed_/1/4/csm_029_DBH_d_JR_DSC3289_4-10_b2691ea14c.jpg",
+        "note": "J. Rumbach · 北塔角部附属尖塔，核对新旧石材和蟹爪饰。"
+      }
+    ]
+  },
+  {
+    "label": "东向高位近景 · 交叉塔",
+    "ref": "refs/east.jpg",
+    "view": "M-back",
+    "note": "沿东端轴线核对尖塔与唱诗班飞扶壁的层次。另看本地东北视角的侧面。",
+    "url": "https://commons.wikimedia.org/wiki/File:K%C3%B6lner_Dom_von_Osten_%28cropped_to_crossing_tower%29.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/6/62/K%C3%B6lner_Dom_von_Osten_%28cropped_to_crossing_tower%29.jpg",
+    "pixels": [
+      1274,
+      2669
+    ],
+    "localSource": "https://www.baukunst-nrw.de/backend/img/objekte/XL/180_31909_Dom_St._Peter_und_Maria_Hohe_Domkirche_Koeln_klein.jpg",
+    "localNote": "Thomas Robbin · 东端仰视，交叉塔部分被遮挡。",
+    "extra": [
+      {
+        "ref": "refs/crossing.jpg",
+        "url": "https://www.koelner-dom.de/fileadmin/_processed_/3/6/csm_vierungsturm_6ee3deac66.jpg",
+        "note": "官网交叉塔立面示意，核对八角塔身、顶星。"
+      },
+      {
+        "ref": "refs/buttress.jpg",
+        "url": "https://www.koelner-dombauhuette.de/fileadmin/_processed_/7/4/csm_DBH_d_000512_109_4e947d775e.jpg",
+        "note": "M. Unkelbach · 飞拱与扶壁墩近景，忽略施工架。"
+      }
+    ]
+  },
+  {
+    "label": "官方总平面 · PDF 第 13 页",
+    "ref": "refs/plan.png",
+    "view": "M-top",
+    "note": "左西右东，上北下南。模型俯视图相对原图顺时针转 90°。",
+    "url": "https://api.koelner-dom.de/uploads/2407_WD_Koelner_Dom_Auslobung_DE_87a43249a8.pdf#page=13",
+    "original": "https://api.koelner-dom.de/uploads/2407_WD_Koelner_Dom_Auslobung_DE_87a43249a8.pdf",
+    "pixels": [
+      3235,
+      1989
+    ],
+    "localSource": "https://api.koelner-dom.de/uploads/2407_WD_Koelner_Dom_Auslobung_DE_87a43249a8.pdf#page=13",
+    "localNote": "官网竞赛资料印刷页 11，提取嵌入原图。",
+    "annotations": [
+      {
+        "label": "五廊中殿，西塔区两间加塔后五间",
+        "xy": [
+          0.27,
+          0.53
+        ]
+      },
+      {
+        "label": "三廊耳堂，南北各两间",
+        "xy": [
+          0.5,
+          0.21
+        ]
+      },
+      {
+        "label": "交叉点",
+        "xy": [
+          0.503,
+          0.532
+        ]
+      },
+      {
+        "label": "直段唱诗班四间",
+        "xy": [
+          0.64,
+          0.53
+        ]
+      },
+      {
+        "label": "七座多边形礼拜堂，北至南",
+        "xy": [
+          [
+            0.756,
+            0.347
+          ],
+          [
+            0.803,
+            0.374
+          ],
+          [
+            0.841,
+            0.443
+          ],
+          [
+            0.86,
+            0.53
+          ],
+          [
+            0.841,
+            0.61
+          ],
+          [
+            0.803,
+            0.68
+          ],
+          [
+            0.756,
+            0.72
+          ]
+        ]
+      },
+      {
+        "label": "圣器室及圣体礼拜堂附建区",
+        "xy": [
+          0.71,
+          0.16
+        ]
+      }
+    ],
+    "coordinateSystem": "原图左上为 (0,0)，x 向右、y 向下，按图宽高归一化。"
+  },
+  {
+    "label": "唱诗班南半横剖 · 1859 图 75",
+    "ref": "refs/section.jpg",
+    "view": "M-left",
+    "note": "横截面内外两跨、上下两道飞拱与高窗。按剖面核对，机位只指对应建筑侧。",
+    "url": "https://commons.wikimedia.org/wiki/File:Jahrbuch_MZK_Band_03_-_Gew%C3%B6lbesystem_-_Fig_75_Chordurchschnitt_des_Domes_zu_C%C3%B6ln_-_S%C3%BCdseite.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/9/9f/Jahrbuch_MZK_Band_03_-_Gew%C3%B6lbesystem_-_Fig_75_Chordurchschnitt_des_Domes_zu_C%C3%B6ln_-_S%C3%BCdseite.jpg",
+    "pixels": [
+      1402,
+      2620
+    ],
+    "localSource": "https://www.koelner-dom.de/fileadmin/_processed_/8/8/csm_dachumgang_5c9a14758f.jpg",
+    "localNote": "官网屋面走道示意图，标线为约 47 m。",
+    "annotations": [
+      {
+        "label": "屋面走道",
+        "heightM": 47,
+        "xy": [
+          0.6,
+          0.508
+        ]
+      },
+      {
+        "label": "内外两跨交接的中间墩",
+        "xy": [
+          0.59,
+          0.68
+        ]
+      },
+      {
+        "label": "上、下两层飞拱，右半剖面",
+        "xy": [
+          [
+            0.55,
+            0.57
+          ],
+          [
+            0.55,
+            0.65
+          ]
+        ]
+      }
+    ],
+    "coordinateSystem": "本地示意图左上为 (0,0)，按图宽高归一化。",
+    "extra": [
+      {
+        "ref": "refs/transept.png",
+        "url": "https://www.koelner-dom.de/fileadmin/_processed_/7/a/csm_quer_breite_305b1c0bb0.png",
+        "note": "官网耳堂立面，核对双层侧拱与尖山花。"
+      },
+      {
+        "ref": "refs/west-elevation.png",
+        "url": "https://www.koelner-dom.de/fileadmin/_processed_/7/d/csm_westfassade_2c53adf13b.png",
+        "note": "官网西立面，校准宽高。"
+      }
+    ]
+  },
+  {
+    "label": "西立面夜景 · 2015",
+    "ref": "refs/night.jpg",
+    "view": "M-front",
+    "note": "观察洗墙光、深券阴影与镂空轮廓，区分石材本色和照明。",
+    "url": "https://commons.wikimedia.org/wiki/File:K%C3%B6lner_Dom_at_night.jpg",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/9/9f/K%C3%B6lner_Dom_at_night.jpg",
+    "pixels": [
+      3918,
+      5892
+    ],
+    "localSource": "https://www.baukunst-nrw.de/backend/img/objekte/XL/180_26441_Dom_St._Peter_und_Maria_Hohe_Domkirche_Koeln_klein.jpg",
+    "localNote": "Thomas Vogt · 南侧夜景，补充西面夜照。"
+  }
+]

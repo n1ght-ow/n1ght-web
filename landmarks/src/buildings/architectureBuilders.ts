@@ -53,6 +53,7 @@ import { buildIndependenceHall } from './independenceHall';
 import { buildOneWorldTradeCenter } from './oneWorldTradeCenter';
 import { buildOrientalPearlTower } from './orientalPearlTower';
 import { buildNotreDame } from './notreDame';
+import { buildCologneCathedral } from './cologneCathedral';
 
 export {
   ArchitectureBuilderContext,
@@ -231,6 +232,9 @@ export function buildArchitectureModel(id: LandmarkId): BuiltArchitecture {
       break;
     case 'notre-dame':
       buildNotreDame(ctx);
+      break;
+    case 'cologne-cathedral':
+      buildCologneCathedral(ctx);
       break;
   }
   return ctx.finalize();
